@@ -37,6 +37,7 @@ export * from "./rag";
 export * from "./redaction";
 export * from "./device";
 export * from "./voice";
+export * from "./recordings";
 export * from "./work";
 export * from "./paths/storedPath";
 export * from "./paths/wipePolicy";

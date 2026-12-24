@@ -1321,5 +1321,12 @@
   "personas.icon.flask": "Kolben",
   "personas.icon.compass": "Kompass",
   "proof.permissionState.ios": "iOS kennt keine solche Berechtigung · nur für einen Download, um den du bittest",
-  "proof.permissionState.web": "ein Browser kennt keine solche Berechtigung · nur für einen Download, um den du bittest"
+  "proof.permissionState.web": "ein Browser kennt keine solche Berechtigung · nur für einen Download, um den du bittest",
+  "recorder.channel": "Aufnahmen",
+  "recorder.recording": "Aufnahme läuft",
+  "recorder.paused": "Aufnahme pausiert",
+  "recorder.working": "Wird {device, select, phone {auf diesem Telefon} tablet {auf diesem Tablet} computer {auf diesem Computer} other {in diesem Browser}} verschriftlicht",
+  "recorder.pause": "Pause",
+  "recorder.resume": "Fortsetzen",
+  "recorder.stop": "Beenden"
 }

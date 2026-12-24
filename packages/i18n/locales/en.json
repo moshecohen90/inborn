@@ -1321,5 +1321,12 @@
   "personas.icon.flask": "Flask",
   "personas.icon.compass": "Compass",
   "proof.permissionState.ios": "iOS has no such permission · used only for a download you ask for",
-  "proof.permissionState.web": "a browser has no such permission · used only for a download you ask for"
+  "proof.permissionState.web": "a browser has no such permission · used only for a download you ask for",
+  "recorder.channel": "Recordings",
+  "recorder.recording": "Recording",
+  "recorder.paused": "Recording paused",
+  "recorder.working": "Writing it out on this {device}",
+  "recorder.pause": "Pause",
+  "recorder.resume": "Resume",
+  "recorder.stop": "Stop"
 }

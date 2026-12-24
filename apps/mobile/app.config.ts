@@ -116,9 +116,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           "android.permission.WRITE_EXTERNAL_STORAGE",
           /* expo-network: only ConnectivityManager is read (proof screen S03); Wi-Fi details are Play's business. */
           "android.permission.ACCESS_WIFI_STATE",
-          /* androidx.work (Play asset-delivery transitive): extraction runs through JobScheduler on API 26+, no boot receiver, no wake lock of its own. */
+          /* androidx.work (Play asset-delivery transitive): extraction runs through JobScheduler on API 26+, no boot receiver. */
           "android.permission.RECEIVE_BOOT_COMPLETED",
-          "android.permission.WAKE_LOCK",
           /* installreferrer (Play Billing transitive): attribution is telemetry. */
           "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
           /* Pre-API 28 alias of USE_BIOMETRIC. */
@@ -162,6 +161,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ["./plugins/withAssetPacks", { packs: selectedPacks() }],
     /* Release signing with the Play upload key when INBORN_UPLOAD_KEYSTORE is set at build time; debug keystore otherwise. */
     "./plugins/withUploadSigning",
+    /* R8, resource shrinking and the native builds no phone loads (plugins/withReleaseSize.js). */
+    "./plugins/withReleaseSize",
     /* Spec floor is Android 8.0 (docs/qa/release-checklist.md T30). */
     ["./plugins/withMinSdk", { minSdkVersion: 26 }],
     /* The stored theme decides the night mode before the first paint; the dark ground is the FARADAY bg token (packages/ui tokens.ts). */

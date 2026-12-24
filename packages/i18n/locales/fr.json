@@ -1321,5 +1321,12 @@
   "personas.icon.flask": "Fiole",
   "personas.icon.compass": "Boussole",
   "proof.permissionState.ios": "iOS n'a pas cette autorisation · utilisé seulement pour un téléchargement que vous demandez",
-  "proof.permissionState.web": "un navigateur n'a pas cette autorisation · utilisé seulement pour un téléchargement que vous demandez"
+  "proof.permissionState.web": "un navigateur n'a pas cette autorisation · utilisé seulement pour un téléchargement que vous demandez",
+  "recorder.channel": "Enregistrements",
+  "recorder.recording": "Enregistrement en cours",
+  "recorder.paused": "Enregistrement en pause",
+  "recorder.working": "Transcription en cours sur {device, select, phone {ce téléphone} tablet {cette tablette} computer {cet ordinateur} other {ce navigateur}}",
+  "recorder.pause": "Pause",
+  "recorder.resume": "Reprendre",
+  "recorder.stop": "Arrêter"
 }

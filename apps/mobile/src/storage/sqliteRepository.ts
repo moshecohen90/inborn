@@ -32,6 +32,8 @@ import {
   type RepairOutcome,
   type Usage,
   RAG_SCHEMA_SQL,
+  RECORDINGS_SCHEMA_SQL,
+  RECORDING_TABLES,
   isUnreadableDatabase,
   quickCheckProblems,
   salvage,
@@ -215,7 +217,7 @@ const toReport = (r: ReportRow): Report => ({
 });
 
 /** Copied parents first, so a row whose owner did not survive fails the foreign key and is counted, not smuggled in. */
-const SALVAGE_TABLES = ["folders", "personas", "chats", "messages", "memory", "settings", "reports", "documents", "chunks", "vectors"] as const;
+const SALVAGE_TABLES = ["folders", "personas", "chats", "messages", "memory", "settings", "reports", "documents", "chunks", "vectors", ...RECORDING_TABLES] as const;
 
 /** The file a rebuild is assembled in; promoted onto DB_NAME only once the copying is done. */
 const REPAIR_DB_NAME = "inborn-repair.db";
@@ -242,6 +244,7 @@ async function rebuild(damaged: SQLite.SQLiteDatabase, key: string, damage: stri
   await migrate(fresh);
   /* The document index shares this file (documents/db.native.ts), and search is rebuilt by its own insert triggers. */
   await fresh.execAsync(RAG_SCHEMA_SQL).catch((e: unknown) => console.warn(`[storage] repair: no document index (${describe(e)})`));
+  await fresh.execAsync(RECORDINGS_SCHEMA_SQL).catch((e: unknown) => console.warn(`[storage] repair: no recordings (${describe(e)})`));
   await fresh.execAsync(FTS_SQL).catch((e: unknown) => console.warn(`[storage] repair: no search index (${describe(e)})`));
   const report = await salvage(sqlDriverOf(damaged), sqlDriverOf(fresh), SALVAGE_TABLES);
   await fresh.closeAsync().catch(() => undefined);

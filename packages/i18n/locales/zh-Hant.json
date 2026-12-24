@@ -1321,5 +1321,12 @@
   "personas.icon.flask": "燒瓶",
   "personas.icon.compass": "指南針",
   "proof.permissionState.ios": "iOS 沒有這項權限 · 只在你要求下載時使用",
-  "proof.permissionState.web": "瀏覽器沒有這項權限 · 只在你要求下載時使用"
+  "proof.permissionState.web": "瀏覽器沒有這項權限 · 只在你要求下載時使用",
+  "recorder.channel": "錄音",
+  "recorder.recording": "錄音中",
+  "recorder.paused": "錄音已暫停",
+  "recorder.working": "正在{device, select, phone {這支手機} tablet {這台平板} computer {這台電腦} other {這個瀏覽器}}上轉成文字",
+  "recorder.pause": "暫停",
+  "recorder.resume": "繼續",
+  "recorder.stop": "停止"
 }

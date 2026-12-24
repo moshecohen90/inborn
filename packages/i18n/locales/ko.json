@@ -1321,5 +1321,12 @@
   "personas.icon.flask": "플라스크",
   "personas.icon.compass": "나침반",
   "proof.permissionState.ios": "iOS에는 이런 권한이 없어요 · 요청한 다운로드에만 쓰여요",
-  "proof.permissionState.web": "브라우저에는 이런 권한이 없어요 · 요청한 다운로드에만 쓰여요"
+  "proof.permissionState.web": "브라우저에는 이런 권한이 없어요 · 요청한 다운로드에만 쓰여요",
+  "recorder.channel": "녹음",
+  "recorder.recording": "녹음 중",
+  "recorder.paused": "녹음 일시정지됨",
+  "recorder.working": "{device, select, phone {이 휴대폰} tablet {이 태블릿} computer {이 컴퓨터} other {이 브라우저}}에서 텍스트로 옮기는 중",
+  "recorder.pause": "일시정지",
+  "recorder.resume": "계속",
+  "recorder.stop": "중지"
 }

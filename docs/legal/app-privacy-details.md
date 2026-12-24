@@ -143,19 +143,22 @@ extra permission a library brings is removed in `app.config.ts` → `android.blo
 | Permission | Why it is there |
 |---|---|
 | `com.android.vending.BILLING` | Play Billing (spec §12.4) |
-| `android.permission.FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Play asset-delivery's own extraction service (fast-follow / on-demand model packs) |
+| `android.permission.FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Play asset-delivery's own extraction service (on-demand model packs); turning a finished recording into text and notes after the user leaves the app |
+| `android.permission.FOREGROUND_SERVICE_MICROPHONE` | a recording the user started goes on with the screen off; the notification stays visible with Pause and Stop |
+| `android.permission.WAKE_LOCK` | the same recording keeps being written while the phone sleeps |
+| `android.permission.POST_NOTIFICATIONS` | "your notes are ready", asked after the first recording ends, never at launch |
 | `android.permission.ACCESS_NETWORK_STATE` | the proof screen (S03) reads ConnectivityManager to show "no path" / airplane mode; nothing is sent |
 | `android.permission.USE_BIOMETRIC` | app lock |
 | `android.permission.VIBRATE` | haptics (seal, taps) |
-| `android.permission.RECORD_AUDIO` | dictation, asked on the first mic tap only (§4.2a) |
+| `android.permission.RECORD_AUDIO` | recording and dictation, asked on the first tap that needs the microphone (§4.2a) |
 | `android.permission.CAMERA` | "Camera" in the attach sheet, asked on that tap only (§4.2a) |
 | `com.inbornapp.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | defined by androidx.core for the app's own non-exported receivers |
 | `com.android.vending.CHECK_LICENSE` | not declared by the app and absent from the AAB: Google Play adds it to the APKs it builds from the bundle, for its own licensing check (Android's app info shows it as "Google Play license check"); it gives the app no network access |
 
-Never declared: `INTERNET`, storage, `SYSTEM_ALERT_WINDOW`, `ACCESS_WIFI_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`,
-`USE_FINGERPRINT`, install-referrer, `POST_NOTIFICATIONS`, `READ_MEDIA_IMAGES`. `android:allowBackup="false"` (spec §10.6 #42):
-no chat, key or model reaches Google's device backup. No "sensitive/restricted permission" declaration forms are triggered by
-that list. Test T30/T31 (`aapt2 dump permissions`) is the gate; a new permission is added to the gate, to this table and to the
+Never declared: `INTERNET`, storage, `SYSTEM_ALERT_WINDOW`, `ACCESS_WIFI_STATE`, `RECEIVE_BOOT_COMPLETED`,
+`USE_FINGERPRINT`, install-referrer, `READ_MEDIA_IMAGES`. `android:allowBackup="false"` (spec §10.6 #42):
+no chat, recording, key or model reaches Google's device backup. The two foreground-service types need Play Console's
+foreground-service declaration (Policy → App content), each with a short video of the feature. Test T30/T31 (`aapt2 dump permissions`) is the gate; a new permission is added to the gate, to this table and to the
 Play data-safety answers in the same change.
 
 ### 4.2a Microphone, speech recognition, camera and photos (M5b voice + image input)

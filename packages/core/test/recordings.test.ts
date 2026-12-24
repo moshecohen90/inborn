@@ -1,0 +1,263 @@
+import { unzipSync } from "fflate";
+import { describe, expect, it } from "vitest";
+import {
+  allowance,
+  appendLines,
+  askPlan,
+  clock,
+  exportRecording,
+  FREE_WRITTEN_MS,
+  isPhantom,
+  lineAt,
+  linesFromSlice,
+  mergeItems,
+  paragraphs,
+  planNotes,
+  readAnswer,
+  readJson,
+  readPart,
+  sourceLines,
+  unloop,
+  writeNotes,
+  type ExportWords,
+  type TranscriptLine,
+} from "../src";
+import { documentXmlToText } from "../src/rag/extract/docx";
+
+const talk = (texts: string[], stepMs = 5000): TranscriptLine[] => texts.map((text, i) => ({ no: i + 1, startMs: i * stepMs, endMs: i * stepMs + stepMs - 400, text }));
+
+const visit = talk([
+  "So your blood pressure is still a little high today.",
+  "I would like you to take the new tablet once a day, in the morning.",
+  "Start with five milligrams, and we will see how you feel.",
+  "Okay, and should I stop the old one?",
+  "Yes, stop the old tablets from tomorrow.",
+  "Please book a blood test before you come back.",
+  "Let's meet again on Thursday the 14th at 9:30.",
+  "Thank you, doctor.",
+]);
+
+describe("transcript lines", () => {
+  it("places the sentences of one long segment on the speech, not on the silence before it", () => {
+    const lines = linesFromSlice([{ text: "First we look at the budget. Then we talk about the roof.", startMs: 0, endMs: 20_000 }], 60_000, [
+      { startMs: 10_000, endMs: 13_000 },
+      { startMs: 16_000, endMs: 19_000 },
+    ]);
+    expect(lines.map((l) => l.text)).toEqual(["First we look at the budget.", "Then we talk about the roof."]);
+    expect(lines[0]!.startMs).toBe(70_000);
+    expect(lines[1]!.startMs).toBeGreaterThanOrEqual(72_500);
+    expect(lines[1]!.endMs).toBe(79_000);
+  });
+
+  it("joins whisper's mid-sentence segments and keeps their times", () => {
+    const lines = linesFromSlice(
+      [
+        { text: " We could move the wall", startMs: 0, endMs: 2000 },
+        { text: " about two metres.", startMs: 2000, endMs: 3500 },
+        { text: " Then the kitchen fits.", startMs: 6000, endMs: 8000 },
+      ],
+      0,
+    );
+    expect(lines).toEqual([
+      { startMs: 0, endMs: 3500, text: "We could move the wall about two metres." },
+      { startMs: 6000, endMs: 8000, text: "Then the kitchen fits." },
+    ]);
+  });
+
+  it("cuts a speaker who never stops at a comma, and keeps numbers and abbreviations whole", () => {
+    const long = `${Array.from({ length: 20 }, (_, i) => `we saw room ${i}, and `).join("")}then it was 3.5 metres.`;
+    const lines = linesFromSlice([{ text: long, startMs: 0, endMs: 25_000 }], 0);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.every((l) => l.text.length <= 181)).toBe(true);
+    expect(lines.map((l) => l.text).join(" ")).toContain("3.5 metres.");
+  });
+
+  it("splits Japanese and Chinese at their own full stop", () => {
+    expect(linesFromSlice([{ text: "明日の会議は九時です。資料を持ってきてください。", startMs: 0, endMs: 6000 }], 0).map((l) => l.text)).toEqual(["明日の会議は九時です。", "資料を持ってきてください。"]);
+  });
+
+  it("drops what whisper writes over silence, and keeps a real thank-you inside a sentence", () => {
+    for (const t of ["Thank you for watching!", "Thanks for watching.", "Untertitelung des ZDF, 2020", "Sous-titrage Société Radio-Canada", "ご視聴ありがとうございました", "시청해주셔서 감사합니다.", "...", "[BLANK_AUDIO]"]) expect(isPhantom(t.replace(/\[.*\]/, "")), t).toBe(true);
+    expect(isPhantom("Thank you, doctor, see you on Thursday.")).toBe(false);
+  });
+
+  it("collapses a decoder loop and leaves ordinary repetition", () => {
+    expect(unloop("and then and then and then and then and then we left")).toBe("and then we left");
+    expect(unloop("no no no, that is fine")).toBe("no no no, that is fine");
+  });
+
+  it("numbers on from the stored lines and stops a line that repeats itself", () => {
+    const next = appendLines(visit[7]!, [
+      { startMs: 40_000, endMs: 41_000, text: "Goodbye." },
+      { startMs: 41_000, endMs: 42_000, text: "Goodbye." },
+      { startMs: 42_000, endMs: 43_000, text: "Goodbye." },
+    ]);
+    expect(next.map((l) => l.no)).toEqual([9, 10]);
+  });
+
+  it("starts a paragraph after a pause, and finds the line at a moment", () => {
+    const lines = [...talk(["One.", "Two."]), { no: 3, startMs: 30_000, endMs: 31_000, text: "Three." }];
+    expect(paragraphs(lines).map((p) => p.lines.length)).toEqual([2, 1]);
+    expect(lineAt(lines, 6000)?.no).toBe(2);
+    expect(lineAt(lines, 29_000)?.no).toBe(2);
+    expect(lineAt([], 5)).toBeNull();
+    expect([clock(425_000), clock(3_729_000)]).toEqual(["7:05", "1:02:09"]);
+  });
+});
+
+describe("notes", () => {
+  it("keeps the line a task was said in, repairs a wrong line, and drops what nobody said", () => {
+    const part = readPart(
+      JSON.stringify({
+        summary: "Blood pressure is still high.",
+        items: [
+          { kind: "task", text: "Book a blood test before the next visit.", line: 6 },
+          { kind: "date", text: "Next visit on Thursday the 14th at 9:30.", line: 1 },
+          { kind: "task", text: "Exercise three times a week and avoid salt.", line: 3 },
+          { kind: "gossip", text: "The doctor was late.", line: 2 },
+        ],
+      }),
+      visit,
+    );
+    expect(part.items).toEqual([
+      { kind: "task", text: "Book a blood test before the next visit.", lines: [6] },
+      { kind: "date", text: "Next visit on Thursday the 14th at 9:30.", lines: [7] },
+    ]);
+  });
+
+  it("does not show a number the line contradicts", () => {
+    expect(sourceLines("Meet again on Thursday the 21st at 9:45.", 7, visit)).toEqual([]);
+    expect(sourceLines("Meet again on Thursday the 14th at 9:30.", 7, visit)).toEqual([7]);
+  });
+
+  it("trusts the cited line when the notes are written in another script", () => {
+    expect(sourceLines("血液検査を予約する", 6, visit)).toEqual([6]);
+    expect(sourceLines("血液検査を予約する", 60, visit)).toEqual([]);
+  });
+
+  it("reads a reply cut off by its token cap", () => {
+    const cut = '{"summary":"High pressure.","items":[{"kind":"task","text":"Stop the old tablets","line":5},{"kind":"task","text":"Book a bl';
+    expect(readPart(cut, visit).items).toEqual([{ kind: "task", text: "Stop the old tablets", lines: [5] }]);
+    expect(readJson("I cannot do that")).toBeNull();
+  });
+
+  it("covers every line once, in parts that fit the budget", () => {
+    const long = talk(Array.from({ length: 900 }, (_, i) => `Sentence number ${i} about the house and the garden wall.`));
+    const { parts } = planNotes(long, 2000);
+    expect(parts.length).toBeGreaterThan(5);
+    expect(parts.flat().map((l) => l.no)).toEqual(long.map((l) => l.no));
+    expect(Math.min(...parts.map((p) => p.length))).toBeGreaterThan(50);
+  });
+
+  it("joins the same task noted in two parts and keeps the order it was said in", () => {
+    const items = mergeItems(
+      [
+        { summary: "", items: [{ kind: "task", text: "Send the drawings to Anna.", lines: [40] }] },
+        {
+          summary: "",
+          items: [
+            { kind: "task", text: "Send the drawings to Anna", lines: [90] },
+            { kind: "date", text: "Delivery on 3 May.", lines: [12] },
+          ],
+        },
+      ],
+      600_000,
+    );
+    expect(items).toEqual([
+      { kind: "date", text: "Delivery on 3 May.", lines: [12] },
+      { kind: "task", text: "Send the drawings to Anna.", lines: [40, 90] },
+    ]);
+  });
+
+  it("goes on from the parts already written after an interruption", async () => {
+    const long = talk(Array.from({ length: 500 }, (_, i) => `Sentence number ${i} about the house and the garden wall.`));
+    const total = planNotes(long).parts.length;
+    let asked = 0;
+    const saved: number[] = [];
+    const notes = await writeNotes(long, {
+      language: "en",
+      durationMs: 2_500_000,
+      done: [{ summary: "First part.", items: [] }],
+      onPart: (p) => void saved.push(p.length),
+      complete: async (_m, schema) => {
+        asked++;
+        return "items" in (schema.properties as object) ? '{"summary":"The garden wall.","items":[]}' : '{"title":"\\"The garden wall\\"","summary":"They spoke about the wall."}';
+      },
+    });
+    expect(asked).toBe(total);
+    expect(saved.at(-1)).toBe(total);
+    expect(notes).toEqual({ title: "The garden wall", summary: "They spoke about the wall.", items: [] });
+  });
+
+  it("writes nothing when stopped or when the model gives nothing usable", async () => {
+    const stop = new AbortController();
+    stop.abort();
+    const o = { language: null, durationMs: 1000, complete: async () => "sorry" };
+    expect(await writeNotes(visit, { ...o, signal: stop.signal })).toBeNull();
+    expect(await writeNotes(visit, o)).toBeNull();
+    expect(await writeNotes([], o)).toBeNull();
+  });
+});
+
+describe("questions", () => {
+  const source = { recordingId: "a", title: "Doctor", when: "2 May", lines: visit };
+
+  it("answers from numbered lines and gives back the lines to tap", () => {
+    const plan = askPlan("When do I come back?", [source], "en")!;
+    expect(plan.refs).toHaveLength(8);
+    expect(plan.messages[1]!.content).toContain("[7] Let's meet again on Thursday the 14th at 9:30.");
+    const a = readAnswer("You meet again on Thursday the 14th at 9:30 [7]. Book a blood test first [6], [99].", plan.refs);
+    expect(a.text).toBe("You meet again on Thursday the 14th at 9:30. Book a blood test first.");
+    expect(a.sources.map((l) => l.no)).toEqual([7, 6]);
+  });
+
+  it("finds the matching lines when everything does not fit", () => {
+    const filler = talk(Array.from({ length: 800 }, (_, i) => `We talked for a while about the weather in week ${i}.`));
+    const plan = askPlan("How much is the boiler?", [{ ...source, lines: filler }, { recordingId: "b", title: "Plumber", when: "3 May", lines: talk(["The new boiler would cost 1,900 euros."]) }], null)!;
+    expect(plan.refs.map((r) => r.recordingId)).toContain("b");
+    expect(plan.refs.length).toBeLessThan(400);
+    expect(askPlan("Zanzibar?", [{ ...source, lines: filler }], null)).toBeNull();
+  });
+});
+
+describe("the free part", () => {
+  it("writes half an hour, a little more when it ends just after, and everything on Premium", () => {
+    expect(allowance("free", 20 * 60_000)).toEqual({ writtenMs: 20 * 60_000, lockedMs: 0 });
+    expect(allowance("free", 32 * 60_000).lockedMs).toBe(0);
+    expect(allowance("free", 75 * 60_000)).toEqual({ writtenMs: FREE_WRITTEN_MS, lockedMs: 45 * 60_000 });
+    expect(allowance("pro", 75 * 60_000).lockedMs).toBe(0);
+    expect(allowance("work", 75 * 60_000).lockedMs).toBe(0);
+  });
+});
+
+describe("exports", () => {
+  const words: ExportWords = { summary: "Summary", tasks: "Next steps", decisions: "Decisions", dates: "Dates", points: "Good to know", transcript: "Transcript", aiNotice: "Summary written by AI on this phone. Check it before use." };
+  const input = {
+    recording: { title: "Doctor <visit> & tests", createdAt: new Date(2026, 4, 2, 9, 30).getTime(), durationMs: 40_000 },
+    notes: { summary: "Blood pressure is still high.", items: [{ id: "1", kind: "task" as const, text: "Book a blood test.", lines: [6], done: true }] },
+    lines: visit,
+    words,
+  };
+
+  it("writes plain text with the moment each step was said", () => {
+    const f = exportRecording(input, "text");
+    expect(f.filename).toBe("Doctor-visit-tests.txt");
+    expect(f.body).toContain("Next steps\n✓ Book a blood test. (0:25)");
+    expect(f.body).toContain(words.aiNotice);
+    expect(exportRecording({ ...input, notesOnly: true }, "text").body).not.toContain("Transcript");
+  });
+
+  it("writes a Word file our own reader opens", () => {
+    const f = exportRecording(input, "docx");
+    const text = documentXmlToText(new TextDecoder().decode(unzipSync(f.body as Uint8Array)["word/document.xml"]!));
+    expect(text).toContain("Doctor <visit> & tests");
+    expect(text).toContain("Book a blood test.");
+    expect(text).toContain("once a day, in the morning");
+  });
+
+  it("escapes the printed page and writes subtitles that never overlap", () => {
+    expect(exportRecording(input, "html").body).toContain("<h1>Doctor &lt;visit&gt; &amp; tests</h1>");
+    const srt = exportRecording({ ...input, lines: [{ no: 1, startMs: 0, endMs: 9000, text: "One" }, { no: 2, startMs: 3_661_040, endMs: 3_661_040, text: "Two" }] }, "srt").body as string;
+    expect(srt).toContain("1\n00:00:00,000 --> 00:00:09,000\nOne\n\n2\n01:01:01,040 --> 01:01:01,740\nTwo\n");
+  });
+});

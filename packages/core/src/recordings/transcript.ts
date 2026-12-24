@@ -1,0 +1,185 @@
+import { cleanTranscript } from "../voice/transcript";
+import type { TranscriptLine } from "./types";
+
+/** What a speech engine returns for one slice; times are relative to the slice. */
+export interface HeardSegment {
+  text: string;
+  startMs: number;
+  endMs: number;
+}
+
+export interface SpeechSpan {
+  startMs: number;
+  endMs: number;
+}
+
+export type HeardLine = Omit<TranscriptLine, "no">;
+
+/* Lines read as speech: long enough to make sense alone, short enough to tap and hear. */
+const LINE_CHARS = 180;
+const LINE_MS = 14_000;
+/* CJK has no spaces and carries more per character. */
+const CJK = /[぀-ヿ一-鿿가-힯]/u;
+
+/* Whisper was trained on subtitles and writes these over silence and noise. Whole-line matches only. */
+const PHANTOMS: readonly RegExp[] = [
+  /^(thanks?( you)?( so much| very much)?( for (watching|listening))?|thank you for your (time|attention)|please subscribe.*|(like|don't forget to) (and )?subscribe.*|see you (in the )?next (time|video)|bye([- ]bye)?|you)$/,
+  /^(subtitles?|captions?|transcri(bed|ption)|translat(ed|ion)) (by|:).*$/,
+  /amara\.org/,
+  /^(untertitel(ung)? (im auftrag|von|der|des) .*|vielen dank( fürs zuschauen)?|das war's)$/,
+  /^(sous-titr(es|age).*|merci d'avoir regardé.*)$/,
+  /^(subtítulos.*(comunidad|realizados).*|gracias por ver.*|¡?suscríbete.*)$/,
+  /^(legendas? (pela|por).*|obrigad[oa] por assistir.*|inscreva-se.*)$/,
+  /^(ご視聴ありがとうございました|チャンネル登録.*|おやすみなさい)$/,
+  /^(시청해 ?주셔서 감사합니다|구독.*|mbc 뉴스.*|한글자막.*)$/,
+  /^(请不吝点赞.*|請不吝點贊.*|字幕(由|by|志愿者|志願者).*|谢谢(观看|大家)|謝謝(觀看|大家))$/,
+];
+
+const bare = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[.,!?;:…"“”。！？、，]+/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+export const isPhantom = (text: string): boolean => {
+  const t = bare(text);
+  return !t || PHANTOMS.some((p) => p.test(t));
+};
+
+/** Collapses "I I I I I" and "no no no no no": more than three of the same run of words is a decoder loop, not speech. */
+export function unloop(text: string): string {
+  let out = text;
+  for (let words = 6; words >= 1; words--) {
+    const unit = `((?:[^\\s]+\\s+){${words - 1}}[^\\s]+)`;
+    out = out.replace(new RegExp(`(^|\\s)${unit}(?:\\s+\\2){3,}(?=\\s|$)`, "giu"), "$1$2");
+  }
+  return out.replace(/(.{2,12}?)\1{5,}/gu, "$1");
+}
+
+/** Sentence ends, then clause ends for a speaker who never stops. Abbreviations and decimals stay whole. */
+function sentences(text: string): string[] {
+  const parts: string[] = [];
+  const limit = CJK.test(text) ? LINE_CHARS / 2 : LINE_CHARS;
+  for (const s of text.split(/(?<=[^\s.]{2}[.!?…])\s+(?=[\p{Lu}\p{Lo}\p{N}"“¿¡])|(?<=[。！？])\s*|\n+/u)) {
+    let rest = s.trim();
+    while (rest.length > limit) {
+      const window = rest.slice(0, limit);
+      let cut = Math.max(window.lastIndexOf(", "), window.lastIndexOf("; "), window.lastIndexOf("、"), window.lastIndexOf("，"));
+      if (cut < limit / 3) cut = window.lastIndexOf(" ");
+      if (cut < limit / 3) cut = limit - 1;
+      parts.push(rest.slice(0, cut + 1).trim());
+      rest = rest.slice(cut + 1).trim();
+    }
+    if (rest) parts.push(rest);
+  }
+  return parts;
+}
+
+/** The moment `share` (0..1) of the speech inside a segment has been spoken, stepping over its silences. */
+function momentAt(share: number, segment: SpeechSpan, speech: readonly SpeechSpan[]): number {
+  const spans = speech.map((s) => ({ startMs: Math.max(s.startMs, segment.startMs), endMs: Math.min(s.endMs, segment.endMs) })).filter((s) => s.endMs > s.startMs);
+  if (!spans.length) return segment.startMs + share * (segment.endMs - segment.startMs);
+  let left = share * spans.reduce((sum, s) => sum + s.endMs - s.startMs, 0);
+  for (const s of spans) {
+    const length = s.endMs - s.startMs;
+    if (left < length) return s.startMs + left;
+    left -= length;
+  }
+  return spans[spans.length - 1]!.endMs;
+}
+
+/**
+ * One slice of audio as transcript lines. Parakeet answers a slice with a single segment, so its sentences are placed
+ * by their share of the speech the voice detector heard; whisper's own segment times are kept.
+ */
+export function linesFromSlice(segments: readonly HeardSegment[], sliceStartMs: number, speech: readonly SpeechSpan[] = []): HeardLine[] {
+  const lines: HeardLine[] = [];
+  for (const segment of segments) {
+    const text = unloop(cleanTranscript(segment.text).replace(/\s*\n\s*/g, " "));
+    if (isPhantom(text)) continue;
+    const parts = sentences(text);
+    const total = parts.reduce((n, p) => n + p.length, 0);
+    let before = 0;
+    for (const part of parts) {
+      const startMs = momentAt(before / total, segment, speech);
+      before += part.length;
+      const endMs = Math.max(startMs, momentAt(before / total, segment, speech));
+      lines.push({ startMs: Math.round(sliceStartMs + startMs), endMs: Math.round(sliceStartMs + endMs), text: part });
+    }
+  }
+  return joinShort(lines);
+}
+
+const ENDS = /[.!?…。！？]["”’)]?$/u;
+
+/** Whisper breaks mid-sentence; a line that did not end joins the next one while both stay short. */
+function joinShort(lines: readonly HeardLine[]): HeardLine[] {
+  const out: HeardLine[] = [];
+  for (const line of lines) {
+    const last = out[out.length - 1];
+    const fits = last && !ENDS.test(last.text) && line.startMs - last.endMs < 1200 && last.text.length + line.text.length < LINE_CHARS && line.endMs - last.startMs < LINE_MS;
+    if (last && fits) {
+      last.text = `${last.text}${CJK.test(last.text.slice(-1)) && CJK.test(line.text[0] ?? "") ? "" : " "}${line.text}`;
+      last.endMs = line.endMs;
+    } else out.push({ ...line });
+  }
+  return out;
+}
+
+/** Numbers new lines after the ones already stored, dropping a line the previous slice already ended with. */
+export function appendLines(previous: TranscriptLine | null, next: readonly HeardLine[]): TranscriptLine[] {
+  const out: TranscriptLine[] = [];
+  let last = previous;
+  let same = 0;
+  for (const line of next) {
+    same = last && bare(last.text) === bare(line.text) ? same + 1 : 0;
+    /* People do say "yes" twice; the third identical line in a row is the decoder repeating itself. */
+    if (same >= 2 || (same === 1 && bare(line.text).length > 24)) continue;
+    const numbered: TranscriptLine = { ...line, no: (last?.no ?? 0) + 1 };
+    out.push(numbered);
+    last = numbered;
+  }
+  return out;
+}
+
+export interface Paragraph {
+  startMs: number;
+  lines: TranscriptLine[];
+}
+
+/** Lines grouped for reading: a pause of two seconds or about a minute of talk starts a new paragraph. */
+export function paragraphs(lines: readonly TranscriptLine[], pauseMs = 2000, longMs = 60_000): Paragraph[] {
+  const out: Paragraph[] = [];
+  for (const line of lines) {
+    const open = out[out.length - 1];
+    const last = open?.lines[open.lines.length - 1];
+    if (!open || !last || line.startMs - last.endMs >= pauseMs || (line.startMs - open.startMs >= longMs && ENDS.test(last.text))) out.push({ startMs: line.startMs, lines: [line] });
+    else open.lines.push(line);
+  }
+  return out;
+}
+
+/** The line being spoken at `ms`, or the last one before it. */
+export function lineAt(lines: readonly TranscriptLine[], ms: number): TranscriptLine | null {
+  let lo = 0;
+  let hi = lines.length - 1;
+  let found: TranscriptLine | null = null;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (lines[mid]!.startMs <= ms) {
+      found = lines[mid]!;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found;
+}
+
+/** 7:05, 1:02:09. */
+export function clock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}

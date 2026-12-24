@@ -13,12 +13,15 @@ fi
 
 ALLOWED=(
   com.android.vending.BILLING                                   # Play Billing (spec §12.4)
-  android.permission.FOREGROUND_SERVICE                         # Play asset-delivery extraction service
-  android.permission.FOREGROUND_SERVICE_DATA_SYNC               # same service, Android 14+ type
+  android.permission.FOREGROUND_SERVICE                         # Play asset-delivery extraction service; the recorder
+  android.permission.FOREGROUND_SERVICE_DATA_SYNC               # same service, Android 14+ type; writing a recording up after it ended
+  android.permission.FOREGROUND_SERVICE_MICROPHONE              # a recording goes on with the screen off (modules/recorder)
+  android.permission.POST_NOTIFICATIONS                         # "notes are ready", asked after the first recording
+  android.permission.WAKE_LOCK                                  # the recorder keeps writing audio with the screen off
   android.permission.ACCESS_NETWORK_STATE                       # proof screen S03 reads ConnectivityManager (expo-network)
   android.permission.USE_BIOMETRIC                              # app lock (expo-local-authentication)
   android.permission.VIBRATE                                    # haptics (expo-haptics)
-  android.permission.RECORD_AUDIO                               # dictation, asked on the first mic tap (expo-speech-recognition)
+  android.permission.RECORD_AUDIO                               # recording and dictation, asked on the first tap that needs it
   android.permission.CAMERA                                     # attach sheet "Camera", asked on that tap (expo-image-picker)
   com.inbornapp.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION # androidx.core defines it for the app's own receivers
 )

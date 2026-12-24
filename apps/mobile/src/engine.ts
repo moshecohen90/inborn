@@ -38,6 +38,12 @@ let lastLoadMs = 0;
 const running = new Set<AbortController>();
 /* §10.3 case 23: chat, the documents ask, quick actions and the benchmark share one llama.cpp context, so they take turns on it. */
 const inference = new InferenceQueue();
+/* Answers someone waits for, the queued ones included, and when the last one ended. */
+let asked = 0;
+let askedAt = -Infinity;
+/* Replies with `background` that are running right now. */
+let writing = 0;
+let makeWay: (() => Promise<void>) | null = null;
 const stateListeners = new Set<(s: EngineState) => void>();
 const activityListeners = new Set<(busy: boolean) => void>();
 
@@ -167,6 +173,28 @@ export const getLastLoadMs = (): number => lastLoadMs;
 export const getEngineState = (): EngineState => state;
 export const getUnloadReason = (): UnloadReason | null => unloadReason;
 export const isGenerating = (): boolean => generating > 0;
+/** Only background work is running (GenOpts.background). */
+export const isWriting = (): boolean => writing > 0 && writing === generating;
+/** Someone waits for an answer, or got one less than `quietMs` ago. */
+export const wasAskedWithin = (quietMs: number): boolean => asked > 0 || Date.now() - askedAt < quietMs;
+
+/** Called when someone asks for an answer; the answer starts once the promise it returns has settled. */
+export function setMakeWay(fn: (() => Promise<void>) | null): void {
+  makeWay = fn;
+}
+
+/** Holds background work off until the returned function is called. */
+function ask(): { clear: Promise<void>; done(): void } {
+  asked++;
+  const clear = makeWay?.().catch((e: unknown) => console.warn("[inborn] background work did not stop", e)) ?? Promise.resolve();
+  return {
+    clear,
+    done: () => {
+      asked--;
+      askedAt = Date.now();
+    },
+  };
+}
 
 export function subscribeEngineState(l: (s: EngineState) => void): () => void {
   stateListeners.add(l);
@@ -265,11 +293,14 @@ export async function benchmarkModel(ref: ModelRef, pp: number, tg: number): Pro
   const lm = engine.engine;
   if (!lm.bench) return null;
   /* The bench runs on the same context as an answer (§10.3 case 23), so it waits for its turn like one. */
+  const wait = ask();
   const release = await inference.acquire();
   try {
+    await wait.clear;
     return await runBenchmark(engine, lm, ref, pp, tg);
   } finally {
     release();
+    wait.done();
   }
 }
 
@@ -301,6 +332,56 @@ async function runBenchmark(engine: Engine, lm: LocalLM, ref: ModelRef, pp: numb
 /* Every answer goes through here: caps applied, the guard can abort it, a stale session after an unload is replaced by the live one. */
 function guard(): Engine {
   const lm = () => getRaw().engine;
+  async function* answer(messages: Message[], opts: GenOpts, signal: AbortSignal, clear?: Promise<void>): AsyncIterable<Delta> {
+    /* Waits for whatever is already answering; a send cancelled while it waits yields nothing and never touches the context. */
+    let turn: (() => void) | undefined;
+    try {
+      turn = await inference.acquire(signal);
+    } catch (e: unknown) {
+      if (isQueuedAbort(e)) return;
+      throw e;
+    }
+    const release = turn;
+    let s: Session;
+    try {
+      await clear;
+      s = await loadSession();
+      messages = await withProjector(s, messages);
+    } catch (e: unknown) {
+      release();
+      throw e;
+    }
+    const ac = new AbortController();
+    const onAbort = () => ac.abort();
+    if (signal.aborted) ac.abort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+    running.add(ac);
+    lastGuardStop = false;
+    if (idleTimer) clearTimeout(idleTimer);
+    if (opts.background) writing++;
+    if (++generating === 1) for (const l of activityListeners) l(true);
+    try {
+      const merged: GenOpts = { ...opts, maxTokens: Math.min(opts.maxTokens ?? caps.maxTokens, caps.maxTokens), threads: opts.threads ?? caps.threads ?? undefined };
+      for await (const d of lm().generate(s, messages, merged, ac.signal)) {
+        if (!opts.background && !ac.signal.aborted && pauseCheck?.()) {
+          pausedByGuard = true;
+          lastGuardStop = true;
+          ac.abort();
+          if (__DEV__) console.log("[inborn] answer paused: background grace expired");
+        }
+        yield d;
+      }
+    } finally {
+      running.delete(ac);
+      signal.removeEventListener("abort", onAbort);
+      if (opts.background) writing--;
+      if (--generating === 0) {
+        for (const l of activityListeners) l(false);
+        if (live) armIdle();
+      }
+      release();
+    }
+  }
   const engine: LocalLM = {
     get id() {
       return lm().id;
@@ -311,50 +392,12 @@ function guard(): Engine {
     embed: (t) => lm().embed(t),
     stats: () => lm().stats(),
     async *generate(_stale: Session, messages: Message[], opts: GenOpts, signal: AbortSignal): AsyncIterable<Delta> {
-      /* Waits for whatever is already answering; a send cancelled while it waits yields nothing and never touches the context. */
-      let turn: (() => void) | undefined;
+      if (opts.background) return yield* answer(messages, opts, signal);
+      const wait = ask();
       try {
-        turn = await inference.acquire(signal);
-      } catch (e: unknown) {
-        if (isQueuedAbort(e)) return;
-        throw e;
-      }
-      const release = turn;
-      let s: Session;
-      try {
-        s = await loadSession();
-        messages = await withProjector(s, messages);
-      } catch (e: unknown) {
-        release();
-        throw e;
-      }
-      const ac = new AbortController();
-      const onAbort = () => ac.abort();
-      if (signal.aborted) ac.abort();
-      else signal.addEventListener("abort", onAbort, { once: true });
-      running.add(ac);
-      lastGuardStop = false;
-      if (idleTimer) clearTimeout(idleTimer);
-      if (++generating === 1) for (const l of activityListeners) l(true);
-      try {
-        const merged: GenOpts = { ...opts, maxTokens: Math.min(opts.maxTokens ?? caps.maxTokens, caps.maxTokens), threads: opts.threads ?? caps.threads ?? undefined };
-        for await (const d of lm().generate(s, messages, merged, ac.signal)) {
-          if (!ac.signal.aborted && pauseCheck?.()) {
-            pausedByGuard = true;
-            lastGuardStop = true;
-            ac.abort();
-            if (__DEV__) console.log("[inborn] answer paused: background grace expired");
-          }
-          yield d;
-        }
+        yield* answer(messages, opts, signal, wait.clear);
       } finally {
-        running.delete(ac);
-        signal.removeEventListener("abort", onAbort);
-        if (--generating === 0) {
-          for (const l of activityListeners) l(false);
-          if (live) armIdle();
-        }
-        release();
+        wait.done();
       }
     },
   };
@@ -372,11 +415,14 @@ type Seeing = LocalLM & { enableVision?: (path: string) => Promise<boolean> };
 /** Attaches the vision projector (spec §6.2) to the resident model; false when the engine or model cannot see. */
 export async function enableVision(mmprojPath: string): Promise<boolean> {
   /* On the context's turn: a memory warning during the 668 MB load must not release the weights under it. */
+  const wait = ask();
   const turn = await inference.acquire();
   try {
+    await wait.clear;
     return await attach(await loadSession(), mmprojPath);
   } finally {
     turn();
+    wait.done();
   }
 }
 
@@ -436,6 +482,16 @@ export async function releaseVision(): Promise<boolean> {
     const freed = await lm.releaseVision();
     if (freed) setVisionEased(true);
     return freed;
+  } finally {
+    turn();
+  }
+}
+
+/** Frees the weights for a speech model, on the context's turn: an answer that runs or waits comes first. Rejects when `signal` aborts the wait. */
+export async function makeRoom(signal: AbortSignal): Promise<void> {
+  const turn = await inference.acquire(signal);
+  try {
+    await unloadSession("manual");
   } finally {
     turn();
   }

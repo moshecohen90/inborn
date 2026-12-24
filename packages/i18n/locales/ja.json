@@ -1321,5 +1321,12 @@
   "personas.icon.flask": "フラスコ",
   "personas.icon.compass": "コンパス",
   "proof.permissionState.ios": "iOSにはこの権限がありません · 使うのは頼んだダウンロードのときだけ",
-  "proof.permissionState.web": "ブラウザにはこの権限がありません · 使うのは頼んだダウンロードのときだけ"
+  "proof.permissionState.web": "ブラウザにはこの権限がありません · 使うのは頼んだダウンロードのときだけ",
+  "recorder.channel": "録音",
+  "recorder.recording": "録音中",
+  "recorder.paused": "録音を一時停止中",
+  "recorder.working": "{device, select, phone {このスマホ} tablet {このタブレット} computer {このパソコン} other {このブラウザ}}で文字に起こしています",
+  "recorder.pause": "一時停止",
+  "recorder.resume": "再開",
+  "recorder.stop": "停止"
 }

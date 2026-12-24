@@ -21,6 +21,7 @@ import {
   getUnloadReason,
   consumeCarriedOver,
   isGenerating,
+  isWriting,
   loadSession,
   noteBackground,
   noteForeground,
@@ -307,7 +308,8 @@ class DeviceGuard {
       /* While weights are being swapped the policy still sees the old tier, so the line does not flicker mid-switch. */
       currentTier: this.switching ? this.switchFrom : tierOf(peekEngine()?.model.id ?? "instant"),
       generating: isGenerating(),
-      backgroundedForMs: this.backgroundedAt === null ? null : now - this.backgroundedAt,
+      /* Notes of a recording are written behind a closed app on purpose; only heat and memory may stop them. */
+      backgroundedForMs: this.backgroundedAt === null || isWriting() ? null : now - this.backgroundedAt,
       pausedInBackground: this.pausedInBackground,
       throttling: this.speed.isThrottling(now),
       ...(this.tiers ? { availableTiers: this.tiers() } : {}),

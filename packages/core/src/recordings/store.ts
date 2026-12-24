@@ -1,0 +1,274 @@
+import type { SqlDriver, SqlValue } from "../rag/sql";
+import type { NotesPart } from "./notes";
+import type { NoteItem, Recording, RecordingNotes, RecordingPaper, TranscriptLine } from "./types";
+
+/** Lives in the same encrypted file as the chats, applied at open like the document tables. */
+export const RECORDINGS_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS recordings (
+  id TEXT PRIMARY KEY NOT NULL,
+  title TEXT NOT NULL,
+  title_source TEXT NOT NULL,
+  origin TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  duration_ms INTEGER NOT NULL DEFAULT 0,
+  audio TEXT,
+  size_bytes INTEGER NOT NULL DEFAULT 0,
+  stage TEXT NOT NULL,
+  language TEXT,
+  transcribed_ms INTEGER NOT NULL DEFAULT 0,
+  peaks TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS recordings_order ON recordings (created_at DESC);
+CREATE TABLE IF NOT EXISTS recording_lines (
+  recording_id TEXT NOT NULL REFERENCES recordings (id) ON DELETE CASCADE,
+  no INTEGER NOT NULL,
+  start_ms INTEGER NOT NULL,
+  end_ms INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  edited INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (recording_id, no)
+);
+CREATE TABLE IF NOT EXISTS recording_notes (
+  recording_id TEXT PRIMARY KEY NOT NULL REFERENCES recordings (id) ON DELETE CASCADE,
+  summary TEXT NOT NULL,
+  items TEXT NOT NULL,
+  model_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  covered_ms INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS recording_drafts (
+  recording_id TEXT PRIMARY KEY NOT NULL REFERENCES recordings (id) ON DELETE CASCADE,
+  parts TEXT NOT NULL,
+  covered_ms INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS recording_papers (
+  id TEXT PRIMARY KEY NOT NULL,
+  recording_id TEXT NOT NULL REFERENCES recordings (id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  file TEXT NOT NULL,
+  text TEXT NOT NULL,
+  added_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS recording_papers_by_recording ON recording_papers (recording_id, added_at);
+`;
+
+/** For the database repair: parents before the rows that point at them. */
+export const RECORDING_TABLES = ["recordings", "recording_lines", "recording_notes", "recording_drafts", "recording_papers"] as const;
+
+/** Parts of the notes written before an interruption. */
+export interface NotesDraft {
+  parts: NotesPart[];
+  coveredMs: number;
+}
+
+export interface RecordingHit {
+  recordingId: string;
+  /** Null when only the title matched. */
+  line: TranscriptLine | null;
+}
+
+export type NewRecording = Omit<Recording, "notesMs">;
+export type RecordingPatch = Partial<Omit<NewRecording, "id" | "origin" | "createdAt">>;
+
+export interface RecordingStore {
+  list(): Promise<Recording[]>;
+  get(id: string): Promise<Recording | null>;
+  add(recording: NewRecording): Promise<void>;
+  patch(id: string, patch: RecordingPatch): Promise<void>;
+  remove(id: string): Promise<void>;
+  lines(id: string): Promise<TranscriptLine[]>;
+  lastLine(id: string): Promise<TranscriptLine | null>;
+  /** The new lines and how far they reach, together: after a crash the next run neither repeats nor skips a slice. */
+  commitLines(id: string, lines: readonly TranscriptLine[], transcribedMs: number, language: string | null): Promise<void>;
+  clearLines(id: string): Promise<void>;
+  editLine(id: string, no: number, text: string): Promise<void>;
+  notes(id: string): Promise<RecordingNotes | null>;
+  putNotes(notes: RecordingNotes): Promise<void>;
+  putItems(id: string, items: readonly NoteItem[]): Promise<void>;
+  dropNotes(id: string): Promise<void>;
+  draft(id: string): Promise<NotesDraft | null>;
+  putDraft(id: string, draft: NotesDraft): Promise<void>;
+  papers(id: string): Promise<RecordingPaper[]>;
+  addPaper(paper: RecordingPaper): Promise<void>;
+  removePaper(id: string): Promise<void>;
+  search(terms: readonly string[], limit?: number): Promise<RecordingHit[]>;
+}
+
+type RecordingRow = {
+  id: string;
+  title: string;
+  title_source: Recording["titleSource"];
+  origin: Recording["origin"];
+  created_at: number;
+  duration_ms: number;
+  audio: string | null;
+  size_bytes: number;
+  stage: Recording["stage"];
+  language: string | null;
+  transcribed_ms: number;
+  peaks: string;
+  notes_ms: number | null;
+};
+type LineRow = { recording_id: string; no: number; start_ms: number; end_ms: number; text: string; edited: number };
+type NotesRow = { recording_id: string; summary: string; items: string; model_id: string; created_at: number; covered_ms: number };
+type PaperRow = { id: string; recording_id: string; kind: RecordingPaper["kind"]; name: string; file: string; text: string; added_at: number };
+
+const toRecording = (r: RecordingRow): Recording => ({
+  id: r.id,
+  title: r.title,
+  titleSource: r.title_source,
+  origin: r.origin,
+  createdAt: r.created_at,
+  durationMs: r.duration_ms,
+  audio: r.audio,
+  sizeBytes: r.size_bytes,
+  stage: r.stage,
+  language: r.language,
+  transcribedMs: r.transcribed_ms,
+  peaks: JSON.parse(r.peaks) as number[],
+  notesMs: r.notes_ms,
+});
+
+const toLine = (r: LineRow): TranscriptLine => ({ no: r.no, startMs: r.start_ms, endMs: r.end_ms, text: r.text, ...(r.edited ? { edited: true } : {}) });
+
+const COLUMNS: Record<keyof RecordingPatch, string> = {
+  title: "title",
+  titleSource: "title_source",
+  durationMs: "duration_ms",
+  audio: "audio",
+  sizeBytes: "size_bytes",
+  stage: "stage",
+  language: "language",
+  transcribedMs: "transcribed_ms",
+  peaks: "peaks",
+};
+
+const SELECT_RECORDING = "SELECT r.*, n.covered_ms AS notes_ms FROM recordings r LEFT JOIN recording_notes n ON n.recording_id = r.id";
+
+const INSERT_LINE = "INSERT OR REPLACE INTO recording_lines (recording_id, no, start_ms, end_ms, text, edited) VALUES (?, ?, ?, ?, ?, ?)";
+
+const escapeLike = (term: string) => term.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+export class SqlRecordingStore implements RecordingStore {
+  private constructor(private readonly db: SqlDriver) {}
+
+  static async open(db: SqlDriver): Promise<SqlRecordingStore> {
+    await db.exec(RECORDINGS_SCHEMA_SQL);
+    return new SqlRecordingStore(db);
+  }
+
+  async list(): Promise<Recording[]> {
+    return (await this.db.all<RecordingRow>(`${SELECT_RECORDING} ORDER BY r.created_at DESC, r.id`)).map(toRecording);
+  }
+
+  async get(id: string): Promise<Recording | null> {
+    const r = (await this.db.all<RecordingRow>(`${SELECT_RECORDING} WHERE r.id = ?`, [id]))[0];
+    return r ? toRecording(r) : null;
+  }
+
+  async add(r: NewRecording): Promise<void> {
+    await this.db.run(
+      "INSERT INTO recordings (id, title, title_source, origin, created_at, duration_ms, audio, size_bytes, stage, language, transcribed_ms, peaks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [r.id, r.title, r.titleSource, r.origin, r.createdAt, r.durationMs, r.audio, r.sizeBytes, r.stage, r.language, r.transcribedMs, JSON.stringify(r.peaks)],
+    );
+  }
+
+  async patch(id: string, patch: RecordingPatch): Promise<void> {
+    const keys = (Object.keys(patch) as (keyof RecordingPatch)[]).filter((k) => patch[k] !== undefined);
+    if (!keys.length) return;
+    const value = (k: keyof RecordingPatch): SqlValue => (k === "peaks" ? JSON.stringify(patch.peaks) : (patch[k] as SqlValue));
+    await this.db.run(`UPDATE recordings SET ${keys.map((k) => `${COLUMNS[k]} = ?`).join(", ")} WHERE id = ?`, [...keys.map(value), id]);
+  }
+
+  /* Explicit deletes rather than relying on foreign_keys being on for this connection. */
+  async remove(id: string): Promise<void> {
+    await this.db.batch([...RECORDING_TABLES].reverse().map((t) => ({ sql: `DELETE FROM ${t} WHERE ${t === "recordings" ? "id" : "recording_id"} = ?`, params: [id] })));
+  }
+
+  async lines(id: string): Promise<TranscriptLine[]> {
+    return (await this.db.all<LineRow>("SELECT * FROM recording_lines WHERE recording_id = ? ORDER BY no", [id])).map(toLine);
+  }
+
+  async lastLine(id: string): Promise<TranscriptLine | null> {
+    const r = (await this.db.all<LineRow>("SELECT * FROM recording_lines WHERE recording_id = ? ORDER BY no DESC LIMIT 1", [id]))[0];
+    return r ? toLine(r) : null;
+  }
+
+  async commitLines(id: string, lines: readonly TranscriptLine[], transcribedMs: number, language: string | null): Promise<void> {
+    await this.db.batch([
+      ...lines.map((l) => ({ sql: INSERT_LINE, params: [id, l.no, l.startMs, l.endMs, l.text, l.edited ? 1 : 0] as SqlValue[] })),
+      { sql: "UPDATE recordings SET transcribed_ms = ?, language = COALESCE(language, ?) WHERE id = ?", params: [transcribedMs, language, id] },
+    ]);
+  }
+
+  async clearLines(id: string): Promise<void> {
+    await this.db.batch([
+      ...["recording_lines", "recording_notes", "recording_drafts"].map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })),
+      { sql: "UPDATE recordings SET transcribed_ms = 0 WHERE id = ?", params: [id] },
+    ]);
+  }
+
+  async editLine(id: string, no: number, text: string): Promise<void> {
+    await this.db.run("UPDATE recording_lines SET text = ?, edited = 1 WHERE recording_id = ? AND no = ?", [text, id, no]);
+  }
+
+  async notes(id: string): Promise<RecordingNotes | null> {
+    const r = (await this.db.all<NotesRow>("SELECT * FROM recording_notes WHERE recording_id = ?", [id]))[0];
+    return r ? { recordingId: r.recording_id, summary: r.summary, items: JSON.parse(r.items) as NoteItem[], modelId: r.model_id, createdAt: r.created_at, coveredMs: r.covered_ms } : null;
+  }
+
+  /** Finished notes replace the draft they were built from. */
+  async putNotes(n: RecordingNotes): Promise<void> {
+    await this.db.batch([
+      {
+        sql: "INSERT OR REPLACE INTO recording_notes (recording_id, summary, items, model_id, created_at, covered_ms) VALUES (?, ?, ?, ?, ?, ?)",
+        params: [n.recordingId, n.summary, JSON.stringify(n.items), n.modelId, n.createdAt, n.coveredMs],
+      },
+      { sql: "DELETE FROM recording_drafts WHERE recording_id = ?", params: [n.recordingId] },
+    ]);
+  }
+
+  async putItems(id: string, items: readonly NoteItem[]): Promise<void> {
+    await this.db.run("UPDATE recording_notes SET items = ? WHERE recording_id = ?", [JSON.stringify(items), id]);
+  }
+
+  async dropNotes(id: string): Promise<void> {
+    await this.db.batch(["recording_notes", "recording_drafts"].map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })));
+  }
+
+  async draft(id: string): Promise<NotesDraft | null> {
+    const r = (await this.db.all<{ parts: string; covered_ms: number }>("SELECT parts, covered_ms FROM recording_drafts WHERE recording_id = ?", [id]))[0];
+    return r ? { parts: JSON.parse(r.parts) as NotesPart[], coveredMs: r.covered_ms } : null;
+  }
+
+  async putDraft(id: string, d: NotesDraft): Promise<void> {
+    await this.db.run("INSERT OR REPLACE INTO recording_drafts (recording_id, parts, covered_ms) VALUES (?, ?, ?)", [id, JSON.stringify(d.parts), d.coveredMs]);
+  }
+
+  async papers(id: string): Promise<RecordingPaper[]> {
+    const rows = await this.db.all<PaperRow>("SELECT * FROM recording_papers WHERE recording_id = ? ORDER BY added_at, id", [id]);
+    return rows.map((r) => ({ id: r.id, recordingId: r.recording_id, kind: r.kind, name: r.name, file: r.file, text: r.text, addedAt: r.added_at }));
+  }
+
+  async addPaper(p: RecordingPaper): Promise<void> {
+    await this.db.run("INSERT OR REPLACE INTO recording_papers (id, recording_id, kind, name, file, text, added_at) VALUES (?, ?, ?, ?, ?, ?, ?)", [p.id, p.recordingId, p.kind, p.name, p.file, p.text, p.addedAt]);
+  }
+
+  async removePaper(id: string): Promise<void> {
+    await this.db.run("DELETE FROM recording_papers WHERE id = ?", [id]);
+  }
+
+  /** Recordings whose title or a single line holds every term, newest first; a title match comes with no line. */
+  async search(terms: readonly string[], limit = 60): Promise<RecordingHit[]> {
+    const wanted = terms.map((t) => t.trim()).filter(Boolean);
+    if (!wanted.length) return [];
+    const like = wanted.map((t) => `%${escapeLike(t)}%`);
+    const all = (column: string) => wanted.map(() => `${column} LIKE ? ESCAPE '\\'`).join(" AND ");
+    const [titles, lines] = await Promise.all([
+      this.db.all<{ id: string }>(`SELECT id FROM recordings WHERE ${all("title")} ORDER BY created_at DESC LIMIT ?`, [...like, limit]),
+      this.db.all<LineRow>(`SELECT l.* FROM recording_lines l JOIN recordings r ON r.id = l.recording_id WHERE ${all("l.text")} ORDER BY r.created_at DESC, l.no LIMIT ?`, [...like, limit]),
+    ]);
+    return [...titles.map((r) => ({ recordingId: r.id, line: null })), ...lines.map((r) => ({ recordingId: r.recording_id, line: toLine(r) }))].slice(0, limit);
+  }
+}

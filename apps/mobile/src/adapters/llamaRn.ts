@@ -165,6 +165,7 @@ export class LlamaRnLM implements LocalLM {
           stop,
           enable_thinking: enableThinking,
           reasoning_format: "auto",
+          ...(opts.schema ? { response_format: { type: "json_schema" as const, json_schema: { strict: true, schema: opts.schema } } } : {}),
         },
         (data) => {
           /* rewind() clears the stop flag when the native worker starts the completion, so a stop sent before that is lost; repeat it on the first token. */

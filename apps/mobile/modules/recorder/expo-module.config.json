@@ -1,0 +1,5 @@
+{
+  "platforms": ["android", "ios"],
+  "android": { "modules": ["com.inbornapp.recorder.RecorderModule"] },
+  "ios": { "modules": ["RecorderModule"] }
+}

@@ -60,6 +60,7 @@ vi.mock("../engine", () => ({
     return was;
   },
   isGenerating: () => engine.generating,
+  isWriting: () => false,
   loadSession: async () => undefined,
   noteBackground() {},
   noteForeground() {},

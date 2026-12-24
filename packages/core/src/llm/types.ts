@@ -60,6 +60,10 @@ export interface GenOpts {
   reasoning?: boolean;
   /** Threads for this answer (device guard, spec §6.5); engines that fix threads at load apply it on the next load. */
   threads?: number;
+  /** The reply must be JSON of this shape (JSON Schema); engines without grammar support ignore it, so callers still parse with care. */
+  schema?: Record<string, unknown>;
+  /** Nobody is watching this reply (notes of a recording): it steps aside for an answer someone waits for, and runs on behind a closed app. */
+  background?: boolean;
   /** Continue after Stop (F443): `messages` end with the user's turn; the assistant turn opens with this and generation goes on inside it. */
   continueFrom?: ContinueFrom;
 }

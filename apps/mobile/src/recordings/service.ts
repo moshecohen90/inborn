@@ -1,0 +1,574 @@
+import {
+  allowance,
+  newId,
+  writeNotes,
+  writtenLimit,
+  type LicenceTier,
+  type Message,
+  type NewRecording,
+  type Recording,
+  type RecordingPatch,
+  type RecordingStore,
+} from "@inborn/core";
+import type { AudioSlice, RecorderState, RecorderWords } from "../../modules/recorder";
+import { transcribe, type Ears } from "./scribe";
+
+/** The parts of the native module the service drives (modules/recorder). */
+export interface Microphone {
+  state(): RecorderState;
+  start(path: string, words: RecorderWords): Promise<void>;
+  pause(): void;
+  resume(): void;
+  stop(): Promise<RecorderState>;
+  setWorking(on: boolean, words: RecorderWords | null): Promise<boolean>;
+  repair(path: string): Promise<number>;
+  slice(path: string, fromMs: number, minMs: number, maxMs: number, last: boolean, out: string): Promise<AudioSlice | null>;
+  peaks(path: string, count: number): Promise<number[]>;
+  compress(wav: string, m4a: string): Promise<void>;
+  importMedia(uri: string, wav: string): Promise<number>;
+  cancelImport(): void;
+}
+
+export interface RecordingFiles {
+  path(name: string): string;
+  /** A scratch file outside the recordings folder. */
+  temp(name: string): string;
+  size(name: string): number;
+  exists(name: string): boolean;
+  remove(name: string): void;
+  removeTemp(name: string): void;
+  names(): string[];
+}
+
+/** The language model of this phone; one context shared with the chat. */
+export interface Writer {
+  /** Id of the model that writes notes, null while none is installed. */
+  model(): string | null;
+  /** Someone waits for a chat answer, or is still in the middle of a conversation. */
+  busy(): boolean;
+  /** Frees the weights: speech and language models do not fit side by side on most phones. Rejects when aborted. */
+  release(signal: AbortSignal): Promise<void>;
+  /** The whole reply; rejects with `WriterStopped` when the phone (heat, memory) cut it short. */
+  complete(messages: Message[], schema: Record<string, unknown>, maxTokens: number, signal: AbortSignal): Promise<string>;
+}
+
+export class WriterStopped extends Error {}
+
+export interface RecordingsDeps {
+  store: RecordingStore;
+  mic: Microphone;
+  onMic(listener: { state(s: RecorderState): void; level(durationMs: number): void; imported(share: number): void }): () => void;
+  ears: Ears & { free(): Promise<void> };
+  files: RecordingFiles;
+  writer: Writer;
+  tier(): LicenceTier;
+  words(): RecorderWords;
+  dateTitle(at: number): string;
+  now?(): number;
+}
+
+export type WorkStep = "transcript" | "notes";
+
+export interface RecordingsState {
+  recordings: Recording[];
+  live: { id: string; paused: boolean; silenced: boolean } | null;
+  work: { id: string; step: WorkStep; share: number } | null;
+  importing: { name: string; share: number } | null;
+  /** The last recording ended without the user; cleared by `seen()`. */
+  cutShort: { id: string; reason: "space" | "microphone" } | null;
+  /** Work on these stopped with an error or was cut by the phone; it starts again when the app comes back to the front. */
+  held: ReadonlySet<string>;
+}
+
+interface Job {
+  id: string;
+  step: WorkStep;
+  ac: AbortController;
+}
+
+const PEAKS = 120;
+const wavName = (id: string) => `${id}.wav`;
+const m4aName = (id: string) => `${id}.m4a`;
+const isWav = (name: string) => name.endsWith(".wav");
+
+/**
+ * Every recording of the app, and the one worker that turns audio into lines and lines into notes. Work is derived from
+ * the rows alone (how far the transcript and the notes reach), so whatever was interrupted continues at the next launch.
+ */
+export class RecordingsService {
+  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, held: new Set() };
+  private readonly listeners = new Set<() => void>();
+  private readonly offMic: () => void;
+  private job: Job | null = null;
+  private loop: Promise<void> | null = null;
+  private again = false;
+  private closed = false;
+  private wanted: string | null = null;
+  private waiting: { untilMs: number; go: () => void } | null = null;
+  private settling: Promise<void> | null = null;
+  private starting = false;
+  private resting = false;
+  private opening: Promise<void> | null = null;
+  private left: { rows: Recording[]; names: string[] } = { rows: [], names: [] };
+
+  constructor(private readonly d: RecordingsDeps) {
+    this.offMic = d.onMic({
+      state: (s) => this.onMicState(s),
+      level: (ms) => {
+        if (this.waiting && ms >= this.waiting.untilMs) this.wake();
+      },
+      imported: (share) => {
+        if (this.state.importing) this.set({ importing: { ...this.state.importing, share } });
+      },
+    });
+  }
+
+  getState = (): RecordingsState => this.state;
+  subscribe = (l: () => void): (() => void) => {
+    this.listeners.add(l);
+    return () => void this.listeners.delete(l);
+  };
+
+  /** What the last run left behind, read before anything new can start. */
+  async load(): Promise<void> {
+    const names = this.d.files.names();
+    const mic = this.d.mic.state();
+    const rows = await this.d.store.list();
+    const live = rows.find((r) => r.stage === "recording" && r.audio && mic.state !== "idle" && mic.path?.endsWith(r.audio));
+    this.left = { rows, names };
+    /* The page can be reloaded over a recording that never stopped. */
+    this.set({ recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
+  }
+
+  /** Once per app run, after `load`: interrupted recordings are sealed, orphaned files go, and unfinished work goes on. */
+  open(): Promise<void> {
+    this.opening = this.recoverAll().finally(() => {
+      this.opening = null;
+    });
+    return this.opening;
+  }
+
+  private async recoverAll(): Promise<void> {
+    const { rows, names } = this.left;
+    const running = this.state.live?.id;
+    const kept = new Set<string>();
+    for (const r of rows) {
+      if (this.closed) return;
+      if (r.stage === "recording" && r.id !== running) await this.recover(r);
+      if (r.audio) kept.add(r.audio).add(wavName(r.id)).add(m4aName(r.id));
+      for (const p of await this.d.store.papers(r.id)) kept.add(p.file);
+    }
+    for (const name of names) if (!kept.has(name)) this.d.files.remove(name);
+    await this.refresh();
+    this.pump();
+  }
+
+  /** Delete everything, and app teardown: nothing may touch the files or the database afterwards. */
+  async close(): Promise<void> {
+    this.closed = true;
+    this.d.mic.cancelImport();
+    if (this.state.live) await this.d.mic.stop().catch(() => undefined);
+    this.cancelJob();
+    await this.opening?.catch(() => undefined);
+    await this.loop?.catch(() => undefined);
+    await this.settling?.catch(() => undefined);
+    this.offMic();
+    this.listeners.clear();
+  }
+
+  // ── recording ────────────────────────────────────────────────────────────
+
+  /** The microphone permission is asked for by the caller. Rejects with the module's ERR_ codes. */
+  async start(): Promise<string> {
+    if (this.starting || this.state.live) throw Object.assign(new Error("already recording"), { code: "ERR_BUSY" });
+    this.starting = true;
+    const id = newId();
+    try {
+      /* The row first: audio with no row is swept away at the next launch, a row with no audio is only an empty line. */
+      await this.d.store.add(this.blank(id, "mic", "recording"));
+      /* Older recordings can wait: what is being said now is written out first. */
+      this.cancelJob();
+      try {
+        await this.d.mic.start(this.d.files.path(wavName(id)), this.d.words());
+      } catch (e: unknown) {
+        await this.d.store.remove(id);
+        throw e;
+      }
+      this.set({ live: { id, paused: false, silenced: false }, cutShort: null });
+      await this.refresh();
+      this.pump();
+      return id;
+    } finally {
+      this.starting = false;
+    }
+  }
+
+  pause = (): void => this.d.mic.pause();
+  resume = (): void => this.d.mic.resume();
+
+  async stop(): Promise<void> {
+    const s = await this.d.mic.stop();
+    await this.settle(s);
+  }
+
+  private onMicState(s: RecorderState): void {
+    const live = this.state.live;
+    if (!live) return;
+    if (s.state === "idle") return void this.settle(s).catch((e: unknown) => console.warn("[recordings] end", e));
+    this.set({ live: { ...live, paused: s.state === "paused", silenced: s.silenced } });
+  }
+
+  /** The recording ended: by the app, by its notification, or because the phone ran out of room. */
+  private settle(s: RecorderState): Promise<void> {
+    const live = this.state.live;
+    if (!live) return this.settling ?? Promise.resolve();
+    /* The length goes in at once: the worker measures what is left of this recording by it. */
+    this.set({
+      live: null,
+      recordings: this.state.recordings.map((r) => (r.id === live.id ? { ...r, durationMs: s.durationMs } : r)),
+      ...(s.endedBy ? { cutShort: { id: live.id, reason: s.endedBy } } : {}),
+    });
+    this.settling = (async () => {
+      this.keepAwake();
+      await this.d.store.patch(live.id, await this.recorded(live.id, s.durationMs));
+      await this.refresh();
+      this.wake();
+      this.pump();
+    })().finally(() => {
+      this.settling = null;
+    });
+    return this.settling;
+  }
+
+  private async recorded(id: string, durationMs: number): Promise<RecordingPatch> {
+    const name = wavName(id);
+    const peaks = await this.d.mic.peaks(this.d.files.path(name), PEAKS).catch(() => []);
+    return { stage: "transcribing", durationMs, sizeBytes: this.d.files.size(name), peaks };
+  }
+
+  private async recover(r: Recording): Promise<void> {
+    const ms = r.audio && this.d.files.exists(r.audio) ? await this.d.mic.repair(this.d.files.path(r.audio)).catch(() => 0) : 0;
+    if (ms < 1000) await this.d.store.remove(r.id);
+    else await this.d.store.patch(r.id, await this.recorded(r.id, ms));
+  }
+
+  private blank(id: string, origin: Recording["origin"], stage: Recording["stage"]): NewRecording {
+    const at = this.d.now?.() ?? Date.now();
+    return { id, title: this.d.dateTitle(at), titleSource: "date", origin, createdAt: at, durationMs: 0, audio: wavName(id), sizeBytes: 0, stage, language: null, transcribedMs: 0, peaks: [] };
+  }
+
+  // ── other sources and edits ──────────────────────────────────────────────
+
+  /** An audio or video file from another app. The written title replaces its file name, which is usually a serial number. */
+  async importFile(uri: string, name: string): Promise<string> {
+    if (this.state.importing) throw Object.assign(new Error("already importing"), { code: "ERR_BUSY" });
+    const id = newId();
+    this.set({ importing: { name, share: 0 } });
+    try {
+      const durationMs = await this.d.mic.importMedia(uri, this.d.files.path(wavName(id)));
+      if (this.closed) throw Object.assign(new Error("closed"), { code: "ERR_CANCELLED" });
+      const title = name.replace(/\.[a-z0-9]{2,5}$/i, "").trim();
+      await this.d.store.add({ ...this.blank(id, "import", "transcribing"), ...(title ? { title } : {}), ...(await this.recorded(id, durationMs)) });
+    } catch (e: unknown) {
+      this.d.files.remove(wavName(id));
+      throw e;
+    } finally {
+      this.set({ importing: null });
+    }
+    this.wanted = id;
+    await this.refresh();
+    this.pump();
+    return id;
+  }
+
+  cancelImport = (): void => this.d.mic.cancelImport();
+
+  async rename(id: string, title: string): Promise<void> {
+    await this.d.store.patch(id, { title: title.trim(), titleSource: "user" });
+    await this.refresh();
+  }
+
+  async remove(id: string): Promise<void> {
+    if (this.state.live?.id === id) await this.stop();
+    await this.leave(id);
+    const papers = await this.d.store.papers(id);
+    await this.d.store.remove(id);
+    for (const name of [wavName(id), m4aName(id), ...papers.map((p) => p.file)]) this.d.files.remove(name);
+    await this.refresh();
+    this.free(id);
+  }
+
+  /** Write it out again, in a language the user picked because the one heard was wrong. */
+  async rewrite(id: string, language: string | null): Promise<void> {
+    await this.leave(id);
+    await this.d.store.clearLines(id);
+    await this.d.store.patch(id, { language, stage: "transcribing" });
+    await this.first(id);
+  }
+
+  /** Notes again, after the transcript was corrected or a better model arrived. */
+  async renewNotes(id: string): Promise<void> {
+    await this.leave(id);
+    await this.d.store.dropNotes(id);
+    await this.first(id);
+  }
+
+  /** The recording on screen goes ahead of the others, and an earlier failure is tried again. */
+  async first(id: string): Promise<void> {
+    this.wanted = id;
+    this.free(id);
+    await this.refresh();
+    this.pump();
+  }
+
+  /** The app came to the front or Premium was bought: also what failed before gets another chance. */
+  look(): void {
+    this.resting = false;
+    if (this.state.held.size) this.set({ held: new Set() });
+    this.pump();
+  }
+
+  /** A model arrived or the chat went quiet. */
+  poke = (): void => this.pump();
+
+  /** Someone waits for a chat answer: whatever runs stops, and the speech models have left the memory once this resolves. */
+  async yieldToChat(): Promise<void> {
+    this.cancelJob();
+    await this.d.ears.free();
+  }
+
+  /** Nothing is written until the next `look`; for a system that forbids the work behind a closed app. */
+  async rest(): Promise<void> {
+    this.resting = true;
+    await this.yieldToChat();
+  }
+
+  seen = (): void => this.set({ cutShort: null });
+
+  // ── the worker ───────────────────────────────────────────────────────────
+
+  private pump(): void {
+    this.again = true;
+    if (this.loop || this.closed) return;
+    this.loop = this.work()
+      .catch((e: unknown) => console.warn("[recordings] worker", e))
+      .finally(() => {
+        this.loop = null;
+        if (this.again && !this.closed) this.pump();
+      });
+  }
+
+  private async work(): Promise<void> {
+    while (!this.closed) {
+      this.again = false;
+      const next = this.next();
+      if (!next) break;
+      const job: Job = { ...next, ac: new AbortController() };
+      this.job = job;
+      this.keepAwake();
+      this.set({ work: { id: job.id, step: job.step, share: 0 } });
+      try {
+        await (job.step === "transcript" ? this.hear(job) : this.note(job));
+      } catch (e: unknown) {
+        if (!job.ac.signal.aborted) {
+          if (!(e instanceof WriterStopped)) console.warn(`[recordings] ${job.step} of ${job.id}`, e);
+          this.set({ held: new Set([...this.state.held, job.id]) });
+        }
+      } finally {
+        this.job = null;
+        this.set({ work: null });
+      }
+      if (!this.closed) await this.refresh();
+    }
+    await this.d.ears.free();
+    /* Also after a recording that needs nothing more: the service waits for this answer before it leaves. */
+    if (!this.again || this.closed) await this.d.mic.setWorking(false, null).catch(() => false);
+  }
+
+  /** The recording being made, then the one the user asked for, then newest first; every transcript before any notes. */
+  private next(): Omit<Job, "ac"> | null {
+    if (this.resting || this.d.writer.busy()) return null;
+    const { live, held, recordings } = this.state;
+    const order = [...recordings].sort((a, b) => Number(b.id === live?.id) - Number(a.id === live?.id) || Number(b.id === this.wanted) - Number(a.id === this.wanted));
+    const open = order.filter((r) => !held.has(r.id));
+    const spoken = open.find((r) => this.owesTranscript(r));
+    if (spoken) return { id: spoken.id, step: "transcript" };
+    /* While the microphone is open the language model stays out of memory. */
+    if (live || !this.d.writer.model()) return null;
+    const silent = open.find((r) => r.stage === "ready" && r.transcribedMs > 0 && (r.notesMs === null || r.notesMs < r.transcribedMs) && !this.wordless.has(r.id));
+    return silent ? { id: silent.id, step: "notes" } : null;
+  }
+
+  /** Recordings nobody spoke in: nothing to write notes from. */
+  private readonly wordless = new Set<string>();
+
+  private owesTranscript(r: Recording): boolean {
+    if (!r.audio) return false;
+    if (r.id === this.state.live?.id) {
+      const limit = writtenLimit(this.d.tier());
+      return limit === null || r.transcribedMs < limit;
+    }
+    if (r.stage === "recording") return false;
+    return r.stage === "transcribing" || r.transcribedMs < allowance(this.d.tier(), r.durationMs).writtenMs;
+  }
+
+  private async hear(job: Job): Promise<void> {
+    const { id } = job;
+    const r = await this.d.store.get(id);
+    if (!r?.audio) return;
+    await this.d.writer.release(job.ac.signal);
+    const live = () => this.state.live?.id === id;
+    const scratch = `${id}.slice.wav`;
+    /* Only a finished recording is .m4a; more of it is written when Premium arrives or the language is corrected. */
+    const decoded = isWav(r.audio) ? null : `${id}.again.wav`;
+    try {
+      if (decoded) await this.d.mic.importMedia(this.d.files.path(r.audio), this.d.files.temp(decoded));
+      const source = decoded ? this.d.files.temp(decoded) : this.d.files.path(r.audio);
+      const target = () => {
+        const now = this.state.recordings.find((x) => x.id === id);
+        return allowance(this.d.tier(), now?.durationMs || r.durationMs).writtenMs;
+      };
+      const at = await transcribe({
+        recording: r,
+        store: this.d.store,
+        ears: this.d.ears,
+        slice: async (from, min, max, last) => {
+          const s = await this.d.mic.slice(source, from, min, max, last, this.d.files.temp(scratch));
+          return s && { path: this.d.files.temp(scratch), endMs: s.endMs, peakDb: s.peakDb };
+        },
+        live,
+        more: (untilMs) => this.moreAudio(untilMs, job.ac.signal),
+        limitMs: () => (live() ? writtenLimit(this.d.tier()) : target()),
+        signal: job.ac.signal,
+        onProgress: (ms) => {
+          this.keepAwake();
+          this.set({
+            recordings: this.state.recordings.map((x) => (x.id === id ? { ...x, transcribedMs: ms } : x)),
+            work: { id, step: "transcript", share: live() ? 1 : Math.min(1, ms / Math.max(1, target())) },
+          });
+        },
+      });
+      if (job.ac.signal.aborted || live()) return;
+      await this.settling?.catch(() => undefined);
+      await this.finish(id, at);
+    } finally {
+      this.d.files.removeTemp(scratch);
+      if (decoded) this.d.files.removeTemp(decoded);
+    }
+  }
+
+  /** Everything this tier writes is written: the big file gives way to a small one. */
+  private async finish(id: string, at: number): Promise<void> {
+    const r = await this.d.store.get(id);
+    if (!r?.audio) return;
+    const transcribedMs = Math.max(at, allowance(this.d.tier(), r.durationMs).writtenMs);
+    if (isWav(r.audio)) {
+      const small = m4aName(id);
+      try {
+        await this.d.mic.compress(this.d.files.path(r.audio), this.d.files.path(small));
+        await this.d.store.patch(id, { stage: "ready", transcribedMs, audio: small, sizeBytes: this.d.files.size(small) });
+        this.d.files.remove(r.audio);
+        return;
+      } catch (e: unknown) {
+        /* The original still plays; it only takes more room. */
+        console.warn("[recordings] compress", e);
+        this.d.files.remove(small);
+      }
+    }
+    await this.d.store.patch(id, { stage: "ready", transcribedMs });
+  }
+
+  private async note(job: Job): Promise<void> {
+    const { id } = job;
+    const [r, lines, draft, papers] = await Promise.all([this.d.store.get(id), this.d.store.lines(id), this.d.store.draft(id), this.d.store.papers(id)]);
+    const modelId = this.d.writer.model();
+    if (!r || !modelId) return;
+    if (!lines.length) return void this.wordless.add(id);
+    await this.d.ears.free();
+    const coveredMs = r.transcribedMs;
+    const written = await writeNotes(lines, {
+      complete: (messages, schema, maxTokens) => this.d.writer.complete(messages, schema, maxTokens, job.ac.signal),
+      language: r.language,
+      durationMs: r.durationMs,
+      papers: papers.map((p) => ({ name: p.name, text: p.text })),
+      done: draft?.coveredMs === coveredMs ? draft.parts : [],
+      onPart: async (parts, total) => {
+        await this.d.store.putDraft(id, { parts: [...parts], coveredMs });
+        this.keepAwake();
+        this.set({ work: { id, step: "notes", share: parts.length / (total + 1) } });
+      },
+      signal: job.ac.signal,
+    });
+    if (job.ac.signal.aborted) return;
+    if (!written) throw new Error("the model wrote nothing usable");
+    await this.d.store.putNotes({
+      recordingId: id,
+      summary: written.summary,
+      items: written.items.map((i) => ({ ...i, id: newId() })),
+      modelId,
+      createdAt: this.d.now?.() ?? Date.now(),
+      coveredMs,
+    });
+    /* Read again: the user may have named it while the notes were being written. */
+    const now = await this.d.store.get(id);
+    if (written.title && now?.titleSource !== "user") await this.d.store.patch(id, { title: written.title, titleSource: "written" });
+  }
+
+  private moreAudio(untilMs: number, signal: AbortSignal): Promise<void> {
+    if (signal.aborted) return Promise.resolve();
+    return new Promise((resolve) => {
+      const go = () => {
+        this.waiting = null;
+        signal.removeEventListener("abort", go);
+        resolve();
+      };
+      signal.addEventListener("abort", go, { once: true });
+      this.waiting = { untilMs, go };
+    });
+  }
+
+  private wake(): void {
+    this.waiting?.go();
+  }
+
+  /** Asked again at every step: the hold on the processor runs out by itself, in case this side dies. */
+  private keepAwake(): void {
+    if (!this.state.live) void this.d.mic.setWorking(true, this.d.words()).catch(() => false);
+  }
+
+  private cancelJob(): void {
+    this.job?.ac.abort();
+  }
+
+  /** Keeps the worker off this recording, waiting until it let go; `first` or `free` gives it back. */
+  private async leave(id: string): Promise<void> {
+    this.set({ held: new Set([...this.state.held, id]) });
+    if (this.job?.id !== id) return;
+    this.cancelJob();
+    await new Promise<void>((resolve) => {
+      if (this.job?.id !== id) return resolve();
+      const off = this.subscribe(() => {
+        if (this.job?.id === id) return;
+        off();
+        resolve();
+      });
+    });
+  }
+
+  private free(id: string): void {
+    this.wordless.delete(id);
+    if (!this.state.held.has(id)) return;
+    const held = new Set(this.state.held);
+    held.delete(id);
+    this.set({ held });
+  }
+
+  private async refresh(): Promise<void> {
+    this.set({ recordings: await this.d.store.list() });
+  }
+
+  private set(patch: Partial<RecordingsState>): void {
+    this.state = { ...this.state, ...patch };
+    for (const l of [...this.listeners]) l();
+  }
+}

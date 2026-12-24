@@ -1321,5 +1321,12 @@
   "personas.icon.flask": "[Flàsk~~]",
   "personas.icon.compass": "[Cômpàss~~~]",
   "proof.permissionState.ios": "[ïÖS hàs ñô süçh pérmïssïôñ · üséd ôñlÿ fôr à dôwñlôàd ÿôü àsk fôr~~~~~~~~~~~~~~~~~~~~~~~~~~]",
-  "proof.permissionState.web": "[à brôwsér hàs ñô süçh pérmïssïôñ · üséd ôñlÿ fôr à dôwñlôàd ÿôü àsk fôr~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
+  "proof.permissionState.web": "[à brôwsér hàs ñô süçh pérmïssïôñ · üséd ôñlÿ fôr à dôwñlôàd ÿôü àsk fôr~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
+  "recorder.channel": "[Réçôrdïñgs~~~~]",
+  "recorder.recording": "[Réçôrdïñg~~~~]",
+  "recorder.paused": "[Réçôrdïñg pàüséd~~~~~~~]",
+  "recorder.working": "[Wrïtïñg ït ôüt ôñ thïs {device}~~~~~~~~~~]",
+  "recorder.pause": "[Pàüsé~~]",
+  "recorder.resume": "[Résümé~~~]",
+  "recorder.stop": "[Stôp~~]"
 }

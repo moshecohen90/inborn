@@ -4,6 +4,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      apk:
+        description: "Also build the QA APK (arm64, no models inside)"
+        type: boolean
+        default: false
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -37,3 +42,26 @@ jobs:
       - run: ./gradlew --no-daemon :app:processReleaseManifest -x :doc-extract:verifyOcrAssets
         working-directory: apps/mobile/android
       - run: bash scripts/check-android-permissions.sh apps/mobile/android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
+  # Compiles every native module and the shrunk release form of the app; the models are not on the runner, so the packs are left out.
+  android-qa-apk:
+    if: ${{ inputs.apk }}
+    runs-on: ubuntu-latest
+    env:
+      APP_VARIANT: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @inborn/mobile exec expo prebuild -p android --no-install
+      - run: ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=arm64-v8a -x :doc-extract:verifyOcrAssets
+        working-directory: apps/mobile/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inborn-qa-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          retention-days: 3

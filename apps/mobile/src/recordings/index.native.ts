@@ -1,0 +1,116 @@
+import { AppState, Platform } from "react-native";
+import { i18next } from "@inborn/i18n";
+import { SqlRecordingStore } from "@inborn/core";
+import { onRecorder, recorder } from "../../modules/recorder";
+import { setMakeWay, subscribeActivity } from "../engine";
+import { DEV_TIER } from "../licence/devFlags";
+import { getLicence, licenceIfStarted } from "../licence/licence";
+import { openKeyedDb } from "../storage/keyedDb";
+import { getVault } from "../vault/store";
+import { setRecordings } from "./current";
+import { getEars } from "./ears";
+import { recordingFiles } from "./files";
+import { RecordingsService } from "./service";
+import { phoneWriter, QUIET_MS } from "./writer";
+
+export { getRecordings, useRecordings } from "./current";
+
+const t = (key: string) => i18next.t(key);
+
+const words = () => ({
+  channel: t("recorder.channel"),
+  recording: t("recorder.recording"),
+  paused: t("recorder.paused"),
+  working: t("recorder.working"),
+  pause: t("recorder.pause"),
+  resume: t("recorder.resume"),
+  stop: t("recorder.stop"),
+});
+
+const dateTitle = (at: number) => new Intl.DateTimeFormat(i18next.language, { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(at));
+
+let opened: Promise<() => Promise<void>> | null = null;
+
+/** The list is there when this resolves; a recording cut off by a crash is repaired after it. */
+export async function openRecordings(): Promise<void> {
+  if (!recorder) return;
+  opened ??= start(recorder);
+  await opened.catch((e: unknown) => {
+    opened = null;
+    console.warn("[recordings] not available", e);
+  });
+}
+
+async function start(mic: NonNullable<typeof recorder>): Promise<() => Promise<void>> {
+  const db = await openKeyedDb();
+  let service: RecordingsService;
+  try {
+    service = new RecordingsService({
+      store: await SqlRecordingStore.open(db.driver),
+      mic,
+      onMic: (l) => {
+        const off = [onRecorder("onState", l.state), onRecorder("onLevel", (e) => l.level(e.durationMs)), onRecorder("onImport", (e) => l.imported(e.share))];
+        return () => off.forEach((f) => f());
+      },
+      ears: getEars(),
+      files: recordingFiles,
+      writer: phoneWriter,
+      tier: () => DEV_TIER ?? licenceIfStarted()?.tier ?? "free",
+      words,
+      dateTitle,
+    });
+    await service.load();
+  } catch (e: unknown) {
+    await db.close();
+    throw e;
+  }
+  setRecordings(service);
+  const off = connect(service);
+  void service.open().catch((e: unknown) => console.warn("[recordings] open", e));
+  return async () => {
+    off();
+    setRecordings(null);
+    await service.close();
+    await db.close();
+  };
+}
+
+/** Everything outside this folder that lets the worker start, or makes it stop. */
+function connect(service: RecordingsService): () => void {
+  let quiet: ReturnType<typeof setTimeout> | null = null;
+  let offLicence: (() => void) | null = null;
+  let over = false;
+  setMakeWay(() => service.yieldToChat());
+  const off = [
+    subscribeActivity((busy) => {
+      if (quiet) clearTimeout(quiet);
+      quiet = busy ? null : setTimeout(service.poke, QUIET_MS + 1000);
+    }),
+    getVault().subscribe(service.poke),
+  ];
+  const app = AppState.addEventListener("change", (s) => {
+    if (s === "active") service.look();
+    /* iOS kills an app that uses the graphics chip from the background; Android has the foreground service. */
+    else if (s === "background" && Platform.OS === "ios") void service.rest();
+    else if (s === "background") service.poke();
+  });
+  void getLicence().then((m) => {
+    if (!over) offLicence = m.subscribe(() => service.look());
+  });
+  return () => {
+    over = true;
+    setMakeWay(null);
+    if (quiet) clearTimeout(quiet);
+    for (const f of off) f();
+    offLicence?.();
+    app.remove();
+  };
+}
+
+/** Delete everything: the worker stops and the database file is let go before it is deleted. */
+export async function closeRecordings(): Promise<void> {
+  const was = opened;
+  opened = null;
+  const close = await was?.catch(() => null);
+  await close?.();
+}

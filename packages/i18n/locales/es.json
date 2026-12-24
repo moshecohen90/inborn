@@ -1321,5 +1321,12 @@
   "personas.icon.flask": "Matraz",
   "personas.icon.compass": "Brújula",
   "proof.permissionState.ios": "iOS no tiene ese permiso · solo se usa para una descarga que pides",
-  "proof.permissionState.web": "un navegador no tiene ese permiso · solo se usa para una descarga que pides"
+  "proof.permissionState.web": "un navegador no tiene ese permiso · solo se usa para una descarga que pides",
+  "recorder.channel": "Grabaciones",
+  "recorder.recording": "Grabando",
+  "recorder.paused": "Grabación en pausa",
+  "recorder.working": "Pasando a texto en {device, select, phone {este teléfono} tablet {esta tableta} computer {esta computadora} other {este navegador}}",
+  "recorder.pause": "Pausar",
+  "recorder.resume": "Reanudar",
+  "recorder.stop": "Detener"
 }

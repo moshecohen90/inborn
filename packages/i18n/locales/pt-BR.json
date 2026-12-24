@@ -1321,5 +1321,12 @@
   "personas.icon.flask": "Frasco",
   "personas.icon.compass": "Bússola",
   "proof.permissionState.ios": "o iOS não tem essa permissão · usada só para um download que você pede",
-  "proof.permissionState.web": "um navegador não tem essa permissão · usada só para um download que você pede"
+  "proof.permissionState.web": "um navegador não tem essa permissão · usada só para um download que você pede",
+  "recorder.channel": "Gravações",
+  "recorder.recording": "Gravando",
+  "recorder.paused": "Gravação pausada",
+  "recorder.working": "Transcrevendo {device, select, phone {neste celular} tablet {neste tablet} computer {neste computador} other {neste navegador}}",
+  "recorder.pause": "Pausar",
+  "recorder.resume": "Continuar",
+  "recorder.stop": "Parar"
 }
