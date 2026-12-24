@@ -49,9 +49,9 @@ function withReleaseSize(config) {
     const list = (items) => items.map((s) => `"${s}"`).join(", ");
     config.modResults.contents += `
 ${MARK}
-android.packagingOptions.jniLibs.excludes += [${list(EXCLUDE.jniLibs)}]
-android.packagingOptions.resources.excludes += [${list(EXCLUDE.resources)}]
-android.androidResources.ignoreAssetsPatterns += ["!ggml-hexagon"]
+android.packagingOptions.jniLibs.excludes.addAll([${list(EXCLUDE.jniLibs)}])
+android.packagingOptions.resources.excludes.addAll([${list(EXCLUDE.resources)}])
+android.androidResources.ignoreAssetsPatterns.addAll(["!ggml-hexagon"])
 `;
     return config;
   });

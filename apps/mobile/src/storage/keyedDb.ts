@@ -66,6 +66,6 @@ export async function openKeyedDb(): Promise<KeyedDb> {
         return mine;
       },
     },
-    close: () => handle.close(),
+    close: async () => void (await handle.close()),
   };
 }
