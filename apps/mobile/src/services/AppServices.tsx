@@ -8,6 +8,8 @@ import { forgetPausedChat } from "../lib/pausedTurn";
 import { getLibrary, resetLibrary, retireLibrary } from "../documents/library";
 import { closeRecordings, getRecordings, openRecordings } from "../recordings";
 import { setClipboardExpiry, watchClipboardReturn } from "../lib/clipboard";
+import { textFile } from "../lib/share";
+import { captionOf } from "../share/caption";
 import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload } from "@inborn/core";
 import { prepareEngine, type Engine } from "../adapters";
 import { getEngine, hasSessionOverride, isGenerating, resetEngine, subscribeActivity, subscribeEngineState } from "../engine";
@@ -394,10 +396,21 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
         setChatsVersion((v) => v + 1);
       },
       openShared: (payload) => {
-        const items = payload.kind === "files" && !!getRecordings();
-        if (items) setArrivals((q) => [...q, ...payload.files]);
-        else setActive((a) => ({ id: null, key: a.key + 1, seed: payload }));
-        return items;
+        if (payload.kind !== "files" || !getRecordings()) {
+          setActive((a) => ({ id: null, key: a.key + 1, seed: payload }));
+          return false;
+        }
+        setArrivals((q) => [...q, ...payload.files]);
+        const caption = captionOf(payload);
+        if (caption) {
+          try {
+            const file = textFile(caption.filename, caption.body);
+            setArrivals((q) => [...q, file]);
+          } catch (e: unknown) {
+            console.warn("[share] caption", e);
+          }
+        }
+        return true;
       },
       arrivals,
       arrivalsTaken: () => setArrivals([]),

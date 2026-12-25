@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import type { SharedFile } from "@inborn/core";
 import { hasShareTarget, saveToPhone } from "../../modules/share-target";
 
 export interface ShareableFile {
@@ -18,10 +19,10 @@ const UTI: Record<string, string> = {
 };
 
 const outgoing = () => new Directory(Paths.cache, "outgoing");
-
 let exports = 0;
-function place(filename: string): File {
+
 /** Every export gets a folder of its own: two items can carry one title, and the app that received the first may still be reading it. */
+function place(filename: string): File {
   const dir = new Directory(outgoing(), `${Date.now()}-${++exports}`);
   dir.create({ intermediates: true, idempotent: true });
   return new File(dir, filename);
@@ -32,6 +33,9 @@ function written(file: ShareableFile): File {
   out.write(file.body);
   return out;
 }
+
+/** A text of our own as a file, for whatever takes files in. */
+export const textFile = (filename: string, body: string): SharedFile => ({ uri: written({ filename, mimeType: "text/plain", body }).uri, name: filename, mimeType: "text/plain", bytes: null });
 
 /** The recording itself, under its title instead of its internal name. */
 async function audioCopy(uri: string, title: string): Promise<File> {
