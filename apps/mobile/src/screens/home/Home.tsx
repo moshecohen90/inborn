@@ -76,11 +76,14 @@ export function Home() {
   const open = useCallback((id: string, line?: number) => router.push({ pathname: "/item/[id]", params: { id, ...(line === undefined ? {} : { line: String(line) }) } }), [router]);
   const openRow = useCallback((id: string) => open(id), [open]);
   const arrive = (id: string | null | undefined) => {
-    if (id && front.current) open(id);
+    if (!id || !front.current) return;
+    /* Several files at once: the first one opens, the rest wait in the list. */
+    front.current = false;
+    open(id);
   };
   const paper = usePaper({
-    add: async (sheets, language, name) => arrive(await service?.addPaper(sheets, language, name, folder)),
-    importAudio: async (file) => arrive(await flow.importAudio(file)),
+    add: async (sheets, language, name, into = folder) => arrive(await service?.addPaper(sheets, language, name, into)),
+    importAudio: async (file, into) => arrive(await flow.importAudio(file, into)),
   });
   /* One after the other: the recorder takes in one file at a time. */
   const taking = useRef(Promise.resolve());
@@ -88,7 +91,9 @@ export function Home() {
   useEffect(() => {
     if (busy || !arrivals.length) return;
     arrivalsTaken();
-    for (const f of arrivals) taking.current = taking.current.then(() => paper.take({ uri: f.uri, name: sharedName(f.uri, f.name, f.mimeType), mimeType: f.mimeType }));
+    /* Whose it is, only the person knows: the folder that happens to be open belongs to somebody else. */
+    setOpened(null);
+    for (const f of arrivals) taking.current = taking.current.then(() => paper.take({ uri: f.uri, name: sharedName(f.uri, f.name, f.mimeType), mimeType: f.mimeType }, null));
   }, [arrivals, busy]);
   const openMenu = useCallback((id: string) => setMenu({ id, renaming: false }), []);
   if (!service || !state) return null;

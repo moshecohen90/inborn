@@ -25,8 +25,8 @@ export interface RecordFlow {
   begin(kind: RecordKind): void;
   /** The same recording once more, after what stood in its way. */
   retry(): void;
-  /** Takes the sound out of an audio or video file; the new item's id, or null with the reason in `stage`. */
-  importAudio(file: { uri: string; name: string }): Promise<string | null>;
+  /** Takes the sound out of an audio or video file; the new item's id, or null with the reason in `stage`. `into` when it does not belong in the open folder. */
+  importAudio(file: { uri: string; name: string }, into?: string | null): Promise<string | null>;
   /** The person said the others agreed; asked before every conversation, each has other people in it. */
   told(): void;
   anyway(): void;
@@ -68,11 +68,11 @@ export function useRecord(folder: string | null): RecordFlow {
     }
   };
 
-  const importAudio = async (file: { uri: string; name: string }) => {
+  const importAudio = async (file: { uri: string; name: string }, into = folder) => {
     if (!service) return null;
     try {
       await allowNotification();
-      return await service.importAudio(file.uri, file.name, folder);
+      return await service.importAudio(file.uri, file.name, into);
     } catch (e: unknown) {
       const code = (e as { code?: string }).code;
       if (code !== "ERR_BUSY" && code !== "ERR_CANCELLED") setStage({ kind: code === "ERR_SPACE" ? "full" : code === "ERR_NO_AUDIO" ? "noSound" : "unreadable" });
