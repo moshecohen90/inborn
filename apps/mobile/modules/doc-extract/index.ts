@@ -4,8 +4,10 @@ import type { TextPiece } from "@inborn/core";
 /** Page text from the native PDF stack: PDFKit on iOS, pdfbox-android on Android. */
 export interface NativePageText {
   text: string;
-  /** No text layer on the page (a scan); the caller may render + OCR it. */
+  /** No text layer on the page at all; `isScan` also finds a scan that has one. */
   needsOcr: boolean;
+  /** How much of the page its pictures cover, 0 to 1. */
+  imageShare: number;
   /** Its printed lines with their places, where `text` may be out of order (iOS). */
   pieces?: TextPiece[];
 }
@@ -23,7 +25,7 @@ export interface NativeOcrResult {
 }
 
 interface NativeDocExtract {
-  /** Opens a PDF; rejects with code ERR_ENCRYPTED / ERR_CORRUPT. */
+  /** Opens a PDF; rejects with ERR_ENCRYPTED when it asks for a password to open (not when it only restricts copying or printing), else ERR_CORRUPT. */
   openPdf(path: string): Promise<NativeOpened>;
   pageText(id: string, index: number): Promise<NativePageText>;
   /** Renders one page to a PNG in the cache directory at `scale` × 72 dpi and returns its file URI. */
@@ -35,6 +37,19 @@ interface NativeDocExtract {
   recognizeText(imageUri: string, languages: string[]): Promise<NativeOcrResult>;
   /** "vision" | "tesseract"; tells the details screen what read the scan. */
   ocrEngine(): string;
+}
+
+/* A page number, a fax line, a court stamp or a disclaimer stays under this; a printed page holds a few thousand. */
+const SCAN_TEXT_AT_MOST = 500;
+const SCAN_SHARE_AT_LEAST = 0.5;
+
+/**
+ * A page whose words are in a picture: no text at all, or a picture over most of the page with a few printed words on it
+ * (a scan with a selectable page number). Read it with OCR, and keep the printed text when OCR found no more than that.
+ */
+export function isScan(page: Pick<NativePageText, "text" | "needsOcr" | "imageShare">): boolean {
+  if (page.needsOcr) return true;
+  return page.imageShare >= SCAN_SHARE_AT_LEAST && (page.text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) <= SCAN_TEXT_AT_MOST;
 }
 
 const native = requireOptionalNativeModule<NativeDocExtract>("DocExtract");

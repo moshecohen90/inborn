@@ -91,7 +91,7 @@ public class DocExtractModule: Module {
           promise.reject("ERR_CORRUPT", "cannot parse PDF")
           return
         }
-        if doc.isLocked || doc.isEncrypted {
+        if doc.isLocked {
           promise.reject("ERR_ENCRYPTED", "password-protected PDF")
           return
         }
@@ -113,7 +113,7 @@ public class DocExtractModule: Module {
         }
         let text = page.string ?? ""
         let blank = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        promise.resolve(["text": text, "needsOcr": blank, "pieces": blank ? [] : self.printedLines(page)])
+        promise.resolve(["text": text, "needsOcr": blank, "imageShare": page.pageRef.map(PageImages.share) ?? 0, "pieces": blank ? [] : self.printedLines(page)])
       }
     }
 
