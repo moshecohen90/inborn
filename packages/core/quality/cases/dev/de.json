@@ -1,0 +1,470 @@
+{
+ "language": "de",
+ "dictations": [
+  {
+   "id": "de-attendance-1",
+   "form": "attendance",
+   "lines": [
+    [
+     "Aktenvermerk in Sachen Reuter gegen Nordbogen Metallbau wegen Kündigung.",
+     "matter"
+    ],
+    [
+     "Mandant heute um 16 Uhr in der Kanzlei, in Begleitung des Betriebsratsvorsitzenden.",
+     "matter"
+    ],
+    [
+     "Den Brief hat die Nachbarin unten auf den Briefkästen gefunden, wohl am Samstag.",
+     "facts"
+    ],
+    [
+     "Er selber war da noch auf Montage in Kassel.",
+     "facts"
+    ],
+    [
+     "Zurück erst Montagabend, da hat sie ihm den Umschlag gegeben.",
+     "facts"
+    ],
+    [
+     "Original liegt mir vor, auf dem Umschlag kein Poststempel.",
+     "facts"
+    ],
+    [
+     "Für die Fristberechnung habe ich geraten, vorsorglich vom frühestmöglichen Zugang auszugehen.",
+     "advice"
+    ],
+    [
+     "Auch die Kosten in der ersten Instanz mit ihm durchgesprochen.",
+     "advice"
+    ],
+    [
+     "Zurück in die Halle will er auf jeden Fall, selbst in die Nachtschicht.",
+     "instructions"
+    ],
+    [
+     "Ein Angebot für die Schicht in der Endkontrolle gab es übrigens schon im März.",
+     "facts"
+    ],
+    [
+     "Erteilt Auftrag zur Erhebung der Kündigungsschutzklage.",
+     "instructions"
+    ],
+    [
+     "Über eine Abfindung sollen wir vorerst gar nicht verhandeln.",
+     "instructions"
+    ],
+    [
+     "Frist und Vorfrist heute noch von Frau Kern eintragen lassen.",
+     "actions"
+    ],
+    [
+     "Entwurf mache ich morgen früh, dann per Mail zur Freigabe.",
+     "actions"
+    ],
+    [
+     "Mandant besorgt bis dahin die letzten drei Abrechnungen.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "de-client-1",
+   "form": "client",
+   "lines": [
+    [
+     "Sehr geehrte Frau Lindner,",
+     "other",
+     "background"
+    ],
+    [
+     "es geht noch einmal um die feuchte Wand im Kinderzimmer Ihrer Eigentumswohnung.",
+     "background"
+    ],
+    [
+     "Beim Ortstermin im April ließ sich die Ursache ja zunächst nicht feststellen.",
+     "background"
+    ],
+    [
+     "Inzwischen ist das Ergänzungsgutachten bei uns eingegangen.",
+     "progress"
+    ],
+    [
+     "Der Sachverständige hat die Leitung im Schacht öffnen lassen.",
+     "progress"
+    ],
+    [
+     "Auf den Bildern sieht man deutlich einen Riss am Abzweig zum Dachgeschoss.",
+     "progress"
+    ],
+    [
+     "Die Verwaltung hat daraufhin bereits eine Fachfirma mit der Reparatur beauftragt.",
+     "progress"
+    ],
+    [
+     "Offen ist noch, wer die Rechnung für das Trocknungsgerät übernimmt.",
+     "progress"
+    ],
+    [
+     "Sie hatten mir seinerzeit nur die erste Seite der Rechnung mitgegeben.",
+     "background"
+    ],
+    [
+     "Schicken Sie mir bitte noch die Rückseite mit den Zählerständen.",
+     "next"
+    ],
+    [
+     "Ein gut lesbares Foto reicht völlig aus.",
+     "next"
+    ],
+    [
+     "Ich melde mich dann wegen der Stromkosten direkt bei der Verwaltung.",
+     "next"
+    ],
+    [
+     "Mit freundlichen Grüßen.",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "de-visit-1",
+   "form": "visit",
+   "lines": [
+    [
+     "Wiedervorstellung wegen Schmerzen außen am rechten Ellenbogen seit gut sechs Wochen.",
+     "subjective"
+    ],
+    [
+     "Arbeitet an der Käsetheke, vor allem das Anheben der Laibe macht Probleme.",
+     "subjective"
+    ],
+    [
+     "Am Wochenende deutlich besser, nachts beschwerdefrei.",
+     "subjective"
+    ],
+    [
+     "Diclogel aus der Apotheke hat wenig gebracht.",
+     "subjective"
+    ],
+    [
+     "Befund.",
+     "other",
+     "objective"
+    ],
+    [
+     "Rechts freie Beugung und Streckung, keine Rötung, kein Erguss tastbar.",
+     "objective"
+    ],
+    [
+     "Umschriebener Druckschmerz über dem lateralen Epicondylus.",
+     "objective"
+    ],
+    [
+     "Handgelenksstreckung gegen Widerstand löst genau den bekannten Schmerz aus.",
+     "objective"
+    ],
+    [
+     "Klinisch passt das zu einer Epicondylitis humeri radialis rechts.",
+     "assessment"
+    ],
+    [
+     "Heute Rezept für Krankengymnastik ausgestellt und erste Übung gezeigt.",
+     "plan"
+    ],
+    [
+     "Eine Bandage hat sie sich schon von der Kollegin geliehen.",
+     "subjective"
+    ],
+    [
+     "Schwere Lasten vorerst zu zweit heben, Tätigkeiten möglichst abwechseln.",
+     "plan"
+    ],
+    [
+     "AU bis einschließlich Freitag, Kontrolle bei mir in zwei Wochen.",
+     "plan"
+    ]
+   ]
+  },
+  {
+   "id": "de-referral-1",
+   "form": "referral",
+   "lines": [
+    [
+     "Liebe Frau Kollegin,",
+     "other",
+     "reason"
+    ],
+    [
+     "ich schicke Ihnen eine 52-jährige Patientin zur Abklärung einer Blutung nach der Menopause.",
+     "reason"
+    ],
+    [
+     "Letzte reguläre Periode vor knapp drei Jahren.",
+     "history"
+    ],
+    [
+     "Jetzt zweimal helles Blut am Papier, jeweils nur am Morgen.",
+     "history"
+    ],
+    [
+     "Keine Unterbauchschmerzen und auch kein Brennen beim Wasserlassen.",
+     "history"
+    ],
+    [
+     "Seit der Thrombose im Herbst nimmt sie Apixaban ein.",
+     "history"
+    ],
+    [
+     "Keine Hormonsubstitution.",
+     "history"
+    ],
+    [
+     "Bauch hier weich und ohne Druckschmerz.",
+     "findings"
+    ],
+    [
+     "Urinstatus heute ohne Blutnachweis, Hämoglobin bei 13,1.",
+     "findings"
+    ],
+    [
+     "Die letzte gynäkologische Vorsorge liegt laut Patientin mindestens vier Jahre zurück.",
+     "history"
+    ],
+    [
+     "Ich bitte um zeitnahe Untersuchung möglichst noch in dieser Woche.",
+     "request"
+    ],
+    [
+     "Bitte beurteilen Sie insbesondere das Endometrium sonografisch.",
+     "request"
+    ],
+    [
+     "Für eine kurze Rückmeldung zum weiteren Vorgehen wäre ich Ihnen dankbar.",
+     "request"
+    ],
+    [
+     "Die Überweisung bringt die Patientin mit.",
+     "request"
+    ]
+   ]
+  },
+  {
+   "id": "de-phone-1",
+   "form": "phone",
+   "lines": [
+    [
+     "Telefonnotiz, Anruf vom Pflegedienst aus der Frühschicht bei Herrn Weller.",
+     "concern"
+    ],
+    [
+     "Es geht um die Versorgung der Wunde am linken Unterschenkel.",
+     "concern"
+    ],
+    [
+     "Die letzte Schaumauflage ist heute früh draufgegangen.",
+     "concern"
+    ],
+    [
+     "Laut Pflege ist die Stelle kleiner geworden und nässt kaum noch.",
+     "concern"
+    ],
+    [
+     "Frage war, ob wir überhaupt noch mal eine ganze Packung aufschreiben.",
+     "concern"
+    ],
+    [
+     "Habe erklärt, dass ich die Wunde vor einem Wechsel des Materials selbst sehen möchte.",
+     "advice"
+    ],
+    [
+     "Den frischen Verband bitte bis dahin belassen, sofern er trocken bleibt.",
+     "advice"
+    ],
+    [
+     "Weiteres Vorgehen.",
+     "other",
+     "followup"
+    ],
+    [
+     "Ich fahre morgen auf der Heimrunde gegen elf dort vorbei.",
+     "followup"
+    ],
+    [
+     "Schwester Ute legt die Verlaufsdokumentation auf den Küchentisch.",
+     "followup"
+    ],
+    [
+     "Bei zunehmender Rötung oder Fieber bitte gleich wieder melden.",
+     "followup",
+     "advice"
+    ],
+    [
+     "Das war's zu Herrn Weller.",
+     "other"
+    ]
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "id": "de-fix-1",
+   "lines": [
+    "Wer hatte an dem Abend Dienst Fragezeichen"
+   ],
+   "want": [
+    "Wer hatte an dem Abend Dienst?"
+   ],
+   "must": [
+    "Dienst?"
+   ],
+   "never": [
+    "Fragezeichen"
+   ]
+  },
+  {
+   "id": "de-fix-2",
+   "lines": [
+    "Die Zeugin hat sich für die Verspätung entschuldigt."
+   ],
+   "want": [
+    "Die Zeugin hat sich für die Verspätung entschuldigt."
+   ],
+   "must": [
+    "Verspätung entschuldigt"
+   ],
+   "never": []
+  },
+  {
+   "id": "de-fix-3",
+   "lines": [
+    "Der Termin ist am 8. Mai.",
+    "Korrektur, am 18. Mai."
+   ],
+   "want": [
+    "Der Termin ist am 18. Mai.",
+    ""
+   ],
+   "must": [
+    "am 18. Mai"
+   ],
+   "never": [
+    "am 8.",
+    "Korrektur"
+   ]
+  },
+  {
+   "id": "de-fix-4",
+   "lines": [
+    "Bitte teilen Sie mit Komma ob der Schlüssel passt."
+   ],
+   "want": [
+    "Bitte teilen Sie mit, ob der Schlüssel passt."
+   ],
+   "must": [
+    "mit, ob"
+   ],
+   "never": [
+    "Komma"
+   ]
+  },
+  {
+   "id": "de-fix-5",
+   "lines": [
+    "Schwellung am rechten, Entschuldigung, am linken Fußrücken."
+   ],
+   "want": [
+    "Schwellung am linken Fußrücken."
+   ],
+   "must": [
+    "linken Fußrücken"
+   ],
+   "never": [
+    "rechten",
+    "Entschuldigung"
+   ]
+  },
+  {
+   "id": "de-fix-6",
+   "lines": [
+    "Die Vollmacht liegt vor.",
+    "Den Satz streichen, die Vollmacht fehlt noch.",
+    "Ausweis wurde kopiert."
+   ],
+   "want": [
+    "Die Vollmacht fehlt noch.",
+    "",
+    "Ausweis wurde kopiert."
+   ],
+   "must": [
+    "Die Vollmacht fehlt noch",
+    "Ausweis"
+   ],
+   "never": [
+    "liegt vor",
+    "streichen"
+   ]
+  },
+  {
+   "id": "de-fix-7",
+   "lines": [
+    "Die Forderung beläuft sich auf 400, nein, 450 Euro netto."
+   ],
+   "want": [
+    "Die Forderung beläuft sich auf 450 Euro netto."
+   ],
+   "must": [
+    "450 Euro"
+   ],
+   "never": [
+    "400",
+    "nein"
+   ]
+  },
+  {
+   "id": "de-fix-8",
+   "lines": [
+    "Nach Korrektur der Brille sieht er in der Ferne wieder scharf."
+   ],
+   "want": [
+    "Nach Korrektur der Brille sieht er in der Ferne wieder scharf."
+   ],
+   "must": [
+    "Korrektur der Brille"
+   ],
+   "never": []
+  },
+  {
+   "id": "de-fix-9",
+   "lines": [
+    "Rückruf bei Frau Kern, ach Quatsch, bei Frau Kehl vereinbart."
+   ],
+   "want": [
+    "Rückruf bei Frau Kehl vereinbart."
+   ],
+   "must": [
+    "bei Frau Kehl"
+   ],
+   "never": [
+    "Kern",
+    "Quatsch"
+   ]
+  },
+  {
+   "id": "de-fix-10",
+   "lines": [
+    "Bislang eine Tablette morgens, ich meine abends."
+   ],
+   "want": [
+    "Bislang eine Tablette abends."
+   ],
+   "must": [
+    "Tablette abends"
+   ],
+   "never": [
+    "morgens",
+    "ich meine"
+   ]
+  }
+ ]
+}

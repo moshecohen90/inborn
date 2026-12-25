@@ -1,0 +1,453 @@
+{
+ "language": "es",
+ "dictations": [
+  {
+   "id": "es-attendance-1",
+   "form": "attendance",
+   "lines": [
+    [
+     "Llamada de la señora Neira Vilan a las nueve por el lote de plantines que recibió su vivero.",
+     "matter"
+    ],
+    [
+     "Estaba con ella el encargado del invernadero, se quedó hasta que revisamos las fotos.",
+     "matter"
+    ],
+    [
+     "Me cuenta que algunas bandejas llegaron tibias y que dejaron las de ese lado aparte.",
+     "facts"
+    ],
+    [
+     "En la guía de despacho pusieron recibido con observaciones, dice que la copia quedó en portería.",
+     "facts"
+    ],
+    [
+     "El proveedor le ofreció mandar otro lote si se lleva todas las bandejas el jueves.",
+     "facts"
+    ],
+    [
+     "Le expliqué que conviene dejar constancia de qué se devuelve y de cómo se entrega.",
+     "advice"
+    ],
+    [
+     "La clienta quiere que aceptemos la reposición si pueden dejarla antes de que salga el próximo pedido.",
+     "instructions"
+    ],
+    [
+     "No quiere incluir por ahora lo que gastó en mover las mesas.",
+     "instructions"
+    ],
+    [
+     "Se me quedaba, el encargado anotó la temperatura en un papel que sale en una de las fotos.",
+     "facts"
+    ],
+    [
+     "Le sugerí guardar ese papel junto con la copia de la guía.",
+     "advice"
+    ],
+    [
+     "Me pidió que negocie primero por teléfono con la encargada de ventas.",
+     "instructions"
+    ],
+    [
+     "Pedir a portería una copia legible de la guía en cuanto abra mañana.",
+     "actions"
+    ],
+    [
+     "Llamar al proveedor antes de las doce y avisar a la clienta si hay despacho confirmado.",
+     "actions"
+    ],
+    [
+     "Cargar media hora a la consulta del vivero.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "es-client-1",
+   "form": "client",
+   "lines": [
+    [
+     "Te escribo por la categoría profesional que figura en tus nóminas del taller.",
+     "background"
+    ],
+    [
+     "Cuando nos vimos me enseñaste los partes de trabajo y las hojas donde te asignaban la revisión de las máquinas.",
+     "background"
+    ],
+    [
+     "Con esos documentos pedimos a la empresa que revisara cómo estaba reflejando esas funciones.",
+     "background"
+    ],
+    [
+     "La asesoría de la empresa ya ha contestado al correo.",
+     "progress"
+    ],
+    [
+     "Han enviado una nómina rectificada de abril con la categoría que solicitamos.",
+     "progress"
+    ],
+    [
+     "La rectificación de abril es la única que aparece en el archivo que me han mandado esta mañana.",
+     "progress"
+    ],
+    [
+     "Te he dejado marcada la casilla para que la encuentres enseguida.",
+     "progress"
+    ],
+    [
+     "De mayo solo teníamos la captura que me enseñaste en el móvil durante la cita.",
+     "background"
+    ],
+    [
+     "Pásame la nómina de mayo entera cuando puedas descargarla del portal.",
+     "next"
+    ],
+    [
+     "Con eso les pediré que aclaren desde qué mes piensan aplicar el cambio.",
+     "next"
+    ],
+    [
+     "Llámame si te mandan alguna otra nómina mientras tanto, así la revisamos antes de la cita del martes.",
+     "next"
+    ],
+    [
+     "Un saludo.",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "es-visit-1",
+   "form": "visit",
+   "lines": [
+    [
+     "Consulta por mancha verde en la uña del índice desde hace unos diez días.",
+     "subjective"
+    ],
+    [
+     "Hace manicura a domicilio y se quitó el esmalte para ver si abajo seguía igual.",
+     "subjective"
+    ],
+    [
+     "Dolor ninguno, dice que la punta se le engancha en el forro de los guantes.",
+     "subjective"
+    ],
+    [
+     "Se puso alcohol dos noches seguidas y sintió ardor en la piel de al lado.",
+     "subjective"
+    ],
+    [
+     "Al examen.",
+     "other",
+     "objective"
+    ],
+    [
+     "Tono verdoso lateral bajo el borde despegado de la uña del índice derecho.",
+     "objective"
+    ],
+    [
+     "Pliegues sin enrojecimiento, sin secreción al comprimir.",
+     "objective"
+    ],
+    [
+     "Las otras uñas mantienen el color habitual.",
+     "objective"
+    ],
+    [
+     "Compatible con síndrome de la uña verde sobre onicólisis localizada.",
+     "assessment"
+    ],
+    [
+     "Indiqué pausa del esmaltado en ese dedo y mantener la zona seca después de lavarse las manos.",
+     "plan"
+    ],
+    [
+     "Ahora que lo pienso, contó que esa misma uña se empezó a despegar al retirar un gel hace un mes.",
+     "subjective"
+    ],
+    [
+     "Tomé una foto con su permiso para comparar el borde en el próximo control.",
+     "objective"
+    ],
+    [
+     "Control en tres semanas, que consulte antes si aparece dolor o se inflama el dedo.",
+     "plan"
+    ]
+   ]
+  },
+  {
+   "id": "es-referral-1",
+   "form": "referral",
+   "lines": [
+    [
+     "Os remito a la señora Brena Mallo a Maxilofacial por episodios de hinchazón por debajo de la mandíbula izquierda.",
+     "reason"
+    ],
+    [
+     "Le pasa sobre todo con el primer bocado y para cuando recoge la mesa casi ha desaparecido.",
+     "history"
+    ],
+    [
+     "Al principio lo dejaba estar, pero esta semana le ha ocurrido con casi todas las comidas.",
+     "history"
+    ],
+    [
+     "En su centro de salud le recomendaron beber con más frecuencia y dice que le cuesta acordarse en el turno de tarde.",
+     "history"
+    ],
+    [
+     "No recuerda haber tenido fiebre durante ningún episodio.",
+     "history"
+    ],
+    [
+     "Al explorarla entre episodios, leve sensibilidad sobre la glándula submandibular izquierda.",
+     "findings"
+    ],
+    [
+     "Sale saliva clara por el conducto al masaje suave, sin pus visible.",
+     "findings"
+    ],
+    [
+     "En la ecografía hay discreta dilatación del conducto y el informe no describe un cálculo claro.",
+     "findings"
+    ],
+    [
+     "Me comenta al despedirse que le pasó también con una mandarina, sin haber empezado a masticar.",
+     "history"
+    ],
+    [
+     "Os agradecería valoración de una posible obstrucción del conducto.",
+     "request"
+    ],
+    [
+     "Si consideráis que hace falta otra prueba de imagen, decidme cuál preferís que tramitemos.",
+     "request"
+    ],
+    [
+     "Gracias por devolver informe a la consulta de origen.",
+     "request"
+    ]
+   ]
+  },
+  {
+   "id": "es-phone-1",
+   "form": "phone",
+   "lines": [
+    [
+     "Llama el papá de Milo Trevia por el parche que está usando para la ambliopía.",
+     "concern"
+    ],
+    [
+     "Dice que en la casa aguanta bien, pero en el recreo se le despega con el sudor.",
+     "concern"
+    ],
+    [
+     "Hoy le puso una cinta encima y al sacarla le quedó la piel marcada.",
+     "concern"
+    ],
+    [
+     "Pregunta si puede comprar uno que se mete por la patilla de los lentes.",
+     "concern"
+    ],
+    [
+     "Le pedí que por ahora no fije el parche con cinta adicional.",
+     "advice"
+    ],
+    [
+     "Le expliqué que en la consulta podemos probar cómo queda el de tela con esos lentes puestos.",
+     "advice"
+    ],
+    [
+     "Al final me dice que el marco de repuesto le queda más ajustado que el que lleva a la escuela.",
+     "concern"
+    ],
+    [
+     "Seguimiento.",
+     "other",
+     "followup"
+    ],
+    [
+     "Que traiga los dos pares a ortóptica el martes.",
+     "followup"
+    ],
+    [
+     "Voy a dejar una muestra de cada tamaño en el consultorio para la prueba.",
+     "followup"
+    ],
+    [
+     "Si la marca sigue ahí mañana, que nos mande una foto a través del centro.",
+     "followup"
+    ],
+    [
+     "Si el parche vuelve a despegarse en el recreo, que anote a qué hora para revisarlo el martes.",
+     "followup"
+    ]
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "id": "es-fix-1",
+   "lines": [
+    "La cubierta se retiró el día catorce, perdón, el día veinticuatro a primera hora."
+   ],
+   "want": [
+    "La cubierta se retiró el día veinticuatro a primera hora."
+   ],
+   "must": [
+    "día veinticuatro"
+   ],
+   "never": [
+    "día catorce",
+    "perdón"
+   ]
+  },
+  {
+   "id": "es-fix-2",
+   "lines": [
+    "La derivación es para la señora Ledesma.",
+    "Rectifico el apellido, Ledema."
+   ],
+   "want": [
+    "La derivación es para la señora Ledema.",
+    ""
+   ],
+   "must": [
+    "señora Ledema"
+   ],
+   "never": [
+    "Ledesma",
+    "Rectifico"
+   ]
+  },
+  {
+   "id": "es-fix-3",
+   "lines": [
+    "Le preocupa que la niña no coma nada durante el recreo."
+   ],
+   "want": [
+    "Le preocupa que la niña no coma nada durante el recreo."
+   ],
+   "must": [
+    "no coma nada"
+   ],
+   "never": []
+  },
+  {
+   "id": "es-fix-4",
+   "lines": [
+    "Dice que el punto de encuentro le queda lejos y pide perdón por avisar tarde."
+   ],
+   "want": [
+    "Dice que el punto de encuentro le queda lejos y pide perdón por avisar tarde."
+   ],
+   "must": [
+    "punto de encuentro",
+    "perdón"
+   ],
+   "never": []
+  },
+  {
+   "id": "es-fix-5",
+   "lines": [
+    "Si llega el jueves coma avísame antes de abrir el sobre."
+   ],
+   "want": [
+    "Si llega el jueves, avísame antes de abrir el sobre."
+   ],
+   "must": [
+    "jueves, avísame"
+   ],
+   "never": [
+    "coma"
+   ]
+  },
+  {
+   "id": "es-fix-6",
+   "lines": [
+    "Solo falta una cosa dos puntos la copia del plano firmado."
+   ],
+   "want": [
+    "Solo falta una cosa: la copia del plano firmado."
+   ],
+   "must": [
+    "cosa: la"
+   ],
+   "never": [
+    "dos puntos"
+   ]
+  },
+  {
+   "id": "es-fix-7",
+   "lines": [
+    "El presupuesto del vidriero quedó en 3.400 pesos.",
+    "Incluye la visita al local.",
+    "En el presupuesto poné 3.040 pesos."
+   ],
+   "want": [
+    "El presupuesto del vidriero quedó en 3.040 pesos.",
+    "Incluye la visita al local.",
+    ""
+   ],
+   "must": [
+    "3.040 pesos"
+   ],
+   "never": [
+    "3.400 pesos",
+    "poné"
+   ]
+  },
+  {
+   "id": "es-fix-8",
+   "lines": [
+    "Molestia a la altura del omóplato izquierdo, no, derecho al elevar el brazo."
+   ],
+   "want": [
+    "Molestia a la altura del omóplato derecho al elevar el brazo."
+   ],
+   "must": [
+    "omóplato derecho"
+   ],
+   "never": [
+    "izquierdo",
+    "no,"
+   ]
+  },
+  {
+   "id": "es-fix-9",
+   "lines": [
+    "El juzgado ha devuelto los originales.",
+    "Quita eso, el juzgado ha devuelto el sobre vacío."
+   ],
+   "want": [
+    "El juzgado ha devuelto el sobre vacío.",
+    ""
+   ],
+   "must": [
+    "sobre vacío"
+   ],
+   "never": [
+    "los originales",
+    "Quita eso"
+   ]
+  },
+  {
+   "id": "es-fix-10",
+   "lines": [
+    "La férula se la prestó su vecina, mejor dicho, se la prestó su cuñada para el viaje."
+   ],
+   "want": [
+    "La férula se la prestó su cuñada para el viaje."
+   ],
+   "must": [
+    "su cuñada"
+   ],
+   "never": [
+    "vecina",
+    "mejor dicho"
+   ]
+  }
+ ]
+}

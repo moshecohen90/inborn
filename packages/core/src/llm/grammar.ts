@@ -29,7 +29,7 @@ export function compactGrammar(schema: Record<string, unknown>): string {
       return add(name, `"[" (${item} (", " ${item}){0,${(s.maxItems ?? 100) - 1}})? "]"`);
     }
     if (s.properties) {
-      const fields = Object.entries(s.properties).map(([k, v], i) => `${lit(`${i ? ", " : ""}${JSON.stringify(k)}: `)} ${rule(v, `${name}-${k}`)}`);
+      const fields = Object.entries(s.properties).map(([k, v], i) => `${lit(`${i ? ", " : ""}${JSON.stringify(k)}: `)} ${rule(v, `${name}-${k.replace(/[^a-zA-Z0-9]+/g, "-")}`)}`);
       return add(name, `"{" ${fields.join(" ")} "}"`);
     }
     return add(name, `"\\"" char{${s.minLength ?? 0},${s.maxLength ?? 1000}} "\\""`);

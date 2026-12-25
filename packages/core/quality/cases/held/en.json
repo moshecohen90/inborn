@@ -1,0 +1,761 @@
+{
+ "language": "en",
+ "dictations": [
+  {
+   "id": "en-attendance-1",
+   "form": "attendance",
+   "lines": [
+    [
+     "Right, start.",
+     "other"
+    ],
+    [
+     "Call with Nell Varden at eleven about the pottery kiln and the shared loading bay.",
+     "matter"
+    ],
+    [
+     "Her studio manager was on for the first ten minutes, then dropped off.",
+     "matter"
+    ],
+    [
+     "The landlord's new bollard is just inside the turning circle marked on the old plan.",
+     "facts"
+    ],
+    [
+     "Two of her suppliers have already started leaving the clay on the pavement.",
+     "facts"
+    ],
+    [
+     "I said the dotted line on the plan needs reading alongside the wording in the lease.",
+     "advice"
+    ],
+    [
+     "She was about to ask the caretaker to take the bollard out.",
+     "facts"
+    ],
+    [
+     "Advised her to leave it where it is while we establish who put it there.",
+     "advice"
+    ],
+    [
+     "She wants the landlord to hear from her before a letter arrives from us.",
+     "instructions"
+    ],
+    [
+     "Oh, and the photograph she sent shows the fold-down one, which has since been replaced.",
+     "facts"
+    ],
+    [
+     "No contact with the other studios for now, that's her instruction.",
+     "instructions"
+    ],
+    [
+     "I'll check the signed lease against the scanned plan this afternoon.",
+     "actions"
+    ],
+    [
+     "Nell to send a current photo from the vehicle entrance before Thursday's call.",
+     "actions"
+    ],
+    [
+     "Put twenty-five minutes down to the loading bay file.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "en-attendance-2",
+   "form": "attendance",
+   "lines": [
+    [
+     "Executor query, Lambrick estate, meeting in the office after lunch.",
+     "matter"
+    ],
+    [
+     "Only Kit attended, his co-executor was working.",
+     "matter"
+    ],
+    [
+     "This is about the self-storage unit and whether anybody has been paying for it since the death.",
+     "matter"
+    ],
+    [
+     "He's got the access card now.",
+     "facts"
+    ],
+    [
+     "The envelope it came in also held a statement with an old unit number on it.",
+     "facts"
+    ],
+    [
+     "The storage company will reopen on Tuesday after they finish resurfacing the yard.",
+     "facts"
+    ],
+    [
+     "Kit only wants us to get a copy of the current rental agreement for now.",
+     "instructions"
+    ],
+    [
+     "He'd prefer to be there in person when the unit is opened.",
+     "instructions"
+    ],
+    [
+     "Sorry, something he said about the number, it changed when they moved his aunt to a smaller unit.",
+     "facts"
+    ],
+    [
+     "His sister thinks there's a dressmaker's dummy inside.",
+     "facts"
+    ],
+    [
+     "Email the signed authority to the storage office once Kit sends the clean scan.",
+     "actions"
+    ],
+    [
+     "Check for a reply on Wednesday morning and ring Kit either way.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "en-client-1",
+   "form": "client",
+   "lines": [
+    [
+     "I'm writing about the display cases your business left with the exhibition contractor.",
+     "background"
+    ],
+    [
+     "When we last spoke, you had the receipt for the cases but no record of which depot held them.",
+     "background"
+    ],
+    [
+     "We sent the receipt and the photographs of the brass plates with our letter last week.",
+     "background"
+    ],
+    [
+     "The depot manager has now matched those plates to the cases on her inventory.",
+     "progress"
+    ],
+    [
+     "She found four cases in the main warehouse and the short one in the packing shed.",
+     "progress"
+    ],
+    [
+     "The contractor has offered to have all five brought to the collection gate together.",
+     "progress"
+    ],
+    [
+     "Could you tell us which of your drivers should be named on the collection slip?",
+     "next"
+    ],
+    [
+     "One thing from your original list, the spare glass shelves were packed in a separate crate.",
+     "background"
+    ],
+    [
+     "The manager has since checked the shed again and says that crate is there as well.",
+     "progress"
+    ],
+    [
+     "Please ask the driver to count the shelves before signing the collection slip.",
+     "next"
+    ],
+    [
+     "Friday morning is the slot they've offered, and they'll hold it until Wednesday at noon.",
+     "progress",
+     "next"
+    ],
+    [
+     "Once I have the driver's name I'll confirm the booking and send you the gate number.",
+     "next"
+    ],
+    [
+     "My direct number is at the foot of this letter if any of that is awkward to arrange.",
+     "next"
+    ],
+    [
+     "Kind regards, Imogen.",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "en-client-2",
+   "form": "client",
+   "lines": [
+    [
+     "Dear Mr Pellan.",
+     "other",
+     "background"
+    ],
+    [
+     "I'm writing with an update on the proposed variation of the access deed for your workshop.",
+     "background"
+    ],
+    [
+     "The point of the variation was to let delivery vans use the gate on Mill Lane.",
+     "background"
+    ],
+    [
+     "Your neighbour's solicitor has returned a marked-up plan.",
+     "progress"
+    ],
+    [
+     "The van route itself is agreed, including the widened turn by the drain.",
+     "progress"
+    ],
+    [
+     "Their new wording would let your drivers have a code of their own for the gate.",
+     "progress"
+    ],
+    [
+     "That was the practical difficulty you raised when we went through the first draft in my office.",
+     "background"
+    ],
+    [
+     "There is one addition in the latest draft about who pays for a replacement keypad.",
+     "progress"
+    ],
+    [
+     "Next steps.",
+     "other",
+     "next"
+    ],
+    [
+     "Please look at the shaded patch by the gate while you have the plan in front of you.",
+     "next"
+    ],
+    [
+     "If that includes the recess where the bins sit, send me a photo showing the bins and the gatepost together.",
+     "next"
+    ],
+    [
+     "I'll go through the keypad clause with you before we agree to any wording.",
+     "next"
+    ],
+    [
+     "I can do that on our call on the ninth.",
+     "next"
+    ],
+    [
+     "Best wishes.",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "en-visit-1",
+   "form": "visit",
+   "lines": [
+    [
+     "Seen in the voice clinic after three weeks of cutting out halfway through lessons.",
+     "subjective"
+    ],
+    [
+     "She says the voice holds up in the morning, then gets tight by the second class.",
+     "subjective"
+    ],
+    [
+     "When she has the department to herself she can go a whole morning without it happening.",
+     "subjective"
+    ],
+    [
+     "The school gave her a belt amplifier, which she's been wearing since Monday.",
+     "subjective"
+    ],
+    [
+     "Examination.",
+     "other",
+     "objective"
+    ],
+    [
+     "Voice mildly rough in conversation, with more strain on sustained vowels.",
+     "objective"
+    ],
+    [
+     "On flexible scope both vocal folds move fully and there is no visible lesion.",
+     "objective"
+    ],
+    [
+     "There is some supraglottic squeeze when she tries to be heard over the fan.",
+     "objective"
+    ],
+    [
+     "Working impression, muscle tension dysphonia with a large occupational voice load.",
+     "assessment"
+    ],
+    [
+     "Keep using the amplifier and bring it to the first session so we can check how she wears it.",
+     "plan"
+    ],
+    [
+     "She'd had a similar spell when she was teaching in the temporary classrooms, that was years ago.",
+     "subjective"
+    ],
+    [
+     "Refer to speech and language therapy for voice work.",
+     "plan"
+    ],
+    [
+     "I'll give her a short letter for the school about moving the larger groups out of the noisy room.",
+     "plan"
+    ],
+    [
+     "Review after the first block of therapy, earlier if the voice deteriorates in the meantime.",
+     "plan"
+    ],
+    [
+     "End note.",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "en-visit-2",
+   "form": "visit",
+   "lines": [
+    [
+     "Dentures, new upper plate rocks when he bites through toast.",
+     "subjective"
+    ],
+    [
+     "Fine with porridge and with the plate out at night.",
+     "subjective"
+    ],
+    [
+     "Started on the second day, roughly an hour after breakfast.",
+     "subjective"
+    ],
+    [
+     "Tried adhesive twice and spent the rest of the morning trying to get it off.",
+     "subjective"
+    ],
+    [
+     "Small shallow ulcer over the right tuberosity.",
+     "objective"
+    ],
+    [
+     "Flange at that spot is shiny and picks up the indicating paste.",
+     "objective"
+    ],
+    [
+     "Plate tips on right-sided pressure before adjustment.",
+     "objective"
+    ],
+    [
+     "Local trauma from an overextended flange.",
+     "assessment"
+    ],
+    [
+     "Relieved and polished the flange at the chair.",
+     "plan"
+    ],
+    [
+     "He says there was a sore spot at that end of his old plate too.",
+     "subjective"
+    ],
+    [
+     "After adjustment the plate stayed seated on repeat pressure.",
+     "objective"
+    ],
+    [
+     "Bring both plates when he's back next week.",
+     "plan"
+    ],
+    [
+     "Recheck the ulcer then and reassess promptly if it persists.",
+     "plan"
+    ]
+   ]
+  },
+  {
+   "id": "en-referral-1",
+   "form": "referral",
+   "lines": [
+    [
+     "I'd be grateful if you could see Mr Orven in the falls clinic for repeated stumbles on turns at home.",
+     "reason"
+    ],
+    [
+     "The first was in the pantry and he remembers catching a foot as he turned away from the shelves.",
+     "history"
+    ],
+    [
+     "Since then he's counted roughly one near fall a week, nearly always with a quick change of direction.",
+     "history"
+    ],
+    [
+     "His partner has started carrying the washing downstairs because those turns on the landing worry them both.",
+     "history"
+    ],
+    [
+     "He takes his usual amlodipine in the morning and has had no recent changes to his prescription.",
+     "history"
+    ],
+    [
+     "Sitting blood pressure was 128 over 72 and standing at three minutes it was 124 over 70.",
+     "findings"
+    ],
+    [
+     "He took four short steps to turn and reached for the desk on the way back to the chair.",
+     "findings"
+    ],
+    [
+     "Lower limb power was symmetrical on bedside testing.",
+     "findings"
+    ],
+    [
+     "He mentioned as he left that the near falls happen even on the days he's in walking shoes.",
+     "history"
+    ],
+    [
+     "Could you assess his gait and turning, including with the stick he uses out of doors?",
+     "request"
+    ],
+    [
+     "I'd also welcome a view on whether a home assessment would help with the stairs.",
+     "request"
+    ],
+    [
+     "Routine appointment would be fine, and please copy your recommendations to his GP.",
+     "request"
+    ],
+    [
+     "Many thanks.",
+     "request",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "en-referral-2",
+   "form": "referral",
+   "lines": [
+    [
+     "Referral to the hand therapy team for Ms Merrow, who is struggling to wear her work gloves after a fingertip injury.",
+     "reason"
+    ],
+    [
+     "The tip of the middle finger was caught in a drawer at work six weeks ago.",
+     "history"
+    ],
+    [
+     "The wound closed about a fortnight later and she's been back at the bakery part-time since.",
+     "history"
+    ],
+    [
+     "What bothers her now is the seam pressing on that spot when she grips a tray.",
+     "history"
+    ],
+    [
+     "On examination the scar is closed with no surrounding warmth or discharge.",
+     "findings"
+    ],
+    [
+     "She pulls away from very light pressure directly over it.",
+     "findings"
+    ],
+    [
+     "Full active flexion and extension, though she leaves the middle finger off the handle on a trial grip.",
+     "findings"
+    ],
+    [
+     "Would you see her for scar sensitivity and practical ways of building up tolerance to the glove?",
+     "request"
+    ],
+    [
+     "One extra bit of history, she tried a bigger glove and found that the loose tip caught on the tray.",
+     "history"
+    ],
+    [
+     "If you can, suggest something she can do during a break without having to leave the bakery floor.",
+     "request"
+    ],
+    [
+     "A routine slot is fine, ideally outside her early shift.",
+     "request"
+    ],
+    [
+     "Please send me a copy of your initial assessment.",
+     "request"
+    ]
+   ]
+  },
+  {
+   "id": "en-phone-1",
+   "form": "phone",
+   "lines": [
+    [
+     "Mrs Tavell on the phone about the replacement hearing aid mould.",
+     "concern"
+    ],
+    [
+     "It whistles when she puts the telephone right up to the ear.",
+     "concern"
+    ],
+    [
+     "No whistling when she's sitting reading with the aid in.",
+     "concern"
+    ],
+    [
+     "She's had it for two days and wants to know if that counts as a fault.",
+     "concern"
+    ],
+    [
+     "Advice.",
+     "other",
+     "advice"
+    ],
+    [
+     "I explained how a handset close to the hearing aid can set off feedback.",
+     "advice"
+    ],
+    [
+     "Suggested moving the handset a little higher and away from the ear to see if that helps.",
+     "advice"
+    ],
+    [
+     "Her daughter only heard it from the next room when she turned the television up, she added.",
+     "concern"
+    ],
+    [
+     "Asked her to leave the mould as supplied and bring it in for us to check the fit.",
+     "advice",
+     "followup"
+    ],
+    [
+     "Reception to offer her the audiology drop-in time for Friday.",
+     "followup"
+    ],
+    [
+     "She's bringing the old mould as well so we can compare them.",
+     "followup"
+    ],
+    [
+     "Ring before then if the ear becomes sore with the new one in.",
+     "followup"
+    ]
+   ]
+  },
+  {
+   "id": "en-phone-2",
+   "form": "phone",
+   "lines": [
+    [
+     "Call back to Mr Sedgewick about the home sleep recording.",
+     "concern"
+    ],
+    [
+     "It was the strap on the chest unit he wanted to talk about.",
+     "concern"
+    ],
+    [
+     "Put it on at bedtime, then found the unit had slid round to his side when he woke at four.",
+     "concern"
+    ],
+    [
+     "He had another go at placing it, but by then he was up making tea anyway.",
+     "concern"
+    ],
+    [
+     "Wanted to know if we can still read the part from before four.",
+     "concern"
+    ],
+    [
+     "Said the technician can check the signal once we have the recorder back.",
+     "advice"
+    ],
+    [
+     "Told him to leave last night's recording on the device.",
+     "advice"
+    ],
+    [
+     "He also remembers the finger probe still being on when he got up.",
+     "concern"
+    ],
+    [
+     "Asked him to put a note in the bag with the approximate time the belt shifted.",
+     "followup"
+    ],
+    [
+     "He'll put the bag in the sleep lab's return box late this morning.",
+     "followup"
+    ],
+    [
+     "I'll ask the technician to let me know if there is enough recording to score.",
+     "followup"
+    ],
+    [
+     "I'll call him after that, since he needs a bit of notice if he's going to collect a replacement.",
+     "followup"
+    ]
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "id": "en-fix-1",
+   "lines": [
+    "The lock report is dated the eighth of June.",
+    "The invoice came in two days later.",
+    "Correction to the date on the report, the eighteenth of June."
+   ],
+   "want": [
+    "The lock report is dated the eighteenth of June.",
+    "The invoice came in two days later.",
+    ""
+   ],
+   "must": [
+    "the eighteenth of June"
+   ],
+   "never": [
+    "the eighth of June",
+    "Correction"
+   ]
+  },
+  {
+   "id": "en-fix-2",
+   "lines": [
+    "Trim the pad under the fourth, beg your pardon, the fifth metatarsal head."
+   ],
+   "want": [
+    "Trim the pad under the fifth metatarsal head."
+   ],
+   "must": [
+    "fifth metatarsal head"
+   ],
+   "never": [
+    "fourth",
+    "beg your pardon"
+   ]
+  },
+  {
+   "id": "en-fix-3",
+   "lines": [
+    "And she did say she was sorry about the period when the shutters were locked."
+   ],
+   "want": [
+    "And she did say she was sorry about the period when the shutters were locked."
+   ],
+   "must": [
+    "sorry",
+    "period"
+   ],
+   "never": []
+  },
+  {
+   "id": "en-fix-4",
+   "lines": [
+    "There was no point going round the back once the caretaker had left."
+   ],
+   "want": [
+    "There was no point going round the back once the caretaker had left."
+   ],
+   "must": [
+    "no point"
+   ],
+   "never": []
+  },
+  {
+   "id": "en-fix-5",
+   "lines": [
+    "Please copy it to the surveyor at Mellin comma our reference is on the previous letter."
+   ],
+   "want": [
+    "Please copy it to the surveyor at Mellin, our reference is on the previous letter."
+   ],
+   "must": [
+    "Mellin, our"
+   ],
+   "never": [
+    "comma"
+   ]
+  },
+  {
+   "id": "en-fix-6",
+   "lines": [
+    "She brought the following colon the loose hinge and its original screws."
+   ],
+   "want": [
+    "She brought the following: the loose hinge and its original screws."
+   ],
+   "must": [
+    "following: the"
+   ],
+   "never": [
+    "colon"
+   ]
+  },
+  {
+   "id": "en-fix-7",
+   "lines": [
+    "Wheel clearance was 9 millimetres.",
+    "Make that 19 millimetres."
+   ],
+   "want": [
+    "Wheel clearance was 19 millimetres.",
+    ""
+   ],
+   "must": [
+    "19 millimetres"
+   ],
+   "never": [
+    "was 9",
+    "Make that"
+   ]
+  },
+  {
+   "id": "en-fix-8",
+   "lines": [
+    "The outgoing trustee is Asa Melvern, I meant Ada Melvern, and she'll sign from home."
+   ],
+   "want": [
+    "The outgoing trustee is Ada Melvern, and she'll sign from home."
+   ],
+   "must": [
+    "Ada Melvern"
+   ],
+   "never": [
+    "Asa Melvern",
+    "I meant"
+   ]
+  },
+  {
+   "id": "en-fix-9",
+   "lines": [
+    "The banner has been collected.",
+    "Scratch that, the banner is still in the office."
+   ],
+   "want": [
+    "The banner is still in the office.",
+    ""
+   ],
+   "must": [
+    "still in the office"
+   ],
+   "never": [
+    "has been collected",
+    "Scratch that"
+   ]
+  },
+  {
+   "id": "en-fix-10",
+   "lines": [
+    "She's been using the foam sleeve all week, hang on, just since Monday."
+   ],
+   "want": [
+    "She's been using the foam sleeve just since Monday."
+   ],
+   "must": [
+    "just since Monday"
+   ],
+   "never": [
+    "all week",
+    "hang on"
+   ]
+  }
+ ]
+}
