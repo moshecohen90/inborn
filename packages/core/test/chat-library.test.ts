@@ -1,21 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  BUILT_IN_PERSONAS,
-  ChatStore,
-  FREE_CUSTOM_PERSONA_LIMIT,
   InMemoryChatRepository,
   answerInLanguageInstruction,
-  canCreatePersona,
   crisisResources,
   detectCrisis,
   directionOf,
   exportChat,
-  findPersona,
-  isGated,
   languageHint,
   safeFilename,
   scriptOf,
-  validatePersona,
   type Chat,
   type ChatMessage,
 } from "../src/index";
@@ -26,29 +19,7 @@ const repo = () => {
   return new InMemoryChatRepository({ now: () => t++, newId: () => `id${++n}` });
 };
 
-describe("folders", () => {
-  it("creates, renames, lists alphabetically and deleting moves chats to the root", async () => {
-    const r = repo();
-    const work = await r.createFolder(" Work ");
-    const home = await r.createFolder("Home");
-    expect((await r.listFolders()).map((f) => f.name)).toEqual(["Home", "Work"]);
-    await r.renameFolder(home.id, "Family");
-    expect((await r.listFolders()).map((f) => f.name)).toEqual(["Family", "Work"]);
-    const chat = await r.createChat({ modelId: "instant", title: "lease", folderId: work.id });
-    await r.updateChat(chat.id, { pinned: true, archived: true });
-    expect(await r.getChat(chat.id)).toMatchObject({ folderId: work.id, pinned: true, archived: true });
-    await r.updateChat(chat.id, { pinned: false, archived: false, systemPrompt: "be brief" });
-    const after = await r.getChat(chat.id);
-    expect(after?.pinned).toBeUndefined();
-    expect(after?.archived).toBeUndefined();
-    expect(after?.systemPrompt).toBe("be brief");
-    await r.updateChat(chat.id, { systemPrompt: null });
-    expect((await r.getChat(chat.id))?.systemPrompt).toBeUndefined();
-    await r.deleteFolder(work.id);
-    expect((await r.getChat(chat.id))?.folderId).toBeUndefined();
-    expect(await r.listFolders()).toHaveLength(1);
-  });
-
+describe("the in-memory repository", () => {
   it("bulk deletes and deletes messages from a point (edit-and-resend), dropping a summary that no longer applies", async () => {
     const r = repo();
     const a = await r.createChat({ modelId: "instant", title: "a" });
@@ -68,68 +39,6 @@ describe("folders", () => {
   });
 });
 
-describe("personas", () => {
-  it("ships four built-ins and validates custom ones", () => {
-    expect(BUILT_IN_PERSONAS.map((p) => p.id)).toEqual(["builtin:assistant", "builtin:writer", "builtin:tutor", "builtin:translator"]);
-    expect(validatePersona({ name: "Lawyer", icon: "scale", systemPrompt: "x", temperature: 0.4 })).toEqual([]);
-    expect(validatePersona({ name: "   ", icon: "bad" as never, systemPrompt: "y".repeat(5000), temperature: 3, disclaimer: "z".repeat(300) })).toEqual([
-      "name.empty",
-      "prompt.long",
-      "icon.unknown",
-      "temperature.range",
-      "disclaimer.long",
-    ]);
-    expect(validatePersona({ name: "n".repeat(41), icon: "pen", systemPrompt: "" })).toEqual(["name.long"]);
-  });
-
-  it("caps custom personas at three on the free tier and lifts the cap for Pro", () => {
-    expect(canCreatePersona(FREE_CUSTOM_PERSONA_LIMIT - 1, { pro: false })).toBe(true);
-    expect(canCreatePersona(FREE_CUSTOM_PERSONA_LIMIT, { pro: false })).toBe(false);
-    expect(canCreatePersona(50, { pro: true })).toBe(true);
-    expect(isGated("folders", { pro: false })).toBe(true);
-    expect(isGated("folders", { pro: true })).toBe(false);
-  });
-
-  it("upserts custom personas and cleans references when one is deleted", async () => {
-    const r = repo();
-    const p = await r.savePersona({ name: "Coach", icon: "heart", systemPrompt: "cheer", temperature: 1 });
-    expect(p.builtIn).toBe(false);
-    const p2 = await r.savePersona({ id: p.id, name: "Coach 2", icon: "heart", systemPrompt: "cheer more" });
-    expect(p2.id).toBe(p.id);
-    expect(p2.createdAt).toBe(p.createdAt);
-    expect((await r.listPersonas()).map((x) => x.name)).toEqual(["Coach 2"]);
-    expect(findPersona(p.id, await r.listPersonas())?.name).toBe("Coach 2");
-    expect(findPersona("builtin:tutor", [])?.name).toBe("Tutor");
-    const chat = await r.createChat({ modelId: "instant", personaId: p.id });
-    const fact = await r.addMemory({ content: "likes running", personaId: p.id });
-    await r.deletePersona(p.id);
-    expect((await r.getChat(chat.id))?.personaId).toBeUndefined();
-    expect((await r.listMemory()).find((f) => f.id === fact.id)?.personaId).toBeUndefined();
-  });
-});
-
-describe("memory", () => {
-  it("honours the master switch, the per-persona switch and per-persona facts", async () => {
-    const store = new ChatStore(repo());
-    const chat = await store.createChat({ modelId: "instant" });
-    const all = await store.remember(chat.id, "global fact");
-    await store.library.addMemory({ content: "tutor only", personaId: "builtin:tutor" });
-    expect((await store.memoryFor()).map((f) => f.content)).toEqual(["global fact"]);
-    expect((await store.memoryFor("builtin:tutor")).map((f) => f.content)).toEqual(["global fact", "tutor only"]);
-    await store.setMemoryEnabledFor("builtin:tutor", false);
-    expect(await store.memoryFor("builtin:tutor")).toEqual([]);
-    await store.library.updateMemory(all.id, { enabled: false });
-    expect(await store.memoryFor()).toEqual([]);
-    await store.library.updateMemory(all.id, { enabled: true, content: "edited" });
-    expect((await store.memoryFor()).map((f) => f.content)).toEqual(["edited"]);
-    await store.setMemoryEnabled(false);
-    expect(await store.memoryFor()).toEqual([]);
-    await store.setMemoryEnabled(true);
-    await store.library.clearMemory();
-    expect(await store.library.listMemory()).toEqual([]);
-  });
-});
-
 describe("reports", () => {
   it("stores reports locally, newest first, and deletes them", async () => {
     const r = repo();
@@ -142,18 +51,17 @@ describe("reports", () => {
 });
 
 describe("exportChat", () => {
-  const chat: Chat = { id: "c1", title: "Trip to Rome / plan?", createdAt: Date.UTC(2026, 8, 5, 10, 30), updatedAt: 1, modelId: "instant", systemPrompt: "Be brief" };
+  const chat: Chat = { id: "c1", title: "Trip to Rome / plan?", createdAt: Date.UTC(2026, 8, 5, 10, 30), updatedAt: 1, modelId: "instant" };
   const messages: ChatMessage[] = [
     { id: "m1", chatId: "c1", role: "user", content: "Best month?", createdAt: chat.createdAt },
     { id: "m2", chatId: "c1", role: "assistant", content: "**May**.\n\n- mild\n- cheaper", createdAt: chat.createdAt + 1000, modelId: "instant", reasoning: "think", stopped: true, usage: { promptTokens: 10, completionTokens: 5, ttftMs: 100, tokPerSec: 20 } },
   ];
 
-  it("writes Markdown with headings per turn, the system prompt, and optional reasoning", () => {
+  it("writes Markdown with headings per turn and optional reasoning", () => {
     const md = exportChat(chat, messages, "markdown", { modelNames: { instant: "Fast" } });
     expect(md.filename).toBe("Trip-to-Rome-plan.md");
     expect(md.mimeType).toBe("text/markdown");
     expect(md.body).toContain("# Trip to Rome / plan?");
-    expect(md.body).toContain("> **System prompt:** Be brief");
     expect(md.body).toContain("## You\n\nBest month?");
     expect(md.body).toContain("## Fast\n\n**May**.");
     expect(md.body).toContain("_Stopped_");

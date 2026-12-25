@@ -35,8 +35,6 @@ import { createBootGate } from "./bootGate";
 export interface ActiveChat {
   id: string | null;
   key: number;
-  /** Persona chosen in the new-chat sheet for a chat that does not exist yet. */
-  personaId?: string;
   /** Text or files another app shared in (§7.7); the chat screen consumes it once it is ready and clears it. */
   seed?: SharePayload;
 }
@@ -76,7 +74,7 @@ export interface AppServices {
   meter: Meter;
   active: ActiveChat;
   openChat(chat: Chat): void;
-  newChat(personaId?: string): void;
+  newChat(): void;
   chatCreated(id: string): void;
   chatDeleted(id: string): void;
   /** Bumped when chats vanish outside the drawer (auto-delete): a mounted drawer refreshes its list. */
@@ -393,7 +391,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       meter,
       active,
       openChat: (chat) => setActive((a) => ({ id: chat.id, key: a.key + 1 })),
-      newChat: (personaId) => setActive((a) => ({ id: null, key: a.key + 1, ...(personaId ? { personaId } : {}) })),
+      newChat: () => setActive((a) => ({ id: null, key: a.key + 1 })),
       chatCreated: (id) => {
         setActive((a) => ({ ...a, id }));
         /* A chats list that stays mounted beside the chat (the §8.9 sidebar) has to see the new row; the pushed drawer reloads on mount anyway. */

@@ -1,8 +1,5 @@
 import { InMemoryChatRepository, isLibraryRepository, type ChatRepository, type LibraryRepository } from "./repository";
-import type { Chat, ChatMessage, ChatPatch, MemoryFact, MessagePatch, NewChat, NewMessage, SearchHit } from "./types";
-
-export const MEMORY_ENABLED_KEY = "memory.enabled";
-export const MEMORY_PERSONA_KEY_PREFIX = "memory.persona.";
+import type { Chat, ChatMessage, ChatPatch, MessagePatch, NewChat, NewMessage, SearchHit } from "./types";
 
 /** The chats and, beside them, the library (reports and settings), which stays in RAM where the chat storage has none. */
 export class ChatStore implements ChatRepository {
@@ -65,33 +62,5 @@ export class ChatStore implements ChatRepository {
 
   search(query: string): Promise<SearchHit[]> {
     return this.persistent.search(query);
-  }
-
-  /** Facts the model may see for this chat: none when memory is off, persona-scoped otherwise. */
-  async memoryFor(personaId?: string): Promise<MemoryFact[]> {
-    if (!(await this.memoryEnabled())) return [];
-    if (personaId && !(await this.memoryEnabledFor(personaId))) return [];
-    const facts = await this.library.listMemory();
-    return facts.filter((f) => f.enabled && (!f.personaId || f.personaId === personaId));
-  }
-
-  remember(chatId: string, content: string, personaId?: string): Promise<MemoryFact> {
-    return this.library.addMemory({ content, sourceChatId: chatId, ...(personaId ? { personaId } : {}) });
-  }
-
-  async memoryEnabled(): Promise<boolean> {
-    return (await this.library.getSetting(MEMORY_ENABLED_KEY)) !== "0";
-  }
-
-  setMemoryEnabled(on: boolean): Promise<void> {
-    return this.library.setSetting(MEMORY_ENABLED_KEY, on ? "1" : "0");
-  }
-
-  async memoryEnabledFor(personaId: string): Promise<boolean> {
-    return (await this.library.getSetting(MEMORY_PERSONA_KEY_PREFIX + personaId)) !== "0";
-  }
-
-  setMemoryEnabledFor(personaId: string, on: boolean): Promise<void> {
-    return this.library.setSetting(MEMORY_PERSONA_KEY_PREFIX + personaId, on ? "1" : "0");
   }
 }

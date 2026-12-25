@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_PERSONAS, IDENTITY_LINE, estimateTokens, turnSystemPrompt, withoutEchoedRules, type Tier } from "../src/index";
+import { IDENTITY_LINE, estimateTokens, turnSystemPrompt, withoutEchoedRules, type Tier } from "../src/index";
 
-const system = (tier: Tier, photos = false) => turnSystemPrompt({ familySafe: true, tier, photos, persona: BUILT_IN_PERSONAS[0], languageHint: "Answer in English.", length: "Answer in two to four short paragraphs." });
+const system = (tier: Tier, photos = false) => turnSystemPrompt({ familySafe: true, tier, photos, languageHint: "Answer in English.", length: "Answer in two to four short paragraphs." });
 const net = (question: string, answer: string, tier: Tier = "fast", streaming = false) => withoutEchoedRules(answer, { instructions: system(tier), question, streaming });
 
 /* The 134M simulator run (docs/qa/r134m-chat-echo/sim/answers.txt), word for word. */

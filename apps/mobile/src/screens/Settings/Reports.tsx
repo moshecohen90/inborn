@@ -8,7 +8,7 @@ import { Screen } from "../../components/shell/Screen";
 import { Button, Row } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
 import { shareFile } from "../../lib/share";
-import { afterSheetClose } from "../Chat";
+import { afterSheetClose } from "../../lib/sheetHandover";
 import { useType } from "../../services/type";
 
 /** Settings › Reports (§8.2 S13): every report saved on this device; email it through the share sheet or delete it. Nothing is ever sent by Inborn. */

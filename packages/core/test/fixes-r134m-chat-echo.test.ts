@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  BUILT_IN_PERSONAS,
   IDENTITY_LINE,
   MIN_SOURCE_SHARE,
   PLAIN_SAFETY_BASELINE,
@@ -20,7 +19,7 @@ import {
   type Tier,
 } from "../src/index";
 
-const system = (tier: Tier) => turnSystemPrompt({ familySafe: true, tier, photos: false, persona: BUILT_IN_PERSONAS[0], languageHint: "Answer in English.", length: "Answer in two to four short paragraphs." });
+const system = (tier: Tier) => turnSystemPrompt({ familySafe: true, tier, photos: false, languageHint: "Answer in English.", length: "Answer in two to four short paragraphs." });
 const net = (question: string, answer: string, tier: Tier = "fast") => withoutEchoedRules(answer, { instructions: system(tier), question });
 
 /* Build 41, J7 on Fast (docs/qa/ios-device-pass-41-2026-10-07.md finding 5) and build 40's pancake answer. */
@@ -49,11 +48,12 @@ describe("round 134M · the prompt gives the model nothing to quote", () => {
     }
   });
 
-  it("keeps every rule: no live data, honesty, family-safe on the larger models, crisis care, the user's language", () => {
+  it("keeps every rule: no live data, honesty, family-safe on the larger models, the user's language", () => {
     expect(SAFETY_BASELINE).toContain("Offline: no live weather, news, scores or prices; never guess them.");
     expect(PLAIN_SAFETY_BASELINE).not.toContain("offline");
     expect(SAFETY_BASELINE).toContain("Be accurate.");
-    expect(SAFETY_BASELINE).toContain("answer with care and give a crisis line");
+    /* The crisis card (`detectCrisis`) shows the lines; in the prompt the sentence ended plain answers with a hotline. */
+    expect(SAFETY_BASELINE).not.toMatch(/crisis/i);
     expect(SAFETY_BASELINE).toContain("Match the user's language unless they ask for another.");
     expect(system("fast").endsWith("No profanity or crude jokes either.")).toBe(true);
   });

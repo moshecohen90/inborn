@@ -78,20 +78,16 @@ export function describeChatRepositoryContract(name: string, open: OpenRepositor
 
     it("stores every chat field of §5.3 at creation and through updateChat; null clears", async () => {
       const repo = await open({ now: clock() });
-      const chat = await repo.createChat({ modelId: "instant", title: "t", personaId: "builtin:writer", folderId: "f1", systemPrompt: "Be brief", thinking: true, pinned: true });
-      expect(await repo.getChat(chat.id)).toMatchObject({ personaId: "builtin:writer", folderId: "f1", systemPrompt: "Be brief", thinking: true, pinned: true });
-      await repo.updateChat(chat.id, { pinned: false, archived: true, folderId: null, personaId: null, systemPrompt: null, thinking: false, summary: "so far", summaryUpTo: "m9", title: " renamed ", modelId: "sharp" });
+      const chat = await repo.createChat({ modelId: "instant", title: "t", pinned: true });
+      expect(await repo.getChat(chat.id)).toMatchObject({ title: "t", pinned: true });
+      await repo.updateChat(chat.id, { pinned: false, summary: "so far", summaryUpTo: "m9", title: " renamed ", modelId: "sharp" });
       const after = await repo.getChat(chat.id);
-      expect(after).toMatchObject({ archived: true, thinking: false, summary: "so far", summaryUpTo: "m9", title: "renamed", modelId: "sharp" });
+      expect(after).toMatchObject({ summary: "so far", summaryUpTo: "m9", title: "renamed", modelId: "sharp" });
       expect(after?.pinned).toBeUndefined();
-      expect(after?.folderId).toBeUndefined();
-      expect(after?.personaId).toBeUndefined();
-      expect(after?.systemPrompt).toBeUndefined();
-      await repo.updateChat(chat.id, { summary: null, summaryUpTo: null, archived: false });
+      await repo.updateChat(chat.id, { summary: null, summaryUpTo: null });
       const cleared = await repo.getChat(chat.id);
       expect(cleared?.summary).toBeUndefined();
       expect(cleared?.summaryUpTo).toBeUndefined();
-      expect(cleared?.archived).toBeUndefined();
       await expect(repo.updateChat("nope", { pinned: true })).resolves.toBeUndefined();
       await expect(repo.updateChat(chat.id, {})).resolves.toBeUndefined();
     });
@@ -114,15 +110,13 @@ export function describeChatRepositoryContract(name: string, open: OpenRepositor
       expect((await repo.getChat(chat.id))?.adviceSnoozed).toBeUndefined();
     });
 
-    it("keeps archived chats in the list, sorted after pinned by recency", async () => {
+    it("lists by recency, a chat pinned by an older version included", async () => {
       const repo = await open({ now: clock() });
-      const a = await repo.createChat({ modelId: "instant", title: "a" });
-      const b = await repo.createChat({ modelId: "instant", title: "b" });
-      await repo.updateChat(a.id, { archived: true });
-      await repo.updateChat(b.id, { pinned: true });
-      expect((await repo.listChats()).map((c) => [c.title, !!c.pinned, !!c.archived])).toEqual([
-        ["b", true, false],
-        ["a", false, true],
+      await repo.createChat({ modelId: "instant", title: "a", pinned: true });
+      await repo.createChat({ modelId: "instant", title: "b" });
+      expect((await repo.listChats()).map((c) => [c.title, !!c.pinned])).toEqual([
+        ["b", false],
+        ["a", true],
       ]);
     });
 

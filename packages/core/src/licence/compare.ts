@@ -18,10 +18,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
   { id: "files", kind: "limit", limit: "filesPerChat" },
   { id: "ocr", kind: "feature", feature: "ocr" },
   { id: "strict", kind: "feature", feature: "strictDocuments" },
-  { id: "personas", kind: "limit", limit: "personas" },
   { id: "photos", kind: "limit", limit: "imagesPerMessage" },
-  { id: "memory", kind: "feature", feature: "memory" },
-  { id: "folders", kind: "feature", feature: "folders" },
   { id: "models", kind: "feature", feature: "proModels" },
   { id: "stats", kind: "feature", feature: "detailedStats" },
 ];

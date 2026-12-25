@@ -75,9 +75,8 @@ describe("F397 · the lock seal answers the keyboard", () => {
 });
 
 describe("F398 · a browser export confirms itself", () => {
-  const sheet = readFileSync(join(__dirname, "../src/screens/chat/ExportSheet.tsx"), "utf8");
-  it("every export goes through one delivery that reports the download", () => {
-    expect(sheet).not.toContain("afterSheetClose(() => void shareFile(");
-    expect(sheet).toContain('onExported?.(t("export.downloaded", { file: file.filename }))');
+  const settings = readFileSync(join(__dirname, "../src/screens/Settings/Settings.tsx"), "utf8");
+  it("Export everything says the file name once the browser has it", () => {
+    expect(settings).toContain('Platform.OS === "web") setExported(t("export.downloaded", { file: file.filename }));');
   });
 });

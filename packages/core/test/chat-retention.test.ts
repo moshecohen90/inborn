@@ -18,8 +18,8 @@ describe("auto-delete after N days (spec §7.5, S52)", () => {
     expect(expiredChats([c], 7, NOW + DAY_MS)).toEqual([c]);
   });
 
-  it("archived chats age like any other; the boundary is inclusive", () => {
-    const due = chat({ id: "due", updatedAt: NOW - 30 * DAY_MS, archived: true });
+  it("the boundary is inclusive", () => {
+    const due = chat({ id: "due", updatedAt: NOW - 30 * DAY_MS });
     const fresh = chat({ id: "fresh", updatedAt: NOW - 30 * DAY_MS + 1 });
     expect(expiredChats([due, fresh], 30, NOW).map((c) => c.id)).toEqual(["due"]);
   });

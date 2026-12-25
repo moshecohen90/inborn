@@ -20,6 +20,8 @@ import { securityRows } from "./securityRows";
 import { meterLabel } from "../../lib/models";
 import { lockCopy, timeoutLabel } from "../Onboarding/LockOffer";
 import { useType } from "../../services/type";
+import { exportAll } from "../../lib/exportAll";
+import { shareFile } from "../../lib/share";
 
 const AUTO_DELETE: AutoDeleteDays[] = [0, 1, 7, 30];
 const WIPE_AFTER: (number | null)[] = [null, 5, 10];
@@ -32,10 +34,11 @@ export function Settings() {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const router = useRouter();
-  const { prefs, updatePrefs, lock, setDelivery, engine } = useAppServices();
+  const { prefs, updatePrefs, lock, setDelivery, engine, store } = useAppServices();
   const { tier } = useEntitlement();
   const [passcodeOpen, setPasscodeOpen] = useState(false);
   const [wipeOpen, setWipeOpen] = useState(false);
+  const [exported, setExported] = useState<string | null>(null);
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
   const [preview, setPreview] = useState<(typeof PREVIEWS)[number]>("none");
   const label = biometricLabel(t, lock.kind);
@@ -48,6 +51,12 @@ export function Settings() {
       .then((v) => setReduceMotion(!!v))
       .catch(() => setReduceMotion(null));
   }, []);
+
+  const runExport = async () => {
+    const file = await exportAll(store, { facts: t("export.facts"), personas: t("export.personas") });
+    /* A browser download has no share sheet to show it happened; native share sheets are their own confirmation. */
+    if ((await shareFile(file, t("export.all"))) && Platform.OS === "web") setExported(t("export.downloaded", { file: file.filename }));
+  };
 
   const toggleLock = (on: boolean) => {
     if (on && lock.kind === "passcode" && !lock.passcodeSet) setPasscodeOpen(true);
@@ -203,6 +212,7 @@ export function Settings() {
 
       <Section title={t("settings.storageSection")}>
         <Row testID="row-storage" label={t("storage.title")} onPress={() => router.push("/settings/storage")} chevron />
+        <Row testID="row-export" label={t("export.all")} sub={exported ?? t("export.allHint")} onPress={() => void runExport()} chevron />
         <Row testID="row-reports" label={t("reports.title")} sub={t("reports.row")} onPress={() => router.push("/settings/reports")} chevron />
         <Row testID="row-proof" label={t("proof.title")} onPress={() => router.push("/proof")} chevron />
       </Section>

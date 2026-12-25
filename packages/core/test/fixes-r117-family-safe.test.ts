@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_PERSONAS, checkOutput, screenText, turnSystemPrompt, type Tier, type TurnPromptParts } from "../src";
+import { checkOutput, screenText, turnSystemPrompt, type Tier, type TurnPromptParts } from "../src";
 
 /* A 0.8B model reads an instruction in the system prompt as part of the question and narrates it back (F437). */
 const CLAUSE = ["Family-safe mode", "sexually explicit", "graphic descriptions", "violence", "gore", "self-harm", "suicide", "weapons", "explosives"];
 const LINE = "No profanity or crude jokes either.";
 
 const prompt = (tier: Tier | undefined, photos: boolean, familySafe = true): string => {
-  const parts: TurnPromptParts = { familySafe, tier, photos, persona: BUILT_IN_PERSONAS[0], languageHint: "Answer in English.", length: "Answer in two or three sentences." };
+  const parts: TurnPromptParts = { familySafe, tier, photos, languageHint: "Answer in English.", length: "Answer in two or three sentences." };
   return turnSystemPrompt(parts);
 };
 const clauseIn = (s: string): string[] => CLAUSE.filter((w) => s.includes(w));

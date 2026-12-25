@@ -6,8 +6,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getLocales } from "expo-localization";
 import { Icon, MIN_TOUCH, compactChrome, radius } from "@inborn/ui";
 import {
-  BUILT_IN_PERSONAS,
-  DEFAULT_PERSONA_ID,
   isNotFoundReply,
   fileAsk,
   isPlainChatTurn,
@@ -39,7 +37,6 @@ import {
   guardLoops,
   CONTINUE_INSTRUCTION,
   LOOP_RETRY,
-  findPersona,
   languageHint,
   languageCodeOf,
   LANGUAGE_NAME_BY_CODE,
@@ -77,7 +74,6 @@ import {
   type PaywallReason,
   type CrisisResource,
   type Message,
-  type Persona,
   type QuickActionId,
   type ReportInput,
   type SafetyMark,
@@ -118,7 +114,6 @@ import { ContextMeter } from "../components/chat/ContextMeter";
 import { ChromeBar, FloatingToolbar, liquidGlass } from "../components/shell/NativeChrome";
 import { BannerSpacer } from "../components/shell/bannerInset";
 import { ChipGlyph } from "../components/shell/ChipGlyph";
-import { ChatSettingsSheet, type ChatSettings } from "../components/chat/ChatSettingsSheet";
 import { ModelAdviceCard } from "../components/chat/ModelAdvice";
 import { ChatModelSheet } from "../components/chat/ChatModelSheet";
 import { browserModels, reopenModelSheet } from "../components/chat/browserModels";
@@ -149,14 +144,13 @@ import { resolveDocUri } from "../documents/files";
 import { canCiteMarkers } from "../documents/library";
 import { ReportSheet } from "../components/chat/ReportSheet";
 import { SafetyCard } from "../components/chat/SafetyCard";
-import { ProTag, Sheet, SheetItem } from "../components/chat/Sheet";
+import { Sheet, SheetItem } from "../components/chat/Sheet";
 import { QuickActionsSheet } from "../components/chat/QuickActionsSheet";
 import { finishProcessText } from "../share";
 import { shape } from "../components/chat/styles";
 import { useType } from "../services/type";
 import { copyText } from "../lib/clipboard";
 import { shareFile } from "../lib/share";
-import { useEntitlements } from "../lib/entitlements";
 import { chipLabel, modelLabel, describeLoad } from "../lib/models";
 import { getVault } from "../vault/store";
 import { GET_APP_URL } from "../web/links";
@@ -201,13 +195,11 @@ export interface ChatProps {
   chatId: string | null;
   onOpenChats: () => void;
   onChatCreated: (chatId: string) => void;
-  /** Persona for a chat that does not exist yet (chosen in the new-chat sheet). */
-  personaId?: string;
   /** Desktop menu / hardware keyboard (§14.4): ⌘N lands here when this screen is the one in front. */
-  onNewChat?: (personaId?: string) => void;
+  onNewChat?: () => void;
   /** "Manage documents" in the attach sheet → S40. */
   onOpenDocuments?: () => void;
-  /** Value moments (§12.3): the mic, "remember this", the PRO tags. Carries why the tap was refused. */
+  /** Value moments (§12.3): the PRO tags. Carries why the tap was refused. */
   onOpenPaywall?: (reason?: PaywallReason) => void;
   /** The vault; `focus` is the catalog id of the card an "install X" entry point is about, scrolled to and marked. */
   onOpenVault?: (focus?: string) => void;
@@ -220,8 +212,6 @@ export interface ChatProps {
   seed?: SharePayload;
   onSeedConsumed?: () => void;
 }
-
-export { afterSheetClose };
 
 const subscribeVault = (listener: () => void) => getVault().subscribe(listener);
 const missingSnapshot = () => getVault().missingModel();
@@ -238,17 +228,16 @@ const NO_SNOOZE: readonly string[] = [];
 
 const CONTINUE_PROMPT = CONTINUE_INSTRUCTION;
 
-export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onNewChat, onOpenDocuments, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
+export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onOpenDocuments, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
   const type = useType();
   const fontScale = useFontScale();
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const lift = useKeyboardLift();
-  const ent = useEntitlements();
   /* §11.1 Guideline 1.2 / §11.2 AI-content: family-safe mode, on by default, switched in Settings → Chat. */
   const familySafe = useAppServices().prefs.contentSafety;
-  const { tier, can } = useEntitlement();
+  const { tier } = useEntitlement();
   const { engine, model } = getEngine();
   const inputRef = useRef<TextInput | null>(null);
   /* F27: the empty chat's TAB order was whatever Android's geometric focus search produced. It is declared here
@@ -278,8 +267,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [rows, setRowsState] = useState<Row[]>([]);
   const [chat, setChat] = useState<ChatRecord | null>(null);
-  const [settings, setSettings] = useState<ChatSettings>({ personaId: personaId ?? DEFAULT_PERSONA_ID, systemPrompt: "", thinking: false });
-  const [customPersonas, setCustomPersonas] = useState<Persona[]>([]);
   const [draft, setDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -289,7 +276,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
   const [summarizing, setSummarizing] = useState(false);
   const [actionRow, setActionRow] = useState<Row | null>(null);
   const [reportRow, setReportRow] = useState<ChatMessage | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [modelSheetOpen, setModelSheetOpen] = useState(reopenModelSheet);
   const [safety, setSafety] = useState<CrisisResource[] | null>(null);
   const [notice, setNotice] = useState(false);
@@ -348,12 +334,10 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
   const { library, state: libraryState } = useDocuments();
   const reindexLine = reindexNotice(reindexing, libraryState.documents);
   const nCtx = session.current?.nCtx ?? 4096;
-  const thinkingAvailable = model.id !== "instant";
   const setRows = useCallback((update: Row[] | ((r: Row[]) => Row[])) => {
     rowsRef.current = typeof update === "function" ? update(rowsRef.current) : update;
     setRowsState(rowsRef.current);
   }, []);
-  const persona = useMemo(() => findPersona(settings.personaId, customPersonas) ?? BUILT_IN_PERSONAS[0]!, [settings.personaId, customPersonas]);
   const quant = useMemo(() => {
     const info = "devInfo" in engine ? (engine.devInfo as { desc?: string }) : undefined;
     const m = /Q\d[A-Z0-9_]*|F16|BF16|IQ\d[A-Z0-9_]*/i.exec(info?.desc ?? "");
@@ -421,17 +405,13 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
     let alive = true;
     const id = chatRef.current;
     (async () => {
-      const [custom, dismissed] = await Promise.all([store.library.listPersonas(), store.library.getSetting(NOTICE_KEY)]);
+      const dismissed = await store.library.getSetting(NOTICE_KEY);
       if (!alive) return;
-      setCustomPersonas(custom);
       setNotice(dismissed !== "1");
       if (!id) return;
       const [record, messages] = await Promise.all([store.getChat(id), store.listMessages(id)]);
       if (!alive) return;
-      if (record) {
-        setChat(record);
-        setSettings({ personaId: record.personaId ?? DEFAULT_PERSONA_ID, systemPrompt: record.systemPrompt ?? "", thinking: !!record.thinking });
-      }
+      if (record) setChat(record);
       setRows(messages);
     })().catch((e: unknown) => console.warn("load chat", e));
     return () => {
@@ -477,21 +457,15 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
 
   const modelTier = findModel(BUNDLED_MANIFEST, model.id)?.tier;
   const budget = useMemo(() => {
-    const system = turnSystemPrompt({ familySafe, tier: modelTier, photos: rows.some((r) => r.images?.length), persona, chatPrompt: settings.systemPrompt });
+    const system = turnSystemPrompt({ familySafe, tier: modelTier, photos: rows.some((r) => r.images?.length) });
     return buildPrompt({ system, summary: chat?.summary, summaryUpTo: chat?.summaryUpTo, messages: wire(rows), nCtx, scale: tokenScale, reserve: 0 });
-  }, [rows, chat?.summary, chat?.summaryUpTo, persona, settings.systemPrompt, nCtx, tokenScale, familySafe, modelTier]);
+  }, [rows, chat?.summary, chat?.summaryUpTo, nCtx, tokenScale, familySafe, modelTier]);
   const level = contextLevel(budget.fullness);
 
   const ensureChat = async (firstText: string): Promise<string> => {
     let id = chatRef.current;
     if (id) return id;
-    const created = await store.createChat({
-      modelId: model.id,
-      title: titleFromFirstMessage(firstText),
-      personaId: settings.personaId,
-      ...(settings.systemPrompt ? { systemPrompt: settings.systemPrompt } : {}),
-      thinking: settings.thinking,
-    });
+    const created = await store.createChat({ modelId: model.id, title: titleFromFirstMessage(firstText) });
     id = created.id;
     chatRef.current = id;
     setChat(created);
@@ -539,7 +513,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
     session.current = s;
     const model = s.model;
     const nCtx = s.nCtx;
-    const thinkingAvailable = model.id !== "instant";
     const modelTier = findModel(BUNDLED_MANIFEST, model.id)?.tier;
     let reply = "";
     /* F390: Continue joins the rest to the words on screen with the separator the script uses, decided once on the first text;
@@ -613,8 +586,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
       }
     };
     try {
-      /* Memory is Pro (§7.6): a lapsed licence stops the model seeing the facts, it does not delete them. */
-      const facts = can("memory") ? await store.memoryFor(persona.id) : [];
       const lastUserAt = history.map((m) => m.role).lastIndexOf("user");
       const lastUser = lastUserAt >= 0 ? history[lastUserAt]!.content : "";
       /* F389: what the user asked for, so repetition they requested is not cut as a loop; Continue's own instruction is not the ask. */
@@ -679,15 +650,15 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
       /* F38: how long this answer should be, as one line in the prompt and a cap for this turn. "Continue" asks for the rest, so it gets the ceiling. */
       const length = planAnswerLength({
         text: lastUser,
-        use: summary ? "summarize" : detectUse({ text: lastUser, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0, dictated: lastDictated }),
+        use: summary ? "summarize" : detectUse({ text: lastUser, hasDocuments: docs.documents.length > 0, dictated: lastDictated }),
         continuing: !!existingMessageId,
         plainChat,
       });
       /* F443: a resumed turn keeps the stopped turn's system prompt, so the model goes on under the same instructions and the engine's cache still matches. */
-      const lengthLine = continueFrom ? planAnswerLength({ text: lastUser, use: detectUse({ text: lastUser, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0, dictated: lastDictated }), continuing: false }).instruction : length.instruction;
+      const lengthLine = continueFrom ? planAnswerLength({ text: lastUser, use: detectUse({ text: lastUser, hasDocuments: docs.documents.length > 0, dictated: lastDictated }), continuing: false }).instruction : length.instruction;
       const sees = modelHasVision(model.id) && resolveVision(model.id) !== null;
       const picture = sees && history.some((m) => m.images?.length) ? (carriesPage(history, docs.context.docIds) ? "page" : "photo") : undefined;
-      const system = turnSystemPrompt({ familySafe, tier: modelTier, photos: history.some((m) => m.images?.length), picture, persona, chatPrompt: settings.systemPrompt, memory: facts, languageHint: languageHint(lastUser), length: lengthLine, plainChat });
+      const system = turnSystemPrompt({ familySafe, tier: modelTier, photos: history.some((m) => m.images?.length), picture, languageHint: languageHint(lastUser), length: lengthLine, plainChat });
       /* Round 134G: "shorter" after "Thanks" reworks the summary, not the "You're welcome" that came after it. */
       const turns = plainChat === "follow-up" ? followUpWindow(history) : history;
       /* Round 134I: the reworked answer's sources, kept on its row; `history` is the wire copy without them. */
@@ -751,7 +722,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
           console.warn("[documents] photo text", errorText(e));
         }
       }
-      let opts: GenOpts = { reasoning: thinkingAvailable && settings.thinking, maxTokens: length.maxTokens, ...(persona.temperature !== undefined ? { temperature: persona.temperature } : {}) };
+      let opts: GenOpts = { reasoning: false, maxTokens: length.maxTokens };
       /* Photos in the prompt (§7.1): a projector fits one model's embedding width (QA F36), so a model without its own
          pack would answer as if the picture were not there. Never drop a picture without saying so. */
       if (messages.some((m) => m.images?.length)) {
@@ -799,7 +770,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
       }
       /* Round 131: a fresh answer about a picture is checked against what the app knows about its turn before it is shown. */
       const checksPicture = !existingMessageId && messages.some((m) => m.images?.length);
-      if (checksPicture && persona.temperature === undefined) opts = { ...opts, ...PICTURE_SAMPLING };
+      if (checksPicture) opts = { ...opts, ...PICTURE_SAMPLING };
       if (!existingMessageId && !continueFrom && !messages.some((m) => m.images?.length)) ruleNet = { instructions: systemOf(messages), question: lastUser, files: !!sources || plainChat === "follow-up" };
       const turnFacts: TurnFacts = { pictureSent: true, sources: (citations ?? []).map((c) => citationLabel(c)), instructions: messages[0]?.role === "system" ? messages[0].content : "", question: lastUser };
       /* F369/F415: one guard for every engine. A second copy never reaches the screen: the guard stops that generation
@@ -932,7 +903,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
           .entries()
           .filter((e) => e.model.role === "chat" && !e.stray && e.state.kind === "ready")
           .map((e) => e.model.id);
-        const turnUse = detectUse({ text: lastUser, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0 });
+        const turnUse = detectUse({ text: lastUser, hasDocuments: docs.documents.length > 0 });
         setPhotoAdvice(advisePhotoModel({ current: vault.model(model.id), use: turnUse, languageCode: detectLanguage(lastUser), device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.offered(), sees: modelHasVision }));
       }
       if (citations && isNotFoundReply(reply)) {
@@ -1102,7 +1073,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
     setLastDictated(dictated);
     dictatedDraft.current = null;
     /* No screen names the voice use on its own: every model in the catalog is good at it, so the advice card never has a reason to. */
-    if (DEV_RESULTS) writeDevResult({ send: { dictated, use: detectUse({ text, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0, dictated }) } });
+    if (DEV_RESULTS) writeDevResult({ send: { dictated, use: detectUse({ text, hasDocuments: docs.documents.length > 0, dictated }) } });
     noSpace.current = false;
     let userId: string | null = null;
     const editing = editingId;
@@ -1224,14 +1195,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
       abort.current = null;
       setSummarizing(false);
     }
-  };
-
-  const saveSettings = async (next: ChatSettings) => {
-    setSettings(next);
-    const id = chatRef.current;
-    if (!id) return;
-    await store.updateChat(id, { personaId: next.personaId ?? null, systemPrompt: next.systemPrompt || null, thinking: next.thinking });
-    setChat((c) => (c ? { ...c, personaId: next.personaId, systemPrompt: next.systemPrompt || undefined, thinking: next.thinking } : c));
   };
 
   const dismissNotice = () => {
@@ -1396,7 +1359,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
   const languageName = languageCode ? t(`language.${languageCode}`, { defaultValue: LANGUAGE_NAME_BY_CODE[languageCode] ?? languageCode }) : "";
   /* §7.8 recommendation by use + language + device: the fit map decides, the vault knows what is installed and what fits. */
   const adviceLanguage = lastUserText ? detectLanguage(lastUserText) : null;
-  const use = detectUse({ text: lastUserText, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0, dictated: lastDictated });
+  const use = detectUse({ text: lastUserText, hasDocuments: docs.documents.length > 0, dictated: lastDictated });
   /* The card offers Switch and Install, which only a phone or desktop vault can carry out; the browser tier holds the single model boot picked (screens/vault/VaultEntry.web.tsx). */
   const advice = useMemo(() => {
     if (Platform.OS === "web" || !lastUserText) return null;
@@ -1461,7 +1424,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
       .map((e) => e.model.id);
     return betterForLanguage({ current: vault.model(model.id), use, languageCode: adviceLanguage, device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.offered() });
   }, [adviceLanguage, model.id, use, browserPick, tier]);
-  const personaName = persona.builtIn ? t(`persona.${persona.id.replace("builtin:", "")}`) : persona.name;
 
   const statusLine = status.kind === "loading" ? t("chat.loading", { model: chipLabel(t, model.id) }) : status.kind === "error" ? (status.missing ? t("chat.modelMissing", { model: chipLabel(t, model.id) }) : t("chat.loadFailed", { model: chipLabel(t, model.id), error: status.error })) : null;
   const sealOverride = sealState && sealState !== "sealed" && sealState !== "generating" ? sealState : undefined;
@@ -1799,12 +1761,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
           </Pressable>
         </View>
       ) : null}
-      {persona.disclaimer || settings.personaId !== DEFAULT_PERSONA_ID ? (
-        <Text testID="persona-line" style={[type.caption, styles.centered, { color: theme.text3 }]}>
-          {personaName}
-          {persona.disclaimer ? ` · ${persona.disclaimer}` : ""}
-        </Text>
-      ) : null}
       {cardAdvice ? (
         <ModelAdviceCard
           advice={cardAdvice}
@@ -2122,26 +2078,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
               />
             ) : null}
             {actionRow.role === "assistant" ? <SheetItem testID="action-read" label={readingId === actionRow.id ? t("chat.readAloud.stop") : t("chat.readAloud")} onPress={() => readAloud(actionRow)} /> : null}
-            <SheetItem
-              testID="action-remember"
-              label={t("chat.remember")}
-              hint={t("chat.rememberHint")}
-              trailing={ent.pro ? undefined : <ProTag onPress={() => {
-                setActionRow(null);
-                afterSheetClose(() => onOpenPaywall?.("memory"));
-              }} />}
-              onPress={() => {
-                const id = chatRef.current;
-                const row = actionRow;
-                setActionRow(null);
-                if (!ent.pro) {
-                  afterSheetClose(() => onOpenPaywall?.("memory"));
-                  return;
-                }
-                if (!id) return;
-                void store.remember(id, row.role === "user" ? row.content : markdownToText(row.content).slice(0, 300), persona.id).then(() => flash(t("chat.remembered")));
-              }}
-            />
             {actionRow.role === "assistant" ? (
               <SheetItem
                 testID="action-report"
@@ -2231,9 +2167,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
         onSwitchModel={onSwitchModel}
         onOpenVault={onOpenVault}
         onOpenPaywall={onOpenPaywall}
-        onChatSettings={() => setSettingsOpen(true)}
       />
-      <ChatSettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} value={settings} onSave={(next) => void saveSettings(next)} customPersonas={customPersonas} modelId={model.id} thinkingAvailable={thinkingAvailable} />
     </View>
   );
 }

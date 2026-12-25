@@ -6,19 +6,15 @@ import type { LicenceTier } from "./types";
  * paywall instead of doing the thing?" so every screen asks the same question the same way.
  */
 export type ValueMoment =
-  /** Creating one more custom persona (`existing` = custom personas already stored); Free has 3. */
-  | { kind: "persona"; existing: number }
   /** Adding one more document to the library (`existing` = documents already there); Free has 1. */
   | { kind: "document"; existing: number }
   /** Installing a catalog model flagged `proOnly` (Sharp). */
   | { kind: "model"; proOnly: boolean }
-  /** Any feature from the §7.5–§7.9 table (voice, folders, memory, export all…). */
+  /** Any feature from the §7.5–§7.9 table. */
   | { kind: "feature"; feature: Feature };
 
 export function paywallFor(tier: LicenceTier, moment: ValueMoment): boolean {
   switch (moment.kind) {
-    case "persona":
-      return !can(tier, "unlimitedPersonas") && moment.existing >= limits(tier).personas;
     case "document":
       return !can(tier, "documents") && moment.existing >= limits(tier).filesPerChat;
     case "model":
@@ -35,10 +31,10 @@ export function paywallFor(tier: LicenceTier, moment: ValueMoment): boolean {
 export type PaywallReason = ValueMoment["kind"] | Feature | "photos";
 
 /**
- * Two features are the same refusal as a moment and shipped the same sentence under a second key in every locale.
+ * A feature that is the same refusal as a moment shipped the same sentence under a second key in every locale.
  * The moment id wins, so there is one string to write and one to translate (round 47).
  */
-const FEATURE_ALIAS: Partial<Record<Feature, PaywallReason>> = { unlimitedPersonas: "persona", proModels: "model" };
+const FEATURE_ALIAS: Partial<Record<Feature, PaywallReason>> = { proModels: "model" };
 
 export function reasonOf(moment: ValueMoment): PaywallReason {
   return moment.kind === "feature" ? FEATURE_ALIAS[moment.feature] ?? moment.feature : moment.kind;
@@ -48,4 +44,4 @@ export function reasonOf(moment: ValueMoment): PaywallReason {
  * Every reason a screen can open the paywall with. The one that is not a `ValueMoment` is the Free photos-per-message
  * cap, which is a `limits()` row rather than a gate.
  */
-export const PAYWALL_REASONS: readonly PaywallReason[] = ["persona", "document", "model", "photos", ...FEATURE_LIST.filter((f) => !UNBUILT_FEATURES.includes(f) && !(f in FEATURE_ALIAS))];
+export const PAYWALL_REASONS: readonly PaywallReason[] = ["document", "model", "photos", ...FEATURE_LIST.filter((f) => !UNBUILT_FEATURES.includes(f) && !(f in FEATURE_ALIAS))];

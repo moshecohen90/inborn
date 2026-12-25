@@ -23,11 +23,10 @@ export interface ChatModelSheetProps {
   onSwitchModel?: (id: string) => void;
   onOpenVault?: () => void;
   onOpenPaywall?: (reason?: PaywallReason) => void;
-  onChatSettings: () => void;
 }
 
 /** The vault half of the chat's Model sheet: what is installed, what can be downloaded here, and the download itself. */
-export function ChatModelSheet({ visible, onClose, theme, currentId, use, languageCode, tier, onSwitchModel, onOpenVault, onOpenPaywall, onChatSettings }: ChatModelSheetProps) {
+export function ChatModelSheet({ visible, onClose, theme, currentId, use, languageCode, tier, onSwitchModel, onOpenVault, onOpenPaywall }: ChatModelSheetProps) {
   const { vault, entries, version } = useVault();
   const { prefs, updatePrefs } = useAppServices();
   /* The browser tier holds one model in its own storage (§14.3): the vault knows nothing about it, so the loaded id is the installed list. */
@@ -81,10 +80,6 @@ export function ChatModelSheet({ visible, onClose, theme, currentId, use, langua
       onManage={() => {
         onClose();
         onOpenVault?.();
-      }}
-      onChatSettings={() => {
-        onClose();
-        onChatSettings();
       }}
       tier={tier}
       onSeePro={() => {

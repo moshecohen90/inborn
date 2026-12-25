@@ -120,10 +120,10 @@ describe("feature gates (spec §7.5–§7.9, §12.3)", () => {
 
   it("nothing from the never-paid list is a gate, and the Free limits are the spec's numbers", () => {
     for (const never of ["appLock", "encryptedDb", "autoDelete", "panicWipe", "screenshotBlock", "proof", "accessibility", "languages", "report", "unlimitedChat"]) expect(never in FEATURES).toBe(false);
-    expect(limits("free")).toEqual({ personas: 3, filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 });
-    expect(limits("pro")).toEqual({ personas: Infinity, filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity });
+    expect(limits("free")).toEqual({ filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 });
+    expect(limits("pro")).toEqual({ filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity });
     /* S60 copy is bounded by the gates (§2.3): every Pro line names a pro-tier capability. */
-    const backing: Record<string, Feature> = { documents: "documents", personas: "unlimitedPersonas", folders: "folders", models: "proModels" };
+    const backing: Record<string, Feature> = { documents: "documents", models: "proModels" };
     for (const b of PAYWALL_BULLETS.pro) expect(requiredTier(backing[b]!), b).toBe("pro");
   });
 });

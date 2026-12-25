@@ -50,7 +50,7 @@ export function exportChat(chat: Chat, messages: readonly ChatMessage[], format:
       aiGenerated: true,
       generator: `${options.appName ?? "Inborn"} (on-device AI)`,
       exportedAt: new Date(options.now ?? Date.now()).toISOString(),
-      chat: { id: chat.id, title: chat.title, createdAt: chat.createdAt, updatedAt: chat.updatedAt, modelId: chat.modelId, ...(chat.systemPrompt ? { systemPrompt: chat.systemPrompt } : {}) },
+      chat: { id: chat.id, title: chat.title, createdAt: chat.createdAt, updatedAt: chat.updatedAt, modelId: chat.modelId },
       messages: turns.map((m) => ({
         role: m.role,
         content: m.content,
@@ -85,7 +85,6 @@ export function exportChat(chat: Chat, messages: readonly ChatMessage[], format:
     `_${AI_NOTICE}_`,
     "",
   ];
-  if (chat.systemPrompt) md.push("> **System prompt:** " + chat.systemPrompt.replace(/\n/g, "\n> "), "");
   for (const m of turns) {
     md.push(`## ${m.role === "user" ? "You" : modelName(m.modelId ?? chat.modelId, options) || "Assistant"}`, "");
     if (options.reasoning && m.reasoning) md.push("<details><summary>Reasoning</summary>", "", m.reasoning.trim(), "", "</details>", "");

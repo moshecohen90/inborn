@@ -27,7 +27,7 @@ describe("the gate table carries no declared cuts", () => {
 
   it("every unbuilt key is a real key, and the built ones are not hidden in that list", () => {
     for (const f of UNBUILT_FEATURES) expect(FEATURE_LIST, f).toContain(f);
-    for (const wired of ["documents", "ocr", "strictDocuments", "memory", "detailedStats", "folders", "exportAll", "unlimitedPersonas", "proModels"]) expect(UNBUILT_FEATURES, wired).not.toContain(wired);
+    for (const wired of ["documents", "ocr", "strictDocuments", "detailedStats", "proModels"]) expect(UNBUILT_FEATURES, wired).not.toContain(wired);
   });
 
   it("the §7.3 document rows and the §7.8 statistics row are Pro, and the Free receipt is the four rows §7.1 names", () => {

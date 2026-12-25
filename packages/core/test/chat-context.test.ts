@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANSWER_CEILING, IMAGE_WRAPPER_TOKENS, LENGTH_TOKENS, PLAIN_SAFETY_BASELINE, REPLY_RESERVE_TOKENS, SAFETY_BASELINE, buildPrompt, calibrate, composeSystemPrompt, contextLevel, estimateTokens, planSummary, replyReserve, turnSystemPrompt, type MemoryFact } from "../src/index";
+import { ANSWER_CEILING, ASSISTANT_LINE, IMAGE_WRAPPER_TOKENS, LENGTH_TOKENS, PLAIN_SAFETY_BASELINE, REPLY_RESERVE_TOKENS, SAFETY_BASELINE, buildPrompt, calibrate, composeSystemPrompt, contextLevel, estimateTokens, planSummary, replyReserve, turnSystemPrompt } from "../src/index";
 
 const msg = (id: string, role: "user" | "assistant", content: string) => ({ id, role, content });
 
@@ -14,15 +14,10 @@ describe("estimateTokens", () => {
 });
 
 describe("composeSystemPrompt", () => {
-  it("layers baseline, persona, chat prompt, enabled memory and language hint; skips empty parts", () => {
-    const memory: MemoryFact[] = [
-      { id: "1", content: "Lives in Haifa", enabled: true, createdAt: 0 },
-      { id: "2", content: "disabled fact", enabled: false, createdAt: 0 },
-    ];
-    const s = composeSystemPrompt({ baseline: "Be safe.", persona: { systemPrompt: "You are a tutor." }, chatPrompt: "  Use short answers.  ", memory, languageHint: "Answer in Hebrew." });
-    expect(s).toBe("Be safe.\n\nYou are a tutor.\n\nUse short answers.\n\nFacts about the user (they can edit these in Memory):\n- Lives in Haifa\n\nAnswer in Hebrew.");
-    expect(composeSystemPrompt({})).toBe("");
-    expect(composeSystemPrompt({ chatPrompt: "   " })).toBe("");
+  it("layers baseline, the assistant line, language hint and length; skips empty parts", () => {
+    const s = composeSystemPrompt({ baseline: "Be safe.", languageHint: "Answer in Hebrew.", length: " Be short. " });
+    expect(s).toBe(`Be safe.\n\n${ASSISTANT_LINE}\n\nAnswer in Hebrew.\n\nBe short.`);
+    expect(composeSystemPrompt({})).toBe(ASSISTANT_LINE);
   });
 });
 

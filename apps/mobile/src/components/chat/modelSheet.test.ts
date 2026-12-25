@@ -98,13 +98,9 @@ describe("the sheet's sections follow modelChoices", () => {
 });
 
 describe("the sheet is where the user is (F150)", () => {
-  it("the chat header's model chip opens it, not Chat settings", () => {
+  it("the chat header's model chip opens it", () => {
     expect(chat).toMatch(/testID="model-chip"[^>]*onPress=\{\(\) => setModelSheetOpen\(true\)\}/);
     expect(chat).toContain("<ChatModelSheet");
-  });
-  it("Chat settings stays reachable, from the sheet's own footer", () => {
-    expect(sheet).toContain("model-sheet-chat-settings");
-    expect(chat).toContain("onChatSettings={() => setSettingsOpen(true)}");
   });
   it("the full vault is still one tap away, behind Manage", () => {
     expect(sheet).toContain("model-sheet-manage");

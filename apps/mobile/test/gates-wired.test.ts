@@ -14,7 +14,7 @@ function* walk(dir: string): Generator<string> {
 }
 
 const sources = [...walk(root)].map((p) => ({ path: p.slice(root.length + 1), src: readFileSync(p, "utf8") }));
-/* `unlimitedPersonas`, `proModels` and `documents` are asked by name inside the value moments, on a screen's behalf. */
+/* `proModels` and `documents` are asked by name inside the value moments, on a screen's behalf. */
 const moments = ["moments.ts", "intake.ts"].map((f) => readFileSync(join(__dirname, "../../../packages/core/src/licence", f), "utf8")).join("\n");
 const all = [...sources.map((s) => s.src), moments].join("\n");
 
@@ -33,7 +33,7 @@ describe("every gate key is asked by a screen", () => {
 
   it("the moments the keys hide behind are themselves reached from a screen", () => {
     const screens = sources.map((s) => s.src).join("\n");
-    for (const moment of ["persona", "model", "document", "feature"]) expect(screens, moment).toContain(`kind: "${moment}"`);
+    for (const moment of ["model", "document", "feature"]) expect(screens, moment).toContain(`kind: "${moment}"`);
   });
 });
 

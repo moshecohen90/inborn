@@ -181,13 +181,13 @@ describe("a spoken answer is shorter than a typed one", () => {
 describe("the instruction reaches the model", () => {
   it("it is the last block of the system prompt, after the language hint", () => {
     const p = plan("What is 2 plus 2?");
-    const system = composeSystemPrompt({ baseline: "BASE", persona: { systemPrompt: "PERSONA" }, languageHint: "HINT", length: p.instruction });
+    const system = composeSystemPrompt({ baseline: "BASE", languageHint: "HINT", length: p.instruction });
     expect(system.endsWith(p.instruction)).toBe(true);
     expect(system.indexOf("HINT")).toBeLessThan(system.indexOf(p.instruction));
     expect(system.startsWith("BASE")).toBe(true);
   });
 
   it("no length, no block", () => {
-    expect(composeSystemPrompt({ baseline: "BASE", length: "   " })).toBe("BASE");
+    expect(composeSystemPrompt({ baseline: "BASE", length: "   " })).toBe(composeSystemPrompt({ baseline: "BASE" }));
   });
 });

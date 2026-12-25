@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_PERSONAS, turnSystemPrompt, withoutEchoedRules, withoutTrailingOfflineNote } from "../src/index";
+import { turnSystemPrompt, withoutEchoedRules, withoutTrailingOfflineNote } from "../src/index";
 
-const instructions = turnSystemPrompt({ familySafe: true, tier: "fast", photos: false, persona: BUILT_IN_PERSONAS[0], languageHint: "Answer in English.", length: "Answer in two to four short paragraphs." });
+const instructions = turnSystemPrompt({ familySafe: true, tier: "fast", photos: false, languageHint: "Answer in English.", length: "Answer in two to four short paragraphs." });
 const fileNet = (question: string, answer: string, streaming = false) => withoutEchoedRules(answer, { instructions, question, files: true, streaming });
 
 /* Build 43, Fast, the constitution reworks (docs/qa/ios-device-pass-43-2026-10-07.md finding 1, sim-jc-05…07), the note word for word. */

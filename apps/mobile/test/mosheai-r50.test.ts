@@ -65,7 +65,7 @@ describe("item 7 · the weak-language verdict is said once, not shouted on every
     expect(src).toContain("snoozeAdvice(key);");
   });
   it("is dismissible and no longer a mono all-caps banner", () => {
-    const block = src.slice(src.indexOf('{noBetterHere && status.kind === "ready" ?'), src.indexOf('testID="persona-line"'));
+    const block = src.slice(src.indexOf('{noBetterHere && status.kind === "ready" ?'), src.indexOf('{cardAdvice ? ('));
     expect(block).toContain('testID="model-none-dismiss"');
     expect(block).toContain('t("safety.dismiss")');
     expect(block).toContain("type.caption");

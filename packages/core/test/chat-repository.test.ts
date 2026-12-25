@@ -35,13 +35,13 @@ describe("search helpers", () => {
 });
 
 describe("InMemoryChatRepository", () => {
-  it("lists pinned first, then most recently updated", async () => {
+  it("lists the most recently updated first, pinned or not", async () => {
     const repo = new InMemoryChatRepository({ now: clock() });
     const a = await repo.createChat({ modelId: "instant", title: "a" });
-    const b = await repo.createChat({ modelId: "instant", title: "b", pinned: true });
+    await repo.createChat({ modelId: "instant", title: "b", pinned: true });
     const c = await repo.createChat({ modelId: "instant", title: "c" });
     await repo.appendMessage({ chatId: a.id, role: "user", content: "bump" });
-    expect((await repo.listChats()).map((x) => x.title)).toEqual(["b", "a", "c"]);
+    expect((await repo.listChats()).map((x) => x.title)).toEqual(["a", "c", "b"]);
     expect(c.pinned).toBeUndefined();
   });
 

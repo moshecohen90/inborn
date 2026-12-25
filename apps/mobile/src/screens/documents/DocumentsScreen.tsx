@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { radius } from "@inborn/ui";
 import { fileIntake, formatBytes, formatModelBytes, isSearchable, paywallFor, type DocumentRecord, type PaywallReason } from "@inborn/core";
-import { useEntitlement, useLicence } from "../../licence";
+import { useEntitlement } from "../../licence";
 import { writeDevResult } from "../../adapters/devModel";
 import { ocrEngine } from "../../../modules/doc-extract";
 import { DEV_AUTOASK, DEV_AUTOASK_STRICT, DEV_AUTOINDEX, DEV_AUTOOCR } from "../../documents/devFlags";

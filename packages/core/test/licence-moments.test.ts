@@ -2,11 +2,6 @@ import { describe, expect, it } from "vitest";
 import { paywallFor } from "../src/index";
 
 describe("value moments (§12.3)", () => {
-  it("gates the 4th custom persona on Free and never on Pro", () => {
-    expect(paywallFor("free", { kind: "persona", existing: 2 })).toBe(false);
-    expect(paywallFor("free", { kind: "persona", existing: 3 })).toBe(true);
-    expect(paywallFor("pro", { kind: "persona", existing: 30 })).toBe(false);
-  });
   it("gates the 2nd document in the library on Free", () => {
     expect(paywallFor("free", { kind: "document", existing: 0 })).toBe(false);
     expect(paywallFor("free", { kind: "document", existing: 1 })).toBe(true);
@@ -17,9 +12,9 @@ describe("value moments (§12.3)", () => {
     expect(paywallFor("free", { kind: "model", proOnly: false })).toBe(false);
     expect(paywallFor("pro", { kind: "model", proOnly: true })).toBe(false);
   });
-  it("answers per feature by tier: folders and memory are Pro", () => {
-    expect(paywallFor("free", { kind: "feature", feature: "folders" })).toBe(true);
-    expect(paywallFor("free", { kind: "feature", feature: "memory" })).toBe(true);
-    expect(paywallFor("pro", { kind: "feature", feature: "exportAll" })).toBe(false);
+  it("answers per feature by tier", () => {
+    expect(paywallFor("free", { kind: "feature", feature: "proModels" })).toBe(true);
+    expect(paywallFor("free", { kind: "feature", feature: "detailedStats" })).toBe(true);
+    expect(paywallFor("pro", { kind: "feature", feature: "proModels" })).toBe(false);
   });
 });

@@ -112,7 +112,7 @@ describe("buildRagPrompt", () => {
     expect(s.noAnswer).toBe(true);
   });
 
-  it("keeps a persona prompt in front of the document rules and passes the answer language", () => {
+  it("keeps a system prompt in front of the document rules and passes the answer language", () => {
     const p = buildRagPrompt({ question: "q", hits: [hit("d1", 1, "text")], docs, strict: false, nCtx: 4096, systemPrompt: "You are Ari.", answerLanguage: "he" });
     expect(p.messages[0]!.content.startsWith("You are Ari.")).toBe(true);
     expect(p.messages[0]!.content).toContain("(he)");

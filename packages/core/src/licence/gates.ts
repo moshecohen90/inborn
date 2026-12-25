@@ -9,10 +9,6 @@ export const FEATURES = {
   documents: "pro",
   ocr: "pro",
   strictDocuments: "pro",
-  unlimitedPersonas: "pro",
-  memory: "pro",
-  folders: "pro",
-  exportAll: "pro",
   neuralVoices: "pro",
   customQuickActions: "pro",
   advancedShortcuts: "pro",
@@ -54,7 +50,6 @@ export const can = (tier: LicenceTier, feature: Feature): boolean => tierAtLeast
 
 /** Free limits that Pro lifts (§7.6, §7.8, §7.9). `Infinity` = unlimited. */
 export interface Limits {
-  personas: number;
   filesPerChat: number;
   quickActions: number;
   /** Photos per message (§7.1 "Free one image · Pro several"). */
@@ -62,7 +57,7 @@ export interface Limits {
 }
 
 export function limits(tier: LicenceTier): Limits {
-  return tier === "free" ? { personas: 3, filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 } : { personas: Infinity, filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity };
+  return tier === "free" ? { filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 } : { filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity };
 }
 
 /**
@@ -70,7 +65,7 @@ export function limits(tier: LicenceTier): Limits {
  * promise"; §12.3): a line here must be backed by a gate above and by code on main. Keys into @inborn/i18n `paywall.pro.*`.
  */
 export const PAYWALL_BULLETS: Record<"pro", readonly string[]> = {
-  pro: ["documents", "personas", "folders", "models"],
+  pro: ["documents", "models"],
 };
 
 /** A tier is offered on the paywall only when it has at least one shipped capability to show for the price. */

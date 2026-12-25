@@ -19,7 +19,6 @@ export default function Index() {
       key={s.active.key}
       store={s.store}
       chatId={s.active.id}
-      personaId={s.active.personaId}
       seed={s.active.seed}
       onSeedConsumed={s.seedConsumed}
       sealState={s.sealState}

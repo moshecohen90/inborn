@@ -91,7 +91,6 @@ describe("detectUse with a file attached (round 133B)", () => {
   });
   it("without a file nothing changes", () => {
     expect(detectUse({ text: "thank you" })).toBe("chat");
-    expect(detectUse({ text: "thanks", personaId: "builtin:writer" })).toBe("writing");
   });
 });
 

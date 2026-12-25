@@ -29,9 +29,8 @@ describe("Free / Pro table (§7.3)", () => {
       }
     }
   });
-  it("names the Free limits the spec decided: one file per chat, three personas, one photo", () => {
+  it("names the Free limits the spec decided: one file per chat, one photo", () => {
     expect(compareCell(COMPARE_ROWS.find((r) => r.id === "files")!, "free")).toEqual({ kind: "count", n: 1 });
-    expect(compareCell(COMPARE_ROWS.find((r) => r.id === "personas")!, "free")).toEqual({ kind: "count", n: 3 });
     expect(compareCell(COMPARE_ROWS.find((r) => r.id === "photos")!, "free")).toEqual({ kind: "count", n: 1 });
     expect(compareCell(COMPARE_ROWS.find((r) => r.id === "files")!, "pro")).toEqual({ kind: "unlimited" });
   });
@@ -46,16 +45,14 @@ describe("Free / Pro table (§7.3)", () => {
 
 describe("why the paywall opened", () => {
   it("a feature moment carries its own feature as the reason", () => {
-    expect(reasonOf({ kind: "feature", feature: "memory" })).toBe("memory");
+    expect(reasonOf({ kind: "feature", feature: "ocr" })).toBe("ocr");
     expect(reasonOf({ kind: "document", existing: 1 })).toBe("document");
-    expect(reasonOf({ kind: "persona", existing: 3 })).toBe("persona");
     expect(reasonOf({ kind: "model", proOnly: true })).toBe("model");
   });
   /* F201: two features are the same refusal as a moment; they shipped the same sentence twice in every locale. */
   it("a feature that is the same refusal as a moment answers with the moment's reason", () => {
-    expect(reasonOf({ kind: "feature", feature: "unlimitedPersonas" })).toBe("persona");
     expect(reasonOf({ kind: "feature", feature: "proModels" })).toBe("model");
-    for (const f of ["unlimitedPersonas", "proModels"] as const) expect(PAYWALL_REASONS).not.toContain(f);
+    expect(PAYWALL_REASONS).not.toContain("proModels");
   });
   it("no two reasons ship the same sentence, so there is nothing to drift", () => {
     const byText = new Map<string, string[]>();
@@ -75,7 +72,6 @@ describe("why the paywall opened", () => {
   it("every reason is one a Free user can actually meet", () => {
     for (const r of PAYWALL_REASONS) {
       if (r === "document") expect(paywallFor("free", { kind: "document", existing: 1 })).toBe(true);
-      else if (r === "persona") expect(paywallFor("free", { kind: "persona", existing: 3 })).toBe(true);
       else if (r === "model") expect(paywallFor("free", { kind: "model", proOnly: true })).toBe(true);
       else if (r === "photos") expect(limits("free").filesPerChat).toBeLessThan(Infinity);
       else expect(paywallFor("free", { kind: "feature", feature: r as Feature }), r).toBe(true);

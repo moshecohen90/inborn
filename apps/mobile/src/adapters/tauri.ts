@@ -182,12 +182,7 @@ type ChatRow = {
   created_at: number;
   updated_at: number;
   model_id: string;
-  persona_id: string | null;
   pinned: number;
-  folder_id: string | null;
-  archived: number;
-  system_prompt: string | null;
-  thinking: number | null;
   summary: string | null;
   summary_up_to: string | null;
   advice_snoozed: string | null;
@@ -215,12 +210,7 @@ const toChat = (r: ChatRow): Chat => ({
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   modelId: r.model_id,
-  ...(r.persona_id ? { personaId: r.persona_id } : {}),
   ...(r.pinned ? { pinned: true } : {}),
-  ...(r.archived ? { archived: true } : {}),
-  ...(r.folder_id ? { folderId: r.folder_id } : {}),
-  ...(r.system_prompt ? { systemPrompt: r.system_prompt } : {}),
-  ...(r.thinking !== null && r.thinking !== undefined ? { thinking: !!r.thinking } : {}),
   ...(r.summary ? { summary: r.summary } : {}),
   ...(r.summary_up_to ? { summaryUpTo: r.summary_up_to } : {}),
   ...(r.advice_snoozed ? { adviceSnoozed: JSON.parse(r.advice_snoozed) as string[] } : {}),
@@ -302,11 +292,7 @@ export class TauriChatRepository implements ChatRepository {
       createdAt: now,
       updatedAt: now,
       modelId: input.modelId,
-      ...(input.personaId ? { personaId: input.personaId } : {}),
       ...(input.pinned ? { pinned: true } : {}),
-      ...(input.folderId ? { folderId: input.folderId } : {}),
-      ...(input.systemPrompt ? { systemPrompt: input.systemPrompt } : {}),
-      ...(input.thinking !== undefined ? { thinking: input.thinking } : {}),
     };
     await run(SQL.insertChat, [
       chat.id,
@@ -314,11 +300,7 @@ export class TauriChatRepository implements ChatRepository {
       now,
       now,
       chat.modelId,
-      input.personaId ?? null,
       input.pinned ? 1 : 0,
-      input.folderId ?? null,
-      input.systemPrompt ?? null,
-      input.thinking === undefined ? null : input.thinking ? 1 : 0,
     ]);
     return chat;
   }
@@ -331,12 +313,7 @@ export class TauriChatRepository implements ChatRepository {
     const columns: [string, SqlValue][] = [];
     if (patch.title !== undefined) columns.push(["title", patch.title.trim()]);
     if (patch.pinned !== undefined) columns.push(["pinned", patch.pinned ? 1 : 0]);
-    if (patch.archived !== undefined) columns.push(["archived", patch.archived ? 1 : 0]);
     if (patch.modelId !== undefined) columns.push(["model_id", patch.modelId]);
-    if (patch.thinking !== undefined) columns.push(["thinking", patch.thinking ? 1 : 0]);
-    if (patch.folderId !== undefined) columns.push(["folder_id", patch.folderId]);
-    if (patch.personaId !== undefined) columns.push(["persona_id", patch.personaId]);
-    if (patch.systemPrompt !== undefined) columns.push(["system_prompt", patch.systemPrompt]);
     if (patch.summary !== undefined) columns.push(["summary", patch.summary]);
     if (patch.summaryUpTo !== undefined) columns.push(["summary_up_to", patch.summaryUpTo]);
     if (patch.adviceSnoozed !== undefined) columns.push(["advice_snoozed", patch.adviceSnoozed?.length ? JSON.stringify(patch.adviceSnoozed) : null]);
