@@ -72,7 +72,7 @@ export function Home() {
   const [folderMenu, setFolderMenu] = useState<"open" | "renaming" | null>(null);
   const { failed, save, forget } = useSaving();
   const [asking, setAsking] = useState(false);
-  const { pendingId, request, undo } = useUndo((id) => service?.remove(id));
+  const { pending, leaving, failed: notDeleted, request, undo } = useUndo((id) => service?.remove(id));
   const open = useCallback((id: string, line?: number) => router.push({ pathname: "/item/[id]", params: { id, ...(line === undefined ? {} : { line: String(line) }) } }), [router]);
   const openRow = useCallback((id: string) => open(id), [open]);
   const arrive = (id: string | null | undefined) => {
@@ -100,7 +100,7 @@ export function Home() {
       ? { name: paper.reading.name, line: t("home.readingPages", { page: paper.reading.page, pages: paper.reading.pages }), cancel: paper.cancel }
       : null;
   const own = state.recordings.filter((r) => r.origin !== "sample").length;
-  const items = state.recordings.filter((r) => r.id !== pendingId && r.id !== live?.id && (folder ? r.folder === folder : r.origin !== "sample" || own < EXAMPLE_UNTIL));
+  const items = state.recordings.filter((r) => r.id !== pending && !leaving.includes(r.id) && r.id !== live?.id && (folder ? r.folder === folder : r.origin !== "sample" || own < EXAMPLE_UNTIL));
   const fresh = own === 0;
   const chosen = menu && state.recordings.find((r) => r.id === menu.id);
   const closeMenu = () => setMenu(null);
@@ -218,14 +218,16 @@ export function Home() {
       <Pressable testID="open-proof" accessibilityRole="button" onPress={() => router.push("/proof")} style={[styles.footer, { borderTopColor: theme.border, paddingBottom: insets.bottom }]}>
         <Text style={[type.mono, { color: theme.text3 }]}>{t("home.sent", { sent: formatBytes(meter.out) })}</Text>
       </Pressable>
-      {pendingId ? (
+      {pending || notDeleted ? (
         <View testID="undo-toast" style={[styles.toast, { backgroundColor: theme.surface2, borderColor: theme.border, bottom: insets.bottom + 56 }]}>
           <Text numberOfLines={1} style={[type.body, styles.flex, { color: theme.text }]}>
-            {t("home.deleted")}
+            {pending ? t("home.deleted") : t("vault.error.unknown")}
           </Text>
-          <Pressable testID="undo" accessibilityRole="button" onPress={undo} style={styles.undo}>
-            <Text style={[type.body, type.strong, { color: theme.accent }]}>{t("chats.undo")}</Text>
-          </Pressable>
+          {pending ? (
+            <Pressable testID="undo" accessibilityRole="button" onPress={undo} style={styles.undo}>
+              <Text style={[type.body, type.strong, { color: theme.accent }]}>{t("chats.undo")}</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
       <RecordSheet flow={flow} visible={inFront} onOpenFile={() => void paper.open()} />
