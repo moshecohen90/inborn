@@ -52,16 +52,16 @@ describe("F410 · the official App Store and Google Play badges, per language", 
     expect(locale("en")["web.badge.play"]).toBe("Get it on Google Play");
   });
 
-  it("the site's download row is the same badges, in the page's language", async () => {
+  it("the site's store button is the same badge, in the page's language, and only for the store the app is in", async () => {
     const out = mkdtempSync(join(tmpdir(), "inborn-site-badges-"));
     try {
       const site = (await import(/* @vite-ignore */ join(REPO, "apps/site/build.mjs"))) as { build: (o: { out: string }) => unknown };
       site.build({ out });
       for (const [dir, code] of [["", "en"], ["ja/", "ja"], ["pt-br/", "pt-BR"], ["zh-hant/", "zh-Hant"]] as const) {
-        const html = readFileSync(join(out, `${dir}download.html`), "utf8");
-        expect(html, dir).toMatch(new RegExp(`<img class="store-badge" src="/badges/app-store-${code}\\.svg" width="\\d+" height="40" alt="${locale(code)["web.badge.appStore"]}">`));
-        expect(html, dir).toMatch(new RegExp(`<img class="store-badge" src="/badges/google-play-${code}\\.svg" width="135" height="40" alt="${locale(code)["web.badge.play"]}">`));
-        expect(existsSync(join(out, `badges/app-store-${code}.svg`)), code).toBe(true);
+        const html = readFileSync(join(out, `${dir}index.html`), "utf8");
+        expect(html, dir).toMatch(new RegExp(`<a class="store-badge" href="https://play\\.google\\.com/store/apps/details\\?id=com\\.inbornapp\\.mobile&amp;referrer=[^"]+" rel="noopener"><img src="/badges/google-play-${code}\\.svg" width="162" height="48" alt="${locale(code)["web.badge.play"]}"></a>`));
+        expect(existsSync(join(out, `badges/google-play-${code}.svg`)), code).toBe(true);
+        expect(html, dir).not.toMatch(/app-store-|apps\.apple\.com/);
       }
     } finally {
       rmSync(out, { recursive: true, force: true });

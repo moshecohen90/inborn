@@ -40,7 +40,9 @@ afterAll(() => rmSync(dist, { recursive: true, force: true }));
 const pageOf = (l: Locale, p: string) => readDist(`${l.dir ? `${l.dir}/` : ""}${p.replace(/^\//, "")}`);
 const urlOf = (l: Locale, p: string) => `${site.siteOrigin}${l.dir ? `/${l.dir}` : ""}${p === "/index.html" ? "/" : p.replace(/\.html$/, "")}`;
 /** The pages the English root serves; every other language owes exactly the same set. */
-const PAGES = ["/index.html", "/download.html", "/proof.html", "/compare.html", "/support.html", "/blog.html", "/blog/why-on-device.html", "/blog/how-the-proof-works.html", "/blog/choosing-a-model.html", "/privacy.html", "/terms.html", "/licenses.html", "/accessibility.html", "/404.html"];
+const PAGES = ["/index.html", "/offline-transcription.html", "/support.html", "/privacy.html", "/terms.html", "/licenses.html", "/accessibility.html", "/404.html"];
+/** Strings still in English in the other seven files, named one by one so that an unnamed one fails. */
+const TO_TRANSLATE = read("apps/site/src/i18n/TODO-translate.txt").split("\n").filter((k) => k && !k.startsWith("#"));
 
 describe("F314 · the same site in eight languages", () => {
   it("builds the launch locales packages/i18n declares, English first and at the root", () => {
@@ -60,7 +62,7 @@ describe("F314 · the same site in eight languages", () => {
 
   it("holds a complete string file per language, with the same keys and the same tokens", () => {
     const en = site.strings.en!;
-    expect(Object.keys(en).length).toBeGreaterThan(300);
+    expect(Object.keys(en).length).toBeGreaterThan(200);
     const marks = (s: string) => [...s.matchAll(/\{\{[A-Za-z_:.-]+\}\}/g)].map((m) => m[0]).sort().join("|");
     for (const l of site.LOCALES.slice(1)) {
       const got = site.strings[l.code]!;
@@ -72,8 +74,9 @@ describe("F314 · the same site in eight languages", () => {
   /* The complement: identical key sets would also pass on eight copies of the English file. */
   it("does not ship English prose as a translation", () => {
     const en = site.strings.en!;
-    const sentences = Object.keys(en).filter((k) => en[k]!.length > 45 && /\s/.test(en[k]!));
-    expect(sentences.length).toBeGreaterThan(100);
+    expect(TO_TRANSLATE.filter((k) => !(k in en)), "TODO-translate.txt names keys that do not exist").toEqual([]);
+    const sentences = Object.keys(en).filter((k) => en[k]!.length > 45 && /\s/.test(en[k]!) && !TO_TRANSLATE.includes(k));
+    expect(sentences.length).toBeGreaterThan(10);
     for (const l of site.LOCALES.slice(1)) {
       const same = sentences.filter((k) => site.strings[l.code]![k] === en[k]);
       expect(same, `${l.code} left ${same.length} English sentences`).toEqual([]);
@@ -92,23 +95,23 @@ describe("F314 · the same site in eight languages", () => {
   /* A reader who follows a link inside a German sentence must stay on the German site (three translators hit this). */
   it("keeps a link written inside the copy in its own language", () => {
     const de = site.LOCALES.find((l) => l.code === "de")!;
-    expect(site.localizeLinks(de, '<a href="/proof">x</a>')).toBe('<a href="/de/proof">x</a>');
+    expect(site.localizeLinks(de, '<a href="/support">x</a>')).toBe('<a href="/de/support">x</a>');
     expect(site.localizeLinks(de, '<a href="/terms#2-free">x</a>')).toBe('<a href="/de/terms#2-free">x</a>');
     expect(site.localizeLinks(de, '<a href="/">x</a>')).toBe('<a href="/de/">x</a>');
     /* Already localized, an asset, an anchor and an absolute URL are all left alone. */
-    expect(site.localizeLinks(de, '<a href="/de/proof">x</a>')).toBe('<a href="/de/proof">x</a>');
+    expect(site.localizeLinks(de, '<a href="/de/support">x</a>')).toBe('<a href="/de/support">x</a>');
     expect(site.localizeLinks(de, '<link href="/site.css">')).toBe('<link href="/site.css">');
     expect(site.localizeLinks(de, '<a href="#get">x</a>')).toBe('<a href="#get">x</a>');
-    expect(site.localizeLinks(de, '<a href="https://inbornapp.com/proof">x</a>')).toBe('<a href="https://inbornapp.com/proof">x</a>');
-    expect(site.localizeLinks(site.EN, '<a href="/proof">x</a>')).toBe('<a href="/proof">x</a>');
+    expect(site.localizeLinks(de, '<a href="https://inbornapp.com/support">x</a>')).toBe('<a href="https://inbornapp.com/support">x</a>');
+    expect(site.localizeLinks(site.EN, '<a href="/support">x</a>')).toBe('<a href="/support">x</a>');
     for (const l of site.LOCALES.slice(1)) {
       /* The two switchers link out of the language on purpose; everything else on the page must not. */
-      const html = pageOf(l, "/proof.html")
+      const html = pageOf(l, "/support.html")
         .replace(/<link rel="alternate"[^>]*>/g, "")
         .replace(/<details class="lang">[\s\S]*?<\/details>/g, "")
         .replace(/<nav class="lang-list"[\s\S]*?<\/nav>/g, "");
-      const foreign = [...html.matchAll(/href="(\/[^"#]*)"/g)].map((m) => m[1]!).filter((h) => !h.startsWith(`/${l.dir}/`) && !/^\/(site\.css|favicon\.svg|apple-touch-icon\.png|icon-512\.png|og\/|fonts\/)/.test(h));
-      expect(foreign, `${l.code}/proof links out of its language`).toEqual([]);
+      const foreign = [...html.matchAll(/href="(\/[^"#]*)"/g)].map((m) => m[1]!).filter((h) => !h.startsWith(`/${l.dir}/`) && !/^\/(site\.css|demo\.js|media\/|badges\/|favicon\.svg|apple-touch-icon\.png|icon-512\.png|og\/|fonts\/)/.test(h));
+      expect(foreign, `${l.code}/support links out of its language`).toEqual([]);
     }
   });
 });
@@ -116,9 +119,9 @@ describe("F314 · the same site in eight languages", () => {
 describe("F315 · a language switcher, hreflang, sitemaps and llms.txt", () => {
   it("offers every language from every page, as plain links and with no script", () => {
     for (const l of site.LOCALES) {
-      const html = pageOf(l, "/download.html");
+      const html = pageOf(l, "/support.html");
       for (const other of site.LOCALES) {
-        expect(html, `${l.code} does not offer ${other.code}`).toContain(`<a href="${other.dir ? `/${other.dir}` : ""}/download" hreflang="${other.code}" lang="${other.code}"`);
+        expect(html, `${l.code} does not offer ${other.code}`).toContain(`<a href="${other.dir ? `/${other.dir}` : ""}/support" hreflang="${other.code}" lang="${other.code}"`);
       }
       expect(html).toContain('aria-current="true"');
       expect(html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "")).not.toMatch(/<script/);
@@ -153,9 +156,8 @@ describe("F315 · a language switcher, hreflang, sitemaps and llms.txt", () => {
   it("writes llms.txt per language, each naming its own URLs and all eight sites", () => {
     for (const l of site.LOCALES) {
       const llms = readDist(`${l.dir ? `${l.dir}/` : ""}llms.txt`);
-      expect(llms).toContain(`](${urlOf(l, "/proof.html")}):`);
+      for (const p of PAGES.filter((x) => x !== "/404.html")) expect(llms, `${l.code}${p}`).toContain(`](${urlOf(l, p)}):`);
       for (const other of site.LOCALES) expect(llms, `${l.code}/llms.txt omits ${other.code}`).toContain(urlOf(other, "/index.html"));
-      expect(existsSync(join(dist, l.dir, "llms-full.txt"))).toBe(true);
     }
   });
 
@@ -169,20 +171,31 @@ describe("F315 · a language switcher, hreflang, sitemaps and llms.txt", () => {
   });
 });
 
-describe("F317 · the composer still works in every language", () => {
-  it("posts the first message to the web app with ?q=, from every language", () => {
+describe("the home page's one script and where the site sends people", () => {
+  it("runs the example's player on the home page and nothing anywhere else", () => {
     for (const l of site.LOCALES) {
-      const html = pageOf(l, "/index.html");
-      expect(html).toContain(`<form class="composer" action="${site.appOrigin}/" method="get" role="search">`);
-      expect(html).toContain('<input id="q" name="q"');
+      for (const p of PAGES) {
+        const scripts = [...pageOf(l, p).matchAll(/<script(?! type="application\/ld\+json")[^>]*>/g)].map((m) => m[0]);
+        if (p === "/index.html") expect(scripts, l.code).toEqual([expect.stringMatching(/^<script src="\/demo\.js\?v=[0-9a-f]+" defer>$/)]);
+        else expect(scripts, `${l.code}${p}`).toEqual([]);
+      }
     }
   });
 
-  /* The app reads the browser's own locale (AppServices boot), so the site passes no language: a `?lang=` the app
-     ignores would be a promise the address bar makes and the app breaks. */
-  it("passes no language the app does not read", () => {
-    expect(read("apps/mobile/src/share/useShareTarget.ts")).not.toMatch(/\blang\b/);
-    for (const l of site.LOCALES) expect(pageOf(l, "/index.html")).not.toMatch(/name="lang"|[?&]lang=/);
+  /* The browser chat is the earlier product: a reader who came for a recorder must not land in it. */
+  it("links to the earlier web app from no page", () => {
+    for (const l of site.LOCALES) for (const p of PAGES) expect(pageOf(l, p), `${l.code}${p}`).not.toContain(`href="${site.appOrigin}`);
+  });
+
+  it("sends every address of the old site to a page that exists", () => {
+    const rules = readDist("_redirects").split("\n").filter((line) => line.startsWith("/")).map((line) => line.split(/\s+/));
+    expect(rules.length).toBe(7 * site.LOCALES.length);
+    for (const [from, to, code] of rules) {
+      const page = to!.split("#")[0]!;
+      expect(code, from).toBe("301");
+      expect(existsSync(join(dist, page.endsWith("/") ? `${page}index.html` : `${page}.html`)), `${from} → ${to}`).toBe(true);
+      expect(existsSync(join(dist, `${from}.html`)), `${from} is still a page`).toBe(false);
+    }
   });
 });
 

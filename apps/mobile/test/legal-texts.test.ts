@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { contrastRatio, dark, light } from "../../../packages/ui/src/tokens";
 import { effectiveDate, legalBody, legalScreen } from "../src/screens/Legal/legalBody";
@@ -20,7 +20,7 @@ const legalDir = join(repo, "docs/legal");
 const SITE_STRINGS = JSON.parse(readFileSync(join(repo, "apps/site/src/i18n/en.json"), "utf8")) as Record<string, string>;
 const read = (p: string) => {
   const raw = readFileSync(join(repo, p), "utf8");
-  return /^apps\/site\/src\/(pages|posts)\//.test(p)
+  return /^apps\/site\/src\/pages\//.test(p)
     ? raw.replace(/\{\{t:([^}]+)\}\}/g, (_, key: string) => SITE_STRINGS[key] ?? `{{t:${key}}}`)
     : raw;
 };
@@ -31,8 +31,8 @@ const SHIPPED = ["docs/legal/privacy-policy.md", "docs/legal/terms.md", "docs/le
 const LEGAL_MD = readdirSync(legalDir).filter((f) => f.endsWith(".md")).map((f) => `docs/legal/${f}`);
 const siteSrc = (dir: string) =>
   readdirSync(join(repo, dir)).filter((f) => f.endsWith(".html")).map((f) => `${dir}/${f}`);
-const SITE_PAGES = [...siteSrc("apps/site/src/pages"), ...siteSrc("apps/site/src/posts")];
-/** The blog posts live in their own directory under dist, so the walk cannot be one level deep. */
+const SITE_PAGES = siteSrc("apps/site/src/pages");
+/** Every language has its own directory under dist, so the walk cannot be one level deep. */
 const htmlUnder = (dir: string, base = dir): string[] =>
   readdirSync(join(repo, dir), { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? htmlUnder(`${dir}/${e.name}`, base) : e.name.endsWith(".html") ? [`${dir}/${e.name}`] : []);
@@ -54,8 +54,11 @@ describe("F92 · no placeholder reaches a screen or a page", () => {
 
   /* A fragment may only use a token `build.mjs` exports as one it fills; anything else would ship as literal braces. */
   it.each(SITE_PAGES)("%s carries no token the build does not fill", (file) => {
-    const used = [...read(file).matchAll(/\{\{[^}]*\}\}/g)].map((m) => m[0]);
-    expect(used.filter((t) => !SITE_TOKENS.includes(t.slice(2, -2)))).toEqual([]);
+    const used = [...read(file).matchAll(/\{\{[^}]*\}\}/g)].map((m) => m[0].slice(2, -2));
+    /* `shot:` names a picture, and each one exists for day and for night. */
+    const filled = (token: string) =>
+      token.startsWith("shot:") ? ["day", "night"].every((scheme) => existsSync(join(repo, `apps/site/public/media/shot-${token.slice(5)}-${scheme}.webp`))) : SITE_TOKENS.includes(token);
+    expect(used.filter((token) => !filled(token))).toEqual([]);
   });
 
   /* The complement of the reader above: a key a fragment names and `en.json` does not hold would ship as braces. */
@@ -136,8 +139,6 @@ describe("F93/F96 · every shipped text says source-available, the way docs/lega
     expect(read("apps/site/src/pages/support.html")).toContain("The source is public at");
     expect(read("apps/site/src/pages/support.html")).toContain("github.com/moshecohen90/inborn");
     expect(read("apps/site/src/pages/support.html")).toContain("public issue tracker");
-    expect(read("apps/site/src/pages/proof.html")).toMatch(/Inborn's source is public at/);
-    expect(read("apps/site/src/pages/proof.html")).toContain("github.com/moshecohen90/inborn");
   });
 
   /* The complement: the sentence that IS allowed must still be there, or an empty file would pass every check above. */
@@ -411,20 +412,13 @@ describe("F207/F209/F214 · what the site may not go back to saying", () => {
     for (const file of SITE_TEXT) expect(read(file), file).not.toMatch(/for the life of the install/i);
   });
 
-  /* The complement: the sentence is still there, with the qualifier, on both pages that carry the meter. */
-  it("both meter sentences carry the honest qualifier", () => {
-    for (const file of ["apps/site/src/pages/index.html", "apps/site/src/pages/proof.html"]) {
-      expect(read(file), file).toMatch(/0 B<\/span> unless you start a model download yourself/);
-    }
-  });
-
   it("no page promises a hash of every released build", () => {
-    for (const file of SITE_TEXT) expect(read(file), file).not.toMatch(/lists the SHA-256 of every released build|per-release hash(?!, because)/i);
-    expect(read("apps/site/src/pages/proof.html")).toContain("We do not publish a per-release hash, because");
+    for (const file of SITE_TEXT) expect(read(file), file).not.toMatch(/lists the SHA-256 of every released build|per-release hash/i);
   });
 
   it("the site spells license, quantization and math the way the app screens and the US storefront do", () => {
-    for (const file of SITE_TEXT) expect(read(file), file).not.toMatch(/\blicences?\b|\bquantis(?:ation|ed)\b|\bmaths\b|\bsummaris|data centre/i);
+    /* An address is spelled the way its owner spelled it. */
+    for (const file of SITE_TEXT) expect(read(file).replace(/https?:\/\/[^\s"]+/g, ""), file).not.toMatch(/\blicences?\b|\bquantis(?:ation|ed)\b|\bmaths\b|\bsummaris|data centre/i);
   });
 
   /* review-design 18: the one em dash left in a text the app renders on a device. */
@@ -452,34 +446,38 @@ describe("F207/F209/F214 · what the site may not go back to saying", () => {
 });
 
 /**
- * F319. /compare states facts about other companies' products, which is the one page on this site where being wrong
- * is a legal and a reputational problem rather than a typo. Two claims were removed while it was written, each
- * because a source contradicted it, and these are the guards that stop them coming back.
+ * F319. A fact about another company's product is where being wrong is a legal and a reputational problem rather than a
+ * typo, and nobody re-checks one after it is published. The page that compared apps by name is gone; none may come back.
  */
-describe("F319 · what /compare may not go back to saying", () => {
-  const COMPARE = ["apps/site/src/pages/compare.html", "apps/site/build.mjs"];
-  /** The six release manifests we actually read, named on the page so the permission claim carries its own scope. */
-  const READ_MANIFESTS = ["PocketPal AI", "MLC Chat", "Google AI Edge Gallery", "SmolChat", "LLM Hub", "MyDeviceAI"];
-
-  /* openai.com and help.openai.com returned 403 to every fetch on 24.9.2026, so nothing on the page is sourced to
-     OpenAI. A price we could not read and cannot re-check would go stale silently and take the page's credibility. */
-  it("no page quotes a price for ChatGPT", () => {
-    for (const file of COMPARE) {
-      const text = read(file);
-      expect(text, file).not.toMatch(/(ChatGPT|OpenAI)[^.!?]{0,120}(\$\s?\d|\d+(?:\.\d+)?\s?USD)/i);
-      expect(text, file).not.toMatch(/(\$\s?\d|\d+(?:\.\d+)?\s?USD)[^.!?]{0,120}(ChatGPT|OpenAI)/i);
-    }
-    expect(read("apps/site/src/pages/compare.html")).toContain("prints no ChatGPT price");
+describe("F319 · the site says nothing about other companies' products", () => {
+  it("names no rival, on any page we write", () => {
+    for (const file of SITE_PAGES) expect(read(file), file).not.toMatch(/ChatGPT|OpenAI|Otter|Plaud|Granola|Notta|PocketPal|SmolChat|MLC Chat|Edge Gallery/i);
   });
 
-  /* We read six Android manifests and all six declare INTERNET. "No competitor ships without it" would be a claim
-     about apps whose source is closed, which is exactly the kind of sentence this category punishes. */
-  it("the INTERNET permission claim never drops its scope", () => {
-    for (const file of COMPARE) {
-      expect(read(file), file).not.toMatch(/(no|not a single|the only) (other )?(app|competitor|rival)[^.!?]{0,80}INTERNET/i);
-      expect(read(file), file).not.toMatch(/INTERNET[^.!?]{0,80}(no|not a single) (other )?(app|competitor|rival)/i);
+  it("makes no claim about what other apps ask for", () => {
+    for (const file of [...SITE_PAGES, "apps/site/build.mjs"]) {
+      expect(read(file), file).not.toMatch(/(no|not a single|the only) (other )?(app|competitor|rival)[^.!?]{0,80}internet/i);
+      expect(read(file), file).not.toMatch(/internet[^.!?]{0,80}(no|not a single) (other )?(app|competitor|rival)/i);
     }
-    const page = read("apps/site/src/pages/compare.html");
-    for (const name of READ_MANIFESTS) expect(page, name).toContain(name);
+  });
+});
+
+/**
+ * What the recorder may not be sold as. Each of these is a promise the app cannot keep on every phone and every
+ * recording, or a legal status it does not have.
+ */
+describe("the recorder's pages promise nothing the app cannot keep", () => {
+  const en = Object.entries(SITE_STRINGS).filter(([k]) => !/^(ui\.licenses|licenses|privacy|terms|accessibility)\./.test(k));
+
+  it("no speed, no perfection, no naming of who spoke, no legal or medical status", () => {
+    expect(en.length).toBeGreaterThan(100);
+    for (const [key, text] of en) {
+      expect(text, key).not.toMatch(/in seconds|instantly|\bfast(er|est)?\b|guarantee|100\s?%|unlimited|HIPAA|GDPR|compliant|privileged|certified/i);
+      expect(text, key).not.toMatch(/who said what|knows who is speaking|names? (?:the|each|every) speaker/i);
+    }
+  });
+
+  it("says that a file downloads wherever it says the app works without internet", () => {
+    expect(read("apps/site/src/pages/offline-transcription.html")).toMatch(/After one more download[\s\S]*Google Play delivers both files/);
   });
 });
