@@ -58,6 +58,8 @@ export interface Meter {
   in: number;
   connections: number;
   kind: MeterKind;
+  /** False while Android's own counter gives no reading: the totals are then the last known ones, not a measurement. */
+  measured: boolean;
   since: number;
 }
 
@@ -208,11 +210,11 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
   useEffect(() => {
     setClipboardExpiry(prefs.clipboardExpirySec);
   }, [prefs.clipboardExpirySec]);
+  useEffect(watchClipboardReturn, []);
 
   useEffect(() => {
     if (prefs.locale && i18next.isInitialized && i18next.language !== prefs.locale) void i18next.changeLanguage(prefs.locale);
   }, [prefs.locale]);
-  useEffect(watchClipboardReturn, []);
 
   // Android: one flag covers both rows; FLAG_SECURE is what blanks the recents thumbnail as well as screenshots.
   useEffect(() => {
@@ -244,12 +246,12 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
         .then((ids) => {
           if (!ids.length) return;
           if (__DEV__) console.log(`[retention] deleted ${ids.length} chat(s) older than ${days} day(s): ${ids.join(", ")}`);
+          drafts.forget(ids);
           setChatsVersion((v) => v + 1);
         })
         .catch((e: unknown) => console.warn("[retention]", e))
         .finally(() => {
           retentionRun.current = null;
-          drafts.forget(ids);
         });
     };
     run();
@@ -280,12 +282,14 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     };
   }, [generation]);
 
+  const [counterReads, setCounterReads] = useState(() => meterKind() !== "counter" || sample() !== null);
   // Exit meter: fold the kernel counter into lifetime totals while in the foreground; persist at most every 5 s.
   useEffect(() => {
     if (meterKind() !== "counter") return;
     const tick = () => {
       if (AppState.currentState !== "active") return;
       const s = sample();
+      setCounterReads(!!s);
       if (!s) return;
       const before = prefsRef.current.meter;
       const after = accumulate(before, s);
@@ -352,6 +356,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     const fresh = defaultPrefs(Date.now());
     writePrefsRaw(fresh);
     setPrefs(fresh);
+    drafts.clear();
     setActive({ id: null, key: 0 });
     setBooted(null);
     setGeneration((g) => g + 1);
@@ -359,16 +364,15 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
 
   const lock = useAppLock({ prefs: prefs.lock, onWipe: () => wipeAll({ models: false }) });
   lockRef.current = lock;
-    drafts.clear();
 
   const meter = useMemo<Meter>(() => {
     const kind = meterKind();
     const totals = networkLog.totals();
-    if (kind === "counter") return { out: prefs.meter.outBytes, in: prefs.meter.inBytes, connections: totals.connections, kind, since: prefs.installedAt };
+    if (kind === "counter") return { out: prefs.meter.outBytes, in: prefs.meter.inBytes, connections: totals.connections, kind, measured: counterReads, since: prefs.installedAt };
     const web = sample();
-    return { out: totals.out, in: Math.max(totals.in, web?.rx ?? 0), connections: totals.connections, kind, since: prefs.installedAt };
+    return { out: totals.out, in: Math.max(totals.in, web?.rx ?? 0), connections: totals.connections, kind, measured: true, since: prefs.installedAt };
     // logTick re-runs this when the session log grows.
-  }, [prefs.meter, prefs.installedAt, networkLog, logTick]);
+  }, [prefs.meter, prefs.installedAt, networkLog, logTick, counterReads]);
 
   const value = useMemo<AppServices | null>(() => {
     if (!booted) return null;
