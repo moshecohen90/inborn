@@ -169,12 +169,12 @@ export function readJson(reply: string): Record<string, unknown> | null {
   return null;
 }
 
-const tidy = (v: unknown): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
+export const tidy = (v: unknown): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 
 const DIGITS = /\d+(?:[.,:]\d+)*/g;
 
 /** Lines around the cited one: a sentence often spans two, and a small model is off by one or two. */
-const around = (part: readonly TranscriptLine[], no: number, reach = 2) => part.filter((l) => Math.abs(l.no - no) <= reach);
+export const around = (part: readonly TranscriptLine[], no: number, reach = 2) => part.filter((l) => Math.abs(l.no - no) <= reach);
 
 /* Korean endings change with the sentence: the same word is told by its first two syllables. */
 const hangulStems = (text: string): string[] => [...new Set((text.match(/[\uAC00-\uD7AF]{2,}/g) ?? []).map((w) => w.slice(0, 2)))];
@@ -292,7 +292,7 @@ export async function writeNotes(lines: readonly TranscriptLine[], o: WriteNotes
 }
 
 /** A usable title, or "" to keep the one the recording has. */
-const titleOf = (raw: string): string => {
+export const titleOf = (raw: string): string => {
   const t = raw.replace(/^["'“”«»]+|["'“”«».]+$/g, "").trim();
   return t.length >= 3 && t.length <= 80 ? t : "";
 };
