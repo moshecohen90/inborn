@@ -10,11 +10,13 @@ import { SheetItem } from "../../components/chat/Sheet";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Chip } from "../../components/shell/Chip";
 import { MonoLabel } from "../../components/shell/primitives";
+import { NotSaved } from "../../components/shell/NotSaved";
 import { RenameField } from "../../components/shell/RenameField";
 import { Sheet } from "../../components/shell/Sheet";
 import { readsPhotos } from "../../documents/extract";
 import { sharedName } from "../../documents/office";
 import { listClipping } from "../../lib/listClipping";
+import { useSaving } from "../../lib/saving";
 import { afterSheetClose } from "../../lib/sheetHandover";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
@@ -68,6 +70,7 @@ export function Home() {
   /* The one sheet of folders: with an item to put somewhere, or without one to open another. */
   const [picking, setPicking] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
   const [folderMenu, setFolderMenu] = useState<"open" | "renaming" | null>(null);
+  const { failed, save, forget } = useSaving();
   const [asking, setAsking] = useState(false);
   const { pendingId, request, undo } = useUndo((id) => service?.remove(id));
   const open = useCallback((id: string, line?: number) => router.push({ pathname: "/item/[id]", params: { id, ...(line === undefined ? {} : { line: String(line) }) } }), [router]);
@@ -104,10 +107,16 @@ export function Home() {
   const first = folders.slice(0, FOLDERS_SHOWN);
   const shown = folder && !first.includes(folder) ? [folder, ...first] : first;
   const filed = picking.id ? (state.recordings.find((r) => r.id === picking.id)?.folder ?? null) : undefined;
-  const moveFolder = (to: string | null) => {
+  const closeFolderMenu = () => {
     setFolderMenu(null);
-    if (!folder || to === folder) return;
-    void service.renameFolder(folder, to).then(() => setOpened(to));
+    forget();
+  };
+  const moveFolder = async (to: string | null) => {
+    if (folder && to !== folder) {
+      await service.renameFolder(folder, to);
+      setOpened(to);
+    }
+    closeFolderMenu();
   };
   const standing = prefs.dictationForm;
   const stand = (dictationForm: FormId | "clean") => {
@@ -228,10 +237,7 @@ export function Home() {
             testID="item-title"
             value={chosen.title}
             onCancel={closeMenu}
-            onSave={(title) => {
-              closeMenu();
-              void service.rename(chosen.id, title);
-            }}
+            onSave={(title) => service.rename(chosen.id, title).then(closeMenu)}
           />
         ) : chosen ? (
           <View>
@@ -264,18 +270,16 @@ export function Home() {
         onClose={() => setPicking((p) => ({ ...p, open: false }))}
         folders={folders}
         chosen={filed}
-        onPick={(f) => {
-          if (picking.id) void service.putFolder(picking.id, f);
-          else setOpened(f);
-        }}
+        onPick={(f) => (picking.id ? service.putFolder(picking.id, f) : setOpened(f))}
       />
-      <Sheet visible={!!folderMenu && !!folder} onClose={() => setFolderMenu(null)} title={folder ?? undefined} testID="folder-menu">
+      <Sheet visible={!!folderMenu && !!folder} onClose={closeFolderMenu} title={folder ?? undefined} testID="folder-menu">
         {folder && folderMenu === "renaming" ? (
-          <RenameField testID="folder-title" label={t("folder.name")} value={folder} onCancel={() => setFolderMenu(null)} onSave={(name) => moveFolder(folderNamed(name, folders.filter((f) => f !== folder)))} />
+          <RenameField testID="folder-title" label={t("folder.name")} value={folder} onCancel={closeFolderMenu} onSave={(name) => moveFolder(folderNamed(name, folders.filter((f) => f !== folder)))} />
         ) : (
           <View>
             <SheetItem testID="folder-rename" label={t("chats.rename")} onPress={() => setFolderMenu("renaming")} />
-            <SheetItem testID="folder-remove" label={t("folder.remove")} hint={t("folder.removeHint")} onPress={() => moveFolder(null)} />
+            <SheetItem testID="folder-remove" label={t("folder.remove")} hint={t("folder.removeHint")} onPress={() => void save(() => moveFolder(null))} />
+            <NotSaved shown={failed} />
           </View>
         )}
       </Sheet>

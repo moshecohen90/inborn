@@ -80,9 +80,9 @@ function Pages({ service, row, written, page: first, line: no }: Props & { servi
                 multiline
                 value={line.text}
                 onCancel={() => setEditing(false)}
-                onSave={(text) => {
+                onSave={async (text) => {
+                  await service.correct(row.id, line.no, text);
                   setEditing(false);
-                  void service.correct(row.id, line.no, text);
                 }}
               />
             ) : line ? (

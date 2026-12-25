@@ -3,10 +3,12 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { lineAt, pageAt, type Recording, type TranscriptLine } from "@inborn/core";
 import { SheetItem } from "../../components/chat/Sheet";
+import { NotSaved } from "../../components/shell/NotSaved";
 import { RenameField } from "../../components/shell/RenameField";
 import { MonoLabel } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
 import { listClipping } from "../../lib/listClipping";
+import { useSaving } from "../../lib/saving";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import type { ItemPlayer } from "../../recordings/player";
@@ -24,11 +26,13 @@ interface Props {
   end: ReactNode;
   onLine: (line: TranscriptLine) => void;
   /** Left out where the text is only to be read. */
-  onCorrect?: (no: number, text: string) => void;
+  onCorrect?: (no: number, text: string) => Promise<unknown>;
   /** The clean text of a dictation: no minutes, doubtful sentences underlined, and any sentence can be taken out. */
-  onStrike?: (no: number) => void;
+  onStrike?: (no: number) => Promise<unknown>;
   /** A paper: which of its pages there is a picture of, and the way to it. */
   pages?: ItemPages;
+  /** Somebody is at work in this text: what arrives now must not take it off the screen. */
+  onUse?: () => void;
 }
 
 export interface ItemPages {
@@ -37,7 +41,7 @@ export interface ItemPages {
 }
 
 /** Every word, in step with the sound: a tap on a sentence plays it or shows it on its page, a long press puts it right. */
-export function Transcript({ row, lines, player, marked, top, end, onLine, onCorrect, onStrike, pages }: Props) {
+export function Transcript({ row, lines, player, marked, top, end, onLine, onCorrect, onStrike, pages, onUse }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const type = useType();
@@ -46,6 +50,11 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
   const list = useRef<FlatList<TextBlock>>(null);
   const follow = useRef(true);
   const [editing, setEditing] = useState<TranscriptLine | null>(null);
+  const { failed, save, forget } = useSaving();
+  const close = () => {
+    setEditing(null);
+    forget();
+  };
   const blocks = useMemo(() => textBlocks(row, lines, (ms) => placeIn(t, row, ms), prose), [row, lines, t, prose]);
   const playing = useSyncExternalStore(player.subscribe, () => player.getState().playing);
   const heard = useSyncExternalStore(player.subscribe, () => {
@@ -65,11 +74,19 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
   const play = useCallback(
     (line: TranscriptLine) => {
       follow.current = true;
+      onUse?.();
       onLine(line);
     },
-    [onLine],
+    [onLine, onUse],
   );
-  const renderItem = useCallback(({ item, index }: { item: TextBlock; index: number }) => <Block block={item} active={index === at ? active : null} prose={prose} pages={pages} onLine={play} onEdit={onCorrect ? setEditing : undefined} />, [at, active, prose, pages, play, !onCorrect]);
+  const edit = useCallback(
+    (line: TranscriptLine) => {
+      onUse?.();
+      setEditing(line);
+    },
+    [onUse],
+  );
+  const renderItem = useCallback(({ item, index }: { item: TextBlock; index: number }) => <Block block={item} active={index === at ? active : null} prose={prose} pages={pages} onLine={play} onEdit={onCorrect ? edit : undefined} />, [at, active, prose, pages, play, edit, !onCorrect]);
   return (
     <>
       <FlatList
@@ -87,7 +104,10 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
         }
         ListFooterComponent={<View style={styles.end}>{end}</View>}
         renderItem={renderItem}
-        onScrollBeginDrag={() => (follow.current = false)}
+        onScrollBeginDrag={() => {
+          follow.current = false;
+          onUse?.();
+        }}
         onScrollToIndexFailed={({ index, averageItemLength }) => {
           /* The blocks in between have no height yet: jump near it, then land on it. */
           list.current?.scrollToOffset({ offset: averageItemLength * index, animated: false });
@@ -95,30 +115,23 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
         }}
         contentContainerStyle={[styles.page, { maxWidth }]}
       />
-      <Sheet visible={editing !== null} onClose={() => setEditing(null)} title={t("item.editLine")} testID="line-edit">
+      <Sheet visible={editing !== null} onClose={close} title={t("item.editLine")} testID="line-edit">
         {editing ? (
           <RenameField
             testID="line-text"
             multiline
             value={editing.text}
-            onCancel={() => setEditing(null)}
-            onSave={(text) => {
-              onCorrect?.(editing.no, text);
-              setEditing(null);
+            onCancel={close}
+            onSave={async (text) => {
+              await onCorrect?.(editing.no, text);
+              close();
             }}
           />
         ) : null}
         {editing && onStrike ? (
-          <SheetItem
-            testID="line-strike"
-            label={t("item.takeOut")}
-            danger
-            onPress={() => {
-              onStrike(editing.no);
-              setEditing(null);
-            }}
-          />
+          <SheetItem testID="line-strike" label={t("item.takeOut")} danger onPress={() => void save(() => onStrike(editing.no), close)} />
         ) : null}
+        <NotSaved shown={failed} />
       </Sheet>
     </>
   );
