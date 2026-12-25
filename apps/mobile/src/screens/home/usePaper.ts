@@ -38,7 +38,7 @@ interface Page {
 const PREVIEW = 200;
 
 /** From a paper in the hand or a file on the phone to an item: photograph or pick, read it here, open it. */
-export function usePaper({ importAudio, onItem }: { importAudio: (file: { uri: string; name: string }) => Promise<string | null>; onItem: (id: string) => void }): PaperFlow {
+export function usePaper({ importAudio, folder, onItem }: { importAudio: (file: { uri: string; name: string }) => Promise<string | null>; folder: string | null; onItem: (id: string) => void }): PaperFlow {
   const { service } = useRecordings();
   const { t } = useTranslation();
   const [stage, setStage] = useState<PaperStage | null>(null);
@@ -85,7 +85,7 @@ export function usePaper({ importAudio, onItem }: { importAudio: (file: { uri: s
     if (!service || !pages.length) return;
     try {
       const sheets = pages.map((p, i) => ({ kind: "photo" as const, name: t("item.page", { page: i + 1 }), uri: p.uri, pages: [p.text] }));
-      onItem(await service.addPaper(sheets, detectLanguage(pages.map((p) => p.text).join("\n"))));
+      onItem(await service.addPaper(sheets, detectLanguage(pages.map((p) => p.text).join("\n")), "", folder));
     } catch (e: unknown) {
       console.warn("[scan] keep", e);
       setStage({ kind: "failed" });
@@ -118,7 +118,7 @@ export function usePaper({ importAudio, onItem }: { importAudio: (file: { uri: s
       }
       const { pages, language } = await readPaper({ uri: copy, name, kind, bytes }, { ...tools, signal: ac.signal, onPage: (page, all) => setReading({ name, page, pages: all }) });
       if (!pages.some(hasWords)) return setStage({ kind: "blankFile" });
-      onItem(await service.addPaper([{ kind: kind === "image" ? "photo" : kind === "pdf" ? "pdf" : "file", name, uri: copy, pages }], language, name));
+      onItem(await service.addPaper([{ kind: kind === "image" ? "photo" : kind === "pdf" ? "pdf" : "file", name, uri: copy, pages }], language, name, folder));
     } catch (e: unknown) {
       if (ac.signal.aborted) return;
       console.warn("[open]", e);

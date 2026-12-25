@@ -18,10 +18,10 @@ export function liveState(t: T, r: Recording, state: Pick<RecordingsState, "live
   return step === "notes" ? t("home.meta.notes") : t("home.meta.writing", { percent });
 }
 
-/** One line under the title in the list: when, how long, and either what is happening or what came of it. */
-export function rowMeta(t: T, locale: string, r: Recording, state: Pick<RecordingsState, "live" | "work">): string {
+/** One line under the title in the list: when, how long, and either what is happening or what came of it. The folder is left out inside it. */
+export function rowMeta(t: T, locale: string, r: Recording, state: Pick<RecordingsState, "live" | "work">, inFolder = false): string {
   const live = liveState(t, r, state);
-  return join([r.origin === "sample" ? t("home.example") : formatWhen(r.createdAt, locale), r.stage !== "recording" && size(t, r), live ?? join([...r.forms.map((f) => t(`form.${f}`)), r.openTasks > 0 && t("home.meta.tasks", { count: r.openTasks })])]);
+  return join([!inFolder && r.folder, r.origin === "sample" ? t("home.example") : formatWhen(r.createdAt, locale), r.stage !== "recording" && size(t, r), live ?? join([...r.forms.map((f) => t(`form.${f}`)), r.openTasks > 0 && t("home.meta.tasks", { count: r.openTasks })])]);
 }
 
 /** The line under the title on the item page. A language we have no name for is left out. */

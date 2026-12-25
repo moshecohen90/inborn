@@ -39,6 +39,8 @@ interface Events {
   onState: RecorderState;
   onPlayer: PlayerState;
   onImport: { share: number };
+  /** Android only: Stop was pressed on the notification while a recording was being written out. */
+  onStopWork: void;
 }
 
 interface NativeRecorder {

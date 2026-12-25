@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { PermissionsAndroid, Platform, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { clock, formOf, writtenLimit } from "@inborn/core";
@@ -38,15 +38,8 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
   const { ms, levels } = useLevel();
   /* The first long one is written up whole, so the half hour is not announced before it has been given. */
   const free = !!service && !!state?.gift && writtenLimit(service.tierOf(id)) !== null;
-  const first = state?.recordings.filter((r) => r.origin === "mic" || r.origin === "dictation").length === 1;
   const lines = written?.lines.slice(-LAST_LINES) ?? [];
   const form = row?.formDue ? formOf(row.formDue) : null;
-
-  const stop = async () => {
-    await service?.stop();
-    /* Asked once there is something worth a notification: the writing goes on after the app is left. */
-    if (first && Platform.OS === "android" && Number(Platform.Version) >= 33) void PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS");
-  };
 
   return (
     <Screen
@@ -55,7 +48,7 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
       footer={
         <View style={styles.actions}>
           <Button testID="recording-pause" variant="secondary" title={t(paused ? "recorder.resume" : "recorder.pause")} onPress={() => (paused ? service?.resume() : service?.pause())} style={styles.action} />
-          <Button testID="recording-stop" title={t("recorder.stop")} onPress={() => void stop()} style={styles.action} />
+          <Button testID="recording-stop" title={t("recorder.stop")} onPress={() => void service?.stop()} style={styles.action} />
         </View>
       }
     >

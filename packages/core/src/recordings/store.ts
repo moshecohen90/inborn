@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS recordings (
   stage TEXT NOT NULL,
   language TEXT,
   transcribed_ms INTEGER NOT NULL DEFAULT 0,
-  peaks TEXT NOT NULL DEFAULT '[]'
+  peaks TEXT NOT NULL DEFAULT '[]',
+  folder TEXT
 );
 CREATE INDEX IF NOT EXISTS recordings_order ON recordings (created_at DESC);
 CREATE TABLE IF NOT EXISTS recording_lines (
@@ -64,7 +65,6 @@ CREATE TABLE IF NOT EXISTS recording_papers (
   file TEXT NOT NULL,
   first_page INTEGER NOT NULL,
   pages INTEGER NOT NULL,
-  text TEXT NOT NULL,
   added_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS recording_papers_by_recording ON recording_papers (recording_id, added_at);
@@ -122,7 +122,8 @@ export interface RecordingStore {
   dropForm(id: string, form: FormId): Promise<void>;
   papers(id: string): Promise<RecordingPaper[]>;
   addPaper(paper: RecordingPaper): Promise<void>;
-  removePaper(id: string): Promise<void>;
+  /** Null takes everything out of it. */
+  renameFolder(from: string, to: string | null): Promise<void>;
   search(terms: readonly string[], limit?: number): Promise<RecordingHit[]>;
   state(key: RecordingStateKey): Promise<string | null>;
   putState(key: RecordingStateKey, value: string): Promise<void>;
@@ -141,6 +142,7 @@ type RecordingRow = {
   language: string | null;
   transcribed_ms: number;
   peaks: string;
+  folder: string | null;
   notes_ms: number | null;
   open_tasks: number | null;
   untidy: number;
@@ -150,7 +152,7 @@ type RecordingRow = {
 type LineRow = { recording_id: string; no: number; start_ms: number; end_ms: number; text: string; edited: number; clean: string | null; doubt: number };
 type FormRow = { recording_id: string; form: FormId; items: string; model_id: string | null; created_at: number; covered_ms: number; parts: string | null };
 type NotesRow = { recording_id: string; summary: string; items: string; model_id: string; created_at: number; covered_ms: number };
-type PaperRow = { id: string; recording_id: string; kind: RecordingPaper["kind"]; name: string; file: string; first_page: number; pages: number; text: string; added_at: number };
+type PaperRow = { id: string; recording_id: string; kind: RecordingPaper["kind"]; name: string; file: string; first_page: number; pages: number; added_at: number };
 
 const toRecording = (r: RecordingRow): Recording => ({
   id: r.id,
@@ -170,6 +172,7 @@ const toRecording = (r: RecordingRow): Recording => ({
   untidy: !!r.untidy,
   formDue: r.form_due,
   forms: r.forms ? (r.forms.split(",") as FormId[]) : [],
+  folder: r.folder,
 });
 
 const toLine = (r: LineRow): TranscriptLine => ({
@@ -192,6 +195,7 @@ const COLUMNS: Record<keyof RecordingPatch, string> = {
   language: "language",
   transcribedMs: "transcribed_ms",
   peaks: "peaks",
+  folder: "folder",
 };
 
 const SELECT_RECORDING = `SELECT r.*, n.covered_ms AS notes_ms, n.open_tasks,
@@ -225,8 +229,8 @@ export class SqlRecordingStore implements RecordingStore {
 
   async add(r: NewRecording): Promise<void> {
     await this.db.run(
-      "INSERT INTO recordings (id, title, title_source, origin, created_at, duration_ms, audio, size_bytes, stage, language, transcribed_ms, peaks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [r.id, r.title, r.titleSource, r.origin, r.createdAt, r.durationMs, r.audio, r.sizeBytes, r.stage, r.language, r.transcribedMs, JSON.stringify(r.peaks)],
+      "INSERT INTO recordings (id, title, title_source, origin, created_at, duration_ms, audio, size_bytes, stage, language, transcribed_ms, peaks, folder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [r.id, r.title, r.titleSource, r.origin, r.createdAt, r.durationMs, r.audio, r.sizeBytes, r.stage, r.language, r.transcribedMs, JSON.stringify(r.peaks), r.folder],
     );
   }
 
@@ -347,25 +351,25 @@ export class SqlRecordingStore implements RecordingStore {
 
   async papers(id: string): Promise<RecordingPaper[]> {
     const rows = await this.db.all<PaperRow>("SELECT * FROM recording_papers WHERE recording_id = ? ORDER BY added_at, first_page, id", [id]);
-    return rows.map((r) => ({ id: r.id, recordingId: r.recording_id, kind: r.kind, name: r.name, file: r.file, firstPage: r.first_page, pages: r.pages, text: r.text, addedAt: r.added_at }));
+    return rows.map((r) => ({ id: r.id, recordingId: r.recording_id, kind: r.kind, name: r.name, file: r.file, firstPage: r.first_page, pages: r.pages, addedAt: r.added_at }));
   }
 
   async addPaper(p: RecordingPaper): Promise<void> {
-    await this.db.run("INSERT OR REPLACE INTO recording_papers (id, recording_id, kind, name, file, first_page, pages, text, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [p.id, p.recordingId, p.kind, p.name, p.file, p.firstPage, p.pages, p.text, p.addedAt]);
+    await this.db.run("INSERT OR REPLACE INTO recording_papers (id, recording_id, kind, name, file, first_page, pages, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [p.id, p.recordingId, p.kind, p.name, p.file, p.firstPage, p.pages, p.addedAt]);
   }
 
-  async removePaper(id: string): Promise<void> {
-    await this.db.run("DELETE FROM recording_papers WHERE id = ?", [id]);
+  async renameFolder(from: string, to: string | null): Promise<void> {
+    await this.db.run("UPDATE recordings SET folder = ? WHERE folder = ?", [to, from]);
   }
 
-  /** Recordings whose title or a single line holds every term, newest first; a title match comes with no line. */
+  /** Recordings whose title and folder or a single line hold every term, newest first; a title match comes with no line. */
   async search(terms: readonly string[], limit = 60): Promise<RecordingHit[]> {
     const wanted = terms.map((t) => t.trim()).filter(Boolean);
     if (!wanted.length) return [];
     const like = wanted.map((t) => `%${escapeLike(t)}%`);
     const all = (column: string) => wanted.map(() => `${column} LIKE ? ESCAPE '\\'`).join(" AND ");
     const [titles, lines] = await Promise.all([
-      this.db.all<{ id: string }>(`SELECT id FROM recordings WHERE ${all("title")} ORDER BY created_at DESC LIMIT ?`, [...like, limit]),
+      this.db.all<{ id: string }>(`SELECT id FROM recordings WHERE ${all("(title || ' ' || coalesce(folder, ''))")} ORDER BY created_at DESC LIMIT ?`, [...like, limit]),
       this.db.all<LineRow>(`SELECT l.* FROM recording_lines l JOIN recordings r ON r.id = l.recording_id WHERE ${all("(l.text || ' ' || coalesce(l.clean, ''))")} ORDER BY r.created_at DESC, l.no LIMIT ?`, [...like, limit]),
     ]);
     return [...titles.map((r) => ({ recordingId: r.id, line: null })), ...lines.map((r) => ({ recordingId: r.recording_id, line: toLine(r) }))].slice(0, limit);

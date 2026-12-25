@@ -49,7 +49,7 @@ async function start(mic: NonNullable<typeof recorder>): Promise<() => Promise<v
       store: await SqlRecordingStore.open(db.driver),
       mic,
       onMic: (l) => {
-        const off = [onRecorder("onState", l.state), onRecorder("onLevel", (e) => l.level(e.durationMs)), onRecorder("onImport", (e) => l.imported(e.share))];
+        const off = [onRecorder("onState", l.state), onRecorder("onLevel", (e) => l.level(e.durationMs)), onRecorder("onImport", (e) => l.imported(e.share)), onRecorder("onStopWork", l.stopWork)];
         return () => off.forEach((f) => f());
       },
       ears: getEars(),

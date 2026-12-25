@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
+import { Icon, MIN_TOUCH } from "@inborn/ui";
 import { clock, formOf, FORMS, isDictated, isPaper, pageAt, pageSource, type AskedLine, type FormId, type Recording, type TranscriptLine } from "@inborn/core";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
@@ -12,6 +13,7 @@ import { afterSheetClose } from "../../lib/sheetHandover";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import { openPaywall, useEntitlement } from "../../licence";
+import { foldersOf } from "../../recordings/folders";
 import type { RecordingsService, RecordingsState, Written } from "../../recordings/service";
 import { useItem } from "../../recordings/useItem";
 import { useListener } from "../../recordings/useListener";
@@ -24,6 +26,7 @@ import { pageMeta, placeIn } from "../home/meta";
 import { Card } from "./Card";
 import { Document } from "./Document";
 import { DownloadCard } from "./DownloadCard";
+import { FolderSheet } from "./FolderSheet";
 import { FormChips } from "./FormChips";
 import { FormsSheet } from "./FormsSheet";
 import { HeaderButton } from "./HeaderButton";
@@ -85,8 +88,9 @@ function Item({ service, state, row, written, line }: ItemProps) {
   /* A search result is a sentence: it is shown in the text, not in a document made of it. */
   const [picked, setPicked] = useState<FormId | "base" | null>(line === null ? null : "base");
   const [marked, setMarked] = useState(line);
-  const [sheet, setSheet] = useState<"ask" | "share" | "menu" | "forms" | null>(null);
+  const [sheet, setSheet] = useState<"ask" | "share" | "menu" | "forms" | "folder" | null>(null);
   const [ids] = useState([id]);
+  const folders = useMemo(() => foldersOf(state.recordings), [state.recordings]);
   const cut = useCutShort(service, state, id);
   const closeSheet = () => setSheet(null);
 
@@ -154,9 +158,17 @@ function Item({ service, state, row, written, line }: ItemProps) {
           {row.title}
         </Text>
         <Text style={[type.mono, { color: theme.text2 }]}>{pageMeta(t, i18n.language, row)}</Text>
+        {row.origin === "sample" ? null : (
+          <Pressable testID="open-folder" accessibilityRole="button" accessibilityLabel={row.folder ? `${t("folder.title")}: ${row.folder}` : t("folder.add")} onPress={() => setSheet("folder")} style={styles.folder}>
+            <Icon name="folder" size={16} color={theme.text2} />
+            <Text numberOfLines={1} style={[type.bodySmall, styles.shrink, { color: row.folder ? theme.text : theme.text2 }]}>
+              {row.folder ?? t("folder.add")}
+            </Text>
+          </Pressable>
+        )}
       </View>
       {cut ? <Card testID="cut-short" lines={[t(`item.cut.${cut}`, { time: clock(row.durationMs) })]} /> : null}
-      {status ? <StatusCard status={status} onRetry={() => void service.first(id)} onWrite={() => void service.writeNow(id)} /> : null}
+      {status ? <StatusCard status={status} onRetry={() => void service.first(id)} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
       {offersWriter ? null : ears}
     </>
   );
@@ -228,6 +240,7 @@ function Item({ service, state, row, written, line }: ItemProps) {
       <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={form} />
       <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={form} writes={writer.kind === "ready"} />
       <FormsSheet visible={sheet === "forms"} onClose={closeSheet} title={t("form.make")} lead={leadGroup(prefs.dictationForm, forms[0]?.form)} without={forms.map((f) => f.form)} onPick={make} />
+      <FolderSheet visible={sheet === "folder"} onClose={closeSheet} folders={folders} chosen={row.folder} onPick={(folder) => void service.putFolder(id, folder)} />
     </View>
   );
 }
@@ -248,6 +261,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   fixed: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
   head: { gap: 4 },
+  folder: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", maxWidth: "100%", gap: 6, minHeight: MIN_TOUCH },
+  shrink: { flexShrink: 1 },
   footer: { paddingHorizontal: 16, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
   ask: { width: "100%", alignSelf: "center", justifyContent: "center" },
 });

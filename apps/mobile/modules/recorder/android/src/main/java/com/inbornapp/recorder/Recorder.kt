@@ -26,6 +26,8 @@ internal object Recorder {
   interface Listener {
     fun onLevel(db: Double, durationMs: Long)
     fun onState()
+    /** Stop was pressed while a recording was being written out. */
+    fun onStopWork()
   }
 
   const val IDLE = "idle"

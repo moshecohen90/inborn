@@ -13,7 +13,7 @@ public class RecorderModule: Module {
   public func definition() -> ModuleDefinition {
     Name("Recorder")
 
-    Events("onLevel", "onState", "onPlayer", "onImport")
+    Events("onLevel", "onState", "onPlayer", "onImport", "onStopWork")
 
     OnCreate { listen() }
 

@@ -34,6 +34,8 @@ export interface Recording {
   formDue: FormId | null;
   /** The forms it is written in, first one first. */
   forms: FormId[];
+  /** The client, case or patient it belongs to. */
+  folder: string | null;
 }
 
 /** One person spoke what they want written, so their own words are the document; the examples are dictations too. */
@@ -84,7 +86,6 @@ export interface RecordingPaper {
   /** Which pages of the item this file holds; the first one is 1. */
   firstPage: number;
   pages: number;
-  text: string;
   addedAt: number;
 }
 

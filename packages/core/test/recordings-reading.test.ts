@@ -72,7 +72,7 @@ describe("a line on the picture of its page", () => {
   });
 
   it("knows which file a page was read from", () => {
-    const paper = (id: string, kind: RecordingPaper["kind"], firstPage: number, count: number): RecordingPaper => ({ id, recordingId: "r", kind, name: id, file: id, firstPage, pages: count, text: "", addedAt: 1 });
+    const paper = (id: string, kind: RecordingPaper["kind"], firstPage: number, count: number): RecordingPaper => ({ id, recordingId: "r", kind, name: id, file: id, firstPage, pages: count, addedAt: 1 });
     const papers = [paper("a", "photo", 1, 1), paper("b", "pdf", 2, 3), paper("c", "file", 5, 1)];
     const at = (page: number) => { const s = pageSource(papers, page); return s && [s.paper.id, s.index]; };
     expect([1, 2, 4, 5, 6].map(at)).toEqual([["a", 0], ["b", 0], ["b", 2], null, null]);

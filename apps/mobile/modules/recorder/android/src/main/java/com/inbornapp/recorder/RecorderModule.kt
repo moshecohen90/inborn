@@ -32,12 +32,13 @@ class RecorderModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("Recorder")
 
-    Events("onLevel", "onState", "onPlayer", "onImport")
+    Events("onLevel", "onState", "onPlayer", "onImport", "onStopWork")
 
     OnCreate {
       Recorder.listener = object : Recorder.Listener {
         override fun onLevel(db: Double, durationMs: Long) = sendEvent("onLevel", mapOf("db" to db, "durationMs" to durationMs))
         override fun onState() = sendEvent("onState", snapshot())
+        override fun onStopWork() = sendEvent("onStopWork")
       }
     }
 

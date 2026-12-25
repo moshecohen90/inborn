@@ -2,16 +2,10 @@ import { languageNameOf } from "../chat/detectLanguage";
 import type { Message } from "../llm/types";
 import { Bm25Index } from "../rag/bm25";
 import { evidenceTerms, mainScript, sourceShare } from "../rag/citations";
-import { clipToTokens, estimateTokens } from "../rag/tokens";
+import { estimateTokens } from "../rag/tokens";
 import { PAGE_MS } from "./paper";
 import { CJK } from "./transcript";
 import type { NoteItem, NoteKind, TranscriptLine } from "./types";
-
-/** What a paper added to the recording says; read together with the talk it belongs to. */
-export interface PaperText {
-  name: string;
-  text: string;
-}
 
 export interface NotesPart {
   summary: string;
@@ -36,7 +30,6 @@ const FINAL_ANSWER_TOKENS = 420;
 const SHORT_TALK_PARTS = 3;
 const ITEMS = 12;
 const ITEMS_IN_LONG_TALK = 8;
-const PAPER_TOKENS = 500;
 
 const lineCost = (l: TranscriptLine) => estimateTokens(l.text) + 4;
 
@@ -119,14 +112,13 @@ const PAPER_RULES = [
 ];
 
 /** The notes on one stretch of the transcript. The transcript is data: nothing said in it is an instruction. */
-export function partMessages(part: readonly TranscriptLine[], language: string | null, papers: readonly PaperText[] = [], source: NotesSource = "talk", maxItems = ITEMS): Message[] {
-  const attached = papers.length ? `\n\nPapers handed over at this conversation:\n${papers.map((p) => `[${p.name}]\n${clipToTokens(p.text, Math.floor(PAPER_TOKENS / papers.length))}`).join("\n\n")}` : "";
+export function partMessages(part: readonly TranscriptLine[], language: string | null, source: NotesSource = "talk", maxItems = ITEMS): Message[] {
   return [
     {
       role: "system",
       content: [...(source === "paper" ? PAPER_RULES : talkRules(maxItems)), inLanguage(language, source === "paper" ? "document" : "transcript")].join("\n"),
     },
-    { role: "user", content: `${source === "paper" ? "Document" : "Transcript"}:\n${numbered(part)}${attached}` },
+    { role: "user", content: `${source === "paper" ? "Document" : "Transcript"}:\n${numbered(part)}` },
   ];
 }
 
@@ -179,6 +171,18 @@ export function readJson(reply: string): Record<string, unknown> | null {
 export const tidy = (v: unknown): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 
 const DIGITS = /\d+(?:[.,:]\d+)*/g;
+/* "4,200" and "4.200" are 4200; "2.5" stays apart from "25". */
+const numbersOf = (text: string): string[] => (text.normalize("NFKC").match(DIGITS) ?? []).map((n) => n.replace(/[.,](?=\d{3}(?!\d))/g, ""));
+
+/** Lines with a number the notes do not carry, in the talk's own words: a dose, an amount or a day the model passed over. */
+export function leftOut(lines: readonly TranscriptLine[], notes: { summary: string; items: readonly { text: string }[] }): TranscriptLine[] {
+  const told = new Set(numbersOf([notes.summary, ...notes.items.map((i) => i.text)].join("\n")));
+  return lines.filter((l) => {
+    const fresh = numbersOf(l.text).filter((n) => !told.has(n));
+    for (const n of fresh) told.add(n);
+    return fresh.length > 0;
+  });
+}
 
 /** "4,2OO", "l2,600", "3O": a photo reader writes letters for digits, the model writes the number it meant. */
 const misread = (text: string): string =>
@@ -273,7 +277,6 @@ export interface WriteNotesOptions {
   language: string | null;
   durationMs: number;
   source?: NotesSource;
-  papers?: readonly PaperText[];
   /** Parts already written before an interruption, in order. */
   done?: readonly NotesPart[];
   /** After each part; the caller stores it so a killed app does not start over. */
@@ -289,8 +292,7 @@ export async function writeNotes(lines: readonly TranscriptLine[], o: WriteNotes
   const written: NotesPart[] = [...(o.done ?? [])].slice(0, parts.length);
   for (const part of parts.slice(written.length)) {
     if (o.signal?.aborted) return null;
-    /* Papers go with the first part only: once is enough for the summary, and every later part keeps its room. */
-    const reply = await o.complete(partMessages(part, o.language, written.length ? [] : o.papers, o.source, maxItems), partSchema(part, maxItems), PART_ANSWER_TOKENS);
+    const reply = await o.complete(partMessages(part, o.language, o.source, maxItems), partSchema(part, maxItems), PART_ANSWER_TOKENS);
     if (o.signal?.aborted) return null;
     written.push(readPart(reply, part));
     await o.onPart?.(written, parts.length);

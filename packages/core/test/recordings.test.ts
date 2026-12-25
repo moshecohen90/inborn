@@ -9,6 +9,7 @@ import {
   exportRecording,
   FREE_WRITTEN_MS,
   isPhantom,
+  leftOut,
   lineAt,
   linesFromSlice,
   mergeItems,
@@ -216,6 +217,13 @@ describe("notes", () => {
     expect(await writeNotes(visit, o)).toBeNull();
     expect(await writeNotes([], o)).toBeNull();
   });
+  it("name the lines whose numbers they passed over, each number once and however it is written", () => {
+    const said = (...items: string[]) => ({ summary: "A visit about blood pressure.", items: items.map((text) => ({ text })) });
+    const lines = talk(["We lower it to 10 mg.", "The test is on 14 January at 9:30.", "Again: the 14 January.", "See you soon."]);
+    expect(leftOut(lines, said("The dose is now 10 mg."))).toEqual([lines[1]]);
+    expect(leftOut(talk(["They offer 4,200 dollars.", "１０ mg a day."]), said("The offer is 4200 dollars.", "10 mg a day."))).toEqual([]);
+    expect(leftOut(talk(["Take 2.5 mg."]), said("Take 25 mg."))).toHaveLength(1);
+  });
 });
 
 const letter = [
@@ -246,7 +254,7 @@ describe("a paper", () => {
   });
 
   it("is explained as a letter, not as a talk", () => {
-    const [system, user] = partMessages(paperLines(letter), "en", [], "paper");
+    const [system, user] = partMessages(paperLines(letter), "en", "paper");
     expect(system!.content).toContain("letter or document");
     expect(system!.content).not.toContain("recorded");
     expect(user!.content).toMatch(/^Document:\n1\| /);

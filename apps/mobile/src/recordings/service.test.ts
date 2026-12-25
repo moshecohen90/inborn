@@ -64,7 +64,7 @@ class MemoryStore implements RecordingStore {
   putDraft = async (id: string, d: NotesDraft) => void this.drafts.set(id, d);
   papers = async (id: string) => this.sheets.filter((p) => p.recordingId === id);
   addPaper = async (p: RecordingPaper) => void this.sheets.push(p);
-  removePaper = async (id: string) => void (this.sheets = this.sheets.filter((p) => p.id !== id));
+  renameFolder: RecordingStore["renameFolder"] = async (from, to) => this.rows.forEach((r) => void (r.folder === from && this.rows.set(r.id, { ...r, folder: to })));
   state: RecordingStore["state"] = async (key) => this.facts.get(key) ?? null;
   putState: RecordingStore["putState"] = async (key, value) => void this.facts.set(key, value);
   search = async () => [];
@@ -185,6 +185,8 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
       mic = IDLE;
       listen?.state({ ...was, state: "idle", endedBy });
     },
+    /** The notification's Stop button while something is being written. */
+    stopWork: () => listen?.stopWork(),
     async up(s = service) {
       await s.load();
       await s.open();
@@ -430,13 +432,12 @@ describe("RecordingsService", () => {
     await p.quiet();
     expect(p.store.rows.get(id)).toMatchObject({ origin: "paper", audio: null, stage: "ready", title: "Water bill reminder", durationMs: 5000, transcribedMs: 5000, sizeBytes: 7 });
     expect(p.world.asked[0]).toContain("You explain a letter");
-    expect(p.world.asked[0]).not.toContain("Papers handed over");
     expect(p.store.written.get(id)!.items).toMatchObject([{ kind: "task", lines: [2] }]);
     await p.service.addPages(id, [{ kind: "photo", name: "Page 2", uri: "file:///tmp/two.jpg", pages: ["A late payment costs 5.00 more."] }]);
     await vi.waitFor(() => expect(p.store.written.get(id)!.coveredMs).toBe(10_000));
     expect(p.store.text.get(id)!.map((l) => [l.no, l.startMs])).toEqual([[1, 0], [2, 1], [3, 5000]]);
     const { papers } = await p.service.read(id);
-    expect(papers.map((x) => [x.name, x.text, x.file.split(".")[1]])).toEqual([["Page 1", "", "jpg"], ["Page 2", "", "jpg"]]);
+    expect(papers.map((x) => [x.name, x.file.split(".")[1]])).toEqual([["Page 1", "jpg"], ["Page 2", "jpg"]]);
     expect(papers.map((x) => [x.firstPage, x.pages])).toEqual([[1, 1], [2, 1]]);
     await p.service.rewrite(id, "de");
     expect(p.store.text.get(id)).toHaveLength(3);
@@ -566,19 +567,63 @@ describe("RecordingsService", () => {
     warn.mockRestore();
   });
 
-  it("puts a paper beside a recording, where questions find it", async () => {
+  it("stops one item where it is and goes on with the next; only a tap takes it up again", async () => {
+    const p = phone({ model: null });
+    await p.up();
+    p.world.hearMs = 20;
+    p.disk.set("content://a", 5 * MIN);
+    p.disk.set("content://b", 10_000);
+    const id = await p.service.importAudio("content://a", "a.mp3");
+    await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBeGreaterThan(0));
+    p.service.stopWriting();
+    const next = await p.service.importAudio("content://b", "b.mp3");
+    await vi.waitFor(() => expect(p.store.rows.get(next)!.transcribedMs).toBe(10_000));
+    await p.quiet();
+    const reached = p.store.rows.get(id)!.transcribedMs;
+    expect(reached).toBeLessThan(5 * MIN);
+    expect(p.store.text.get(id)!.length).toBeGreaterThan(0);
+    p.service.look();
+    await after(undefined, 60);
+    expect([p.store.rows.get(id)!.transcribedMs, [...p.service.getState().stopped]]).toEqual([reached, [id]]);
+
+    p.world.hearMs = 0;
+    await p.service.first(id);
+    await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBe(5 * MIN));
+    expect(p.service.getState().stopped.size).toBe(0);
+  });
+
+  it("the notification's Stop rests everything until the app is opened again", async () => {
+    const p = phone({ model: null });
+    await p.up();
+    p.world.hearMs = 20;
+    p.disk.set("content://a", 5 * MIN);
+    p.disk.set("content://b", 10_000);
+    const id = await p.service.importAudio("content://a", "a.mp3");
+    await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBeGreaterThan(0));
+    p.stopWork();
+    const next = await p.service.importAudio("content://b", "b.mp3");
+    await after(undefined, 80);
+    expect([p.store.rows.get(next)!.transcribedMs, p.service.getState().work]).toEqual([0, null]);
+    p.service.look();
+    await vi.waitFor(() => expect(p.store.rows.get(next)!.transcribedMs).toBe(10_000));
+    expect([...p.service.getState().stopped]).toEqual([id]);
+  });
+
+  it("keeps what belongs to one client together", async () => {
     const p = phone();
     await p.up();
     p.disk.set("content://a", 10_000);
-    const id = await p.service.importAudio("content://a", "a.mp3");
-    await p.quiet();
-    const before = p.service.getState().revision;
-    await p.service.attach(id, [{ kind: "pdf", name: "Quote", uri: "file:///tmp/quote.pdf", pages: ["Boiler 900", "Work 300"] }]);
-    expect(p.service.getState().revision).toBe(before + 1);
-    expect(await p.service.sources([id])).toMatchObject([{ recordingId: id, paper: false, papers: [{ name: "Quote", text: "Boiler 900\n\nWork 300" }] }]);
-    await p.service.detach(id, p.store.sheets[0]!.id);
-    expect(p.store.sheets).toEqual([]);
-    expect([...p.disk.keys()].sort()).toEqual([`/r/${id}.m4a`, "content://a"].sort());
+    const talk = await p.service.importAudio("content://a", "a.mp3", "Novak");
+    const letter = await p.service.addPaper([{ kind: "photo", name: "Page 1", uri: "file:///tmp/one.jpg", pages: ["The hearing is on 4 May."] }], "en", "", "Novak");
+    const own = await dictate(p, ["The tenant paid."]);
+    const folders = () => [talk, letter, own].map((id) => p.service.getState().recordings.find((r) => r.id === id)!.folder);
+    expect(folders()).toEqual(["Novak", "Novak", null]);
+    await p.service.putFolder(own, " Novak ");
+    await p.service.renameFolder("Novak", "Novak v Harbour");
+    expect(folders()).toEqual(Array(3).fill("Novak v Harbour"));
+    await p.service.putFolder(talk, null);
+    await p.service.renameFolder("Novak v Harbour", "  ");
+    expect(folders()).toEqual([null, null, null]);
   });
 
   it("keeps what the user corrects, ticks and removes", async () => {

@@ -7,7 +7,8 @@ import { lockedMinutes, statusOf } from "./status";
 const MIN = 60_000;
 const row = (over: Partial<Recording> = {}): Recording => ({ id: "a", title: "Meeting", titleSource: "auto", origin: "mic", createdAt: 1, durationMs: 40 * MIN, audio: "a.m4a", sizeBytes: 1, stage: "ready", language: "en", transcribedMs: 30 * MIN, peaks: [], notesMs: null, openTasks: 0, untidy: false, formDue: null, forms: [], ...over }) as Recording;
 const written = (lines = 1, notes = false): Written => ({ lines: Array.from({ length: lines }, (_, no) => ({ no, startMs: 0, endMs: 1, text: "x" })), notes: notes ? {} : null, draft: null, forms: [], papers: [] }) as unknown as Written;
-const state = (over: Partial<Pick<RecordingsState, "work" | "held" | "asked">> = {}) => ({ work: null, held: new Set<string>(), asked: new Set<string>(), ...over }) as Pick<RecordingsState, "work" | "held" | "asked">;
+type Work = Pick<RecordingsState, "work" | "held" | "asked" | "stopped">;
+const state = (over: Partial<Work> = {}): Work => ({ work: null, held: new Set(), asked: new Set(), stopped: new Set(), ...over });
 const READY: WriterView = { kind: "ready" };
 const OFFER: WriterView = { kind: "offer", id: "writer", bytes: 1 };
 const of = (r: Recording, w: Written | null, s = state(), tier: LicenceTier = "free", writer: WriterView = READY) => statusOf(r, w, s, tier, writer)?.kind ?? null;
@@ -24,6 +25,9 @@ describe("what an item says about itself", () => {
   it("waits its turn, and says so when it was stopped", () => {
     expect(of(row({ transcribedMs: 5 * MIN }), written())).toBe("waiting");
     expect(of(row({ transcribedMs: 5 * MIN }), written(), state({ held: new Set(["a"]) }))).toBe("held");
+    expect(of(row({ transcribedMs: 5 * MIN }), written(), state({ stopped: new Set(["a"]) }))).toBe("stopped");
+    expect(of(row({ origin: "dictation", untidy: true }), written(), state({ stopped: new Set(["a"]) }))).toBe("stopped");
+    expect(of(row({ notesMs: 30 * MIN }), written(1, true), state({ stopped: new Set(["a"]) }))).toBeNull();
   });
   it("Free is done with a long recording at its first 30 minutes; Premium goes on", () => {
     expect(of(row(), written())).toBe("next");

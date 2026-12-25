@@ -1,7 +1,7 @@
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { isPaper, mergeItems, type NoteItem, type NoteKind, type Recording, type TranscriptLine } from "@inborn/core";
+import { isPaper, leftOut, mergeItems, type NoteItem, type NoteKind, type Recording, type TranscriptLine } from "@inborn/core";
 import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
 import { SheetItem } from "../../components/chat/Sheet";
 import { MonoLabel } from "../../components/shell/primitives";
@@ -18,6 +18,7 @@ const ORDER: readonly NoteKind[] = ["task", "decision", "date", "point"];
 /* Up to ten minutes everything worth knowing fits on the page anyway. */
 const FOLD_MS = 10 * 60_000;
 const QUOTES = 2;
+const LEFT_OUT_SHOWN = 5;
 
 type Shown = Omit<NoteItem, "id"> & { id?: string };
 
@@ -43,9 +44,12 @@ export function Notes({ row, written, player, top, end, onLine, onTick, onDrop }
   const paper = isPaper(row);
   const [unfolded, setUnfolded] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [allLeft, setAllLeft] = useState(false);
   const { notes, draft, lines } = written;
   const items: Shown[] = useMemo(() => notes?.items ?? mergeItems(draft?.parts ?? [], row.durationMs, paper ? "paper" : "talk"), [notes, draft, row.durationMs, paper]);
   const byNo = useMemo(() => new Map(lines.map((l) => [l.no, l])), [lines]);
+  /* A paper is read on its page; a talk is not heard again, so a passed-over dose or date must show by itself. */
+  const left = useMemo(() => (paper || !notes ? [] : leftOut(lines, notes)), [paper, notes, lines]);
   const foldable = !paper && row.durationMs >= FOLD_MS;
   return (
     <ScrollView testID="item-notes" contentContainerStyle={[styles.page, { maxWidth }]}>
@@ -89,6 +93,19 @@ export function Notes({ row, written, player, top, end, onLine, onTick, onDrop }
           </View>
         );
       })}
+      {left.length ? (
+        <View testID="item-left-out" style={styles.section}>
+          <MonoLabel>{t("item.section.leftOut")}</MonoLabel>
+          {(allLeft ? left : left.slice(0, LEFT_OUT_SHOWN)).map((l) => (
+            <PlayedQuote key={l.no} line={l} place={placeIn(t, row, l.startMs)} player={player} onLine={onLine} />
+          ))}
+          {!allLeft && left.length > LEFT_OUT_SHOWN ? (
+            <Pressable testID="left-out-more" accessibilityRole="button" onPress={() => setAllLeft(true)} style={styles.fold}>
+              <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("item.section.more", { count: left.length - LEFT_OUT_SHOWN })}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {items.length || notes?.summary ? <Text style={[type.caption, { color: theme.text3 }]}>{t(paper ? "item.paper.aiNotice" : "item.aiNotice")}</Text> : null}
       {end}
       <Sheet visible={chosen !== null} onClose={() => setChosen(null)} title={items.find((i) => i.id === chosen)?.text} testID="note-menu">

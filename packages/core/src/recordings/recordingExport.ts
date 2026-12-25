@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from "fflate";
-import { safeFilename, stamp } from "../chat/export";
+import { AI_SOURCE, safeFilename, stamp } from "../chat/export";
 import { directionOf } from "../chat/language";
 import { isPaper, pageAt, paperText } from "./paper";
 import { clock, joinText, paragraphs } from "./transcript";
@@ -108,9 +108,6 @@ function asText(o: RecordingExportInput): string {
   }
   return `${out.join("\n").trimEnd()}\n`;
 }
-
-/** IPTC's word for "made by a trained model", which programs read (EU AI Act Art. 50(2)). */
-const AI_SOURCE = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia";
 
 /* Control characters are not allowed in XML at all, escaped or not; Word refuses the whole file. */
 const xmlAllowed = (c: string) => c >= " " || c === "\t" || c === "\n" || c === "\r";

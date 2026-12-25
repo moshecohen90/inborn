@@ -84,7 +84,7 @@ export class WriterStopped extends Error {}
 export interface RecordingsDeps {
   store: RecordingStore;
   mic: Microphone;
-  onMic(listener: { state(s: RecorderState): void; level(durationMs: number): void; imported(share: number): void }): () => void;
+  onMic(listener: { state(s: RecorderState): void; level(durationMs: number): void; imported(share: number): void; stopWork(): void }): () => void;
   ears: Ears & { free(): Promise<void> };
   files: RecordingFiles;
   writer: Writer;
@@ -138,9 +138,11 @@ export interface RecordingsState {
   held: ReadonlySet<string>;
   /** Thick papers whose notes somebody asked for. */
   asked: ReadonlySet<string>;
+  /** The user ended the writing of these; it goes on only when they say so. */
+  stopped: ReadonlySet<string>;
   /** Free writes out the first recording that runs past its half hour whole, once. */
   gift: string | null;
-  /** Grows with every edit of a line, an item or a paper; nothing in the rows shows those. */
+  /** Grows with every edit of a line or an item; nothing in the rows shows those. */
   revision: number;
 }
 
@@ -166,7 +168,7 @@ const onPaper = (l: TranscriptLine, language: string | null): TranscriptLine =>
  * the rows alone (how far the transcript and the notes reach), so whatever was interrupted continues at the next launch.
  */
 export class RecordingsService {
-  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, held: new Set(), asked: new Set(), gift: null, revision: 0 };
+  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, revision: 0 };
   private readonly listeners = new Set<() => void>();
   private readonly offMic: () => void;
   private job: Job | null = null;
@@ -189,6 +191,10 @@ export class RecordingsService {
       },
       imported: (share) => {
         if (this.state.importing) this.set({ importing: { ...this.state.importing, share } });
+      },
+      stopWork: () => {
+        this.resting = true;
+        this.stopWriting();
       },
     });
   }
@@ -249,13 +255,13 @@ export class RecordingsService {
   // ── recording ────────────────────────────────────────────────────────────
 
   /** The microphone permission is asked for by the caller. Rejects with the module's ERR_ codes. `form`: what it is to become. */
-  async start(origin: Extract<RecordingOrigin, "mic" | "dictation"> = "mic", form: FormId | null = null): Promise<string> {
+  async start(origin: Extract<RecordingOrigin, "mic" | "dictation"> = "mic", form: FormId | null = null, folder: string | null = null): Promise<string> {
     if (this.starting || this.state.live) throw Object.assign(new Error("already recording"), { code: "ERR_BUSY" });
     this.starting = true;
     const id = newId();
     try {
       /* The row first: audio with no row is swept away at the next launch, a row with no audio is only an empty line. */
-      await this.d.store.add(this.blank(id, origin, "recording"));
+      await this.d.store.add(this.blank(id, origin, "recording", folder));
       if (form) await this.d.store.putForm(this.unwritten(id, form));
       /* Older recordings can wait: what is being said now is written out first. */
       this.cancelJob();
@@ -332,22 +338,22 @@ export class RecordingsService {
     return this.state.gift === id ? "pro" : this.d.tier();
   }
 
-  private blank(id: string, origin: Recording["origin"], stage: Recording["stage"]): NewRecording {
+  private blank(id: string, origin: Recording["origin"], stage: Recording["stage"], folder: string | null = null): NewRecording {
     const at = this.d.now?.() ?? Date.now();
-    return { id, title: this.d.dateTitle(at), titleSource: "date", origin, createdAt: at, durationMs: 0, audio: wavName(id), sizeBytes: 0, stage, language: null, transcribedMs: 0, peaks: [] };
+    return { id, title: this.d.dateTitle(at), titleSource: "date", origin, createdAt: at, durationMs: 0, audio: wavName(id), sizeBytes: 0, stage, language: null, transcribedMs: 0, peaks: [], folder };
   }
 
   // ── other sources and edits ──────────────────────────────────────────────
 
   /** An audio or video file from another app. */
-  async importAudio(uri: string, name: string): Promise<string> {
+  async importAudio(uri: string, name: string, folder: string | null = null): Promise<string> {
     if (this.state.importing) throw Object.assign(new Error("already importing"), { code: "ERR_BUSY" });
     const id = newId();
     this.set({ importing: { name, share: 0 } });
     try {
       const durationMs = await this.d.mic.importMedia(uri, this.d.files.path(wavName(id)));
       if (this.closed) throw Object.assign(new Error("closed"), { code: "ERR_CANCELLED" });
-      await this.d.store.add({ ...this.blank(id, "import", "transcribing"), ...fileTitle(name), ...(await this.recorded(id, durationMs)) });
+      await this.d.store.add({ ...this.blank(id, "import", "transcribing", folder), ...fileTitle(name), ...(await this.recorded(id, durationMs)) });
     } catch (e: unknown) {
       this.d.files.remove(wavName(id));
       throw e;
@@ -363,9 +369,9 @@ export class RecordingsService {
   cancelImport = (): void => this.d.mic.cancelImport();
 
   /** A letter or a document as an item of its own. Without a file name it carries its date until its notes name it. */
-  async addPaper(sheets: readonly Sheet[], language: string | null, fileName = ""): Promise<string> {
+  async addPaper(sheets: readonly Sheet[], language: string | null, fileName = "", folder: string | null = null): Promise<string> {
     const id = newId();
-    await this.d.store.add({ ...this.blank(id, "paper", "ready"), ...fileTitle(fileName), audio: null, language });
+    await this.d.store.add({ ...this.blank(id, "paper", "ready", folder), ...fileTitle(fileName), audio: null, language });
     await this.addPages(id, sheets);
     return id;
   }
@@ -385,31 +391,16 @@ export class RecordingsService {
     await this.first(id);
   }
 
-  /** A paper handed over at a recorded conversation: answers use it, and so do notes written from now on. */
-  async attach(id: string, sheets: readonly Sheet[]): Promise<void> {
-    await this.keep(id, sheets);
-    this.edited();
-  }
-
-  async detach(id: string, paperId: string): Promise<void> {
-    const paper = (await this.d.store.papers(id)).find((p) => p.id === paperId);
-    if (!paper) return;
-    await this.d.store.removePaper(paperId);
-    this.d.files.remove(paper.file);
-    this.edited();
-  }
-
-  /** The files and their rows. A paper that is its own item says from which page on; its text already stands in its lines. */
-  private async keep(id: string, sheets: readonly Sheet[], from?: number): Promise<number> {
+  /** The files and their rows, from this page of the item on. */
+  private async keep(id: string, sheets: readonly Sheet[], firstPage: number): Promise<number> {
     let bytes = 0;
-    let firstPage = from ?? 1;
     for (const s of sheets) {
       const paperId = newId();
       const file = `${paperId}.${/\.([a-z0-9]{2,5})$/i.exec(s.uri.split("?")[0]!)?.[1]?.toLowerCase() ?? (s.kind === "pdf" ? "pdf" : "jpg")}`;
       await this.d.files.adopt(s.uri, file);
       bytes += this.d.files.size(file);
-      await this.d.store.addPaper({ id: paperId, recordingId: id, kind: s.kind, name: s.name, file, firstPage, pages: s.pages.length, text: from ? "" : s.pages.join("\n\n"), addedAt: this.d.now?.() ?? Date.now() });
-      if (from) firstPage += s.pages.length;
+      await this.d.store.addPaper({ id: paperId, recordingId: id, kind: s.kind, name: s.name, file, firstPage, pages: s.pages.length, addedAt: this.d.now?.() ?? Date.now() });
+      firstPage += s.pages.length;
     }
     return bytes;
   }
@@ -452,10 +443,9 @@ export class RecordingsService {
     const out: AskSource[] = [];
     for (const r of this.state.recordings) {
       if (!ids.includes(r.id)) continue;
-      const { lines: all, papers, notes } = await this.read(r.id);
+      const { lines: all, notes } = await this.read(r.id);
       const lines = isDictated(r) ? all.filter((l) => l.clean).map((l) => ({ ...l, text: l.clean! })) : all;
-      const attached = papers.filter((p) => p.text).map((p) => ({ name: p.name, text: p.text }));
-      if (lines.length || attached.length) out.push({ recordingId: r.id, title: r.title, when: this.d.dateTitle(r.createdAt), lines, papers: attached, paper: isPaper(r), notes: notes ? { summary: notes.summary, items: notes.items } : undefined });
+      if (lines.length) out.push({ recordingId: r.id, title: r.title, when: this.d.dateTitle(r.createdAt), lines, paper: isPaper(r), notes: notes ? { summary: notes.summary, items: notes.items } : undefined });
     }
     return out;
   }
@@ -530,6 +520,18 @@ export class RecordingsService {
     await this.refresh();
   }
 
+  /** Null takes it out. */
+  async putFolder(id: string, folder: string | null): Promise<void> {
+    await this.d.store.patch(id, { folder: folder?.trim() || null });
+    await this.refresh();
+  }
+
+  /** Null, or nothing typed, leaves its items without a folder. */
+  async renameFolder(from: string, to: string | null): Promise<void> {
+    await this.d.store.renameFolder(from, to?.trim() || null);
+    await this.refresh();
+  }
+
   async remove(id: string): Promise<void> {
     if (this.state.live?.id === id) await this.stop();
     await this.leave(id);
@@ -593,6 +595,12 @@ export class RecordingsService {
     await this.yieldToChat();
   }
 
+  /** What is written so far stays, and the rest waits for `first`. */
+  stopWriting(): void {
+    if (this.job) this.set({ stopped: new Set(this.state.stopped).add(this.job.id) });
+    this.cancelJob();
+  }
+
   seen = (): void => this.set({ cutShort: null });
 
   // ── the worker ───────────────────────────────────────────────────────────
@@ -638,9 +646,9 @@ export class RecordingsService {
   /** The recording being made, then the one the user asked for, then newest first; every transcript before any notes. */
   private next(): Omit<Job, "ac"> | null {
     if (this.resting || this.d.writer.busy()) return null;
-    const { live, held, recordings } = this.state;
+    const { live, held, stopped, recordings } = this.state;
     const order = [...recordings].sort((a, b) => Number(b.id === live?.id) - Number(a.id === live?.id) || Number(b.id === this.wanted) - Number(a.id === this.wanted));
-    const open = order.filter((r) => !held.has(r.id));
+    const open = order.filter((r) => !held.has(r.id) && !stopped.has(r.id));
     const spoken = open.find((r) => this.owesTranscript(r));
     if (spoken) return { id: spoken.id, step: "transcript" };
     /* While the microphone is open the language model stays out of memory. */
@@ -811,7 +819,7 @@ export class RecordingsService {
 
   private async note(job: Job): Promise<void> {
     const { id } = job;
-    const [r, lines, draft, papers] = await Promise.all([this.d.store.get(id), this.d.store.lines(id), this.d.store.draft(id), this.d.store.papers(id)]);
+    const [r, lines, draft] = await Promise.all([this.d.store.get(id), this.d.store.lines(id), this.d.store.draft(id)]);
     const modelId = this.d.writer.model();
     if (!r || !modelId) return;
     if (!lines.length) return void this.wordless.add(id);
@@ -824,7 +832,6 @@ export class RecordingsService {
       language: r.language,
       durationMs: r.durationMs,
       source: isPaper(r) ? "paper" : "talk",
-      papers: papers.filter((p) => p.text).map((p) => ({ name: p.name, text: p.text })),
       done: already,
       onPart: async (parts, total) => {
         await this.d.store.putDraft(id, { parts: [...parts], coveredMs });
@@ -891,10 +898,9 @@ export class RecordingsService {
 
   private free(id: string): void {
     this.wordless.delete(id);
-    if (!this.state.held.has(id)) return;
-    const held = new Set(this.state.held);
-    held.delete(id);
-    this.set({ held });
+    if (!this.state.held.has(id) && !this.state.stopped.has(id)) return;
+    const without = (ids: ReadonlySet<string>) => new Set([...ids].filter((x) => x !== id));
+    this.set({ held: without(this.state.held), stopped: without(this.state.stopped) });
   }
 
   private async refresh(): Promise<void> {

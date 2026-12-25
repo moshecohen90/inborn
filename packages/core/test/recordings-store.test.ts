@@ -41,6 +41,7 @@ const recording = (id: string, createdAt: number, title = "Thursday 10:30"): New
   language: null,
   transcribedMs: 0,
   peaks: [],
+  folder: null,
 });
 const line = (no: number, text: string): TranscriptLine => ({ no, startMs: no * 1000, endMs: no * 1000 + 900, text });
 
@@ -141,7 +142,7 @@ describe("SqlRecordingStore", () => {
     await store.add(recording("b", 2));
     await store.commitLines("a", [line(1, "The roof costs 50% more."), line(2, "Fine.")], 3000, "en");
     await store.commitLines("b", [line(1, "Costs of the new Roof.")], 3000, "en");
-    await store.addPaper({ id: "p", recordingId: "a", kind: "photo", name: "Quote", file: "p.jpg", firstPage: 1, pages: 1, text: "4,200", addedAt: 3 });
+    await store.addPaper({ id: "p", recordingId: "a", kind: "photo", name: "Quote", file: "p.jpg", firstPage: 1, pages: 1, addedAt: 3 });
     expect((await store.search(["roof"])).map((h) => [h.recordingId, h.line?.no ?? 0])).toEqual([
       ["a", 0],
       ["b", 1],
@@ -154,6 +155,20 @@ describe("SqlRecordingStore", () => {
     await store.remove("a");
     expect([await store.state("gift"), await store.state("example")]).toEqual(["a", null]);
     for (const t of RECORDING_TABLES) expect((await driver.all<{ n: number }>(`SELECT count(*) AS n FROM ${t}`))[0]!.n).toBe(["recordings", "recording_lines", "recording_state"].includes(t) ? 1 : 0);
+  });
+
+  it("keeps the folder of a client, finds by its name, and renames or empties it at once", async () => {
+    const { store } = await open();
+    await store.add({ ...recording("a", 1, "First visit"), folder: "Novak" });
+    await store.add(recording("b", 2, "Lease"));
+    await store.patch("b", { folder: "Novak" });
+    expect((await store.search(["novak"])).map((h) => h.recordingId)).toEqual(["b", "a"]);
+    expect((await store.search(["novak", "lease"])).map((h) => h.recordingId)).toEqual(["b"]);
+    await store.renameFolder("Novak", "Novak v Harbour");
+    await store.patch("b", { folder: null });
+    expect((await store.list()).map((r) => r.folder)).toEqual([null, "Novak v Harbour"]);
+    await store.renameFolder("Novak v Harbour", null);
+    expect((await store.get("a"))!.folder).toBeNull();
   });
 
   it("survives a database rebuild", async () => {

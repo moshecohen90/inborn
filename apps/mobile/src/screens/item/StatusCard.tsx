@@ -6,28 +6,30 @@ import { WriterCard } from "./WriterCard";
 import type { ItemStatus } from "./status";
 
 /** What is still being done to this item, or what stands in the way. */
-export function StatusCard({ status, onRetry, onWrite }: { status: ItemStatus; onRetry: () => void; onWrite: () => void }) {
+export function StatusCard({ status, onRetry, onWrite, onStop }: { status: ItemStatus; onRetry: () => void; onWrite: () => void; onStop: () => void }) {
   const { t } = useTranslation();
+  const stop = <Button testID="item-stop" variant="link" title={t("recorder.stop")} onPress={onStop} />;
   const leave = t(Platform.OS === "ios" ? "item.status.whileOpen" : "item.status.inBackground");
   switch (status.kind) {
     case "transcribing":
-      return <Card testID="item-status" title={t("home.meta.writing", { percent: status.percent })} percent={status.percent} lines={[leave]} />;
+      return <Card testID="item-status" title={t("home.meta.writing", { percent: status.percent })} percent={status.percent} lines={[leave]}>{stop}</Card>;
     case "waiting":
       return <Card testID="item-status" title={t("item.status.waiting")} lines={[t("item.status.waitingBody")]} />;
     case "held":
+    case "stopped":
       return (
         <Card testID="item-status" title={t("item.status.held")} lines={[t("item.status.heldBody")]}>
-          <Button testID="item-retry" title={t("vault.retry")} onPress={onRetry} />
+          <Button testID="item-retry" title={status.kind === "held" ? t("vault.retry") : t("recorder.resume")} onPress={onRetry} />
         </Card>
       );
     case "silent":
       return <Card testID="item-status" title={t("item.status.silent")} lines={[t("item.status.silentBody")]} />;
     case "writing":
-      return <Card testID="item-status" title={t("item.status.writing", { percent: status.percent })} percent={status.percent} lines={[status.slow && t("item.status.slow"), t("item.status.parts"), leave]} />;
+      return <Card testID="item-status" title={t("item.status.writing", { percent: status.percent })} percent={status.percent} lines={[status.slow && t("item.status.slow"), t("item.status.parts"), leave]}>{stop}</Card>;
     case "tidying":
-      return <Card testID="item-status" title={t("item.status.tidying", { percent: status.percent })} percent={status.percent} lines={[leave]} />;
+      return <Card testID="item-status" title={t("item.status.tidying", { percent: status.percent })} percent={status.percent} lines={[leave]}>{stop}</Card>;
     case "form":
-      return <Card testID="item-status" title={t("item.status.form", { form: t(`form.${status.form}`), percent: status.percent })} percent={status.percent} lines={[status.slow && t("item.status.slow"), leave]} />;
+      return <Card testID="item-status" title={t("item.status.form", { form: t(`form.${status.form}`), percent: status.percent })} percent={status.percent} lines={[status.slow && t("item.status.slow"), leave]}>{stop}</Card>;
     case "formNext":
       return <Card testID="item-status" title={t(`form.${status.form}`)} lines={[t("item.status.waiting")]} />;
     case "next":

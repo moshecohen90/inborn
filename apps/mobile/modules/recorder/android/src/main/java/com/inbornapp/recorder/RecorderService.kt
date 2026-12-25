@@ -20,7 +20,7 @@ import java.io.File
 
 /**
  * Holds the process while the phone is locked, for two jobs: the microphone during a recording, and the writing-out
- * that follows it. The notification always says which of the two is happening and can end the recording.
+ * that follows it. The notification always says which of the two is happening and can end either.
  */
 class RecorderService : Service() {
   /** The words are the app's: this module has no language of its own. */
@@ -34,6 +34,7 @@ class RecorderService : Service() {
     private const val RESUME = "resume"
     private const val STOP = "stop"
     private const val WORK = "work"
+    private const val STOP_WORK = "stop-work"
     /** One transcription step never takes this long; the lock is taken again at each one. */
     private const val LOCK_MS = 10 * 60_000L
     /** How long the app has, after a recording ends, to say whether it goes on to write it out. */
@@ -86,6 +87,12 @@ class RecorderService : Service() {
       RESUME -> Recorder.resume()
       STOP -> Recorder.stop()
       WORK -> refresh()
+      STOP_WORK -> {
+        working = false
+        handover = false
+        Recorder.listener?.onStopWork()
+        refresh()
+      }
       else -> stopSelf()
     }
     return START_NOT_STICKY
@@ -158,7 +165,7 @@ class RecorderService : Service() {
       .setCategory(NotificationCompat.CATEGORY_SERVICE)
       .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
     when (Recorder.state) {
-      Recorder.IDLE -> b.setContentTitle(words.working).setProgress(0, 0, true)
+      Recorder.IDLE -> b.setContentTitle(words.working).setProgress(0, 0, true).addAction(0, words.stop, action(STOP_WORK))
       Recorder.PAUSED -> b.setContentTitle(words.paused).addAction(0, words.resume, action(RESUME)).addAction(0, words.stop, action(STOP))
       else -> b.setContentTitle(words.recording)
         .setUsesChronometer(true).setWhen(System.currentTimeMillis() - Recorder.durationMs).setShowWhen(true)
