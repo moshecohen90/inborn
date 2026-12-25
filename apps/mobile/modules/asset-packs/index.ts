@@ -51,7 +51,7 @@ interface NativeAssetPacks {
   isApkPack(packName: string): boolean;
   copyApkAsset(assetName: string, destPath: string): Promise<number>;
   linkInto(dir: string, links: Record<string, string>): string | null;
-  adoptInto(dir: string, files: Record<string, string>): string | null;
+  adoptInto(dir: string, files: Record<string, string>): Promise<string | null>;
   fetch(packName: string): Promise<AssetPackState | null>;
   getPackState(packName: string): Promise<AssetPackState | null>;
   cancel(packName: string): AssetPackState | null;
@@ -86,9 +86,9 @@ export function linkInto(dir: string, links: Record<string, string>): string | n
   return native?.linkInto(dir, links) ?? null;
 }
 
-/** Hard-links (else copies) every `{ name: absoluteSourcePath }` into `dir`, so the files survive the pack's removal; null when one is missing. */
-export function adoptInto(dir: string, files: Record<string, string>): string | null {
-  return native?.adoptInto(dir, files) ?? null;
+/** Hard-links (else copies, which takes minutes for a model) every `{ name: absoluteSourcePath }` into `dir`, so the files survive the pack's removal; null when one is missing or does not fit. */
+export async function adoptInto(dir: string, files: Record<string, string>): Promise<string | null> {
+  return native ? native.adoptInto(dir, files) : null;
 }
 
 /** Asks Play to download the pack; resolves with the state at request time (subscribe with addPackListener for progress). */
