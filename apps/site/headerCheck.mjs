@@ -1,7 +1,7 @@
 /**
  * The `_headers` half of the site gate (spec §13.4: zero third-party JS), pure so it can be tested on text.
  *
- * The site has one script of its own, the player on the home page, so script-src is exactly 'self'. Both forms are
+ * Every script on the site is its own (check.mjs says which page loads which), so script-src is exactly 'self'. Both forms are
  * needed: the presence check catches a file that dropped the directive, the negative one catches a later per-path
  * block that lets in another source.
  */

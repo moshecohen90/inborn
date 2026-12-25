@@ -166,6 +166,14 @@ tbody tr:last-child > * { border-bottom: 0; }
 .btn.primary:hover { background: var(--cta-fill); filter: brightness(1.08); }
 .btn:active, .store-badge:active, .play:active { transform: scale(0.98); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 14px; }
+/* The mark reader: the button is the label, so the file field keeps the keyboard and the screen reader. */
+.mark-check { margin: 0 0 24px; }
+.mark-check .btn { position: relative; cursor: pointer; }
+.mark-check input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.mark-check .btn:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.mark-check .answer { margin: 16px 0 0; font-weight: 500; overflow-wrap: anywhere; }
+.mark-check .answer:empty { display: none; }
+@media (scripting: none) { .mark-check { display: none; } }
 /* The store's own artwork, at one height and with nothing touching it. */
 .store-badge { display: block; border-radius: 8px; }
 .store-badge img { display: block; height: 48px; width: auto; }

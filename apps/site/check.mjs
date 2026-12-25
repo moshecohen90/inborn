@@ -170,17 +170,22 @@ const standIns = [path.join(dist, "media"), path.join(src, "example")]
   .filter(Boolean);
 if (process.env.RELEASE === "1") problems.push(...standIns.map((what) => `still a stand-in: ${what}`));
 
-const PLAYER = /<script src="\/demo\.js\?v=[0-9a-f]{10}" defer><\/script>/g;
+/** The site's own scripts, each with the part of a page that needs it. */
+const SCRIPTS = [
+  { tag: /<script src="\/demo\.js\?v=[0-9a-f]{10}" defer><\/script>/g, needs: /<section[^>]* data-demo /, what: "the player" },
+  { tag: /<script src="\/mark\.js\?v=[0-9a-f]{10}" type="module"><\/script>/g, needs: /<div[^>]* data-mark /, what: "the reader of the AI mark" },
+];
 for (const file of pages) {
   const html = readFileSync(path.join(dist, file), "utf8");
   /* JSON-LD is a data block: WHATWG "prepare the script element" returns before the CSP step, so it never executes.
-     The player is the one script the site has, and only a page with an example loads it. Any other is fatal. */
+     A script of ours is loaded once, and only by a page that holds what it serves. Any other is fatal. */
   const ld = [];
   const stripped = html.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, (_, body) => { ld.push(body); return ""; });
-  const plays = /<section[^>]* data-demo /.test(html);
-  const players = stripped.match(PLAYER)?.length ?? 0;
-  if (players !== (plays ? 1 : 0)) problems.push(`${file}: loads the player ${players} times`);
-  if (/<script/i.test(stripped.replace(PLAYER, ""))) problems.push(`${file}: contains <script>`);
+  for (const { tag, needs, what } of SCRIPTS) {
+    const loads = stripped.match(tag)?.length ?? 0;
+    if (loads !== (needs.test(html) ? 1 : 0)) problems.push(`${file}: loads ${what} ${loads} times`);
+  }
+  if (/<script/i.test(SCRIPTS.reduce((rest, { tag }) => rest.replace(tag, ""), stripped))) problems.push(`${file}: contains <script>`);
   if (!ld.length && !file.endsWith("404.html")) problems.push(`${file}: no JSON-LD`);
   for (const body of ld) {
     if (/[<>]/.test(body)) problems.push(`${file}: ld+json contains a raw angle bracket (escape as \\u003c / \\u003e)`);
@@ -225,7 +230,7 @@ for (const file of pages) {
   if (!/<meta name="description"/.test(html)) problems.push(`${file}: no meta description`);
   if (!/<html lang="/.test(html)) problems.push(`${file}: no lang attribute`);
 }
-for (const f of ["sitemap.xml", "robots.txt", "llms.txt", "404.html", "favicon.svg", "site.css", "demo.js"]) {
+for (const f of ["sitemap.xml", "robots.txt", "llms.txt", "404.html", "favicon.svg", "site.css", "demo.js", "mark.js"]) {
   if (!existsSync(path.join(dist, f))) problems.push(`missing ${f}`);
 }
 
@@ -288,7 +293,7 @@ if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join("\n"));
   process.exit(1);
 }
-console.log(`✓ ${pages.length} pages in ${LOCALES.length} languages: strings complete, hreflang symmetric, sitemaps exact, ${moved.length} redirects land, one script of our own, no external assets, no dead links, no banned wording, CSP present${shell ? `, no sideways scroll at ${WIDTHS.join("/")}` : ""}`);
+console.log(`✓ ${pages.length} pages in ${LOCALES.length} languages: strings complete, hreflang symmetric, sitemaps exact, ${moved.length} redirects land, no script but our own, no external assets, no dead links, no banned wording, CSP present${shell ? `, no sideways scroll at ${WIDTHS.join("/")}` : ""}`);
 if (drafts.length) console.log(`· ${drafts.length} of them are drafts (DRAFTS=1); RELEASE=1 refuses them`);
 if (toTranslate.size) console.log(`· ${toTranslate.size} strings are still English in the other languages (src/i18n/TODO-translate.txt)`);
 if (standIns.length) console.log(`· ${standIns.length} stand-ins are still in place (src/placeholders.json); RELEASE=1 refuses them`);

@@ -30,3 +30,7 @@
 /demo.js
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable, no-transform
+
+/mark.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable, no-transform

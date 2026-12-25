@@ -4,8 +4,8 @@
  *
  *   node apps/site/build.mjs            → apps/site/dist
  *
- * Plain HTML and CSS, plus one script of our own on pages with an example (public/demo.js, which plays it), and zero
- * third-party requests. Every page reads in full without the script. privacy.html, terms.html and accessibility.html are
+ * Plain HTML and CSS, plus a script of our own on two kinds of page (public/demo.js plays an example, public/mark.js looks
+ * for the AI mark in a file), and zero third-party requests. Every page reads in full without the scripts. privacy.html, terms.html and accessibility.html are
  * rendered from docs/legal/*.md and licenses.html from docs/legal/NOTICE.json at build time, so the site cannot drift
  * from the legal sources. `{{PLACEHOLDER}}` tokens in the legal texts are rendered as visible chips until they are filled.
  *
@@ -455,7 +455,7 @@ function fill(l, page, html) {
 }
 
 /** Files that exist once, at the root, in every language; every other absolute path is a page that exists per locale. */
-const ROOT_FILES = /^\/(site\.css|demo\.js|favicon\.svg|apple-touch-icon\.png|icon-512\.png|robots\.txt|sitemap|og\/|fonts\/|badges\/|media\/)/;
+const ROOT_FILES = /^\/(site\.css|demo\.js|mark\.js|favicon\.svg|apple-touch-icon\.png|icon-512\.png|robots\.txt|sitemap|og\/|fonts\/|badges\/|media\/)/;
 
 /**
  * A link written inside a fragment or a translated string names the English path ("/support"). On a localized page it
@@ -477,7 +477,7 @@ function langSwitch(l, p, place) {
 /** These titles are the document's own name in every language; the brand is added here. Every other title is written whole. */
 const BRAND_AFTER = new Set(["/privacy", "/terms", "/accessibility", "/404"]);
 
-function layout(l, { title, description, path: p, body, h1, kind = "narrow", examples, draft, jsonld = [] }) {
+function layout(l, { title, description, path: p, body, h1, kind = "narrow", script, draft, jsonld = [] }) {
   const pageTitle = BRAND_AFTER.has(p) ? `${title} · Inborn` : title;
   const url = abs(l, p);
   const alt = t(l, "ui.og-alt");
@@ -500,7 +500,7 @@ ${alternates}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/IBMPlexSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset("/site.css")}">
-${examples ? `<script src="${asset("/demo.js")}" defer></script>\n` : ""}<meta property="og:site_name" content="Inborn">
+${script ? `<script src="${asset(script)}"${script === "/mark.js" ? ' type="module"' : " defer"}></script>\n` : ""}<meta property="og:site_name" content="Inborn">
 <meta property="og:locale" content="${l.og}">
 ${LOCALES.filter((o) => o !== l).map((o) => `<meta property="og:locale:alternate" content="${o.og}">`).join("\n")}
 <meta property="og:type" content="website">
@@ -547,7 +547,8 @@ ${body}
   </div>
   ${langSwitch(l, p, "footer")}
   <div class="fine">
-    <p>${esc(t(l, "ui.footer.ai-notice"))} ${esc(t(l, "ui.footer.site"))}</p>
+    <p>${esc(t(l, "ui.footer.ai-notice"))} <a href="${href(l, "/ai-mark")}">${esc(t(l, "ui.footer.mark"))}</a></p>
+    <p>${esc(t(l, "ui.footer.site"))}</p>
     <p>${t(l, "ui.footer.source")} ${stores.ios.live ? `${esc(t(l, "ui.footer.apple"))} ` : ""}${esc(t(l, "ui.footer.google"))}</p>
   </div>
 </div></footer>
@@ -692,7 +693,7 @@ ${["llms.offline", "llms.price", "llms.not"].map((k) => `- ${quote(l, t(l, k))}`
 
 ## ${t(l, "llms.product")}
 
-${["/", ...(PROFESSIONS.live ? Object.keys(PROFESSIONS.pages).map((id) => `/${id}`) : []), "/offline-transcription", "/support"].map(link).join("\n")}
+${["/", ...(PROFESSIONS.live ? Object.keys(PROFESSIONS.pages).map((id) => `/${id}`) : []), "/offline-transcription", "/support", "/ai-mark"].map(link).join("\n")}
 
 ## ${t(l, "llms.legal")}
 
@@ -736,8 +737,8 @@ const LEGAL_PAGES = [
   ["accessibility", "accessibility-policy.md", legalPage("accessibility-policy.md")],
   ["licenses", "NOTICE.json", licensesPage],
 ];
-const PAGE_GRAPH = { home: homeGraph, "offline-transcription": offlineGraph, support: (l, page) => [webPage(l, page)], lawyers: professionGraph, doctors: professionGraph };
-const PAGE_KIND = { home: "home", "offline-transcription": "read", support: "read" };
+const PAGE_GRAPH = { home: homeGraph, "offline-transcription": offlineGraph, support: (l, page) => [webPage(l, page)], "ai-mark": (l, page) => [webPage(l, page)], lawyers: professionGraph, doctors: professionGraph };
+const PAGE_KIND = { home: "home", "offline-transcription": "read", support: "read", "ai-mark": "read" };
 
 /** The locale-independent page set: path, id, template or body function. */
 function pageSet(drafts) {
@@ -771,6 +772,7 @@ function render(l, entry) {
     title: metaOf(page.id, "title", l),
     h1: metaOf(page.id, "h1", l),
     description: metaOf(page.id, "description", l),
+    script: page.examples ? "/demo.js" : page.id === "ai-mark" ? "/mark.js" : undefined,
     jsonld: [baseGraph(l), ...(PAGE_GRAPH[page.id]?.(l, page) ?? [])],
   };
 }

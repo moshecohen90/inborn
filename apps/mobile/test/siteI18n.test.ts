@@ -51,7 +51,7 @@ afterAll(() => {
 const pageOf = (l: Locale, p: string) => readDist(`${l.dir ? `${l.dir}/` : ""}${p.replace(/^\//, "")}`);
 const urlOf = (l: Locale, p: string) => `${site.siteOrigin}${l.dir ? `/${l.dir}` : ""}${p === "/index.html" ? "/" : p.replace(/\.html$/, "")}`;
 /** The pages the English root serves; every other language owes exactly the same set. */
-const PAGES = ["/index.html", "/offline-transcription.html", "/support.html", "/privacy.html", "/terms.html", "/licenses.html", "/accessibility.html", "/404.html"];
+const PAGES = ["/index.html", "/offline-transcription.html", "/support.html", "/ai-mark.html", "/privacy.html", "/terms.html", "/licenses.html", "/accessibility.html", "/404.html"];
 /** Strings still in English in the other seven files, named one by one so that an unnamed one fails. */
 const TO_TRANSLATE = read("apps/site/src/i18n/TODO-translate.txt").split("\n").filter((k) => k && !k.startsWith("#"));
 

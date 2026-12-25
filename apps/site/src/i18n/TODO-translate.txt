@@ -8,8 +8,7 @@
 #   and the same ones as the app. example.lawyer, example.doctor: the two halves of a switch, so keep them short.
 # lawyers.*, doctors.*: two draft pages that are not published (PROFESSIONS in build.mjs). Translate them after the English is approved.
 # computer.*: hidden until there is a computer version to download.
-# Waiting for a legal read in English: where.confidential, questions.advice.a, questions.consent.a, offline.not.advice, example.review.*,
-#   lawyers.stays.p, lawyers.ask.*, doctors.stays.p, doctors.ask.*.
+# ai-mark.*, mark.*: DigitalSourceType and trainedAlgorithmicMedia stay as they are; use the menu names Word shows in that language.
 # Words in {{BRACES}} are numbers the build fills in. Keep them as they are.
 ui.og-alt
 ui.nav.example
@@ -275,3 +274,21 @@ licenses.meta.title
 llms.offline
 llms.price
 llms.not
+ai-mark.meta.title
+ai-mark.meta.h1
+ai-mark.meta.description
+mark.how
+mark.choose
+mark.yes
+mark.no
+mark.other
+mark.broken
+mark.limits
+mark.dictated
+mark.where.h
+mark.where.word
+mark.where.web
+ui.footer.mark
+support.when-you-email-us-we
+privacy.meta.description
+terms.meta.description
