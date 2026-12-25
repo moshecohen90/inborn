@@ -10,6 +10,7 @@ import { DEV_AUTOBUY, DEV_RESULT_FILE, devBuild } from "../../licence/devFlags";
 import { useLicenceState } from "../../licence/hooks";
 import { writeLicenceResult } from "../../licence/storage";
 import { LicenceKeySheet } from "./LicenceKeySheet";
+import { paywallStatus } from "./status";
 import { TierCard } from "./TierCard";
 import { ValueLines } from "./ValueLines";
 import { WebStoreBlock } from "./WebStoreBlock";
@@ -70,13 +71,23 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
   const when = (ms: number) => new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric" }).format(new Date(ms));
 
   const status = (): { text: string; tone: "info" | "danger" | "ok" } | null => {
-    if (state.purchase.kind === "pending") return { text: t("paywall.pending"), tone: "info" };
-    if (state.purchase.kind === "failed") return { text: t("paywall.failed", { code: state.purchase.code }), tone: "danger" };
-    if (state.purchase.kind === "done") return { text: t("paywall.owned.pro"), tone: "ok" };
-    if (state.restore.kind === "running") return { text: t("paywall.restoring"), tone: "info" };
-    if (state.restore.kind === "done") return { text: t("paywall.restored", { count: state.restore.found }), tone: state.restore.found ? "ok" : "info" };
-    if (state.restore.kind === "failed") return { text: t("paywall.restoreFailed"), tone: "danger" };
-    if (state.code.kind === "failed") return { text: t("paywall.code.failed"), tone: "danger" };
+    const found = state.restore.kind === "done" ? state.restore.found : 0;
+    switch (paywallStatus(state)) {
+      case "bought":
+        return { text: t("paywall.owned.pro"), tone: "ok" };
+      case "buyFailed":
+        return { text: t("paywall.failed", { code: state.purchase.kind === "failed" ? state.purchase.code : "" }), tone: "danger" };
+      case "restoring":
+        return { text: t("paywall.restoring"), tone: "info" };
+      case "restored":
+        return { text: t("paywall.restored", { count: found }), tone: found ? "ok" : "info" };
+      case "restoreFailed":
+        return { text: t("paywall.restoreFailed"), tone: "danger" };
+      case "codeFailed":
+        return { text: t("paywall.code.failed"), tone: "danger" };
+      case "pending":
+        return { text: t("paywall.pending"), tone: "info" };
+    }
     if (state.storeReachable === false && store) {
       if (state.entitlement.fromCache && state.entitlement.graceEndsAt && tier === "free") return { text: t("paywall.graceExpired"), tone: "danger" };
       return { text: t("paywall.offline"), tone: "info" };
@@ -84,6 +95,11 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
     return null;
   };
   const line = status();
+  /* Each tap starts clean: what an earlier one came to must not stand as the answer to this one. */
+  const fresh = (act: () => Promise<void>) => () => {
+    manager.acknowledgePurchaseUi();
+    void act();
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg, paddingTop: modal && Platform.OS === "ios" ? 12 : insets.top + 8 }]}>
@@ -127,7 +143,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
         ) : (
           <View style={styles.cards}>
             {offers.map((offer, i) => (
-              <TierCard key={offer.productId} offer={offer} price={manager.priceOf(offer.productId)} theme={theme} primary={i === 0} busy={busyProduct === offer.productId} disabled={busyProduct !== null || state.purchase.kind === "pending" || store === "licence-key"} onBuy={() => void manager.buy(offer.productId)} />
+              <TierCard key={offer.productId} offer={offer} price={manager.priceOf(offer.productId)} theme={theme} primary={i === 0} busy={busyProduct === offer.productId} disabled={busyProduct !== null || state.purchase.kind === "pending" || state.restore.kind === "running" || store === "licence-key"} onBuy={fresh(() => manager.buy(offer.productId))} />
             ))}
           </View>
         )}
@@ -139,12 +155,12 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
                 <Text style={[type.bodySmall, type.strong, styles.link, { color: theme.text }]}>{t("paywall.key.title")}</Text>
               </Pressable>
             ) : (
-              <Pressable testID="restore" accessibilityRole="button" disabled={state.restore.kind === "running"} onPress={() => void manager.restore()} hitSlop={8}>
+              <Pressable testID="restore" accessibilityRole="button" disabled={busyProduct !== null || state.restore.kind === "running"} onPress={fresh(() => manager.restore())} hitSlop={8}>
                 <Text style={[type.bodySmall, type.strong, styles.link, { color: theme.text }]}>{t("paywall.restore")}</Text>
               </Pressable>
             )}
             {manager.canRedeemStoreCode() ? (
-              <Pressable testID="redeem-code" accessibilityRole="button" disabled={state.code.kind === "opening"} onPress={() => void manager.redeemStoreCode()} hitSlop={8}>
+              <Pressable testID="redeem-code" accessibilityRole="button" disabled={busyProduct !== null || state.code.kind === "opening"} onPress={fresh(() => manager.redeemStoreCode())} hitSlop={8}>
                 <Text style={[type.bodySmall, type.strong, styles.link, { color: theme.text }]}>{t("paywall.code.title")}</Text>
               </Pressable>
             ) : null}
