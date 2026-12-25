@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocales } from "expo-localization";
 import { askPlan, crisisNumbersIn, detectCrisis, helpResources, readAnswer, screenText, withoutCrisisNumbers, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
 import { getEngine, loadSession, wasStoppedByGuard } from "../../engine";
+import { useRecordings } from "../../recordings";
 import type { RecordingsService } from "../../recordings/service";
 import { useAppServices } from "../../services/AppServices";
+import { stands } from "./basis";
 
 export interface Asked {
   key: number;
@@ -11,6 +13,8 @@ export interface Asked {
   text: string;
   /** The lines the answer stands on; empty until it is whole. */
   sources: AskedLine[];
+  /** Every line the model was given; the answer goes when one of them does. */
+  basis: AskedLine[];
   /** `none`: no line has anything to do with the question. */
   state: "writing" | "done" | "none" | "refused" | "replaced" | "failed";
   care: CrisisResource[] | null;
@@ -21,11 +25,36 @@ const ANSWER_TOKENS = 400;
 /** Questions about one item or many, each answered on its own from their lines. Nothing is stored. */
 export function useAsk(service: RecordingsService, ids: readonly string[]) {
   const { prefs } = useAppServices();
+  const { state } = useRecordings();
   const [entries, setEntries] = useState<Asked[]>([]);
+  const shown = useRef(entries);
+  shown.current = entries;
   const run = useRef<AbortController | null>(null);
   const next = useRef(0);
   const familySafe = prefs.contentSafety;
   useEffect(() => () => run.current?.abort(), []);
+
+  /* What was deleted, corrected or moved out of here does not live on in an answer. */
+  const within = ids.join();
+  const based = entries.map((e) => (e.basis.length ? e.key : "")).join();
+  useEffect(() => {
+    const standing = shown.current.filter((e) => e.basis.length);
+    if (!standing.length) return;
+    let alive = true;
+    const used = new Set(standing.flatMap((e) => e.basis.map((l) => l.recordingId)));
+    service.sources(ids.filter((id) => used.has(id))).then(
+      (now) => {
+        const fallen = standing.filter((e) => !stands(e.basis, now)).map((e) => e.key);
+        if (!alive || !fallen.length) return;
+        if (shown.current.some((e) => e.state === "writing" && fallen.includes(e.key))) run.current?.abort();
+        setEntries((all) => all.filter((e) => !fallen.includes(e.key)));
+      },
+      (e: unknown) => console.warn("[ask] check", e),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [service, within, based, state?.recordings, state?.revision]);
 
   const answer = useCallback(
     async (key: number, question: string, signal: AbortSignal) => {
@@ -37,6 +66,7 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
       const sources = await service.sources(ids);
       const plan = askPlan(question, sources, null);
       if (!plan) return show({ state: "none" });
+      show({ basis: plan.refs });
       /* A number the recording itself names may be repeated; one the model made up may not. */
       const known = [question, ...plan.refs.map((l) => l.text)].join("\n");
       const clean = (reply: string, streaming: boolean) => withoutCrisisNumbers(readAnswer(reply, plan.refs).text, { streaming, question: known, region });
@@ -54,7 +84,7 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
       run.current?.abort();
       const mine = (run.current = new AbortController());
       const key = next.current++;
-      setEntries((all) => [{ key, question, text: "", sources: [], state: "writing", care: null }, ...all.filter((e) => e.state !== "writing")]);
+      setEntries((all) => [{ key, question, text: "", sources: [], basis: [], state: "writing", care: null }, ...all.filter((e) => e.state !== "writing")]);
       void answer(key, question, mine.signal).catch((e: unknown) => {
         console.warn("[ask]", e);
         if (!mine.signal.aborted) setEntries((all) => all.map((x) => (x.key === key ? { ...x, state: "failed" } : x)));
