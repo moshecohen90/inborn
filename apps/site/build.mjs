@@ -4,7 +4,7 @@
  *
  *   node apps/site/build.mjs            → apps/site/dist
  *
- * Plain HTML and CSS, plus one script of our own on the home page (public/demo.js, which plays the example), and zero
+ * Plain HTML and CSS, plus one script of our own on pages with an example (public/demo.js, which plays it), and zero
  * third-party requests. Every page reads in full without the script. privacy.html, terms.html and accessibility.html are
  * rendered from docs/legal/*.md and licenses.html from docs/legal/NOTICE.json at build time, so the site cannot drift
  * from the legal sources. `{{PLACEHOLDER}}` tokens in the legal texts are rendered as visible chips until they are filled.
@@ -14,6 +14,7 @@
  * for its translation is English in that file and its key is listed in src/i18n/TODO-translate.txt.
  *
  * Environment:
+ *   DRAFTS=1      also builds the pages that wait for review (PROFESSIONS below), each marked as a draft and noindex
  *   SITE_ORIGIN   canonical origin for links, sitemap and JSON-LD (default packages/core/src/site/origins.json)
  */
 import { execFileSync } from "node:child_process";
@@ -107,6 +108,12 @@ export const stores = {
   android: { name: "Google Play", live: true, href: "https://play.google.com/store/apps/details?id=com.inbornapp.mobile" },
   ios: { name: "App Store", live: false, href: "https://apps.apple.com/app/id6809165161" },
 };
+
+/** One page per profession, from src/profession.html. While `live` is false only a DRAFTS build writes them; no menu links to them either way. */
+export const PROFESSIONS = { live: false, pages: { lawyers: "lawyer", doctors: "doctor" } };
+
+/** The line about a computer version. It stays off until there is one to download. */
+const DESKTOP_LIVE = false;
 
 /** Play Console reports installs by this tag, so the site needs no analytics of its own to know which page worked. */
 export const playUrl = (place) =>
@@ -278,30 +285,34 @@ function shot(l, name) {
   return `<picture class="shot shot-${name}"><source srcset="${at("day")}" media="(prefers-color-scheme: light)"><img src="${at("night")}" width="${SHOT_SIZE[0]}" height="${SHOT_SIZE[1]}" loading="lazy" decoding="async" alt="${esc(t(l, `shot.${name}.alt`))}"></picture>`;
 }
 
-/* ---------- The playable example ---------- */
+/* ---------- The playable examples ---------- */
 
+/** One pair per id: src/example/<id>.<locale>.json and public/media/example-<id>-<locale>.m4a. The home page shows them all behind one switch. */
+export const EXAMPLES = ["lawyer", "doctor"];
+/** The headings an example's notes may use, in the order they are shown. */
+const KINDS = ["matter", "facts", "advice", "instructions", "actions", "subjective", "objective", "assessment", "plan", "task", "decision", "date", "point"];
 const EXAMPLE_BARS = 96;
 const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 const playIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="i-play" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z"/><path class="i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>`;
 const jumpIcon = `<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 1.2v7.6L8.6 5z"/></svg>`;
 
 /** A language with no pair of its own gets the English one, whole: translated notes over English sound would not match what is heard. */
-function example(l) {
-  const own = existsSync(path.join(src, `example/${l.code}.json`)) && existsSync(path.join(pub, `media/example-${l.code}.m4a`));
+function example(l, id) {
+  const own = existsSync(path.join(src, `example/${id}.${l.code}.json`)) && existsSync(path.join(pub, `media/example-${id}-${l.code}.m4a`));
   const code = own ? l.code : EN.code;
-  const file = path.join(src, `example/${code}.json`);
-  const sound = `/media/example-${code}.m4a`;
+  const file = path.join(src, `example/${id}.${code}.json`);
+  const sound = `/media/example-${id}-${code}.m4a`;
   return { code, sound, data: JSON.parse(readFileSync(file, "utf8")), real: !isPlaceholder(file) && !isPlaceholder(path.join(pub, sound)) };
 }
 
-function strip(l, data, sourced) {
+function strip(l, data, lit) {
   const peaks = data.peaks?.length ? data.peaks : [0.5];
   const bars = Array.from({ length: EXAMPLE_BARS }, (_, i) => {
     const part = peaks.slice(Math.floor((i * peaks.length) / EXAMPLE_BARS), Math.max(Math.ceil(((i + 1) * peaks.length) / EXAMPLE_BARS), 1));
     const level = part.reduce((a, b) => a + b, 0) / (part.length || 1);
     const height = Math.max(4, Math.round(level * 92));
     const ms = ((i + 0.5) / EXAMPLE_BARS) * data.durationMs;
-    const src = sourced.some((n) => n.startMs <= ms && ms <= n.endMs);
+    const src = lit.some((n) => n.startMs <= ms && ms <= n.endMs);
     return `<rect${src ? ' class="src"' : ""} x="${((i / EXAMPLE_BARS) * 100).toFixed(2)}%" y="${(50 - height / 2).toFixed(0)}%" width="${(62 / EXAMPLE_BARS).toFixed(2)}%" height="${height}%"/>`;
   }).join("");
   /* A label that would run into the one before it is left out; at 11 px a Latin letter is about 0.9% of the strip and a Han, kana or Hangul one twice that. */
@@ -310,8 +321,9 @@ function strip(l, data, sourced) {
     .filter((n) => n.kind !== "point")
     .map((n) => ({ kind: n.kind, at: (data.lines.find((x) => x.no === n.lines[0]).startMs / data.durationMs) * 100 }))
     .sort((a, b) => a.at - b.at)
+    .filter((n, i, all) => n.kind !== all[i - 1]?.kind)
     .map(({ kind, at }) => {
-      const text = t(l, `example.mark.${kind}`);
+      const text = t(l, strings[EN.code][`example.mark.${kind}`] ? `example.mark.${kind}` : `example.kind.${kind}`);
       if (at < free) return "";
       free = at + 1 + [...text].reduce((w, c) => w + (c.codePointAt(0) > 0x2e80 ? 1.8 : 0.9), 0);
       return `<text x="${at.toFixed(2)}%" y="11">${esc(text)}</text>`;
@@ -319,39 +331,41 @@ function strip(l, data, sourced) {
   return `<div class="strip-box" dir="ltr" aria-hidden="true"><svg class="marks">${marks}</svg><div class="strip"><svg class="bars">${bars}</svg><span class="head"></span></div></div>`;
 }
 
-function exampleHtml(l) {
-  const { code, sound, data, real } = example(l);
+function exampleHtml(l, id) {
+  const { code, sound, data, real } = example(l, id);
   const line = (no) => data.lines.find((x) => x.no === no);
-  const sourced = data.items.flatMap((n) => n.lines).map(line);
+  const linesOf = (items) => new Set(items.flatMap((n) => n.lines).map(line));
+  const sourced = linesOf(data.items);
+  /* The colour points at something: the lines behind the notes, or, when every line is in the notes, the ones to check. */
+  const lit = [...(sourced.size === data.lines.length ? linesOf(data.items.filter((n) => n.check)) : sourced)];
   const lang = code === l.code ? "" : ` lang="${code}"`;
   const title = real && code === l.code ? t(l, "example.title-real").replace("{{EXAMPLE_TITLE}}", data.title) : data.title;
   const jump = (ms) => `<span class="jump">${jumpIcon}${clock(ms)}</span>`;
-  const notes = ["task", "decision", "date", "point"].map((kind) => {
+  const notes = KINDS.map((kind) => {
     const items = data.items.filter((n) => n.kind === kind);
     if (!items.length) return "";
     return `<h3>${esc(t(l, `example.kind.${kind}`))}</h3><ul>${items.map((n) => {
       const from = line(n.lines[0]);
-      return `<li><a href="#said-${from.no}" data-at="${from.startMs / 1000}">${jump(from.startMs)}<span${lang}>${esc(n.text)}</span></a></li>`;
+      return `<li><a href="#${id}-${from.no}" data-at="${from.startMs / 1000}">${jump(from.startMs)}<span><span${lang}>${esc(n.text)}</span>${n.check ? ` <span class="verify">${esc(t(l, "example.check"))}</span>` : ""}</span></a></li>`;
     }).join("")}</ul>`;
   }).join("");
-  const said = data.lines.map((x) => `<li><a class="said${sourced.includes(x) ? " src" : ""}" id="said-${x.no}" href="#said-${x.no}" data-at="${x.startMs / 1000}"><span class="when">${clock(x.startMs)}</span><span class="words"${lang}>${esc(x.text)}</span></a></li>`).join("");
-  return `<section class="example" id="example" data-demo data-src="${asset(sound)}" data-seconds="${data.durationMs / 1000}" data-failed="${esc(t(l, "example.failed"))}" aria-labelledby="example-title">
+  const said = data.lines.map((x) => `<li><a class="said${lit.includes(x) ? " src" : ""}" id="${id}-${x.no}" href="#${id}-${x.no}" data-at="${x.startMs / 1000}"><span class="when">${clock(x.startMs)}</span><span class="words"${lang}>${esc(x.text)}</span></a></li>`).join("");
+  return `<section class="example" id="${id}" data-demo data-src="${asset(sound)}" data-seconds="${data.durationMs / 1000}" data-failed="${esc(t(l, "example.failed"))}" aria-labelledby="${id}-title">
 <div class="example-head">
-<h2 id="example-title"${lang}>${esc(title)}</h2>
+<h2 id="${id}-title"${lang}>${esc(title)}</h2>
 <p>${code === l.code ? "" : `${esc(t(l, "example.in-english"))} `}<span class="tap">${esc(t(l, "example.tap"))}</span></p>
 </div>
 <div class="player">
 <button class="play" type="button" aria-label="${esc(t(l, "example.play"))}" data-play="${esc(t(l, "example.play"))}" data-pause="${esc(t(l, "example.pause"))}">${playIcon}</button>
-${strip(l, data, sourced)}
+${strip(l, data, lit)}
 <p class="clock"><span class="at">0:00</span> / ${clock(data.durationMs)}</p>
 <p class="now">${esc(t(l, "example.start"))}</p>
 <audio preload="none"></audio>
 </div>
 <div class="example-body">
 <div class="notes">
-<h3>${esc(t(l, "example.short"))}</h3>
-<p${lang}>${esc(data.summary)}</p>
-${notes}
+${data.summary ? `<h3>${esc(t(l, "example.short"))}</h3>\n<p${lang}>${esc(data.summary)}</p>\n` : ""}${notes}
+<p class="review">${esc(t(l, `example.review.${id}`))}</p>
 </div>
 <div class="talk">
 <h3>${esc(t(l, "example.said"))}</h3>
@@ -361,6 +375,17 @@ ${notes}
 <p class="small">${esc(t(l, "example.made"))}</p>
 </section>`;
 }
+
+/** The switch is two radio buttons and one CSS rule, so it works without the script; a browser too old for the rule shows both examples. */
+function examplesHtml(l, ids) {
+  const pick = ids.length < 2 ? "" : `<fieldset class="pick"><legend class="sr-only">${esc(t(l, "example.pick"))}</legend>${ids.map((id, i) =>
+    `<label><input type="radio" name="example" value="${id}"${i ? "" : " checked"}><span>${esc(t(l, `example.${id}`))}</span></label>`).join("")}</fieldset>\n`;
+  return `<div class="examples" id="example">\n${pick}${ids.map((id) => exampleHtml(l, id)).join("\n")}\n</div>`;
+}
+
+const computerHtml = (l) => (DESKTOP_LIVE
+  ? `<section class="where"><div class="wrap">\n<h2>${esc(t(l, "computer.h"))}</h2>\n<div><p>${esc(t(l, "computer.p"))}</p></div>\n</div></section>`
+  : "");
 
 /* ---------- Layout ---------- */
 
@@ -378,7 +403,7 @@ export const legalRoutes = ["/privacy", "/terms", "/licenses", "/accessibility"]
 const legalLabel = (l, route) => t(l, `ui.legal.${route.slice(1)}`);
 
 /** Every `{{TOKEN}}` the generator fills. Anything else left in a page is an unfilled placeholder and a bug. */
-export const TOKENS = ["PRICE", "SIZE_APP", "SIZE_WRITER", "SIZE_EARS_EU", "SIZE_EARS_ASIA", "WRITER_PHONES", "DATE", "BADGES", "IPHONE_LINE", "EXAMPLE", "QR", "LANGUAGE_ROWS"];
+export const TOKENS = ["PRICE", "SIZE_APP", "SIZE_WRITER", "SIZE_EARS_EU", "SIZE_EARS_ASIA", "WRITER_PHONES", "DATE", "BADGES", "IPHONE_LINE", "EXAMPLE", "QR", "LANGUAGE_ROWS", "COMPUTER"];
 
 /** Two locales read a dollar price with a comma; the amount and the currency stay the ones the store charges in the US. */
 const price = (l) => new Intl.NumberFormat(l.code, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol" }).format(Number(FACTS.PRICE_USD));
@@ -418,8 +443,9 @@ function fill(l, page, html) {
     DATE: lastmod(...page.source),
     BADGES: badges(l, place),
     IPHONE_LINE: stores.ios.live ? "" : esc(t(l, "ui.store.iphone-not-yet")),
-    EXAMPLE: page.path === "/" ? exampleHtml(l) : "",
-    QR: page.path === "/" ? qrSvg(playUrl("qr"), esc(t(l, "get.qr-label"))) : "",
+    EXAMPLE: page.examples ? examplesHtml(l, page.examples) : "",
+    QR: page.examples ? qrSvg(playUrl("qr"), esc(t(l, "get.qr-label"))) : "",
+    COMPUTER: computerHtml(l),
     LANGUAGE_ROWS: languageRows(l),
   };
   return quote(l, html
@@ -451,7 +477,7 @@ function langSwitch(l, p, place) {
 /** These titles are the document's own name in every language; the brand is added here. Every other title is written whole. */
 const BRAND_AFTER = new Set(["/privacy", "/terms", "/accessibility", "/404"]);
 
-function layout(l, { title, description, path: p, body, h1, kind = "narrow", script, jsonld = [] }) {
+function layout(l, { title, description, path: p, body, h1, kind = "narrow", examples, draft, jsonld = [] }) {
   const pageTitle = BRAND_AFTER.has(p) ? `${title} · Inborn` : title;
   const url = abs(l, p);
   const alt = t(l, "ui.og-alt");
@@ -465,7 +491,7 @@ function layout(l, { title, description, path: p, body, h1, kind = "narrow", scr
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(pageTitle)}</title>
 <meta name="description" content="${esc(description)}">
-<meta name="color-scheme" content="dark light">
+${draft ? '<meta name="robots" content="noindex">\n' : ""}<meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0A0D11" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F5F7" media="(prefers-color-scheme: light)">
 <link rel="canonical" href="${url}">
@@ -474,7 +500,7 @@ ${alternates}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/IBMPlexSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset("/site.css")}">
-${script ? `<script src="${asset(script)}" defer></script>\n` : ""}<meta property="og:site_name" content="Inborn">
+${examples ? `<script src="${asset("/demo.js")}" defer></script>\n` : ""}<meta property="og:site_name" content="Inborn">
 <meta property="og:locale" content="${l.og}">
 ${LOCALES.filter((o) => o !== l).map((o) => `<meta property="og:locale:alternate" content="${o.og}">`).join("\n")}
 <meta property="og:type" content="website">
@@ -502,7 +528,7 @@ ${ldjson({ "@context": "https://schema.org", "@graph": graph })}
   <a class="btn primary" href="${href(l, "/#get")}">${esc(t(l, "ui.get-inborn"))}</a>
 </div></header>
 <main id="main" class="${kind}">
-${h1 ? `<h1>${h1}</h1>` : ""}
+${draft ? '<div class="wrap"><aside class="notice draft" role="note" lang="en"><strong>Draft for review.</strong> This page is not published.</aside></div>\n' : ""}${h1 ? `<h1>${h1}</h1>` : ""}
 ${body}
 </main>
 <footer class="bottom"><div class="wrap">
@@ -568,7 +594,7 @@ const orgGraph = () => [
     name: "Inborn",
     url: `${siteOrigin}/`,
     logo: { "@id": ID.logo },
-    slogan: "Record it. Get it written up.",
+    slogan: "Dictate your notes. Keep them private.",
     description: t(EN, "what.sentence"),
   },
 ];
@@ -577,7 +603,7 @@ const webPage = (l, page, extra = {}) => ({
   "@type": "WebPage",
   "@id": `${abs(l, page.path)}#page`,
   url: abs(l, page.path),
-  name: quote(l, t(l, `${page.id}.meta.h1`)),
+  name: metaOf(page.id, "h1", l) ?? metaOf(page.id, "title", l),
   description: quote(l, t(l, `${page.id}.meta.description`)),
   inLanguage: l.code,
   isPartOf: { "@id": ID.site(l) },
@@ -616,6 +642,11 @@ const homeGraph = (l) => [
 const offlineGraph = (l, page) => [
   webPage(l, page, { breadcrumb: { "@id": `${abs(l, page.path)}#breadcrumb` } }),
   breadcrumb(l, page.path, [["Inborn", "/"], [t(l, "ui.nav.offline"), null]]),
+];
+
+const professionGraph = (l, page) => [
+  webPage(l, page, { breadcrumb: { "@id": `${abs(l, page.path)}#breadcrumb` } }),
+  breadcrumb(l, page.path, [["Inborn", "/"], [t(l, `${page.id}.name`), null]]),
 ];
 
 /* ---------- Pages ---------- */
@@ -661,7 +692,7 @@ ${["llms.offline", "llms.price", "llms.not"].map((k) => `- ${quote(l, t(l, k))}`
 
 ## ${t(l, "llms.product")}
 
-${["/", "/offline-transcription", "/support"].map(link).join("\n")}
+${["/", ...(PROFESSIONS.live ? Object.keys(PROFESSIONS.pages).map((id) => `/${id}`) : []), "/offline-transcription", "/support"].map(link).join("\n")}
 
 ## ${t(l, "llms.legal")}
 
@@ -678,7 +709,7 @@ function robotsTxt() {
   const allow = ["Googlebot", "Google-Extended", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "GPTBot", "ClaudeBot", "Claude-SearchBot", "Claude-User", "anthropic-ai", "PerplexityBot", "Perplexity-User", "Applebot", "Applebot-Extended", "DuckAssistBot", "MistralAI-User", "MistralAI-Index", "meta-externalagent", "meta-externalfetcher", "Amazonbot", "YouBot", "CCBot", "cohere-ai", "facebookexternalhit"];
   const deny = ["Bytespider", "TikTokSpider", "omgili", "omgilibot", "Webzio-Extended", "Timpibot", "VelenPublicWebCrawler", "Diffbot", "ImagesiftBot", "ISSCyberRiskCrawler", "SemrushBot-OCOB"];
   return `# ${siteOrigin}/robots.txt
-# Inborn is an Android app that records meetings and writes them up on the phone. We want search and answer engines to read and cite this site.
+# Inborn is an Android app that writes up dictated notes, recordings and scanned pages on the phone. We want search and answer engines to read and cite this site.
 # The same site is published in ${LOCALES.length} languages: English at the root, the others under /<locale>/.
 
 ${allow.map((ua) => `User-agent: ${ua}\nAllow: /`).join("\n\n")}
@@ -705,11 +736,11 @@ const LEGAL_PAGES = [
   ["accessibility", "accessibility-policy.md", legalPage("accessibility-policy.md")],
   ["licenses", "NOTICE.json", licensesPage],
 ];
-const PAGE_GRAPH = { home: homeGraph, "offline-transcription": offlineGraph, support: (l, page) => [webPage(l, page)] };
+const PAGE_GRAPH = { home: homeGraph, "offline-transcription": offlineGraph, support: (l, page) => [webPage(l, page)], lawyers: professionGraph, doctors: professionGraph };
 const PAGE_KIND = { home: "home", "offline-transcription": "read", support: "read" };
 
 /** The locale-independent page set: path, id, template or body function. */
-function pageSet() {
+function pageSet(drafts) {
   const pages = readdirSync(path.join(src, "pages")).map((file) => {
     const name = file.replace(/\.html$/, "");
     const id = name === "index" ? "home" : name;
@@ -717,11 +748,15 @@ function pageSet() {
       id,
       path: name === "index" ? "/" : `/${name}`,
       kind: PAGE_KIND[id],
-      script: id === "home" ? "/demo.js" : undefined,
+      examples: id === "home" ? EXAMPLES : undefined,
       tpl: readFileSync(path.join(src, "pages", file), "utf8"),
       file: `apps/site/src/pages/${file}`,
     };
   });
+  const profession = readFileSync(path.join(src, "profession.html"), "utf8");
+  if (PROFESSIONS.live || drafts) for (const [id, sample] of Object.entries(PROFESSIONS.pages)) {
+    pages.push({ id, path: `/${id}`, kind: "home", examples: [sample], draft: !PROFESSIONS.live, tpl: profession.replaceAll("{{t:~.", `{{t:${id}.`), file: "apps/site/src/profession.html" });
+  }
   for (const [id, file, body] of LEGAL_PAGES) pages.push({ id, path: `/${id}`, file: `docs/legal/${file}`, body });
   return pages;
 }
@@ -741,7 +776,7 @@ function render(l, entry) {
 }
 
 /** `out` exists so two test files can build at once without wiping each other's dist (they run in parallel workers). */
-export function build({ out = dist } = {}) {
+export function build({ out = dist, drafts = process.env.DRAFTS === "1" } = {}) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(pub, out, { recursive: true });
@@ -749,7 +784,7 @@ export function build({ out = dist } = {}) {
   writeFileSync(path.join(out, "site.css"), readFileSync(path.join(src, "site.css")));
   writeFileSync(path.join(out, "_redirects"), redirects());
 
-  const set = pageSet();
+  const set = pageSet(drafts);
   const built = [];
   for (const l of LOCALES) {
     const pages = set.map((page) => render(l, page));
@@ -760,7 +795,7 @@ export function build({ out = dist } = {}) {
       writeFileSync(path.join(out, file), layout(l, { ...page, body: page.html }));
       built.push(href(l, page.path));
     }
-    const urls = pages.filter((p) => p.path !== "/404").map((p) => `  <url><loc>${abs(l, p.path)}</loc><lastmod>${lastmod(...p.source)}</lastmod></url>`).join("\n");
+    const urls = pages.filter((p) => p.path !== "/404" && !p.draft).map((p) => `  <url><loc>${abs(l, p.path)}</loc><lastmod>${lastmod(...p.source)}</lastmod></url>`).join("\n");
     writeFileSync(path.join(out, `sitemap-${l.code}.xml`), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
     writeFileSync(path.join(out, root(l).slice(1), "llms.txt"), llmsTxt(l, pages));
   }

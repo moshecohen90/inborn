@@ -1,0 +1,32 @@
+{
+  "title": "File memo, dictated after a client call",
+  "language": "en",
+  "durationMs": 62000,
+  "lines": [
+    {"no":1,"startMs":400,"endMs":5600,"text":"File memo. Call with Ms. Hale, the lease on the Mill Street office."},
+    {"no":2,"startMs":6200,"endMs":12800,"text":"Um, she moved out on April 30 and gave back both sets of keys that day."},
+    {"no":3,"startMs":13400,"endMs":20000,"text":"The landlord is keeping the whole deposit, $1,800, no, sorry, $18,000, for repairs."},
+    {"no":4,"startMs":20900,"endMs":24300,"text":"She never got a list of the repairs."},
+    {"no":5,"startMs":24900,"endMs":30800,"text":"I told her the lease asks the landlord for that list within 30 days."},
+    {"no":6,"startMs":31400,"endMs":36600,"text":"I advised her not to call the landlord while we write to him."},
+    {"no":7,"startMs":37200,"endMs":41700,"text":"She wants a letter first and no court claim for now."},
+    {"no":8,"startMs":42300,"endMs":47800,"text":"She would accept $15,000 if it is paid by June 30."},
+    {"no":9,"startMs":48400,"endMs":51800,"text":"She will send me the lease by Friday."},
+    {"no":10,"startMs":52400,"endMs":56100,"text":"I will draft the letter by June 12."},
+    {"no":11,"startMs":56700,"endMs":61500,"text":"Also, she has photographs of the rooms from the day she left."}
+  ],
+  "items": [
+    {"kind":"matter","text":"File memo. Call with Ms. Hale, the lease on the Mill Street office.","lines":[1]},
+    {"kind":"facts","text":"She moved out on April 30 and gave back both sets of keys that day.","lines":[2]},
+    {"kind":"facts","text":"The landlord is keeping the whole deposit, $18,000, for repairs.","lines":[3],"check":true},
+    {"kind":"facts","text":"She never got a list of the repairs.","lines":[4]},
+    {"kind":"facts","text":"Also, she has photographs of the rooms from the day she left.","lines":[11]},
+    {"kind":"advice","text":"I told her the lease asks the landlord for that list within 30 days.","lines":[5]},
+    {"kind":"advice","text":"I advised her not to call the landlord while we write to him.","lines":[6]},
+    {"kind":"instructions","text":"She wants a letter first and no court claim for now.","lines":[7]},
+    {"kind":"instructions","text":"She would accept $15,000 if it is paid by June 30.","lines":[8]},
+    {"kind":"actions","text":"She will send me the lease by Friday.","lines":[9]},
+    {"kind":"actions","text":"I will draft the letter by June 12.","lines":[10]}
+  ],
+  "peaks": [0,0.9,0.81,0.56,0.7,0.69,0.81,0.68,0.75,0.78,0.52,0.82,0.77,0.4,0.64,0.71,0.84,0.74,0.84,0.86,0,0,0.7,0.84,0.87,0.62,0.57,0.57,0.52,0.6,0.56,0.66,0.85,0.8,0.56,0.69,0.56,0.52,0.45,0.52,0.55,0.9,0.54,0.51,0.57,0.08,0,0.55,0.62,0.8,0.8,0.49,0.47,0.74,0.67,0.73,0.6,0.72,0.88,0.89,0.71,0.71,0.52,0.44,0.66,0.65,0.73,0.82,0.85,0.95,0.78,0,0,0,0.61,0.42,0.49,0.51,0.49,0.42,0.73,0.7,0.85,0.86,0.83,1,0.18,0,0.49,0.48,0.55,0.39,0.34,0.51,0.7,0.7,0.54,0.52,0.55,0.99,0.65,0.59,0.9,0.9,0.88,0.94,0.87,0.74,0.8,0,0,0.46,0.44,0.79,0.8,0.61,0.77,0.38,0.9,0.9,0.75,0.54,0.54,0.9,0.87,0.82,0.67,0.75,0.62,0.63,0,0,0.61,0.72,0.74,0.67,0.65,0.64,0.67,0.56,0.6,0.89,0.9,0.73,0.55,0.46,0.69,0.71,0,0,0.89,0.86,0.54,0.44,0.56,0.73,0.77,0.63,0.62,0.56,0.48,0.38,0.66,0.7,0.75,0.72,0.54,0.41,0.62,0.4,0,0.63,0.8,0.9,0.88,0.78,0.38,0.41,0.71,0.92,0.9,0.44,0.55,0.43,0,0.09,0.35,0.79,0.91,0.52,0.43,0.75,0.7,0.71,0.59,0.57,0.83,0.61,0.61,0,0,0.57,0.78,0.9,0.88,0.59,0.59,0.68,0.43,0.63,0.78,0.67,0.45,0.43,0.56,0.4,0.33,0.49,0,0]
+}

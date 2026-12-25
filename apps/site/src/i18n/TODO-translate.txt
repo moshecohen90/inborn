@@ -4,6 +4,12 @@
 # home.h1: keep the <span> round the second sentence. ui.og-alt describes the share picture, which is in English.
 # papers.*, facts.opens.v: the photo reader reads printed pages in all eight languages (Chinese: traditional only), not handwriting.
 # lang.*: the rows of the languages table. Each page puts its own language first.
+# example.kind.*: the headings of a lawyer's file memo and of a doctor's visit note. Use the words the profession uses in that country,
+#   and the same ones as the app. example.lawyer, example.doctor: the two halves of a switch, so keep them short.
+# lawyers.*, doctors.*: two draft pages that are not published (PROFESSIONS in build.mjs). Translate them after the English is approved.
+# computer.*: hidden until there is a computer version to download.
+# Waiting for a legal read in English: where.confidential, questions.advice.a, questions.consent.a, offline.not.advice, example.review.*,
+#   lawyers.stays.p, lawyers.ask.*, doctors.stays.p, doctors.ask.*.
 # Words in {{BRACES}} are numbers the build fills in. Keep them as they are.
 ui.og-alt
 ui.nav.example
@@ -24,11 +30,23 @@ home.needs
 example.title-real
 example.tap
 example.in-english
+example.pick
+example.lawyer
+example.doctor
 example.play
 example.pause
 example.start
 example.failed
 example.short
+example.kind.matter
+example.kind.facts
+example.kind.advice
+example.kind.instructions
+example.kind.actions
+example.kind.subjective
+example.kind.objective
+example.kind.assessment
+example.kind.plan
 example.kind.task
 example.kind.decision
 example.kind.date
@@ -37,6 +55,9 @@ example.mark.task
 example.mark.decision
 example.mark.date
 example.said
+example.check
+example.review.lawyer
+example.review.doctor
 example.made
 give.text.h
 give.text.p
@@ -50,6 +71,8 @@ where.h
 where.confidential
 where.airplane
 where.link
+computer.h
+computer.p
 price.free.h
 price.free.record
 price.free.minutes
@@ -65,6 +88,8 @@ price.premium.currency
 questions.h
 questions.wrong.q
 questions.wrong.a
+questions.advice.q
+questions.advice.a
 questions.kept.q
 questions.kept.a
 questions.consent.q
@@ -84,6 +109,64 @@ shot.notes.alt
 shot.ask.alt
 shot.paper.alt
 shot.airplane.alt
+lawyers.name
+lawyers.meta.title
+lawyers.meta.description
+lawyers.h1
+lawyers.lede
+lawyers.tasks.h
+lawyers.task.1.h
+lawyers.task.1.p
+lawyers.task.2.h
+lawyers.task.2.p
+lawyers.task.3.h
+lawyers.task.3.p
+lawyers.task.4.h
+lawyers.task.4.p
+lawyers.stays.h
+lawyers.stays.p
+lawyers.check.h
+lawyers.check.p
+lawyers.check.1
+lawyers.check.2
+lawyers.check.3
+lawyers.ask.may.q
+lawyers.ask.may.a
+lawyers.ask.record.q
+lawyers.ask.record.a
+lawyers.ask.knows.q
+lawyers.ask.knows.a
+lawyers.ask.out.q
+lawyers.ask.out.a
+doctors.name
+doctors.meta.title
+doctors.meta.description
+doctors.h1
+doctors.lede
+doctors.tasks.h
+doctors.task.1.h
+doctors.task.1.p
+doctors.task.2.h
+doctors.task.2.p
+doctors.task.3.h
+doctors.task.3.p
+doctors.task.4.h
+doctors.task.4.p
+doctors.stays.h
+doctors.stays.p
+doctors.check.h
+doctors.check.p
+doctors.check.1
+doctors.check.2
+doctors.check.3
+doctors.ask.may.q
+doctors.ask.may.a
+doctors.ask.record.q
+doctors.ask.record.a
+doctors.ask.knows.q
+doctors.ask.knows.a
+doctors.ask.out.q
+doctors.ask.out.a
 offline-transcription.meta.title
 offline-transcription.meta.h1
 offline-transcription.meta.description

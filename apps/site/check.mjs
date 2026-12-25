@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Gate for the built site: every page references nothing off-origin, the only script is our own player on the home page,
- * every link, file and redirect target exists, every language is complete, and no page scrolls sideways.
+ * Gate for the built site: every page references nothing off-origin, the only script is our own player where there is an
+ * example, every link, file and redirect target exists, every language is complete, no page uses a word from wording.mjs,
+ * and no page scrolls sideways.
  *
  *   node apps/site/check.mjs              (after build.mjs)
  *   RELEASE=1 node apps/site/check.mjs    also refuses a stand-in picture, sound or example
@@ -13,8 +14,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { EN, LOCALES, MOVED_PAGES, RTL_LOCALES, TOKENS, appOrigin, placeholders, siteOrigin, strings } from "./build.mjs";
+import { EN, LOCALES, MOVED_PAGES, RTL_LOCALES, TOKENS, appOrigin, legalRoutes, placeholders, siteOrigin, strings } from "./build.mjs";
 import { headerProblems } from "./headerCheck.mjs";
+import { stringProblems, wordingProblems } from "./wording.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "../..");
@@ -43,6 +45,7 @@ if (rtl.join(",") !== [...RTL_LOCALES].join(",")) problems.push(`the site's RTL 
 const enStrings = strings[EN.code];
 const setOf = (s, re) => [...s.matchAll(re)].map((m) => m[0]).sort().join("|");
 for (const key of toTranslate) if (!(key in enStrings)) problems.push(`TODO-translate.txt: "${key}" is not a key of en.json`);
+for (const l of LOCALES) problems.push(...stringProblems(l.code, strings[l.code] ?? {}));
 const tokensOf = (s) => setOf(s, /\{\{[A-Za-z_:.-]+\}\}/g);
 const tagsOf = (s) => setOf(s, /<[^>]+>/g);
 for (const l of LOCALES) {
@@ -85,6 +88,10 @@ const localeOf = (file) => LOCALES.find((l) => l.dir && (file === `${l.dir}/inde
 /* An hreflang set is only useful if it is complete and if every page it names names this one back: a one-way
    alternate is the single most common way a multilingual site tells a search engine the wrong thing. */
 const alternatesOf = (html) => new Map([...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]));
+/** A page that waits for review is built only on request, says so, and must stay out of every index and link. */
+const isDraft = (file) => readFileSync(path.join(dist, file), "utf8").includes('<meta name="robots" content="noindex">');
+const drafts = pages.filter(isDraft);
+if (process.env.RELEASE === "1") problems.push(...drafts.map((f) => `${f}: a draft page is in the build (build without DRAFTS=1)`));
 const byUrl = new Map(pages.map((f) => [`${siteOrigin}${servedPath(f)}`, f]));
 for (const file of pages) {
   const html = readFileSync(path.join(dist, file), "utf8");
@@ -109,7 +116,7 @@ for (const file of pages) {
   }
   /* The English legal texts and the English example are published as English on purpose and carry lang="en"; nothing else may be. */
   if (l !== EN) {
-    const outside = html.replace(/<(article|a|h2|p|span)\b[^>]* lang="en"[^>]*>[\s\S]*?<\/\1>/g, "").replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
+    const outside = html.replace(/<(article|aside|a|h2|p|span)\b[^>]* lang="en"[^>]*>[\s\S]*?<\/\1>/g, "").replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
     for (const key of Object.keys(enStrings)) {
       if (toTranslate.has(key)) continue;
       const value = enStrings[key];
@@ -131,7 +138,7 @@ for (const l of LOCALES) {
   const map = path.join(dist, `sitemap-${l.code}.xml`);
   if (!existsSync(map)) { problems.push(`missing sitemap-${l.code}.xml`); continue; }
   const urls = [...readFileSync(map, "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
-  const want = pages.filter((f) => localeOf(f) === l && !f.endsWith("404.html")).map((f) => `${siteOrigin}${servedPath(f)}`).sort();
+  const want = pages.filter((f) => localeOf(f) === l && !f.endsWith("404.html") && !isDraft(f)).map((f) => `${siteOrigin}${servedPath(f)}`).sort();
   if (urls.join("\n") !== want.join("\n")) problems.push(`sitemap-${l.code}.xml does not list exactly the ${l.code} pages (${urls.length} vs ${want.length})`);
   for (const u of urls) if (!byUrl.has(u)) problems.push(`sitemap-${l.code}.xml lists ${u}, which is not built`);
   const llms = readFileSync(path.join(dist, l.dir, "llms.txt"), "utf8");
@@ -167,12 +174,12 @@ const PLAYER = /<script src="\/demo\.js\?v=[0-9a-f]{10}" defer><\/script>/g;
 for (const file of pages) {
   const html = readFileSync(path.join(dist, file), "utf8");
   /* JSON-LD is a data block: WHATWG "prepare the script element" returns before the CSP step, so it never executes.
-     The player is the one script the site has, and only the home page plays anything. Any other is fatal. */
+     The player is the one script the site has, and only a page with an example loads it. Any other is fatal. */
   const ld = [];
   const stripped = html.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, (_, body) => { ld.push(body); return ""; });
-  const isHome = servedPath(file) === `${localeOf(file).dir ? `/${localeOf(file).dir}` : ""}/`;
+  const plays = /<section[^>]* data-demo /.test(html);
   const players = stripped.match(PLAYER)?.length ?? 0;
-  if (players !== (isHome ? 1 : 0)) problems.push(`${file}: loads the player ${players} times`);
+  if (players !== (plays ? 1 : 0)) problems.push(`${file}: loads the player ${players} times`);
   if (/<script/i.test(stripped.replace(PLAYER, ""))) problems.push(`${file}: contains <script>`);
   if (!ld.length && !file.endsWith("404.html")) problems.push(`${file}: no JSON-LD`);
   for (const body of ld) {
@@ -188,6 +195,8 @@ for (const file of pages) {
       problems.push(`${file}: ld+json is not valid JSON (${e.message})`);
     }
   }
+  const ownLocale = localeOf(file).dir ? `/${localeOf(file).dir}` : "";
+  if (!legalRoutes.includes(servedPath(file).slice(ownLocale.length))) problems.push(...wordingProblems(file, html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ")), ...ld.flatMap((body) => wordingProblems(`${file} (JSON-LD)`, body)));
   if (/<iframe|<object|<embed/i.test(html)) problems.push(`${file}: embeds content`);
   /* The legal texts render their own {{PLACEHOLDER}} chips on purpose; only the generator's own tokens are a bug. */
   const stray = new RegExp(`\\{\\{(${TOKENS.join("|")})\\}\\}`).exec(html);
@@ -208,6 +217,7 @@ for (const file of pages) {
     }
     if (/^(mailto:|data:)/.test(ref)) continue;
     const [local, id] = [ref.replace(/[#?].*$/, "") || servedPath(file), /#(.+)$/.exec(ref)?.[1]];
+    if (!isDraft(file) && drafts.some((d) => servedPath(d) === local)) problems.push(`${file}: links to a draft page (${ref})`);
     if (id && fileOf(local) && !hasId(fileOf(local), id)) problems.push(`${file}: ${ref} names a spot that page does not have`);
     const candidates = [local, `${local}.html`, local.replace(/\/$/, "/index.html")].map((p) => path.join(dist, p));
     if (!candidates.some((p) => existsSync(p))) problems.push(`${file}: dead link ${ref}`);
@@ -278,6 +288,7 @@ if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join("\n"));
   process.exit(1);
 }
-console.log(`✓ ${pages.length} pages in ${LOCALES.length} languages: strings complete, hreflang symmetric, sitemaps exact, ${moved.length} redirects land, one script of our own, no external assets, no dead links, CSP present${shell ? `, no sideways scroll at ${WIDTHS.join("/")}` : ""}`);
+console.log(`✓ ${pages.length} pages in ${LOCALES.length} languages: strings complete, hreflang symmetric, sitemaps exact, ${moved.length} redirects land, one script of our own, no external assets, no dead links, no banned wording, CSP present${shell ? `, no sideways scroll at ${WIDTHS.join("/")}` : ""}`);
+if (drafts.length) console.log(`· ${drafts.length} of them are drafts (DRAFTS=1); RELEASE=1 refuses them`);
 if (toTranslate.size) console.log(`· ${toTranslate.size} strings are still English in the other languages (src/i18n/TODO-translate.txt)`);
 if (standIns.length) console.log(`· ${standIns.length} stand-ins are still in place (src/placeholders.json); RELEASE=1 refuses them`);

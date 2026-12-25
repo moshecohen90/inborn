@@ -186,7 +186,24 @@ tbody tr:last-child > * { border-bottom: 0; }
   .hero h1 { font-size: clamp(60px, 6.5vw, 84px); margin: 0; }
 }
 
-/* the example */
+/* the examples: one on show, chosen by the switch above them */
+.pick { display: none; border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+@supports selector(:has(*)) {
+  .pick { display: flex; }
+  .examples:has([value="doctor"]:checked) #lawyer, .examples:has([value="lawyer"]:checked) #doctor { display: none; }
+}
+@supports not selector(:has(*)) { .example + .example { margin-top: 24px; } }
+.pick label { position: relative; flex: 1 1 0; cursor: pointer; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pick span { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 28px; border: 1px solid var(--border); background: var(--bg); color: var(--text-2); font-weight: 500; }
+.pick label:first-of-type span { border-start-start-radius: 10px; border-end-start-radius: 10px; }
+.pick label:last-of-type span { border-start-end-radius: 10px; border-end-end-radius: 10px; border-inline-start: 0; }
+.pick input:hover + span { color: var(--text); background: var(--surface-1); }
+.pick input:checked + span { background: var(--cta-fill); border-color: var(--cta-fill); color: var(--cta-text); }
+.pick input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (min-width: 900px) { .pick label { flex: none; } .pick span { min-width: 140px; } }
+
+/* one example */
 .example { background: var(--surface-1); border: 1px solid var(--border); border-radius: 20px; padding: 18px 16px 14px; }
 .example h2 { margin: 0 0 4px; }
 .example-head p { color: var(--text-2); margin: 0 0 14px; }
@@ -220,10 +237,13 @@ tbody tr:last-child > * { border-bottom: 0; }
 .notes a[data-at] { grid-template-columns: auto minmax(0, 1fr); }
 .jump { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px 0 7px; border-radius: 13px; background: var(--mark-bg); color: var(--accent); font: 500 13px/1 "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .jump svg { width: 10px; height: 10px; fill: currentColor; }
+.verify { display: inline-block; padding: 0 8px; border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); font-size: 13px; line-height: 20px; font-weight: 500; }
+.notes .review { margin: 4px 0 10px; padding: 12px 0 0; border-top: 1px solid var(--rule); font-weight: 500; }
 .talk a[data-at] { grid-template-columns: 38px minmax(0, 1fr); color: var(--text-2); }
 .when { font: 400 13px/25px "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; color: var(--text-3); }
 .talk .src .when { color: var(--accent); }
 .talk a[aria-current="true"], .talk a:target { background: var(--mark-bg); color: var(--text); }
+.talk a[aria-current="true"] .when, .talk a:target .when { color: var(--text-2); }
 .example > .small { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); }
 /* The text and its times stand alone when scripts are off; a play button that does nothing would not. */
 @media (scripting: none) { .player, .example .tap { display: none; } }
@@ -274,6 +294,28 @@ tbody tr:last-child > * { border-bottom: 0; }
   .where { padding: 88px 0 64px; }
   .where .wrap, .questions .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; }
   .where p { font-size: 18px; line-height: 28px; max-width: 62ch; }
+}
+
+/* the pages for one profession */
+.draft { margin: 20px 0 0; }
+.tasks { padding: 36px 0; }
+.tasks ul, .verify-list ul { list-style: none; padding: 0; margin: 0; }
+.tasks ul { display: grid; gap: 0 64px; }
+.tasks li { margin: 0; padding: 16px 0; border-top: 1px solid var(--rule); }
+.tasks h3 { font-size: 19px; line-height: 26px; margin: 0 0 4px; }
+.tasks p { color: var(--text-2); margin: 0; max-width: 58ch; }
+.verify-list { padding: 36px 0; }
+.verify-list li { margin: 0; padding: 12px 0; border-top: 1px solid var(--rule); }
+.verify-list li:last-child { border-bottom: 1px solid var(--rule); }
+@media (min-width: 900px) {
+  .tasks { padding: 88px 0; }
+  .tasks h2, .verify-list h2 { font-size: 40px; }
+  .tasks h2 { margin: 0 0 28px; }
+  .tasks ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tasks li { padding: 22px 0; }
+  .verify-list { padding: 88px 0; }
+  .verify-list .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; }
+  .verify-list p, .verify-list li { font-size: 18px; line-height: 28px; }
 }
 
 .price { padding: 36px 0; }
@@ -337,7 +379,7 @@ main:not(.home) + .bottom { margin-top: 48px; }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .btn, .play, .store-badge, .top nav a, .example a[data-at], .questions summary { transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease), transform 120ms var(--ease); }
+  .btn, .play, .store-badge, .top nav a, .pick span, .example a[data-at], .questions summary { transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease), transform 120ms var(--ease); }
   .questions summary::after { transition: transform 180ms var(--ease); }
 }
 /* The sound draws itself once, the first time it comes into sight; demo.js says when. */

@@ -13,12 +13,15 @@ import { LAUNCH_LOCALES, RTL_LOCALES } from "@inborn/i18n";
 const repo = join(__dirname, "../../..");
 /* Its own output directory: legal-texts.test.ts builds the site too, and a shared dist is a race between workers. */
 const dist = mkdtempSync(join(tmpdir(), "inborn-site-i18n-"));
+const draftDist = mkdtempSync(join(tmpdir(), "inborn-site-drafts-"));
 const read = (p: string) => readFileSync(join(repo, p), "utf8");
 const readDist = (p: string) => readFileSync(join(dist, p), "utf8");
 
 type Locale = { code: string; dir: string; name: string; og: string };
 let site: {
-  build: (options?: { out?: string }) => string[];
+  build: (options?: { out?: string; drafts?: boolean }) => string[];
+  EXAMPLES: string[];
+  PROFESSIONS: { live: boolean; pages: Record<string, string> };
   LOCALES: Locale[];
   EN: Locale;
   RTL_LOCALES: Set<string>;
@@ -28,14 +31,22 @@ let site: {
   appOrigin: string;
   strings: Record<string, Record<string, string>>;
 };
+let wording: {
+  wordingProblems: (where: string, text: string) => string[];
+  stringProblems: (code: string, strings: Record<string, string>) => string[];
+};
 let built: string[] = [];
 
 beforeAll(async () => {
   site = (await import(/* @vite-ignore */ join(repo, "apps/site/build.mjs"))) as typeof site;
-  built = site.build({ out: dist });
+  wording = (await import(/* @vite-ignore */ join(repo, "apps/site/wording.mjs"))) as typeof wording;
+  built = site.build({ out: dist, drafts: false });
+  site.build({ out: draftDist, drafts: true });
 }, 120_000);
 
-afterAll(() => rmSync(dist, { recursive: true, force: true }));
+afterAll(() => {
+  for (const dir of [dist, draftDist]) rmSync(dir, { recursive: true, force: true });
+});
 
 const pageOf = (l: Locale, p: string) => readDist(`${l.dir ? `${l.dir}/` : ""}${p.replace(/^\//, "")}`);
 const urlOf = (l: Locale, p: string) => `${site.siteOrigin}${l.dir ? `/${l.dir}` : ""}${p === "/index.html" ? "/" : p.replace(/\.html$/, "")}`;
@@ -171,8 +182,56 @@ describe("F315 · a language switcher, hreflang, sitemaps and llms.txt", () => {
   });
 });
 
+describe("the examples and the pages for one profession", () => {
+  const PROFESSION_PAGES = ["/lawyers.html", "/doctors.html"];
+  const text = (html: string) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
+
+  it("shows a lawyer's and a doctor's example on the home page, each with the line that says to check it", () => {
+    expect(site.EXAMPLES).toEqual(["lawyer", "doctor"]);
+    for (const l of site.LOCALES) {
+      const html = pageOf(l, "/index.html");
+      const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!);
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i), `${l.code} repeats an id`).toEqual([]);
+      for (const id of site.EXAMPLES) {
+        const example = new RegExp(`<section class="example" id="${id}"[\\s\\S]*?</section>`).exec(html)?.[0] ?? "";
+        expect(example, `${l.code} ${id}`).toContain(`/media/example-${id}-`);
+        expect(example, `${l.code} ${id}`).toContain(site.strings[l.code]![`example.review.${id}`]!);
+      }
+    }
+    for (const id of site.EXAMPLES) expect(site.strings.en![`example.review.${id}`]).toMatch(/^This is a draft\. Check every name, .* against the recording/);
+  });
+
+  it("keeps the drafts out of the site until they are switched on", () => {
+    if (site.PROFESSIONS.live) return;
+    for (const l of site.LOCALES) {
+      for (const [page, id] of Object.entries(site.PROFESSIONS.pages)) {
+        const p = `/${page}.html`;
+        expect(existsSync(join(dist, l.dir, p)), `${l.code}${p} is in the site`).toBe(false);
+        const draft = readFileSync(join(draftDist, l.dir, p), "utf8");
+        expect(draft, `${l.code}${p}`).toContain('<meta name="robots" content="noindex">');
+        expect(draft, `${l.code}${p}`).toContain("Draft for review.");
+        expect(draft, `${l.code}${p}`).toContain(site.strings[l.code]![`example.review.${id}`]!);
+      }
+      for (const file of [`sitemap-${l.code}.xml`, join(l.dir, "llms.txt"), join(l.dir, "index.html"), join(l.dir, "support.html")]) {
+        expect(readFileSync(join(draftDist, file), "utf8"), `${file} names a draft`).not.toMatch(/\/(lawyers|doctors)\b/);
+      }
+    }
+  });
+
+  /* ci.yml does not run apps/site/check.mjs, so the wording rule has to hold here too. */
+  it("uses no banned word in any string or on any page of ours", () => {
+    expect(wording.wordingProblems("x", "HIPAA compliant, 100% accurate meeting minutes")).toHaveLength(5);
+    for (const l of site.LOCALES) {
+      expect(wording.stringProblems(l.code, site.strings[l.code]!)).toEqual([]);
+      for (const p of ["/index.html", "/offline-transcription.html", "/support.html", "/404.html", ...PROFESSION_PAGES]) {
+        expect(wording.wordingProblems(`${l.code}${p}`, text(readFileSync(join(draftDist, l.dir, p), "utf8")))).toEqual([]);
+      }
+    }
+  });
+});
+
 describe("the home page's one script and where the site sends people", () => {
-  it("runs the example's player on the home page and nothing anywhere else", () => {
+  it("runs the examples' player on the home page and nothing anywhere else", () => {
     for (const l of site.LOCALES) {
       for (const p of PAGES) {
         const scripts = [...pageOf(l, p).matchAll(/<script(?! type="application\/ld\+json")[^>]*>/g)].map((m) => m[0]);

@@ -1,0 +1,34 @@
+{
+  "title": "Visit note, dictated after the visit",
+  "language": "en",
+  "durationMs": 55000,
+  "lines": [
+    {"no":1,"startMs":400,"endMs":4500,"text":"Visit note for Mr. Marsh, 61, blood pressure check."},
+    {"no":2,"startMs":5100,"endMs":11700,"text":"He feels well, but he has had a dry cough for about three weeks, mostly at night."},
+    {"no":3,"startMs":12300,"endMs":15700,"text":"No chest pain and no shortness of breath."},
+    {"no":4,"startMs":16300,"endMs":21500,"text":"Um, blood pressure today is 148 over 92, pulse 76."},
+    {"no":5,"startMs":22100,"endMs":24000,"text":"The lungs are clear."},
+    {"no":6,"startMs":24600,"endMs":28700,"text":"His blood pressure is still above the target we set."},
+    {"no":7,"startMs":29300,"endMs":32700,"text":"I think the cough comes from the lisinopril."},
+    {"no":8,"startMs":33300,"endMs":35600,"text":"Stop lisinopril 10 milligrams."},
+    {"no":9,"startMs":36200,"endMs":39600,"text":"Start losartan 50 milligrams once a day."},
+    {"no":10,"startMs":40200,"endMs":44300,"text":"Blood test for potassium and kidney function in two weeks."},
+    {"no":11,"startMs":44900,"endMs":50100,"text":"See him again in six, no, sorry, four weeks with his home readings."},
+    {"no":12,"startMs":51000,"endMs":53700,"text":"Also, he is allergic to penicillin."}
+  ],
+  "items": [
+    {"kind":"subjective","text":"Visit note for Mr. Marsh, 61, blood pressure check.","lines":[1]},
+    {"kind":"subjective","text":"He feels well, but he has had a dry cough for about three weeks, mostly at night.","lines":[2]},
+    {"kind":"subjective","text":"No chest pain and no shortness of breath.","lines":[3]},
+    {"kind":"subjective","text":"Also, he is allergic to penicillin.","lines":[12]},
+    {"kind":"objective","text":"Blood pressure today is 148 over 92, pulse 76.","lines":[4]},
+    {"kind":"objective","text":"The lungs are clear.","lines":[5]},
+    {"kind":"assessment","text":"His blood pressure is still above the target we set.","lines":[6]},
+    {"kind":"assessment","text":"I think the cough comes from the lisinopril.","lines":[7]},
+    {"kind":"plan","text":"Stop lisinopril 10 milligrams.","lines":[8]},
+    {"kind":"plan","text":"Start losartan 50 milligrams once a day.","lines":[9]},
+    {"kind":"plan","text":"Blood test for potassium and kidney function in two weeks.","lines":[10]},
+    {"kind":"plan","text":"See him again in four weeks with his home readings.","lines":[11],"check":true}
+  ],
+  "peaks": [0,0.61,0.67,0.43,0.43,0.59,0.59,0.63,0.55,0.61,0.54,0.75,0.6,0.63,0.92,0.94,0.51,0.48,0,0,0.74,0.72,0.72,0.54,0.56,0.79,0.44,0.46,0.75,0.65,0.58,0.6,0.6,0.7,0.59,0.6,0.39,0.81,0.85,0.58,0.83,0.87,0.84,0.8,0.77,0.59,0.54,0,0,0.37,0.36,0.86,0.75,0.86,0.73,0.64,0.64,0.58,0.77,0.56,0.58,1,0.97,0,0,0.8,0.8,0.55,0.55,0.54,0.54,0.42,0.49,0.56,0.64,0.48,0.63,0.43,0.61,0.4,0.68,0.34,0.91,0.75,0.89,0.58,0,0,0.71,0.78,0.62,0.63,0.72,0.72,0.62,0.58,0,0,0.51,0.52,0.73,0.67,0.59,0.85,0.8,0.58,0.5,0.62,0.63,0.63,0.58,0.76,0.77,0.55,0.53,0,0,0.51,0.5,0.66,0.52,0.4,0.72,0.65,0.85,0.55,0.74,0.6,0.64,0.6,0.56,0,0,0.65,0.66,0.56,0.65,0.29,0.68,0.59,0.67,0.67,0,0,0.34,0.7,0.54,0.84,0.38,0.61,0.45,0.62,0.46,0.6,0.59,0.63,0.48,0.51,0,0,0.48,0.91,0.49,0.49,0.81,0.74,0.64,0.51,0.5,0.93,0.62,0.8,0.62,0.6,0.77,0.84,0.86,0,0,0.33,0.39,0.63,0.62,0.44,0.84,0.86,0.54,0.53,0.57,0.97,0.88,0.65,0.73,0.72,0.92,0.63,0.43,0.9,0.82,0.55,0.26,0,0,0,0.81,0.67,0.62,0.45,0.45,0.8,0.85,0.64,0.57,0.84,0.6,0,0,0,0,0]
+}

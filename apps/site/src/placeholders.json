@@ -1,14 +1,16 @@
 {
   "473f0cec36cef72dc363672c13390eeee9ca310db432f3f548ae876c4548c1ee": "shot-airplane-day.webp: the recording screen, with the airplane sign in the phone's top bar; day mode",
   "9ba0fce4b5714f70c0de053da41311758a476d54f001f0f1be27382c4e74dbf7": "shot-airplane-night.webp: the recording screen, with the airplane sign in the phone's top bar; night mode",
-  "58b1bc2240b61a1f4205c246511a2331cdf9e50ae32e8801ecedb8e98fe935f6": "shot-ask-day.webp: a question about that recording, the answer, and under it the line it came from; day mode",
-  "fb43a4e09ed73bc313c975ea0603fc5fc12d2671961d1435bedf72e61183f41c": "shot-ask-night.webp: a question about that recording, the answer, and under it the line it came from; night mode",
-  "9cbf29f897ef95087ee156d4e6f06902588d6db30140d464155de80bb9f9fe17": "shot-notes-day.webp: the notes of that recording: the summary, then the to-dos with the sentence each came from; day mode",
-  "c95d296b92d804c7b4c7f8d9a7b3e513adfe512eed3ec4e4e108688c51d4e210": "shot-notes-night.webp: the notes of that recording: the summary, then the to-dos with the sentence each came from; night mode",
-  "dbc5e2f8e32b17812c43afb2c6d2c61dde77c266a779026ee24359b0939da086": "shot-paper-day.webp: an English school letter: what it says, what it wants from you, by when; day mode",
-  "aeeec4093af0405efeeca021fb9c43e4e4e7c6aec76b65100fd1cd5a90388f6b": "shot-paper-night.webp: an English school letter: what it says, what it wants from you, by when; night mode",
-  "6a380fda2f71b503384bae42f63b8fbf38c3d0f2b99bcf2f00eabeca1c3af1ea": "shot-transcript-day.webp: a finished recording: the player at the top, the text under it, each line with its time; day mode",
-  "0d198ae851ca33fa3ae550368ab309981265179390bc68d13ed2d1e9a2254922": "shot-transcript-night.webp: a finished recording: the player at the top, the text under it, each line with its time; night mode",
-  "562bd157d9c5c518f5754e8c49968e550c47c55e8be3b6c9bdd5d81c290749bf": "example-en.m4a: the made-up voices of the kitchen meeting",
-  "f33e40782d1e22008644f7dbe7ab75510537a619cee85b007e212e78861f31cf": "src/example/en.json: the notes the app wrote for that sound"
+  "4e52da8fde244ac0b615f4e0fe830fe6c5a2af7f69966300d4fad7a1bb5d0dfb": "shot-ask-day.webp: a question about that memo, the answer, and under it the line it came from; day mode",
+  "006763f18b1602928715ea0b695a733b74c382d40dd7a000ccb97cab4a343afc": "shot-ask-night.webp: a question about that memo, the answer, and under it the line it came from; night mode",
+  "144bd151e98cb1eb950fb3908b17fe237d2fc647ca6f3ab0bbdc79d4a98862e6": "shot-notes-day.webp: the same memo under its headings, each sentence with its time, one line marked Check; day mode",
+  "f0701fd5f1fe985382b79b032294bc7aab39b0780575dd04b5fa7f7483b8b9bb": "shot-notes-night.webp: the same memo under its headings, each sentence with its time, one line marked Check; night mode",
+  "89f0f2c9173bfd41a35e5afed5f0f3ee108915ddff30047d2fe4861ec389395b": "shot-paper-day.webp: an English letter from a landlord's lawyer: what it says, what it wants from you, by when; day mode",
+  "9e65fbc966c056bd9494858de16693b6c51c99c37fd77850eeb6ea161da4f53f": "shot-paper-night.webp: an English letter from a landlord's lawyer: what it says, what it wants from you, by when; night mode",
+  "331909d0d18f2ed5b2aa389522c9f34dbcbe577f39b22501cb625a2c6bee0a04": "shot-transcript-day.webp: a dictated file memo: the player at the top, the text under it, each line with its time; day mode",
+  "d860c3f3ec68fed238f03fac97fc03ff6e88b19b9ee9360349d6c6b4703c05a6": "shot-transcript-night.webp: a dictated file memo: the player at the top, the text under it, each line with its time; night mode",
+  "1a0e1f66ad8fc94ba3200963790965297f1bfbafd7ae654b5272dbe7f8582e33": "example-lawyer-en.m4a: a made-up voice dictating the file memo after a client call",
+  "9460d0ed54db86f521f7e31c06524f1cefd469ee91c3b87dd50c7eac2dd0153e": "src/example/lawyer.en.json: what the app made of that sound",
+  "17810750b7e120020fa073bf56d2641624d5f67450ac497b4f027e474f15c74a": "example-doctor-en.m4a: a made-up voice dictating the visit note dictated after the visit",
+  "71e547a9f1ce2e224e25284a6879835385f8ed9e69db7a980d03bbddd907126c": "src/example/doctor.en.json: what the app made of that sound"
 }
