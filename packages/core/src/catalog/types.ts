@@ -6,6 +6,8 @@ export type License = "Apache-2.0" | "MIT" | "CC-BY-4.0";
 /** Catalog entries carry one of `License`; imports and Hugging Face files carry whatever the repo declares. */
 export type LicenseTag = License | (string & {});
 
+export type OfferSurface = "mobile" | "web";
+
 export type Delivery =
   /** Inside the app bundle (iOS Instant). */
   | { kind: "bundled"; file: string }
@@ -78,6 +80,8 @@ export interface CatalogModel {
   /** Chat models carry one; companions and imports do not. */
   fit?: ModelFit;
   delivery: Delivery[];
+  /** Where the app offers this model for download: "mobile" = the iOS and Android app, "web" = the browser and the desktop shell. Absent = everywhere. */
+  offeredIn?: OfferSurface;
   proOnly: boolean;
   /** Catalog engine ABI the app must have to run this file ("Update the app to run this"). */
   minEngine: number;
@@ -95,4 +99,4 @@ export interface CatalogManifest {
 }
 
 /** What the running app can execute; a manifest entry above it is shown greyed with "Update the app". */
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;

@@ -39,7 +39,8 @@ import { pickModelLocation, type ModelLocation } from "./locate";
 import { bundledModelFile, devFallbackFile, fileSize, modelFile, safeDelete, vaultDir } from "./paths";
 import { PlayDelivery } from "./playDelivery";
 import { includedWithApp } from "./included";
-import { RETIRED_MODELS } from "./retired";
+import { offeredHere } from "./offered";
+import { RETIRED_MODELS, RETIRED_PACKS } from "./retired";
 import { readRecord, writeRecord, type ImportedModel, type VaultRecord } from "./record";
 import { downloadAwake } from "./keepAwake";
 import { isUserTap, type UserTap } from "./intent";
@@ -104,7 +105,7 @@ export class VaultStore {
       },
     };
     /* Debug APKs cannot reach Play Core; pointing a dev bundle at scripts/serve-models.mjs gives Android the same HTTPS path the other platforms use. */
-    this.delivery = Platform.OS === "android" && !(devBuild() && DEV_MODELS_BASE_URL) ? new PlayDelivery([...playPackNames(this.manifest), ...RETIRED_MODELS.flatMap((m) => m.packs)]) : new HttpsDelivery(ctx);
+    this.delivery = Platform.OS === "android" && !(devBuild() && DEV_MODELS_BASE_URL) ? new PlayDelivery([...playPackNames(this.manifest), ...RETIRED_MODELS.flatMap((m) => m.packs), ...RETIRED_PACKS]) : new HttpsDelivery(ctx);
     for (const m of this.deliverable()) this.states.set(m.id, NOT_INSTALLED);
   }
 
@@ -176,6 +177,8 @@ export class VaultStore {
         }
       }
       if (rec && located && onDiskBytes(model, located) === rec.bytes) {
+        /* A model the install used to bring and no longer does is the user's own file now: counted in storage, removable. */
+        if (rec.via === "bundled" && this.delivery.plan(model)?.via !== "bundled") rec.via = Platform.OS === "android" ? "play" : "https";
         const via = rec.via;
         this.states.set(model.id, rec.loading || rec.quarantined ? { kind: "quarantined", path: located, bytes: rec.bytes, sha256: rec.sha256, via } : { kind: "ready", path: located, bytes: rec.bytes, sha256: rec.sha256, via });
         if (rec.loading) rec.quarantined = true;
@@ -392,6 +395,9 @@ export class VaultStore {
       }
       this.record.installs[model.id] = { file: model.file, bytes: total, sha256: model.sha256, via, installedAt: Date.now() };
       if (this.missing === model.id) this.missing = null;
+      /* A default left by an earlier version steps back once a model this version offers has arrived. */
+      const current = this.record.defaultModelId ? this.manifest.models.find((m) => m.id === this.record.defaultModelId) : undefined;
+      if (model.role === "chat" && offeredHere(model) && current && !offeredHere(current)) this.record.defaultModelId = model.id;
       this.persist();
       const done = commit({ kind: "ready", path, bytes: total, sha256: model.sha256, via });
       if (via === "play") void this.delivery.release?.(model, path);
@@ -417,8 +423,13 @@ export class VaultStore {
     ]);
   }
 
+  /** The catalog models to put in front of the user here: what this surface offers, and whatever is already on the disk. */
+  offered(): CatalogModel[] {
+    return this.manifest.models.filter((m) => offeredHere(m) || this.state(m.id).kind !== "not-installed");
+  }
+
   entries(): VaultEntry[] {
-    const catalog = this.manifest.models.map((model) => {
+    const catalog = this.offered().map((model) => {
       const plan = this.manifestStatus.ok ? this.delivery.plan(model) : null;
       const importOnly = !plan && Platform.OS === "android" && !model.delivery.some((d) => d.kind === "play-asset-pack");
       return { model, state: this.states.get(model.id) ?? NOT_INSTALLED, plan, importOnly };
@@ -492,12 +503,16 @@ export class VaultStore {
     return { freeBytes: freeDiskBytes(), onDisk };
   }
 
+  private recommended(room: StorageRoom | null): CatalogModel | undefined {
+    return pickDefault(this.manifest.models.filter(offeredHere), this.device, room) ?? pickDefault(this.offered(), this.device, room);
+  }
+
   recommendedId(): string | undefined {
-    return pickDefault(this.manifest.models, this.device, this.room())?.id;
+    return this.recommended(this.room())?.id;
   }
 
   recommendedRoomNote(): RoomNote | null {
-    return roomNote(this.room(), (room) => pickDefault(this.manifest.models, this.device, room));
+    return roomNote(this.room(), (room) => this.recommended(room));
   }
 
   wifiOnly(): boolean {
@@ -842,7 +857,7 @@ function withDevBaseUrl(manifest: CatalogManifest): CatalogManifest {
 
 const playPackNames = (manifest: CatalogManifest): string[] => manifest.models.flatMap((m) => m.delivery.flatMap((d) => (d.kind === "play-asset-pack" ? [d.pack] : [])));
 /* Bump to sweep Play's record again on every installed phone. */
-const PLAY_SWEEP = 2;
+const PLAY_SWEEP = 3;
 
 /* A sharded model records the sum of its parts, so the scan must measure every shard next to the first one. */
 function onDiskBytes(model: CatalogModel, firstPart: string): number {

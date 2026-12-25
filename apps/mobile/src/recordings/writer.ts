@@ -16,7 +16,7 @@ export const phoneWriter: Writer = {
     const session = await loadSession();
     let text = "";
     let done = false;
-    for await (const d of getEngine().engine.generate(session, messages, { schema, maxTokens, temperature: 0.2, reasoning: false, background: true }, signal)) {
+    for await (const d of getEngine().engine.generate(session, messages, { schema, maxTokens, temperature: 0.2, repeatPenalty: 1, reasoning: false, background: true }, signal)) {
       if (d.text) text += d.text;
       if (d.done) done = true;
     }

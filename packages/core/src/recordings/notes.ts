@@ -26,9 +26,9 @@ export interface NotesPlan {
 
 const KINDS: readonly NoteKind[] = ["task", "decision", "date", "point"];
 
-/** Transcript tokens per request: a small model keeps its place in this much, and the answer still fits a 4K context. */
-export const PART_TOKENS = 2000;
-export const PART_ANSWER_TOKENS = 700;
+/** Transcript tokens per request: measured on the writer, shorter parts find more of what was said and get less of it wrong. */
+export const PART_TOKENS = 1000;
+export const PART_ANSWER_TOKENS = 1000;
 const FINAL_ANSWER_TOKENS = 420;
 const PAPER_TOKENS = 500;
 
@@ -75,7 +75,7 @@ export function partSchema(part: readonly TranscriptLine[]): Record<string, unkn
     type: "object",
     properties: {
       summary: { type: "string", maxLength: 700 },
-      items: { type: "array", maxItems: 8, items: itemSchema(part[0]?.no ?? 1, part[part.length - 1]?.no ?? 1) },
+      items: { type: "array", maxItems: 12, items: itemSchema(part[0]?.no ?? 1, part[part.length - 1]?.no ?? 1) },
     },
     required: ["summary", "items"],
     additionalProperties: false,

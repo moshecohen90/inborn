@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, USABLE_TOKENS_PER_SEC, chipClassFor, expectedSpeed, groupByFit, rankModels, recommendModel, tooSlowHere, type CatalogModel, type DeviceProfile, type RecommendInput } from "../src/index";
+import { BUNDLED_MANIFEST, ENGINE_VERSION, offeredOn, USABLE_TOKENS_PER_SEC, chipClassFor, expectedSpeed, groupByFit, rankModels, recommendModel, tooSlowHere, type CatalogModel, type DeviceProfile, type RecommendInput } from "../src/index";
 
-const catalog = BUNDLED_MANIFEST.models;
+const catalog = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
 const byId = (id: string): CatalogModel => catalog.find((m) => m.id === id)!;
 const sixT = chipClassFor({ os: "android", ramGB: 8, chipName: "Snapdragon 845" });
 const legacyPhone: DeviceProfile = { ramGB: 8, deviceClass: "phone", pro: true, chip: sixT };
@@ -39,7 +39,7 @@ describe("android-legacy carries the measured Sharp rate (QA F37)", () => {
   });
 
   it("Sharp stays installable on the 6T: the vault lists it under fits, not under Too big", () => {
-    const groups = groupByFit([...catalog], legacyPhone, BUNDLED_MANIFEST.models[0]!.minEngine);
+    const groups = groupByFit([...catalog], legacyPhone, ENGINE_VERSION);
     expect(groups.fits.map((m) => m.id)).toContain("sharp");
     expect(groups.tooBig.map((g) => g.model.id)).not.toContain("sharp");
   });

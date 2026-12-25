@@ -1,7 +1,9 @@
-import { BUNDLED_MANIFEST, betterForLanguage, expectedSpeed, goodLanguagesOf, modelChoices, rankModels, recommendationIsWeak, recommendationRoomNote, type CatalogModel, type DeviceProfile, type LanguageUpgrade, type ModelChoice, type ModelChoices, type RecommendInput, type RoomNote, type SpeedRange, type StorageRoom, type UseCase } from "@inborn/core";
+import { BUNDLED_MANIFEST, betterForLanguage, expectedSpeed, goodLanguagesOf, modelChoices, offeredOn, rankModels, recommendationIsWeak, recommendationRoomNote, type CatalogModel, type DeviceProfile, type LanguageUpgrade, type ModelChoice, type ModelChoices, type RecommendInput, type RoomNote, type SpeedRange, type StorageRoom, type UseCase } from "@inborn/core";
 import { tierFits, type DeviceGate } from "./deviceGate";
 import type { WebModelSource } from "./modelDelivery";
 import { HEADROOM_BYTES, type ModelStatus, type StorageEstimate } from "./opfs";
+
+const WEB_CATALOG = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
 
 /** One model the browser can install, with everything a card says about it on THIS device. */
 export interface WebModelChoice {
@@ -63,7 +65,7 @@ export function webRoom(estimate: StorageEstimate | null, sources: readonly WebM
 }
 
 /* The §7.8 input for the models this browser is offered: the gate cuts the catalog, `installed: []` keeps RECOMMENDED "best for this device". */
-function webRecommendInput({ sources, gate, languageCode = null, use = "chat", catalog = BUNDLED_MANIFEST.models, room = null }: WebChoicesInput): RecommendInput {
+function webRecommendInput({ sources, gate, languageCode = null, use = "chat", catalog = WEB_CATALOG, room = null }: WebChoicesInput): RecommendInput {
   const byId = new Map(catalog.map((m) => [m.id, m]));
   const eligible = sources.filter((s) => tierFits(s.tier, gate.maxTier));
   return { use, languageCode, device: webDeviceProfile(gate), installed: [], room, catalog: eligible.map((s) => byId.get(s.id)).filter((m): m is CatalogModel => !!m) };
@@ -78,7 +80,7 @@ export const webRoomNote = (input: WebChoicesInput): RoomNote | null => recommen
  * is recommended here.
  */
 export function webModelChoices(input: WebChoicesInput): WebModelChoice[] {
-  const { sources, gate, installed = [], catalog = BUNDLED_MANIFEST.models } = input;
+  const { sources, gate, installed = [], catalog = WEB_CATALOG } = input;
   const eligible = sources.filter((s) => tierFits(s.tier, gate.maxTier));
   const byId = new Map(catalog.map((m) => [m.id, m]));
   const device = webDeviceProfile(gate);
@@ -136,7 +138,7 @@ export interface WebSheetChoices extends ModelChoices {
  * ordinary chat it names the same RECOMMENDED as the door and the vault, and every model the door offers is a
  * choice here too, never "In the app".
  */
-export function webSheetChoices({ choices, gate, use, languageCode, currentId, catalog = BUNDLED_MANIFEST.models, room = null }: WebSheetInput): WebSheetChoices {
+export function webSheetChoices({ choices, gate, use, languageCode, currentId, catalog = WEB_CATALOG, room = null }: WebSheetInput): WebSheetChoices {
   const installed = choices.filter((c) => c.installed || c.source.id === currentId).map((c) => c.source.id);
   const sources = choices.map((c) => c.source);
   const ranked = webModelChoices({ sources, gate, installed, languageCode, use, catalog, room });
@@ -167,7 +169,7 @@ export function webSheetChoices({ choices, gate, use, languageCode, currentId, c
  * The chat's weak-language notice on the browser tier: `betterForLanguage` over what this browser offers, so it names
  * Fast for a Spanish chat on Instant instead of claiming nothing here is good at Spanish. Null when nothing offered does better.
  */
-export function webLanguageUpgrade({ choices, gate, use, languageCode, currentId, catalog = BUNDLED_MANIFEST.models }: WebSheetInput): LanguageUpgrade | null {
+export function webLanguageUpgrade({ choices, gate, use, languageCode, currentId, catalog = WEB_CATALOG }: WebSheetInput): LanguageUpgrade | null {
   if (!languageCode || !currentId) return null;
   const offered = new Set(choices.map((c) => c.source.id));
   const installed = choices.filter((c) => c.installed || c.source.id === currentId).map((c) => c.source.id);

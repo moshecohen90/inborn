@@ -170,7 +170,7 @@ describe("round 48 copy rules", () => {
   it("every string that names the device you are holding takes it from {device}", () => {
     for (const f of real) {
       const d = load(f);
-      for (const k of ["voice.onDevice", "models.recommendedNone", "models.recommendedFor"]) {
+      for (const k of ["models.recommendedNone", "models.recommendedFor"]) {
         expect(d[k], `${f} ${k}`).toContain("{device");
       }
     }

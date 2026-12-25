@@ -7,7 +7,7 @@ const fit = (id: string): ModelFit => byId(id).fit!;
 
 describe("catalog fit schema (spec §6.1 fit map)", () => {
   it("every chat model carries a complete, valid fit block and companions carry none", () => {
-    expect(chat.map((m) => m.id)).toEqual(["instant", "fast", "sharp", "sharp-phi"]);
+    expect(chat.map((m) => m.id)).toEqual(["instant", "fast", "sharp", "sharp-phi", "writer"]);
     for (const m of chat) expect(validateFit(m), m.id).toEqual([]);
     for (const m of BUNDLED_MANIFEST.models.filter((x) => x.role !== "chat")) expect(m.fit, m.id).toBeUndefined();
   });
@@ -21,8 +21,8 @@ describe("catalog fit schema (spec §6.1 fit map)", () => {
   it("goodLanguages is exactly the native + good codes of the fit block", () => {
     for (const m of chat) expect([...m.goodLanguages].sort(), m.id).toEqual(goodLanguagesOf(m.fit!).sort());
   });
-  it("the signed manifest (v8, round 127's measured tiers) still verifies with the fit blocks inside the signature", () => {
-    expect(BUNDLED_MANIFEST.version).toBe(9);
+  it("the signed manifest still verifies with the fit blocks inside the signature", () => {
+    expect(BUNDLED_MANIFEST.version).toBe(10);
     expect(verifyManifest(BUNDLED_MANIFEST, CATALOG_PUBLIC_KEY)).toBe(true);
     const tampered = { ...BUNDLED_MANIFEST, models: BUNDLED_MANIFEST.models.map((m) => (m.id === "instant" ? { ...m, fit: { ...m.fit!, languages: { ...m.fit!.languages, he: "native" as const } } } : m)) };
     expect(verifyManifest(tampered, CATALOG_PUBLIC_KEY)).toBe(false);

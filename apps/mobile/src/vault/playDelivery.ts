@@ -41,7 +41,6 @@ export class PlayDelivery implements ModelDelivery {
   }
 
   private owned(model: CatalogModel): string | null {
-    if (!packsOf(model).length) return null;
     return modelParts(model).every((p) => modelFile(p.file).exists) ? modelFile(model.file).uri : null;
   }
 

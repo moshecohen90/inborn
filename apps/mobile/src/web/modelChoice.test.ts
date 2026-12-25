@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST } from "@inborn/core";
+import { BUNDLED_MANIFEST, offeredOn } from "@inborn/core";
 import { chosenSource, webDeviceProfile, webLanguageUpgrade, webModelChoices, webRoom, webRoomNote, webSheetChoices } from "./modelChoice";
 import { classifyDevice, type DeviceGate } from "./deviceGate";
 import type { WebModelSource } from "./modelDelivery";
@@ -9,6 +9,7 @@ import type { ModelStatus } from "./opfs";
 
 /* The real catalog, cut the way scripts/web-manifest.mjs cuts it: a chat model, free, one file, reachable over https. */
 const SOURCES: WebModelSource[] = BUNDLED_MANIFEST.models
+  .filter((m) => offeredOn(m, "web"))
   .filter((m) => m.role === "chat" && !m.proOnly && !m.parts && m.delivery.some((d) => d.kind === "https"))
   .map((m) => ({ id: m.id, tier: m.tier!, name: m.name, file: m.file, bytes: m.bytes, url: `/models/${m.id}.gguf` }));
 

@@ -8,6 +8,12 @@ import { BUNDLED_MANIFEST, modelParts, type CatalogModel } from "@inborn/core";
 const COMPLETED = 4;
 const calls: string[] = [];
 const onDisk = new Set<string>();
+/* No phone model is split today; Sharp is the catalog's one split file, so it stands in for the two-pack route. */
+const sharpInCatalog = BUNDLED_MANIFEST.models.find((m) => m.id === "sharp") as CatalogModel;
+const SPLIT: CatalogModel = {
+  ...sharpInCatalog,
+  delivery: modelParts(sharpInCatalog).map((p, i) => ({ kind: "play-asset-pack", pack: i ? "inborn_model_sharp_2" : "inborn_model_sharp", mode: "on-demand", file: p.file })),
+};
 const PLAY = "/data/user/0/app/files/assetpacks";
 const VAULT = "/data/user/0/app/files/models";
 
@@ -44,8 +50,8 @@ vi.mock("../../modules/asset-packs", () => ({
   addPackListener: () => ({ remove: () => undefined }),
   fetchPack: async (name: string) => {
     calls.push(`fetch ${name}`);
-    const fast = BUNDLED_MANIFEST.models.flatMap((m) => m.delivery).find((d) => d.kind === "play-asset-pack" && d.pack === name);
-    if (fast && fast.kind === "play-asset-pack") onDisk.add(`${PLAY}/${name}/31/31/assets/${fast.file}`);
+    const pack = [...BUNDLED_MANIFEST.models, SPLIT].flatMap((m) => m.delivery).find((d) => d.kind === "play-asset-pack" && d.pack === name);
+    if (pack && pack.kind === "play-asset-pack") onDisk.add(`${PLAY}/${name}/31/31/assets/${pack.file}`);
     return { name, status: COMPLETED, errorCode: 0, bytesDownloaded: 1, totalBytes: 1 };
   },
   getPackState: async () => null,
@@ -67,15 +73,15 @@ beforeEach(() => {
 
 describe("PlayDelivery · the vault owns what Play delivered", () => {
   it("delivers into the vault directory, never Play's, and takes the pack out of Play the moment the vault owns the hard link", async () => {
-    const path = await new PlayDelivery().deliver(model("fast"), () => undefined);
-    expect(path).toBe(`file://${VAULT}/${model("fast").file}`);
+    const path = await new PlayDelivery().deliver(model("writer"), () => undefined);
+    expect(path).toBe(`file://${VAULT}/${model("writer").file}`);
     expect(path).not.toContain("assetpacks");
     /* 6T 32→33 (11.10): a release that waited for the hash never ran before the app was backgrounded, and the next update re-materialised every pack. */
-    expect(calls.indexOf("removed inborn_model_fast")).toBeGreaterThan(calls.indexOf("adopt " + model("fast").file));
+    expect(calls.indexOf("removed inborn_model_writer")).toBeGreaterThan(calls.indexOf("adopt " + model("writer").file));
   });
 
   it("takes every pack of the model out of Play at adoption; the post-verification release is a harmless repeat and a refusal never fails anything", async () => {
-    const sharp = model("sharp");
+    const sharp = SPLIT;
     const d = new PlayDelivery();
     const path = await d.deliver(sharp, () => undefined);
     expect(modelParts(sharp).every((p) => onDisk.has(`${VAULT}/${p.file}`))).toBe(true);
@@ -87,17 +93,17 @@ describe("PlayDelivery · the vault owns what Play delivered", () => {
 
   it("does not release a model it could not copy out of Play", async () => {
     const d = new PlayDelivery();
-    await d.release(model("fast"), `file://${PLAY}/inborn_model_fast/31/31/assets/${model("fast").file}`);
+    await d.release(model("writer"), `file://${PLAY}/inborn_model_writer/31/31/assets/${model("writer").file}`);
     expect(calls).toEqual([]);
   });
 
   it("Remove works on a pack Play already forgot, and deletes the vault's copy", async () => {
     const d = new PlayDelivery();
-    const fast = model("fast");
-    const path = await d.deliver(fast, () => undefined);
-    await d.release(fast, path);
-    await expect(d.remove(fast)).resolves.toBeUndefined();
-    expect(d.locate(fast)).toBeNull();
-    expect(calls).toContain(`delete ${fast.file}`);
+    const writer = model("writer");
+    const path = await d.deliver(writer, () => undefined);
+    await d.release(writer, path);
+    await expect(d.remove(writer)).resolves.toBeUndefined();
+    expect(d.locate(writer)).toBeNull();
+    expect(calls).toContain(`delete ${writer.file}`);
   });
 });

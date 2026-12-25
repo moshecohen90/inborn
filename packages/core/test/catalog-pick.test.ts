@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, ENGINE_VERSION, chipClassFor, defaultTier, expectedSpeed, groupByFit, isLegacyAndroidChip, maxTier, pickDefault, ramFit, type DeviceProfile } from "../src/index";
+import { BUNDLED_MANIFEST, offeredOn, ENGINE_VERSION, chipClassFor, defaultTier, expectedSpeed, groupByFit, isLegacyAndroidChip, maxTier, pickDefault, ramFit, type DeviceProfile } from "../src/index";
 
-const models = BUNDLED_MANIFEST.models;
+const models = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
+const onPhones = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "mobile"));
 const phone = (ramGB: number, pro = false): DeviceProfile => ({ ramGB, deviceClass: "phone", pro });
 const desktop = (ramGB: number, pro = false, gpuGB?: number): DeviceProfile => ({ ramGB, deviceClass: "desktop", pro, gpuGB });
 
@@ -22,6 +23,11 @@ describe("pickDefault (spec §6.3)", () => {
   it("never returns a model below the RAM floor and returns nothing when nothing fits", () => {
     expect(pickDefault(models, phone(2))).toBeUndefined();
     expect(pickDefault([], phone(8))).toBeUndefined();
+  });
+  it("a phone is offered one text model, and below 6 GB none at all", () => {
+    expect(onPhones.filter((m) => m.role === "chat").map((m) => m.id)).toEqual(["writer"]);
+    for (const ram of [6, 8, 12, 16]) expect(pickDefault(onPhones, phone(ram))?.id, `${ram} GB`).toBe("writer");
+    for (const ram of [3, 4]) expect(pickDefault(onPhones, phone(ram)), `${ram} GB`).toBeUndefined();
   });
 });
 

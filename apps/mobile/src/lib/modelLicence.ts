@@ -31,6 +31,7 @@ const NOTICE_ID: Readonly<Record<string, string>> = {
   fast: "qwen3.5-2b",
   sharp: "qwen3.5-4b",
   "sharp-phi": "phi-4-mini-instruct",
+  writer: "ternary-bonsai-2-4b",
   "embed-e5": "multilingual-e5-large-instruct",
   "speech-parakeet": "parakeet",
   "speech-whisper-small": "whisper-base",
