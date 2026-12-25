@@ -2,9 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle } from "react-native";
 import { AppModal } from "../shell/AppModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { PaywallReason } from "@inborn/core";
-import { MIN_TOUCH } from "@inborn/ui";
-import { openPaywall } from "../../licence/openPaywall";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../lib/theme";
 import { useKeyboardLift } from "../../lib/keyboard";
@@ -102,27 +99,11 @@ export function SheetItem({ label, hint, onPress, danger, disabled, testID, trai
   );
 }
 
-/** Small "PRO" tag next to a gated action: tapping it opens the paywall (S60), the value moment of §12.3. */
-export function ProTag({ onPress, reason }: { onPress: () => void; reason?: never } | { reason: PaywallReason; onPress?: never }) {
-  const type = useType();
-  const theme = useTheme();
-  const { t } = useTranslation();
-  /* The handler is called with no arguments: passed straight to Pressable it receives the press event, which one screen then forwarded as the paywall reason (F292). */
-  return (
-    <Pressable testID="pro-tag" accessibilityRole="button" accessibilityLabel={t("gate.unlock")} onPress={() => (onPress ? onPress() : openPaywall(reason))} style={styles.tagTarget}>
-      <View style={[shape.chip, { borderColor: theme.accent, minHeight: 22 }]}>
-        <Text style={[type.monoLabel, { color: theme.accent }]}>PRO</Text>
-      </View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   backdrop: { backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 8, borderTopWidth: 1, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   centre: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", padding: 24 },
   dialog: { width: "100%", maxWidth: 560, paddingTop: 16, paddingBottom: 16, borderWidth: 1, borderRadius: 20 },
-  tagTarget: { minHeight: MIN_TOUCH, justifyContent: "center" },
   grabber: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, marginBottom: 8 },
   title: { paddingHorizontal: 20, paddingVertical: 8 },
   body: { paddingHorizontal: 8 },

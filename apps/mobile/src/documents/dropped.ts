@@ -12,7 +12,7 @@ export interface DroppedFile {
   kind: DocKind;
 }
 
-export type DropRejection = "unsupported" | "over-free-limit" | "photo";
+export type DropRejection = "unsupported" | "over-free-limit";
 
 export interface DropPlan {
   /** Files to import, in the order they were dropped. */
@@ -34,13 +34,9 @@ export function planDrop(entries: readonly DroppedEntry[], tier: LicenceTier, at
     const name = nameOfPath(path);
     /* Same sniff as the attach sheet's picker (office.sniffPicked), so a drop and a pick never disagree about a file. */
     const kind = kindOf(name, head);
-    if (kind === "unknown") {
+    /* Only a desktop window takes drops, and it has no text recognition: a picture would only ever answer "no text" (QA F343). */
+    if (kind === "unknown" || kind === "image") {
       plan.rejected.push({ name, reason: "unsupported" });
-      continue;
-    }
-    /* A picture is asked about in a chat as a photo; indexed as a document it only ever answers "no text" (QA F343). */
-    if (kind === "image") {
-      plan.rejected.push({ name, reason: "photo" });
       continue;
     }
     /* One intake authority for every door (licence/intake.ts); a drop that decided for itself would be the fourth. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { turnSystemPrompt, withoutEchoedRules } from "../src/index";
 
-const instructions = turnSystemPrompt({ familySafe: true, tier: "instant", photos: false, languageHint: "Answer in English.", length: "Answer in two to four short paragraphs." });
+const instructions = turnSystemPrompt({ familySafe: true, tier: "instant", languageHint: "Answer in English.", length: "Answer in two to four short paragraphs." });
 const net = (question: string, answer: string, streaming = false) => withoutEchoedRules(answer, { instructions, question, streaming });
 
 /* The 134O sim, Instant, sleep tips (docs/qa/r134n-identity-card/o/answers.txt pi3-06), word for word. */

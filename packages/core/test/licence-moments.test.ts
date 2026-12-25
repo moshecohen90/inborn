@@ -14,7 +14,6 @@ describe("value moments (§12.3)", () => {
   });
   it("answers per feature by tier", () => {
     expect(paywallFor("free", { kind: "feature", feature: "proModels" })).toBe(true);
-    expect(paywallFor("free", { kind: "feature", feature: "detailedStats" })).toBe(true);
     expect(paywallFor("pro", { kind: "feature", feature: "proModels" })).toBe(false);
   });
 });

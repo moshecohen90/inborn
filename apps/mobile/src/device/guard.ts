@@ -19,16 +19,13 @@ import {
   getEngineState,
   getLoadedModelId,
   getUnloadReason,
-  consumeCarriedOver,
   isGenerating,
   isWriting,
   loadSession,
   noteBackground,
   noteForeground,
   peekEngine,
-  clearVisionEased,
   consumePausedByGuard,
-  releaseVision,
   setGenerationCaps,
   setPauseCheck,
   stopGeneration,
@@ -178,7 +175,7 @@ class DeviceGuard {
       const prefs = loadPrefs();
       this.explained = prefs.explained === true;
       this.override = { ...defaultOverride(raw.deviceClass), ...prefs };
-      if (raw.memoryPressure === "warning" || raw.memoryPressure === "critical") this.strikes.warn(Date.now(), raw.memoryPressure, false);
+      if (raw.memoryPressure === "warning" || raw.memoryPressure === "critical") this.strikes.warn();
       this.stopSources.push(
         subscribeSignals((patch) => this.patch(patch)),
         AppState.addEventListener("change", (s: AppStateStatus) => {
@@ -229,38 +226,19 @@ class DeviceGuard {
 
   private patch(patch: Partial<RawSignals>): void {
     if (!this.raw) return;
-    let p = patch;
-    if (p.memoryPressure === "warning" || p.memoryPressure === "critical") {
+    if (patch.memoryPressure === "warning" || patch.memoryPressure === "critical") {
       const mobile = this.raw.deviceClass === "phone" || this.raw.deviceClass === "tablet";
-      const step = mobile ? this.strikes.warn(Date.now(), p.memoryPressure, peekEngine()?.engine.capabilities().vision === true) : "escalate";
-      if (step === "same") {
-        p = { ...p };
-        delete p.memoryPressure;
-      } else if (step === "ease") {
-        p = { ...p };
-        delete p.memoryPressure;
-        this.memorySince = Date.now();
-        this.ease();
-      } else {
-        this.memorySince = Date.now();
-        this.policy.noteMemoryWarning();
-      }
+      if (mobile) this.strikes.warn();
+      this.memorySince = Date.now();
+      this.policy.noteMemoryWarning();
     }
-    this.raw = { ...this.raw, ...p };
+    this.raw = { ...this.raw, ...patch };
     setCurrentSignals(this.raw);
     this.schedule();
   }
 
-  /* The picture turn a memory switch carried to the new model ends under the "Ran out of memory" line; only the next answer retires it. */
   private answered(tier: ModelTier): void {
-    if (!consumeCarriedOver()) this.policy.noteAnswered(tier);
-  }
-
-  /* First warning with a picture projector attached: the projector is most of what a picture turn left resident, so it goes and the model stays. */
-  private ease(): void {
-    if (isGenerating()) stopGeneration();
-    console.log("[device] memory warning: releasing the picture projector, keeping the model");
-    void releaseVision().catch((e: unknown) => console.warn("[inborn] release projector", e));
+    this.policy.noteAnswered(tier);
   }
 
   /** Bytes of the model the engine is mapping or holds mapped, null while nothing is resident (a load that thrashes is caught too). */
@@ -284,7 +262,6 @@ class DeviceGuard {
     if (this.raw && this.memorySince !== null && Date.now() - this.memorySince >= MEMORY_RECOVERY_MS) {
       if (s && memoryHealthy(s) && polled === "normal") {
         this.memorySince = null;
-        clearVisionEased();
         this.raw = { ...this.raw, memoryPressure: "normal" };
         setCurrentSignals(this.raw);
       } else this.memorySince = Date.now();

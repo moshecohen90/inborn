@@ -21,7 +21,7 @@ describe("round 132C · the Ask sheet reads the whole file for a summary", () =>
     expect(fileAsk("Who can veto a bill?")).toBeNull();
     expect(ask).toMatch(/const summary = fileAsk\(text\) === "summary";/);
     expect(ask).toMatch(/const whole = summary \? await readWhole\(s, text, docIds, length\.instruction, ac\.signal\) : null;/);
-    expect(ask).toMatch(/whole\s*\? \{ prompt: whole\.prompt,[^}]*\}\s*: await library\.ask\(text, \{ docIds, strict: strict && !strictLocked/);
+    expect(ask).toMatch(/whole\s*\? \{ prompt: whole\.prompt,[^}]*\}\s*: await library\.ask\(text, \{ docIds,/);
     expect(ask).toMatch(/use: summary \? "summarize" : "documents"/);
   });
 
@@ -35,9 +35,9 @@ describe("round 132C · the Ask sheet reads the whole file for a summary", () =>
     expect(sheet).toMatch(/phase\.kind === "retrieving" && readingPages \? \(\s*<Text testID="ask-reading-pages"/);
   });
 
-  it("the scope line closes the summary, with the Instant caveat on Instant", () => {
-    expect(ask).toContain('if (scope && reply.trim()) reply = `${reply.trimEnd()}\\n\\n*${summaryScope(t, scope, model.id === "instant" ? { current: chipLabel(t, model.id), better: chipLabel(t, "fast") } : undefined)}*`;');
-    expect(summaryScope(t, { pagesRead: 9, pagesTotal: 9 }, { current: "INSTANT", better: "FAST" })).toBe("Summary of all 9 pages. INSTANT can miss or mix up details of a long file; FAST summarizes files better.");
+  it("the scope line closes the summary", () => {
+    expect(ask).toContain("if (scope && reply.trim()) reply = `${reply.trimEnd()}\\n\\n*${summaryScope(t, scope)}*`;");
+    expect(summaryScope(t, { pagesRead: 9, pagesTotal: 9 })).toBe("Summary of all 9 pages.");
   });
 
   it("Stop while reading or writing leaves the sheet idle with no half answer", () => {
@@ -46,12 +46,8 @@ describe("round 132C · the Ask sheet reads the whole file for a summary", () =>
     expect(ask).toMatch(/if \(summary && ac\.signal\.aborted\) \{\s*setAnswer\(""\);\s*return setPhase\(\{ kind: "idle" \}\);/);
   });
 
-  it("no 'not found' or 'none matched' on a summary; the stats line says what was read", () => {
+  it("no 'not found' on a summary", () => {
     expect(ask).toContain("const isNotFound = !scope && isNotFoundReply(reply);");
-    expect(ask).toMatch(/if \(!scope && !isNotFound && saysNoneMatched\(/);
-    expect(ask).toContain('scope ? t("documents.ask.read", { ms: retrieveMs, read: scope.pagesRead, count: scope.pagesTotal })');
-    expect(t("documents.ask.read", { ms: 812, read: 9, count: 9 })).toBe("read 812 ms · 9 of 9 pages");
-    expect(t("documents.ask.read", { ms: 40, read: 1, count: 1 })).toBe("read 40 ms · the 1 page");
   });
 
   it("onResult keeps its shape: `used` lists every page the summary read", () => {

@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Icon, radius, type Theme } from "@inborn/ui";
 import { formatBytes, isSearchable, pageUnit, type DocumentRecord, type IndexProgress } from "@inborn/core";
 import { font } from "../../services/type";
-import { deviceNoun } from "../../lib/deviceNoun";
 import { documentState } from "../../documents/stateText";
 import { nameLine } from "../../lib/fileNames";
 
@@ -16,20 +15,16 @@ export interface DocumentRowProps {
   onToggleSelect: () => void;
   onCancel: () => void;
   onResume: () => void;
-  onOcr: () => void;
-  ocrAvailable: boolean;
-  /** OCR is Pro (§7.3): the action stays visible and opens the paywall instead of running. */
-  ocrLocked?: boolean;
 }
 
 export const kindLabel = (kind: DocumentRecord["kind"]): string => (kind === "unknown" ? "?" : kind.toUpperCase());
 
-/** One library row (spec S40): type · pages · size, then the state line (Indexed / Indexing 43% / Needs OCR / Failed). */
-export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleSelect, onCancel, onResume, onOcr, ocrAvailable, ocrLocked }: DocumentRowProps) {
+/** One library row (spec S40): type · pages · size, then the state line (Indexed / Indexing 43% / No text / Failed). */
+export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleSelect, onCancel, onResume }: DocumentRowProps) {
   const { t } = useTranslation();
   const pages = doc.pages ? t(`documents.${pageUnit(doc.kind)}s`, { count: doc.pages }) : null;
   const meta = [kindLabel(doc.kind), pages, formatBytes(doc.bytes)].filter(Boolean).join(" · ");
-  const st = documentState(doc, t, deviceNoun(), progress);
+  const st = documentState(doc, t, progress);
   const s = { text: st.text, color: { progress: theme.accent, waiting: theme.text3, ready: theme.sealed, attention: theme.accent, paused: theme.text2, error: theme.danger }[st.tone] };
   const canSelect = isSearchable(doc);
   return (
@@ -60,7 +55,6 @@ export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleS
       <View style={styles.actions}>
         {doc.status === "indexing" || doc.status === "queued" ? <Action label={t("documents.cancel")} theme={theme} onPress={onCancel} testID={`doc-cancel-${doc.id}`} /> : null}
         {doc.status === "cancelled" || (doc.status === "failed" && doc.error !== "unsupported" && doc.error !== "corrupt" && doc.error !== "encrypted") ? <Action label={t("documents.resume")} theme={theme} onPress={onResume} testID={`doc-resume-${doc.id}`} /> : null}
-        {doc.status === "needs-ocr" && ocrAvailable ? <Action label={t(ocrLocked ? "documents.runOcrPro" : "documents.runOcr")} theme={theme} onPress={onOcr} testID={`doc-ocr-${doc.id}`} /> : null}
       </View>
     </Pressable>
   );

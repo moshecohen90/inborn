@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { deriveCacheKey, openCache, sealCache } from "../src/licence/cache";
 import { fallbackPrice, launchPriceActive, offersFor, resolveEntitlement, tierOf, updateCache } from "../src/licence/entitlement";
-import { FEATURES, FEATURE_LIST, PAYWALL_BULLETS, can, limits, requiredTier, type Feature } from "../src/licence/gates";
+import { FEATURES, FEATURE_LIST, PAYWALL_BULLETS, can, limits, type Feature } from "../src/licence/gates";
 import { GRACE_DAYS, PRODUCTS, USD_PRICES, type EntitlementCache, type VerifiedPurchase } from "../src/licence/types";
 import { NOW } from "./licence-fixtures";
 
@@ -115,15 +115,15 @@ describe("feature gates (spec §7.5–§7.9, §12.3)", () => {
       expect(can("free", f), f).toBe(false);
       expect(can("pro", f), f).toBe(true);
     }
-    expect(requiredTier("documents")).toBe("pro");
+    expect(FEATURES.documents).toBe("pro");
   });
 
   it("nothing from the never-paid list is a gate, and the Free limits are the spec's numbers", () => {
     for (const never of ["appLock", "encryptedDb", "autoDelete", "panicWipe", "screenshotBlock", "proof", "accessibility", "languages", "report", "unlimitedChat"]) expect(never in FEATURES).toBe(false);
-    expect(limits("free")).toEqual({ filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 });
-    expect(limits("pro")).toEqual({ filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity });
+    expect(limits("free")).toEqual({ filesPerChat: 1 });
+    expect(limits("pro")).toEqual({ filesPerChat: Infinity });
     /* S60 copy is bounded by the gates (§2.3): every Pro line names a pro-tier capability. */
     const backing: Record<string, Feature> = { documents: "documents", models: "proModels" };
-    for (const b of PAYWALL_BULLETS.pro) expect(requiredTier(backing[b]!), b).toBe("pro");
+    for (const b of PAYWALL_BULLETS.pro) expect(FEATURES[backing[b]!], b).toBe("pro");
   });
 });

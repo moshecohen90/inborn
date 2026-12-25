@@ -5,22 +5,18 @@ import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { radius } from "@inborn/ui";
-import { fileIntake, formatBytes, formatModelBytes, isSearchable, paywallFor, type DocumentRecord, type PaywallReason } from "@inborn/core";
+import { fileIntake, formatBytes, isSearchable, paywallFor, type DocumentRecord, type PaywallReason } from "@inborn/core";
 import { useEntitlement } from "../../licence";
 import { writeDevResult } from "../../adapters/devModel";
 import { ocrEngine } from "../../../modules/doc-extract";
-import { DEV_AUTOASK, DEV_AUTOASK_STRICT, DEV_AUTOINDEX, DEV_AUTOOCR } from "../../documents/devFlags";
-import { devOcrReads } from "../../documents/extract";
-import { installEmbedder } from "../../documents/embedder";
-import { userTap } from "../../vault/intent";
-import { indexModelPercent, useIndexModel } from "../../documents/useIndexModel";
+import { DEV_AUTOASK, DEV_AUTOINDEX } from "../../documents/devFlags";
+import { readsPhotos } from "../../documents/extract";
 import { devFileUri, sizeOf } from "../../documents/files";
 import { listClipping } from "../../lib/listClipping";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import { useDocuments } from "../../documents/hooks";
 import { FREE_PAGE_CAP } from "../../documents/library";
 import { freeDocumentLimit } from "../../documents/freeLimit";
-import { afterSheetClose } from "../../lib/sheetHandover";
 import { PICK_TYPES, pickedName, sniffPicked } from "../../documents/office";
 import { chooseFile } from "../../documents/chooseFile";
 import { planDrop } from "../../documents/dropped";
@@ -31,9 +27,7 @@ import { AskDocuments, type AskOutcome } from "./AskDocuments";
 import { DocumentDetails } from "./DocumentDetails";
 import { DocumentRow } from "./DocumentRow";
 import { font } from "../../services/type";
-import { Actions, Toggle } from "../../components/shell/primitives";
-import { ProTag } from "../../components/chat/Sheet";
-import { installFailureText } from "../../vault/failureText";
+import { Actions } from "../../components/shell/primitives";
 import { isolateName, nameLine } from "../../lib/fileNames";
 
 export interface DocumentsScreenProps {
@@ -44,7 +38,7 @@ export interface DocumentsScreenProps {
   onUnlock?: (reason: PaywallReason) => void;
 }
 
-/** S40 Document library: documents with state, strict mode, add file, ask about selected, details. */
+/** S40 Document library: documents with state, add file, ask about selected, details. */
 export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: DocumentsScreenProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -55,9 +49,6 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
   const { tier, can } = useEntitlement();
   const pro = proOverride ?? can("documents");
   const addLocked = paywallFor(tier, { kind: "document", existing: state.documents.length }) && proOverride === undefined;
-  /* §7.3: "answer only from my documents" and on-device OCR are both Pro rows; the headless override stands in for a licence. */
-  const strictLocked = proOverride === undefined && !can("strictDocuments");
-  const ocrLocked = proOverride === undefined && !can("ocr");
   const freeLimit = proOverride === undefined ? freeDocumentLimit(tier, FREE_PAGE_CAP) : null;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [details, setDetails] = useState<DocumentRecord | null>(null);
@@ -89,7 +80,7 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
 
   /* Headless proof: import fixtures pushed into the document directory, then ask over them. The flags are bundle-time and never set for a store build, so a Release simulator build can run it too. */
   useEffect(() => {
-    if (devDone.current || (!DEV_AUTOINDEX.length && !DEV_AUTOASK && !DEV_AUTOOCR)) return;
+    if (devDone.current || (!DEV_AUTOINDEX.length && !DEV_AUTOASK)) return;
     devDone.current = true;
     void (async () => {
       await library.ready();
@@ -105,17 +96,10 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
           check();
         });
       await wait();
-      if (DEV_AUTOOCR) {
-        for (const d of library.state().documents) if (d.status === "needs-ocr") library.runOcr(d.id);
-        await wait();
-      }
       const docs = library.state().documents.map((d) => ({ name: d.name, kind: d.kind, status: d.status, pages: d.pages, indexedPages: d.indexedPages, chunks: d.chunkCount, language: d.language, flagged: d.flaggedLines, ocrPages: d.ocrPages, error: d.error, uri: d.uri, bytesOnDisk: d.uri ? sizeOf(d.uri) : 0 }));
-      devResults.current = { indexMs: Date.now() - started, embedder: library.state().embedder, store: library.state().storeKind, docs, ocrEngine: ocrEngine(), ocr: devOcrReads };
+      devResults.current = { indexMs: Date.now() - started, store: library.state().storeKind, docs, ocrEngine: ocrEngine() };
       writeDevResult(devResults.current);
-      if (DEV_AUTOASK) {
-        if (DEV_AUTOASK_STRICT) library.setStrict(true);
-        setAsk({ docs: library.state().documents.filter(isSearchable), auto: DEV_AUTOASK });
-      }
+      if (DEV_AUTOASK) setAsk({ docs: library.state().documents.filter(isSearchable), auto: DEV_AUTOASK });
     })();
   }, [library, importUri]);
 
@@ -134,7 +118,7 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
       if (!picked) return;
       const name = pickedName(picked.uri, picked.name);
       const kind = sniffPicked(picked.uri, name);
-      if (kind === "image") return setToast(t("documents.drop.photo", { names: isolateName(name) }));
+      if (kind === "image" && !readsPhotos()) return setToast(t("documents.error.unsupported"));
       const verdict = fileIntake(tier, state.documents.length);
       if (proOverride === undefined && verdict.kind === "paywall") {
         onUnlock?.("document");
@@ -164,10 +148,7 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
         }
         /* Say what was left out rather than letting a file vanish into the window (the drop is a gesture, not a dialog). */
         if (plan.rejected.some((r) => r.reason === "over-free-limit")) onUnlock?.("document");
-        const photos = plan.rejected.filter((r) => r.reason === "photo");
-        const others = plan.rejected.filter((r) => r.reason !== "photo");
-        if (others.length) setToast(t("documents.drop.skipped", { names: others.map((r) => isolateName(r.name)).join(", ") }));
-        else if (photos.length) setToast(t("documents.drop.photo", { names: photos.map((r) => isolateName(r.name)).join(", ") }));
+        if (plan.rejected.length) setToast(t("documents.drop.skipped", { names: plan.rejected.map((r) => isolateName(r.name)).join(", ") }));
       } finally {
         importing.current = false;
       }
@@ -187,12 +168,7 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
     if (docs.length) setAsk({ docs });
   };
 
-  /* One state on every platform: the vault's delivery on a phone, the OPFS download in a browser (round 93). */
-  const embedState = useIndexModel();
-  const embedBytes = embedState.kind === "missing" || embedState.kind === "failed" ? embedState.bytes : 0;
-  const embedderMissing = state.embedder.kind === "missing";
   const totalBytes = state.documents.reduce((n, d) => n + d.bytes, 0);
-  const ocrAvailable = Platform.OS !== "web";
 
   return (
     <View testID="documents-screen" style={[styles.root, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
@@ -212,44 +188,12 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
       <BannerSpacer />
       {state.documents.length ? <Text style={[styles.mono, styles.centered, { color: theme.text3 }]}>{t("documents.storage", { count: state.documents.length, size: formatBytes(totalBytes) })}</Text> : null}
       {freeLimit ? <Text testID="documents-free-limit" style={[styles.limit, styles.centered, { color: theme.text2 }]}>{t("documents.freeLimit", freeLimit)}</Text> : null}
-      <View style={[styles.strictRow, { backgroundColor: theme.surface1, borderColor: theme.border }]}>
-        <View style={styles.strictText}>
-          <Text style={[styles.strictTitle, { color: theme.text }]}>{t("documents.strict.title")}</Text>
-          <Text style={[styles.strictHint, { color: theme.text3 }]}>{t("documents.strict.hint")}</Text>
-        </View>
-        {strictLocked ? <ProTag onPress={() => onUnlock?.("strictDocuments")} /> : null}
-        <Toggle testID="documents-strict" label={t("documents.strict.title")} value={state.strict && !strictLocked} onChange={(v) => (strictLocked ? onUnlock?.("strictDocuments") : library.setStrict(v))} />
-      </View>
-      {/* The headline of an empty screen reads before the cards that offer to fill it (QA F249). */}
       {state.documents.length ? null : (
         <View testID="documents-empty" style={styles.empty}>
           <Text style={[styles.emptyTitle, { color: theme.text }]}>{t("documents.empty.title")}</Text>
           <Text style={[styles.body, styles.centered, { color: theme.text2 }]}>{t("documents.empty.hint")}</Text>
         </View>
       )}
-      {embedderMissing ? (
-        <View testID="embedder-card" style={[styles.card, { backgroundColor: theme.surface1, borderColor: theme.border }]}>
-          <Text style={[styles.label, { color: theme.accent }]}>{t("documents.embedder.title")}</Text>
-          <Text style={[styles.body, { color: theme.text }]}>{t("documents.embedder.explain", { size: formatModelBytes(embedBytes) })}</Text>
-          {embedState.kind === "downloading" ? (
-            <Text style={[styles.mono, { color: theme.text2 }]}>{t("vault.state.delivering", { percent: indexModelPercent(embedState), done: formatModelBytes(embedState.bytes), total: formatModelBytes(embedState.total) })}</Text>
-          ) : embedState.kind === "missing" || embedState.kind === "failed" ? (
-            <>
-            {embedState.kind === "failed" ? (
-              <Text testID="embedder-failed" style={[styles.mono, { color: theme.danger }]}>{installFailureText(t, embedState.error, Platform.OS)}</Text>
-            ) : null}
-            <Pressable
-              testID="embedder-install"
-              accessibilityRole="button"
-              onPress={() => void installEmbedder(userTap(embedBytes)).then(() => library.refreshEmbedder())}
-              style={[styles.btn, { backgroundColor: theme.ctaFill }]}
-            >
-              <Text style={[styles.btnText, { color: theme.ctaText }]}>{t("documents.embedder.install", { size: formatModelBytes(embedBytes) })}</Text>
-            </Pressable>
-            </>
-          ) : null}
-        </View>
-      ) : null}
       <FlatList
         {...listClipping}
         data={state.documents}
@@ -265,9 +209,6 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
             onToggleSelect={() => toggle(item.id)}
             onCancel={() => library.cancel(item.id)}
             onResume={() => library.resume(item.id)}
-            onOcr={() => (ocrLocked ? onUnlock?.("ocr") : library.runOcr(item.id))}
-            ocrAvailable={ocrAvailable}
-            ocrLocked={ocrLocked}
           />
         )}
       />
@@ -321,12 +262,6 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
           autoQuestion={ask.auto}
           onResult={onDevResult}
           onClose={() => setAsk(null)}
-          /* Headless proofs (bundle-time flags) ask strict whatever the licence. */
-          strictLocked={strictLocked && !ask.auto}
-          onUnlock={(why) => {
-            setAsk(null);
-            afterSheetClose(() => onUnlock?.(why));
-          }}
         />
       ) : null}
     </View>
@@ -343,24 +278,15 @@ const styles = StyleSheet.create({
   title: { ...font("sans", "600"), fontSize: 17, textAlign: "center" },
   titleWrap: { position: "absolute", left: 72, right: 72, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   mono: { ...font("mono"), fontSize: 11, letterSpacing: 0.5 },
-  label: { ...font("mono", "500"), fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" },
   /* A token longer than the window (a German compound, the pseudo locale) breaks inside the line instead of widening the page (F392). */
   centered: { textAlign: "center", paddingTop: 4, ...(Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as object) : null) },
-  strictRow: { flexDirection: "row", alignItems: "center", gap: 12, margin: 12, padding: 12, borderRadius: radius.card, borderWidth: 1 },
-  strictText: { flex: 1, gap: 2 },
-  strictTitle: { ...font("sans", "600"), fontSize: 15 },
-  strictHint: { ...font("sans"), fontSize: 12 },
   limit: { ...font("sans"), fontSize: 12, paddingHorizontal: 12 },
-  card: { marginHorizontal: 12, marginBottom: 8, padding: 14, borderRadius: radius.card, borderWidth: 1, gap: 8 },
   body: { ...font("sans"), fontSize: 14, lineHeight: 20 },
   list: { paddingHorizontal: 12, paddingBottom: 12, gap: 8, flexGrow: 1 },
   empty: { paddingVertical: 32, paddingHorizontal: 24, alignItems: "center", gap: 8 },
   emptyTitle: { ...font("sans", "600"), fontSize: 20 },
   footer: { padding: 12, borderTopWidth: 1, gap: 6 },
   btn: { height: 44, borderRadius: radius.control, alignItems: "center", justifyContent: "center" },
-  cardRow: { flexDirection: "row", gap: 8 },
-  grow: { flex: 1 },
-  ghost: { borderWidth: 1, paddingHorizontal: 16 },
   btnText: { ...font("sans", "600"), fontSize: 16 },
   toast: { position: "absolute", left: 16, right: 16, bottom: 96, padding: 12, borderRadius: radius.card, borderWidth: 1 },
 });

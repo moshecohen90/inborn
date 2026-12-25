@@ -7,8 +7,6 @@ import type { LicenceTier } from "./types";
  */
 export const FEATURES = {
   documents: "pro",
-  ocr: "pro",
-  strictDocuments: "pro",
   neuralVoices: "pro",
   customQuickActions: "pro",
   advancedShortcuts: "pro",
@@ -16,7 +14,6 @@ export const FEATURES = {
   customContextLength: "pro",
   calendarContacts: "pro",
   iconPacks: "pro",
-  detailedStats: "pro",
   /** Catalog entries flagged `proOnly` (Sharp). */
   proModels: "pro",
 } as const satisfies Record<string, Exclude<LicenceTier, "free">>;
@@ -37,13 +34,8 @@ export const UNBUILT_FEATURES: readonly Feature[] = [
   "iconPacks",
 ];
 
-/** The Free receipt §7.1 names row by row: model, quantisation, context, ms/token. The rest is `detailedStats` (§7.8). */
-export const FREE_LEDGER_ROWS: readonly string[] = ["model", "quant", "context", "msPerToken"];
-
 export type Feature = keyof typeof FEATURES;
 export const FEATURE_LIST = Object.keys(FEATURES) as Feature[];
-
-export const requiredTier = (feature: Feature): Exclude<LicenceTier, "free"> => FEATURES[feature];
 
 /** The one question every screen asks. */
 export const can = (tier: LicenceTier, feature: Feature): boolean => tierAtLeast(tier, FEATURES[feature]);
@@ -51,13 +43,10 @@ export const can = (tier: LicenceTier, feature: Feature): boolean => tierAtLeast
 /** Free limits that Pro lifts (§7.6, §7.8, §7.9). `Infinity` = unlimited. */
 export interface Limits {
   filesPerChat: number;
-  quickActions: number;
-  /** Photos per message (§7.1 "Free one image · Pro several"). */
-  imagesPerMessage: number;
 }
 
 export function limits(tier: LicenceTier): Limits {
-  return tier === "free" ? { filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 } : { filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity };
+  return tier === "free" ? { filesPerChat: 1 } : { filesPerChat: Infinity };
 }
 
 /**

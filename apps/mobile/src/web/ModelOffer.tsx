@@ -199,10 +199,6 @@ export function ModelOffer({ boot, theme, onReady, note, onBack }: ModelOfferPro
       )}
       <Text style={[styles.caption, { color: theme.text3 }]}>{t("web.download.keepExplain")}</Text>
       <InstallHint theme={theme} />
-      {/* F408: the first visit fetches the text model alone; extensions come when a photo or a file first needs one. */}
-      <Text testID="web-extensions-later" style={[styles.caption, { color: theme.text3 }]}>
-        {t("web.download.extensionsLater")}
-      </Text>
       <ModelOptions choices={boot.choices} currentId={source.id} onChoose={(id) => void choose(id)} theme={theme} disabled={busy} stateOf={(id) => webStoredState(boot, id)} />
     </View>
   );

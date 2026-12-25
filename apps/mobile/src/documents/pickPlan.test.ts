@@ -9,7 +9,7 @@ import type { ChosenFile } from "./chooseFile";
  */
 const file = (name: string): ChosenFile => ({ uri: `blob:${name}`, name, text: async () => "" });
 
-const deps = ({ picked, status, nameOf }: { picked?: ChosenFile | null; status?: DocumentRecord["status"]; nameOf?: PickDeps["nameOf"] } = {}) => {
+const deps = ({ picked, status, nameOf, readsPhotos = true }: { picked?: ChosenFile | null; status?: DocumentRecord["status"]; nameOf?: PickDeps["nameOf"]; readsPhotos?: boolean } = {}) => {
   const calls = { chose: 0, imported: [] as string[] };
   const d: PickDeps = {
     choose: async () => {
@@ -17,7 +17,8 @@ const deps = ({ picked, status, nameOf }: { picked?: ChosenFile | null; status?:
       return picked === undefined ? file("report.pdf") : picked;
     },
     nameOf: nameOf ?? ((f) => f.name),
-    kindOf: (_uri, name) => (name.endsWith(".xlsx") ? "xlsx" : "pdf"),
+    kindOf: (_uri, name) => (name.endsWith(".xlsx") ? "xlsx" : name.endsWith(".jpg") ? "image" : "pdf"),
+    readsPhotos,
     importFile: async (_uri, name) => {
       calls.imported.push(name);
       return { id: `id-${name}`, status: status ?? "indexed", error: status === "failed" ? "corrupt" : undefined };
@@ -59,6 +60,14 @@ describe("F197 · one pick sequence for every platform", () => {
   it("turns a failed or empty import into the error the sheet shows", async () => {
     await expect(runPick("pro", 0, deps({ status: "failed" }).d)).resolves.toEqual({ kind: "error", error: "corrupt" });
     await expect(runPick("pro", 0, deps({ status: "empty" }).d)).resolves.toEqual({ kind: "error", error: "empty" });
+  });
+
+  it("reads a picture like any document on a phone, and turns it away where nothing can read it", async () => {
+    const phone = deps({ picked: file("receipt.jpg") });
+    await expect(runPick("free", 0, phone.d)).resolves.toEqual({ kind: "imported", id: "id-receipt.jpg" });
+    const browser = deps({ picked: file("receipt.jpg"), readsPhotos: false });
+    await expect(runPick("pro", 0, browser.d)).resolves.toEqual({ kind: "error", error: "unsupported" });
+    expect(browser.calls.imported).toEqual([]);
   });
 
   it("asks for the file's real name, not the URI's last segment", async () => {

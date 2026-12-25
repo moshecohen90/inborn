@@ -16,11 +16,7 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
   { id: "privacy", kind: "always" },
   { id: "offline", kind: "always" },
   { id: "files", kind: "limit", limit: "filesPerChat" },
-  { id: "ocr", kind: "feature", feature: "ocr" },
-  { id: "strict", kind: "feature", feature: "strictDocuments" },
-  { id: "photos", kind: "limit", limit: "imagesPerMessage" },
   { id: "models", kind: "feature", feature: "proModels" },
-  { id: "stats", kind: "feature", feature: "detailedStats" },
 ];
 
 export type CompareCell = { kind: "yes" } | { kind: "no" } | { kind: "count"; n: number } | { kind: "unlimited" };
@@ -37,9 +33,3 @@ export const COMPARE_TIERS: readonly LicenceTier[] = ["free", "pro"];
 
 /** A row for a capability this build does not ship would be a promise, not proof (§2.3). */
 export const compareRowShips = (row: CompareRow): boolean => row.kind !== "feature" || !UNBUILT_FEATURES.includes(row.feature);
-
-/**
- * Rows whose tick the web build cannot honour: `documents/extract.ts` has no OCR, so "text from scans and photos" is a
- * native-app capability. The table marks them there rather than showing a ✓ a browser reader cannot act on (§2.3).
- */
-export const COMPARE_APP_ONLY: readonly string[] = ["ocr"];

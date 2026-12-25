@@ -33,8 +33,8 @@ describe("F50 · family-safe mode is on by default and survives an upgrade", () 
   it("the answer surface screens its output", () => {
     expect(source("screens/Chat.tsx")).toContain("screenText(");
   });
-  it("the family-safe line reaches the model through the same prompt the budget counts", () => {
-    expect(source("screens/Chat.tsx").match(/turnSystemPrompt\(\{ familySafe, tier: modelTier, photos: /g)).toHaveLength(2);
+  it("the family-safe line reaches the model through the prompt of every answer", () => {
+    expect(source("screens/Chat.tsx").match(/turnSystemPrompt\(\{ familySafe, tier: modelTier, /g)).toHaveLength(1);
   });
 });
 

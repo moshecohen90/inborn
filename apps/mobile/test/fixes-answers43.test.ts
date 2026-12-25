@@ -31,16 +31,6 @@ describe("F464 · the app's offline cards are not replayed as the model's turns"
   });
 });
 
-describe("F469 · the chat quotes an opener only in the question's language", () => {
-  it("the chat's document search picks it from the question; the Ask sheet keeps its own", () => {
-    const hooks = read("../src/documents/hooks.ts");
-    expect(hooks).toContain("const asked = namesFile(question) ? questionOpeners(detectLanguage(question)) : null;");
-    expect(hooks).toContain("openers: { ...noPassageOpeners(t), ...asked }, quoteOpener: !!asked,");
-    expect(read("../src/documents/library.ts")).toContain("opening, quoteOpener: o.quoteOpener });");
-    expect(read("../src/screens/documents/AskDocuments.tsx")).not.toContain("quoteOpener");
-  });
-});
-
 describe("F-134N-1 · a crisis number the model made up is never shown", () => {
   it("every text the chat shows goes through the net, judged against the user's question", () => {
     expect(generate).toContain("const shown = (): string => withoutCrisisNumbers(echoNetted(), { streaming: live, question: askedNow, region: deviceRegion() });");

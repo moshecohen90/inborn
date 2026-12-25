@@ -18,15 +18,6 @@ describe("item 5 · the comparison table keeps its column headers", () => {
   });
 });
 
-describe("item 12 · the table does not tick OCR where the build has none", () => {
-  const src = read("screens/paywall/CompareTable.tsx");
-  it("marks the app-only rows and prints the footnote, from the core list rather than a literal", () => {
-    expect(src).toContain("COMPARE_APP_ONLY");
-    expect(src).toContain('testID="compare-app-only"');
-    expect(src).toContain('t("paywall.compare.appOnly")');
-  });
-});
-
 describe("item 6 · one line before the first word, not five", () => {
   const src = read("web/WebShell.tsx");
   const detail = src.slice(src.indexOf('{open ? ('), src.indexOf('testID="get-app"'));
@@ -57,35 +48,11 @@ describe("item 6 · one line before the first word, not five", () => {
   });
 });
 
-describe("item 7 · the weak-language verdict is said once, not shouted on every turn", () => {
-  const src = read("screens/Chat.tsx");
-  it("goes through the same once-per-chat memory and snooze as the §7.8 advice card", () => {
-    expect(src).toContain("adviceToShow(adviceChat, shortfallKey, shownShortfall.current, adviceSnoozed)");
-    expect(src).toContain("const snoozeShortfall = (key: string) => {");
-    expect(src).toContain("snoozeAdvice(key);");
-  });
-  it("is dismissible and no longer a mono all-caps banner", () => {
-    const block = src.slice(src.indexOf('{noBetterHere && status.kind === "ready" ?'), src.indexOf('{cardAdvice ? ('));
-    expect(block).toContain('testID="model-none-dismiss"');
-    expect(block).toContain('t("safety.dismiss")');
-    expect(block).toContain("type.caption");
-    expect(block).not.toContain("toUpperCase()");
-    expect(block).not.toContain("type.monoLabel");
-  });
-});
-
 describe("item 16 · a Hebrew answer mirrors its labels with its text", () => {
-  it("the assistant row derives one direction flag and hands it to the ledger", () => {
+  it("the assistant row derives one direction flag and uses it for its label", () => {
     const src = read("components/chat/AssistantMessage.tsx");
     expect(src).toContain('const rtl = dir === "rtl";');
     expect(src).toContain("rtl ? styles.end : null");
-    expect(src).toContain("<Ledger message={row} nCtx={nCtx} quant={quant} onUnlock={onUnlock} rtl={rtl} />");
-  });
-  it("the ledger disclosure and its rows mirror too", () => {
-    const src = read("components/chat/Ledger.tsx");
-    expect(src).toContain("rtl ? styles.toggleRtl : null");
-    expect(src).toContain("rtl ? styles.rowRtl : null");
-    expect(src).toContain('toggleRtl: { flexDirection: "row-reverse", alignSelf: "flex-end" }');
   });
 });
 

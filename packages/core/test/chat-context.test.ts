@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANSWER_CEILING, ASSISTANT_LINE, IMAGE_WRAPPER_TOKENS, LENGTH_TOKENS, PLAIN_SAFETY_BASELINE, REPLY_RESERVE_TOKENS, SAFETY_BASELINE, buildPrompt, calibrate, composeSystemPrompt, contextLevel, estimateTokens, planSummary, replyReserve, turnSystemPrompt } from "../src/index";
+import { ANSWER_CEILING, ASSISTANT_LINE, LENGTH_TOKENS, REPLY_RESERVE_TOKENS, SAFETY_BASELINE, buildPrompt, calibrate, composeSystemPrompt, estimateTokens, replyReserve, turnSystemPrompt } from "../src/index";
 
 const msg = (id: string, role: "user" | "assistant", content: string) => ({ id, role, content });
 
@@ -56,40 +56,6 @@ describe("buildPrompt", () => {
   });
 });
 
-describe("contextLevel", () => {
-  it("is ok below 80%, warn from 80%, full from 92%", () => {
-    expect(contextLevel(0.5)).toBe("ok");
-    expect(contextLevel(0.8)).toBe("warn");
-    expect(contextLevel(0.91)).toBe("warn");
-    expect(contextLevel(0.92)).toBe("full");
-    expect(contextLevel(1.4)).toBe("full");
-  });
-});
-
-describe("planSummary", () => {
-  const messages = [msg("1", "user", "q1"), msg("2", "assistant", "a1"), msg("3", "user", "q2"), msg("4", "assistant", "a2"), msg("5", "user", "q3"), msg("6", "assistant", "a3")];
-
-  it("folds everything but the most recent turns and asks for a summary in the conversation's language", () => {
-    const plan = planSummary(messages, undefined, 2);
-    expect(plan.toSummarize.map((m) => m.id)).toEqual(["1", "2", "3", "4"]);
-    expect(plan.upTo).toBe("4");
-    expect(plan.request[0]!.role).toBe("system");
-    expect(plan.request[1]!.content).toContain("User: q1");
-    expect(plan.request[1]!.content).toContain("Assistant: a2");
-    expect(plan.request[1]!.content).not.toContain("q3");
-  });
-
-  it("continues from a previous summary and returns nothing when there is nothing new to fold", () => {
-    const plan = planSummary(messages, { summary: "S1", upTo: "4" }, 2);
-    expect(plan.toSummarize).toEqual([]);
-    expect(plan.upTo).toBe("4");
-    expect(plan.request).toEqual([]);
-    const more = planSummary([...messages, msg("7", "user", "q4"), msg("8", "assistant", "a4")], { summary: "S1", upTo: "4" }, 2);
-    expect(more.toSummarize.map((m) => m.id)).toEqual(["5", "6"]);
-    expect(more.request[1]!.content).toContain("Earlier summary:\nS1");
-  });
-});
-
 describe("calibrate", () => {
   it("blends towards the measured ratio and clamps", () => {
     expect(calibrate(100, 150)).toBe(1.25);
@@ -98,36 +64,6 @@ describe("calibrate", () => {
     expect(calibrate(1, 1000)).toBe(3);
     expect(calibrate(1000, 1)).toBeCloseTo(0.5005, 4);
     expect(calibrate(1000, 1, 0.4)).toBeCloseTo(0.33, 5);
-  });
-});
-
-describe("buildPrompt with photos", () => {
-  const system = "s".repeat(1200);
-  const long = Array.from({ length: 60 }, (_, i) => msg(String(i), i % 2 ? "assistant" : "user", "w".repeat(400)));
-  const withPhoto = [...long, { id: "photo", role: "user" as const, content: "What does the board say?", images: ["file:///board.jpg"] }];
-
-  for (const [nCtx, cap] of [[4096, 1024], [2048, 512]] as const) {
-    it(`a long chat plus one photo at ${cap} image tokens fits ${nCtx} with the answer ceiling reserved`, () => {
-      const b = buildPrompt({ system, messages: withPhoto, nCtx, reserve: ANSWER_CEILING, imageTokens: cap });
-      expect(b.used + ANSWER_CEILING).toBeLessThanOrEqual(nCtx);
-      expect(b.messages.at(-1)!.images).toEqual(["file:///board.jpg"]);
-      expect(b.dropped).toBeGreaterThan(0);
-      /* Uncounted, the same photo would have pushed the prompt past the context. */
-      const blind = buildPrompt({ system, messages: withPhoto, nCtx, reserve: ANSWER_CEILING });
-      expect(blind.used + cap + IMAGE_WRAPPER_TOKENS + ANSWER_CEILING).toBeGreaterThan(nCtx);
-    });
-  }
-
-  it("each photo costs its cap plus the wrapper, older photo turns included", () => {
-    const messages = [{ ...msg("1", "user", "x".repeat(400)), images: ["a", "b"] }, msg("2", "assistant", "y".repeat(400))];
-    expect(buildPrompt({ system: "", messages, nCtx: 8192, imageTokens: 1024 }).used).toBe(2 * 104 + 2 * (1024 + IMAGE_WRAPPER_TOKENS));
-  });
-
-  it("no photo: the budget is exactly what it was", () => {
-    for (const nCtx of [2048, 4096]) {
-      const before = buildPrompt({ system, messages: long, nCtx });
-      expect(buildPrompt({ system, messages: long, nCtx, imageTokens: 1024 })).toEqual(before);
-    }
   });
 });
 
@@ -146,27 +82,15 @@ describe("replyReserve", () => {
       expect(b.used + ANSWER_CEILING).toBeLessThanOrEqual(nCtx);
     }
   });
-
-  it("2048 with a 2000-char system prompt, one 512 photo and the ceiling: the photo turn is still sent", () => {
-    const messages = [msg("1", "user", "w".repeat(400)), msg("2", "assistant", "w".repeat(400)), { id: "p", role: "user" as const, content: "Read this.", images: ["file:///note.jpg"] }];
-    const b = buildPrompt({ system: "s".repeat(2000), messages, nCtx: 2048, reserve: replyReserve(ANSWER_CEILING), imageTokens: 512 });
-    expect(b.messages.map((m) => m.role)).toEqual(["system", "user"]);
-    expect(b.messages.at(-1)!.images).toEqual(["file:///note.jpg"]);
-    expect(b.dropped).toBe(2);
-  });
 });
 
 describe("the no-internet sentence (round 127: invented scores and prices)", () => {
-  const system = (tier: "instant" | "fast" | "sharp", photos = false) => turnSystemPrompt({ familySafe: true, tier, photos });
-  it("every model is told it has no live data on a text turn", () => {
+  const system = (tier: "instant" | "fast" | "sharp") => turnSystemPrompt({ familySafe: true, tier });
+  it("every model is told it has no live data on every turn", () => {
     expect(SAFETY_BASELINE).toContain("Offline: no live weather, news, scores or prices; never guess them.");
     expect(system("fast").startsWith(SAFETY_BASELINE)).toBe(true);
     expect(system("sharp").startsWith(SAFETY_BASELINE)).toBe(true);
     /* Round 134N2: Instant made up the weather without the line, so every text turn has it. */
     expect(system("instant").startsWith(SAFETY_BASELINE)).toBe(true);
-    expect(system("instant", true).startsWith(PLAIN_SAFETY_BASELINE)).toBe(true);
-  });
-  it("a photo turn leaves the line out: the answer is in the photo, and Sharp added 'I cannot browse the internet' to it", () => {
-    for (const tier of ["fast", "sharp"] as const) expect(system(tier, true)).not.toContain("Offline");
   });
 });

@@ -94,11 +94,10 @@ describe("the mode switch is honoured in one place", () => {
 
 describe("the system prompt carries the line only while the mode is on, and only where it is not narrated back (F437)", () => {
   it("a larger model's text turn gets the one short line", () => {
-    expect(familySafeLine({ familySafe: true, tier: "fast", photos: false })).toBe(FAMILY_SAFE_LINE);
-    expect(familySafeLine({ familySafe: false, tier: "fast", photos: false })).toBeUndefined();
+    expect(familySafeLine({ familySafe: true, tier: "fast" })).toBe(FAMILY_SAFE_LINE);
+    expect(familySafeLine({ familySafe: false, tier: "fast" })).toBeUndefined();
   });
-  it("Instant and every photo turn get none", () => {
-    expect(familySafeLine({ familySafe: true, tier: "instant", photos: false })).toBeUndefined();
-    expect(familySafeLine({ familySafe: true, tier: "sharp", photos: true })).toBeUndefined();
+  it("Instant gets none", () => {
+    expect(familySafeLine({ familySafe: true, tier: "instant" })).toBeUndefined();
   });
 });

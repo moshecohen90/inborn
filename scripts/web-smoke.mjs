@@ -16,16 +16,8 @@
  *   1b. <html lang> in every locale (F384), and the passcode lock walked by keyboard and accessibility tree (F381);
  *   7. the development export (apps/mobile/web-build/dev, made by web:build) walks the same first run with zero React
  *      warnings: React only reports props it cannot put on an element in development builds (F371).
- *   8. round 93: a .txt and a .pdf attached through "+" -> "Add a file…" reach the model. The .txt is sent past the
- *      index-model card with the word search, the .pdf after Download installs the document index model from this
- *      host; both answers carry SOURCES naming the file.
-
- *  10. round 105: a photo attached through "+" -> Photo meets the photo-pack hold card; Download installs the projector
- *      from this host, the held message goes out by itself, and Instant's answer names something in the fixture (a red
- *      circle over the word CAT). The vault lists both extensions.
- *   9. F1: the same host turned deployed-like (every missing path, /models/<e5> included, answers the SPA shell, and the
- *      catalog points the index model at such a path). Download must fail as "not on the download server", nothing
- *      may load the shell as a model, and the file still answers with SOURCES on the word search.
+ *   8. round 93: a .txt and a .pdf attached through "+" -> "Add a file…" are read by their words, with no download; both
+ *      answers carry SOURCES naming the file, and the .txt answers again on the next visit.
  * Skips (exit 0) when the model or playwright-core is absent.
  *
  *   MODELS_DIR=/path/to/ggufs SMOKE_OUT_DIR=/tmp node scripts/web-smoke.mjs
@@ -64,7 +56,7 @@ const REQUIRED_THEMES = ["light", "dark"];
 const LAYOUT_SCREENS = [
   { id: "chat", path: "/", ready: "composer-input" },
   { id: "settings", path: "/settings", ready: "row-proof" },
-  { id: "paywall", path: "/paywall?reason=strictDocuments", ready: "web-price-pro" },
+  { id: "paywall", path: "/paywall?reason=document", ready: "web-price-pro" },
   { id: "proof", path: "/proof", ready: null },
   { id: "vault", path: "/vault", ready: "vault-web-door" },
   { id: "documents", path: "/documents", ready: null },
@@ -85,9 +77,6 @@ const RN_ONLY_ATTR_RE = /^(accessibility[a-z]+|importantforaccessibility|collaps
 const DEV_DIST = process.env.DEV_DIST ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "../apps/mobile/web-build/dev");
 const ATTACH_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/attach");
 const ATTACH_QUESTION = "What is this file about? Quote one sentence from it.";
-const PHOTO_FIXTURE = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/photo/red-circle-cat.png");
-const PHOTO_QUESTION = "What colour is the shape in this photo, what shape is it, and what word is written under it?";
-const PHOTO_TIMEOUT_MS = 10 * 60_000;
 const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
 
 const skip = (why) => {
@@ -260,26 +249,24 @@ async function settleScheme(page, want) {
   return seen;
 }
 
-/** Types a prompt, sends it, waits for the ledger under the answer (only rendered once streaming ends), reads the Free ledger rows from it. */
+/** Waits until the answer after `answers` earlier ones is on screen and the Stop button is gone, and returns its text. */
+async function finishedAnswer(page, answers) {
+  await page.getByTestId("assistant-text").nth(answers).waitFor({ timeout: ANSWER_TIMEOUT_MS });
+  await page.getByTestId("stop").waitFor({ state: "detached", timeout: ANSWER_TIMEOUT_MS });
+  return ((await page.getByTestId("assistant-text").last().textContent()) ?? "").trim();
+}
+
+/** Types a prompt, sends it and waits for the finished answer. */
 async function chat(page, out, prompt, loadedLines) {
-  const input = page.getByTestId("composer-input");
-  await input.fill(prompt);
+  const answers = await page.getByTestId("assistant-text").count();
+  await page.getByTestId("composer-input").fill(prompt);
+  const t0 = Date.now();
   await page.getByTestId("send").click();
-  const ledgerToggle = page.getByTestId("ledger-toggle").last();
-  await ledgerToggle.waitFor({ timeout: ANSWER_TIMEOUT_MS });
-  await ledgerToggle.click();
-  await page.getByTestId("ledger").last().waitFor({ timeout: 10_000 });
-  // Free shows §7.1's four rows only (model, quant, context, ms/token); tok/s is derived, TTFT is not shown.
-  const msPerToken = Number.parseInt((await page.getByTestId("ledger-msPerToken").last().textContent()) ?? "", 10);
-  out.tokPerSec = msPerToken > 0 ? Math.round(10_000 / msPerToken) / 10 : 0;
-  out.tokens = ((await page.getByTestId("ledger-context").last().textContent()) ?? "").trim();
-  if ((await page.getByTestId("ledger-detail-pro").count()) === 0) throw new Error("free ledger is missing the Pro detail row");
-  out.answer = ((await page.getByTestId("assistant-text").last().textContent()) ?? "").trim();
-  out.modelChip = ((await page.getByTestId("model-chip").textContent()) ?? "").trim();
+  out.answer = await finishedAnswer(page, answers);
+  out.answerMs = Date.now() - t0;
   const loaded = loadedLines.map((l) => LOADED_RE.exec(l)).find(Boolean);
   if (loaded) Object.assign(out, { engineLoadMs: Number(loaded[1]), threads: Number(loaded[2]), gpuLayers: Number(loaded[4]) });
   if (!out.answer) throw new Error("empty answer");
-  if (!(out.tokPerSec > 0)) throw new Error(`ledger did not report usage: ms/token=${msPerToken}`);
 }
 
 /* The catalog host is not a foreign host when the run points the manifest at it: that download IS what is being proven.
@@ -390,78 +377,26 @@ async function waitForEngineAfter(lines, from) {
   throw new Error("the engine never loaded");
 }
 
-/* Round 44 (11.10): a hold-card Download above 200 MB opens the vault's confirm sheet first; the smoke answers it like a user. */
-async function confirmIfAsked(p) {
-  const sheet = p.getByTestId("confirm-download");
-  if (await sheet.waitFor({ timeout: 3_000 }).then(() => true, () => false)) await sheet.click();
-}
-
-/**
- * Round 93: attaches `file` in a fresh chat, asks about it, answers the index-model card with `onHold` when it shows,
- * and returns what the reader saw. The answer is done when its ledger row appears (rendered once streaming ends).
- */
-async function attachAndAsk(page, consoleLines, file, onHold) {
+/** Round 93: attaches `file` in a fresh chat, asks about it, and returns what the reader saw. */
+async function attachAndAsk(page, consoleLines, file) {
   const from = consoleLines.length;
   await page.goto(server.url);
   await page.getByTestId("composer-input").waitFor({ timeout: LOAD_TIMEOUT_MS });
   /* Send does nothing until the engine is up; the Chat screen logs the load. */
   await waitForEngineAfter(consoleLines, from);
-  const answers = await page.getByTestId("ledger-toggle").count();
+  const answers = await page.getByTestId("assistant-text").count();
   await page.getByTestId("attach").click();
   const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 15_000 }), page.getByTestId("attach-import").click()]);
   await chooser.setFiles(path.join(ATTACH_DIR, file));
   await page.getByTestId("attached-docs").filter({ hasText: file }).waitFor({ timeout: 30_000 });
   await page.getByTestId("composer-input").fill(ATTACH_QUESTION);
   await page.getByTestId("send").click();
-  const seen = { file };
-  if (await page.getByTestId("docs-hold").waitFor({ timeout: 10_000 }).then(() => true, () => false)) {
-    seen.hold = ((await page.getByTestId("docs-hold").textContent()) ?? "").trim();
-    seen.holdScreenshot = path.join(outDir, `web-smoke-attach-hold-${file}.png`);
-    await page.screenshot({ path: seen.holdScreenshot });
-    await onHold(page, seen);
-  }
-  const ledger = page.getByTestId("ledger-toggle");
-  for (let i = 0; i < ANSWER_TIMEOUT_MS / 200 && (await ledger.count()) <= answers; i++) await page.waitForTimeout(200);
-  if ((await ledger.count()) <= answers) throw new Error(`${file}: no answer arrived`);
-  seen.answer = ((await page.getByTestId("assistant-text").last().textContent()) ?? "").trim();
+  const seen = { file, answer: await finishedAnswer(page, answers) };
   seen.sources = ((await page.getByTestId("citations").last().textContent({ timeout: 2_000 }).catch(() => "")) ?? "").trim();
-  seen.wordsOnly = (await page.getByTestId("docs-lexical").count()) > 0;
-  seen.noneMatched = (await page.getByTestId("none-matched").count()) > 0;
   seen.screenshot = path.join(outDir, `web-smoke-attach-${file}.png`);
   await page.screenshot({ path: seen.screenshot, fullPage: true });
   if (!seen.answer) throw new Error(`${file}: empty answer`);
-  if (seen.noneMatched) throw new Error(`${file}: the answer says nothing in the file matched a question about the file`);
   if (!seen.sources.includes(file)) throw new Error(`${file}: the answer carries no SOURCES naming the file (sources: "${seen.sources}", answer: "${seen.answer.slice(0, 160)}")`);
-  return seen;
-}
-
-/**
- * Round 105: attaches the fixture photo in a fresh chat through "+" -> Photo and sends the question. Returns the hold
- * card's text when one shows; `onHold` answers it.
- */
-async function photoAndAsk(page, consoleLines, onHold) {
-  const from = consoleLines.length;
-  await page.goto(server.url);
-  await page.getByTestId("composer-input").waitFor({ timeout: LOAD_TIMEOUT_MS });
-  await waitForEngineAfter(consoleLines, from);
-  const answers = await page.getByTestId("ledger-toggle").count();
-  await page.getByTestId("attach").click();
-  const seen = { photoRowDisabled: (await page.getByTestId("attach-photo").getAttribute("aria-disabled")) === "true" };
-  if (seen.photoRowDisabled) throw new Error("the attach sheet's Photo row is disabled in the browser");
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 15_000 }), page.getByTestId("attach-photo").click()]);
-  await chooser.setFiles(PHOTO_FIXTURE);
-  await page.getByTestId("pending-images").waitFor({ timeout: 30_000 });
-  await page.getByTestId("composer-input").fill(PHOTO_QUESTION);
-  await page.getByTestId("send").click();
-  if (await page.getByTestId("vision-hold").waitFor({ timeout: 15_000 }).then(() => true, () => false)) {
-    seen.hold = ((await page.getByTestId("vision-hold").textContent()) ?? "").trim();
-    if (await onHold(page, seen)) return seen;
-  }
-  const ledger = page.getByTestId("ledger-toggle");
-  for (let i = 0; i < PHOTO_TIMEOUT_MS / 250 && (await ledger.count()) <= answers; i++) await page.waitForTimeout(250);
-  if ((await ledger.count()) <= answers) throw new Error("the photo got no answer");
-  seen.answer = ((await page.getByTestId("assistant-text").last().textContent()) ?? "").trim();
-  seen.photoTurn = consoleLines.slice(from).find((l) => /\[wllama\] photo turn/.test(l)) ?? null;
   return seen;
 }
 
@@ -831,8 +766,8 @@ try {
     if (await page.getByTestId("model-gone-why").count()) throw new Error("a model the reader chose is described as cleared by the browser");
     await page.getByTestId("download-model").click();
     await waitForEngine(page, out, consoleLines, t0);
-    out.modelChip = ((await page.getByTestId("model-chip").textContent()) ?? "").trim();
-    if (!out.modelChip.toLowerCase().includes(out.chosen.split("-")[0])) throw new Error(`the chat runs ${out.modelChip} after choosing ${out.chosen}`);
+    out.engineLine = consoleLines.find((l) => LOADED_RE.test(l)) ?? "";
+    if (!out.engineLine.includes(`loaded ${out.chosen} `)) throw new Error(`the chat runs "${out.engineLine}" after choosing ${out.chosen}`);
     await chat(page, out, PROMPT, consoleLines);
     noPageErrors(pageErrors, "after choosing another model");
     out.screenshot = path.join(outDir, "web-smoke-switched.png");
@@ -842,20 +777,14 @@ try {
     await page.close();
   }
 
-  /* 8. Round 93: attached files reach the model, with and without the document index model. Round 101 (F399): the
-     .txt is read by its words in one page load and the index model lands in the next, as a user's second visit. */
+  /* 8. Round 93: attached files are read by their words with nothing to download, now and on the next visit (F399). */
   {
     let page = await context.newPage();
     let { consoleLines, pageErrors, hosts } = observe(page);
     lastPage = page;
     lastConsole = consoleLines;
     const out = (result.attach = {});
-    const manifest = await (await page.request.get(new URL("/models/manifest.json", server.url).href)).json();
-    out.indexModelServed = !!manifest.companions?.some((c) => c.id === "embed-e5");
-    /* The .txt goes out on the word search: the card must offer it, and the answer must say it was a word search. */
-    out.txt = await attachAndAsk(page, consoleLines, "greenhouse-notes.txt", async (p) => p.getByTestId("docs-hold-words").click());
-    if (!out.txt.hold) throw new Error("a file with no index model behind it was sent without the index-model card");
-    if (!out.txt.wordsOnly) throw new Error("a word-search answer does not say it was a word search");
+    out.txt = await attachAndAsk(page, consoleLines, "greenhouse-notes.txt");
     noPageErrors(pageErrors, "attach pass, first visit");
     const firstHosts = [...hosts];
     await page.close();
@@ -865,123 +794,20 @@ try {
     for (const h of firstHosts) hosts.add(h);
     lastPage = page;
     lastConsole = consoleLines;
-    /* The .pdf installs the index model from this host (the card's Download), then goes out by itself. */
-    out.pdf = await attachAndAsk(page, consoleLines, "turbine-report.pdf", async (p, seen) => {
-      if (!out.indexModelServed) return p.getByTestId("docs-hold-words").click();
-      await p.getByTestId("docs-hold-download").click().then(() => confirmIfAsked(p));
-      await p.getByTestId("docs-hold").waitFor({ state: "detached", timeout: LOAD_TIMEOUT_MS }).catch(async () => {
-        seen.downloadError = await p.getByTestId("docs-hold-error").textContent({ timeout: 1000 }).catch(() => null);
-        throw new Error(`the index-model download did not finish: ${seen.downloadError ?? "card still up"}`);
-      });
-    });
-    if (out.indexModelServed && out.pdf.wordsOnly) throw new Error("the index model was installed but the answer still used the word search");
-    /* F399: the first visit's .txt is rebuilt from the bytes the browser kept, never "damaged", and answers again. */
+    out.pdf = await attachAndAsk(page, consoleLines, "turbine-report.pdf");
     await page.goto(new URL("/documents", server.url).href);
     const txtRow = page.locator('[data-testid^="doc-row-"]').filter({ hasText: "greenhouse-notes.txt" });
     for (let i = 0; i < 300 && !/Indexed/.test((await txtRow.textContent({ timeout: 30_000 })) ?? ""); i++) await page.waitForTimeout(200);
     out.txtRowNextVisit = ((await txtRow.textContent()) ?? "").trim();
     await page.screenshot({ path: path.join(outDir, "web-smoke-attach-next-visit-documents.png"), fullPage: true });
-    if (!/Indexed/.test(out.txtRowNextVisit)) throw new Error(`a file read by its words in the first visit is not readable in the next: "${out.txtRowNextVisit}"`);
-    out.txtAgain = await attachAndAsk(page, consoleLines, "greenhouse-notes.txt", async (p) => p.getByTestId("docs-hold-words").click());
-    if (out.indexModelServed && out.txtAgain.wordsOnly) throw new Error("the first visit's file still answers by its words after the index model landed");
+    if (!/Indexed/.test(out.txtRowNextVisit)) throw new Error(`a file read in the first visit is not readable in the next: "${out.txtRowNextVisit}"`);
+    out.txtAgain = await attachAndAsk(page, consoleLines, "greenhouse-notes.txt");
     const deadKeys = consoleLines.filter((l) => /blob:inborn|Content Security Policy/.test(l));
     if (deadKeys.length) throw new Error(`the next visit reached for a file of the first one: ${deadKeys[0]}`);
     out.ragLines = consoleLines.filter((l) => /\[(rag|documents)\]/.test(l));
     noPageErrors(pageErrors, "attach pass");
     if (foreignHosts(hosts).length) throw new Error(`the attach pass talked to ${foreignHosts(hosts).join(", ")}`);
     await page.close();
-  }
-
-
-  /* 10. Round 105: the photo pack is an extension the first photo downloads, and then the browser sees. */
-  {
-    const page = await context.newPage();
-    const { consoleLines, pageErrors } = observe(page);
-    lastPage = page;
-    lastConsole = consoleLines;
-    const out = (result.photo = {});
-    out.served = !!resolveFile("/models/mmproj-Qwen3.5-0.8B-F16.gguf", defaults);
-    const seen = await photoAndAsk(page, consoleLines, async (p, s) => {
-      await p.screenshot({ path: path.join(outDir, "web-smoke-photo-hold.png") });
-      if (!out.served) {
-        s.unavailable = ((await p.getByTestId("vision-hold-body").textContent()) ?? "").trim();
-        return true;
-      }
-      await p.getByTestId("vision-hold-download").click().then(() => confirmIfAsked(p));
-      await p.getByTestId("vision-hold").waitFor({ state: "detached", timeout: PHOTO_TIMEOUT_MS }).catch(async () => {
-        s.downloadError = await p.getByTestId("vision-hold-error").textContent({ timeout: 1000 }).catch(() => null);
-        throw new Error(`the photo pack download did not finish: ${s.downloadError ?? "card still up"}`);
-      });
-      return false;
-    });
-    Object.assign(out, seen);
-    if (!out.hold) throw new Error("a photo with no photo pack in the browser went out without the hold card");
-    if (out.served) {
-      await page.screenshot({ path: path.join(outDir, "web-smoke-photo-answer.png"), fullPage: true });
-      const a = out.answer.toLowerCase();
-      out.names = ["red", "circle", "round", "cat"].filter((w) => new RegExp(`\\b${w}`).test(a));
-      if (!out.names.length) throw new Error(`the photo answer names nothing in the fixture: "${out.answer.slice(0, 200)}"`);
-      await page.goto(new URL("/vault", server.url).href);
-      await page.getByTestId("vault-extensions").waitFor({ timeout: 60_000 });
-      /* The section starts every extension as missing and reads OPFS after mount; the check waits for that read, not the first frame. */
-      await page.getByTestId("ext-remove-vision-qwen35").waitFor({ timeout: 30_000 }).catch(() => undefined);
-      out.vault = ((await page.getByTestId("vault-extensions").textContent()) ?? "").trim();
-      for (const id of ["embed-e5", "vision-qwen35"]) if (!(await page.getByTestId(`ext-row-${id}`).count())) throw new Error(`the vault's Extensions section has no ${id} row`);
-      if (!(await page.getByTestId("ext-remove-vision-qwen35").count())) throw new Error("the downloaded photo pack has no Remove in the vault");
-    }
-    noPageErrors(pageErrors, "photo pass");
-    await page.close();
-  }
-
-  /* 9. F1: app.inbornapp.com answered /models/<e5> with its SPA shell; a HEAD probe took that for the model and wllama died on '<!DO'. */
-  {
-    /* A browser that has never had the index model: its own context, so pass 8's install and library are not in it. */
-    const fresh = await browser.newContext({ viewport: { width: 1180, height: 800 } });
-    await withKeptChat(fresh);
-    const page = await fresh.newPage();
-    const { consoleLines, pageErrors } = observe(page);
-    lastPage = page;
-    lastConsole = consoleLines;
-    const out = (result.deployedLike = {});
-    const saved = { deployedLike: server.opts.deployedLike, indexOrigin: server.opts.indexOrigin };
-    server.opts.deployedLike = true;
-    server.opts.indexOrigin = server.url;
-    try {
-      await page.goto(server.url);
-      await page.getByTestId("download-door").waitFor({ timeout: 60_000 });
-      if (!(await page.getByTestId("web-model-choose-instant").count())) await page.getByTestId("web-model-options-toggle").click();
-      if (await page.getByTestId("web-model-choose-instant").count()) await page.getByTestId("web-model-choose-instant").click();
-      await page.getByTestId("download-model").click();
-      await page.getByTestId("composer-input").waitFor({ timeout: LOAD_TIMEOUT_MS });
-      const probe = await page.request.get(new URL("/models/multilingual-e5-large-instruct-Q6_K.gguf", server.url).href);
-      out.shellForIndexModel = `${probe.status()} ${probe.headers()["content-type"]}`;
-      if (!/^200 text\/html/.test(out.shellForIndexModel)) throw new Error(`the deployed-like host did not answer the shell: ${out.shellForIndexModel}`);
-      out.txt = await attachAndAsk(page, consoleLines, "greenhouse-notes.txt", async (p, seen) => {
-        await p.getByTestId("docs-hold-download").click().then(() => confirmIfAsked(p));
-        seen.downloadError = ((await p.getByTestId("docs-hold-error").textContent({ timeout: 60_000 }).catch(() => "")) ?? "").trim();
-        await p.screenshot({ path: path.join(outDir, "web-smoke-deployed-like-hold-error.png") });
-        await p.getByTestId("docs-hold-words").click();
-      });
-      if (!/not on the download server/i.test(out.txt.downloadError ?? "")) throw new Error(`a shell served as the index model did not fail as "not on the download server": "${out.txt.downloadError}"`);
-      if (!out.txt.wordsOnly) throw new Error("the word-search answer on the deployed-like host does not say so");
-      const bad = consoleLines.filter((l) => /\[wllama\] embedder .* loaded|invalid magic|run OCR/i.test(l));
-      if (bad.length) throw new Error(`the shell was taken for a model: ${bad[0]}`);
-      out.modelLines = consoleLines.filter((l) => /not a model file|\[(rag|documents)\]/.test(l));
-      /* Round 105: the projector goes through the same downloader, so a shell in its place is "not on the download server" too. */
-      const photo = await photoAndAsk(page, consoleLines, async (p, seen) => {
-        await p.getByTestId("vision-hold-download").click().then(() => confirmIfAsked(p));
-        seen.downloadError = ((await p.getByTestId("vision-hold-error").textContent({ timeout: 60_000 }).catch(() => "")) ?? "").trim();
-        await p.screenshot({ path: path.join(outDir, "web-smoke-deployed-like-photo-hold.png") });
-        return true;
-      });
-      out.photoError = photo.downloadError;
-      if (!/not on the download server/i.test(out.photoError ?? "")) throw new Error(`a shell served as the projector did not fail as "not on the download server": "${out.photoError}"`);
-      if (consoleLines.some((l) => /\+ projector in/.test(l))) throw new Error("the shell was loaded as the projector");
-      noPageErrors(pageErrors, "deployed-like pass");
-    } finally {
-      Object.assign(server.opts, saved);
-    }
-    await fresh.close();
   }
   await context.close();
 
@@ -1068,7 +894,7 @@ try {
     const page = await fresh.newPage();
     lastPage = page;
     const out = (result.paywallWithoutModel = {});
-    await page.goto(new URL("/paywall?reason=strictDocuments", server.url).href);
+    await page.goto(new URL("/paywall?reason=document", server.url).href);
     await page.getByTestId("web-price-pro").waitFor({ timeout: 60_000 });
     out.pro = ((await page.getByTestId("web-price-pro").textContent()) ?? "").trim();
     out.why = ((await page.getByTestId("paywall-why").textContent({ timeout: 5_000 }).catch(() => "")) ?? "").trim();
@@ -1147,7 +973,6 @@ try {
       door: await lastPage.getByTestId("download-door").textContent({ timeout: 1000 }).catch(() => null),
       error: await lastPage.getByTestId("download-error").textContent({ timeout: 1000 }).catch(() => null),
       status: await lastPage.getByTestId("status-line").textContent({ timeout: 1000 }).catch(() => null),
-      modelChip: await lastPage.getByTestId("model-chip").textContent({ timeout: 1000 }).catch(() => null),
       console: lastConsole.slice(-30),
       screenshot: path.join(outDir, "web-smoke-fail.png"),
     };
@@ -1164,8 +989,8 @@ if (failure) {
 }
 const f = result.first;
 const o = result.offline;
-console.log(`PASS: first visit ready ${f.readyMs} ms · ${f.tokPerSec} tok/s · context ${f.tokens} · threads=${f.threads ?? "?"} · isolated=${f.crossOriginIsolated}`);
-if (o.readyMs) console.log(`PASS: offline visit ready ${o.readyMs} ms · ${o.tokPerSec} tok/s · context ${o.tokens} · requests=${o.requests.length} · model fetches=0`);
+console.log(`PASS: first visit ready ${f.readyMs} ms · answer in ${f.answerMs} ms · threads=${f.threads ?? "?"} · isolated=${f.crossOriginIsolated}`);
+if (o.readyMs) console.log(`PASS: offline visit ready ${o.readyMs} ms · answer in ${o.answerMs} ms · requests=${o.requests.length} · model fetches=0`);
 if (result.update.ok) console.log(`PASS: one reload after a deploy shows the new build (first paint ${result.update.idle.firstPaint}, then ${result.update.idle.after}); mid-download the "new version" line shows and its Refresh lands on ${result.update.busy.after}`);
 console.log(`PASS: the finished download asked the browser to keep the model: "${f.persistAsk}" (F411)`);
 if (result.returning.ok) {
@@ -1183,10 +1008,7 @@ console.log(`PASS: no React Native prop on the DOM, composer icons aria-hidden (
 if (result.dev.skipped) console.log(`SKIP: development export pass (${result.dev.skipped})`);
 else console.log(`PASS: development export walked the first visit (download in the empty chat) -> chat with 0 React warnings, 0 LogBox reports (${result.dev.failedRequests.length} failed requests: ${result.dev.failedRequests.join(", ") || "none"})`);
 console.log(`PASS: broken catalog door "${result.brokenCatalog.text}"`);
-console.log(`PASS: attached .txt answered on the word search with SOURCES "${result.attach.txt.sources}"; .pdf answered ${result.attach.indexModelServed ? "after installing the index model from this host" : "on the word search (no index model served)"} with SOURCES "${result.attach.pdf.sources}"; in the next page load the .txt row reads "${result.attach.txtRowNextVisit}" and answers again with SOURCES "${result.attach.txtAgain.sources}"${result.attach.txtAgain.wordsOnly ? " (words only)" : " by meaning"}`);
-if (result.photo.served) console.log(`PASS: a photo held on the photo-pack card, the pack downloaded from this host, and Instant answered naming ${result.photo.names.join(", ")}: "${result.photo.answer.slice(0, 120)}" (${result.photo.photoTurn ?? "no timing line"})`);
-else console.log(`PASS: no photo pack on this host, the photo is held with "${result.photo.unavailable}"`);
-console.log(`PASS: deployed-like host, the projector fails as "${result.deployedLike.photoError}"`);
+console.log(`PASS: attached files answered with nothing to download: .txt SOURCES "${result.attach.txt.sources}", .pdf SOURCES "${result.attach.pdf.sources}", .txt again on the next visit`);
 for (const screen of LAYOUT_SCREENS) {
   for (const width of REQUIRED_WIDTHS) {
     for (const theme of REQUIRED_THEMES) {

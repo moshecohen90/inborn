@@ -1,4 +1,4 @@
-import { BUNDLED_MANIFEST, betterForLanguage, expectedSpeed, goodLanguagesOf, modelChoices, offeredOn, rankModels, recommendationIsWeak, recommendationRoomNote, type CatalogModel, type DeviceProfile, type LanguageUpgrade, type ModelChoice, type ModelChoices, type RecommendInput, type RoomNote, type SpeedRange, type StorageRoom, type UseCase } from "@inborn/core";
+import { BUNDLED_MANIFEST, expectedSpeed, goodLanguagesOf, offeredOn, rankModels, recommendationRoomNote, type CatalogModel, type DeviceProfile, type RecommendInput, type RoomNote, type SpeedRange, type StorageRoom, type UseCase } from "@inborn/core";
 import { tierFits, type DeviceGate } from "./deviceGate";
 import type { WebModelSource } from "./modelDelivery";
 import { HEADROOM_BYTES, type ModelStatus, type StorageEstimate } from "./opfs";
@@ -71,7 +71,7 @@ function webRecommendInput({ sources, gate, languageCode = null, use = "chat", c
   return { use, languageCode, device: webDeviceProfile(gate), installed: [], room, catalog: eligible.map((s) => byId.get(s.id)).filter((m): m is CatalogModel => !!m) };
 }
 
-/** "Fast needs 1.55 GB; you have 944 MB, so Instant is recommended": the offer, the vault and the sheet print this one note. */
+/** "Fast needs 1.55 GB; you have 944 MB, so Instant is recommended": the offer and the vault print this one note. */
 export const webRoomNote = (input: WebChoicesInput): RoomNote | null => recommendationRoomNote(webRecommendInput(input));
 
 /**
@@ -111,67 +111,4 @@ export const recommendedChoice = (choices: readonly WebModelChoice[]): WebModelC
 export function chosenSource(choices: readonly WebModelChoice[], chosenId: string | null): WebModelSource | null {
   const chosen = chosenId ? choices.find((c) => c.source.id === chosenId) : undefined;
   return (chosen ?? recommendedChoice(choices))?.source ?? null;
-}
-
-const unblocked = ({ blocked: _blocked, ...row }: ModelChoice): ModelChoice => row;
-
-export interface WebSheetInput {
-  /** `WebBoot.choices`: what the door offers on this browser. */
-  choices: readonly WebModelChoice[];
-  gate: DeviceGate;
-  use: UseCase;
-  languageCode: string | null;
-  /** The model the page has loaded. */
-  currentId: string | null;
-  catalog?: readonly CatalogModel[];
-  /** `WebBoot.room`: the free space the door ranked with, so the sheet names the same model. */
-  room?: StorageRoom | null;
-}
-
-export interface WebSheetChoices extends ModelChoices {
-  /** Catalog models this browser is never offered (Pro, split files, above the gate): listed under "In the app", no action. */
-  inTheApp: ModelChoice[];
-}
-
-/**
- * The chat's Model sheet on the browser tier, ranked by `webModelChoices` for this chat's task and language: in an
- * ordinary chat it names the same RECOMMENDED as the door and the vault, and every model the door offers is a
- * choice here too, never "In the app".
- */
-export function webSheetChoices({ choices, gate, use, languageCode, currentId, catalog = WEB_CATALOG, room = null }: WebSheetInput): WebSheetChoices {
-  const installed = choices.filter((c) => c.installed || c.source.id === currentId).map((c) => c.source.id);
-  const sources = choices.map((c) => c.source);
-  const ranked = webModelChoices({ sources, gate, installed, languageCode, use, catalog, room });
-  const all = modelChoices({ use, languageCode, device: webDeviceProfile(gate), installed, currentId, catalog });
-  const rows = new Map([...all.installed, ...all.available, ...all.unavailable].map((c) => [c.model.id, c]));
-  /* The gate already decided these run here; a RAM floor the ranking applies only moves them down, as at the door. */
-  const offered = ranked.flatMap((c): ModelChoice[] => {
-    const row = rows.get(c.source.id);
-    return row ? [unblocked(row)] : [];
-  });
-  const here = new Set(offered.map((c) => c.model.id));
-  const top = ranked.find((c) => c.recommended);
-  const topRow = top ? offered.find((c) => c.model.id === top.source.id) : undefined;
-  const recommended = topRow ? { model: topRow.model, reason: topRow.reason } : null;
-  return {
-    installed: offered.filter((c) => c.installed),
-    available: offered.filter((c) => !c.installed),
-    unavailable: [],
-    /* Not "too big for N GB": the browser's reading is a guess, and the app on this same device may well run them. */
-    inTheApp: [...all.installed, ...all.available, ...all.unavailable].filter((c) => !here.has(c.model.id)).map(unblocked),
-    recommended,
-    recommendedWeak: !!recommended && recommendationIsWeak(recommended),
-    room: webRoomNote({ sources, gate, languageCode, use, catalog, room }),
-  };
-}
-
-/**
- * The chat's weak-language notice on the browser tier: `betterForLanguage` over what this browser offers, so it names
- * Fast for a Spanish chat on Instant instead of claiming nothing here is good at Spanish. Null when nothing offered does better.
- */
-export function webLanguageUpgrade({ choices, gate, use, languageCode, currentId, catalog = WEB_CATALOG }: WebSheetInput): LanguageUpgrade | null {
-  if (!languageCode || !currentId) return null;
-  const offered = new Set(choices.map((c) => c.source.id));
-  const installed = choices.filter((c) => c.installed || c.source.id === currentId).map((c) => c.source.id);
-  return betterForLanguage({ current: catalog.find((m) => m.id === currentId), use, languageCode, device: webDeviceProfile(gate), installed, catalog: catalog.filter((m) => offered.has(m.id)) });
 }

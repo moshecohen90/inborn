@@ -10,6 +10,7 @@ import { Screen } from "../../components/shell/Screen";
 import { Row, Section } from "../../components/shell/primitives";
 import { useType } from "../../services/type";
 import { buildHash } from "../../lib/appInfo";
+import { TechnicalDetails } from "./TechnicalDetails";
 
 const SUPPORT = "support@inbornapp.com";
 
@@ -50,6 +51,9 @@ export function About() {
       <Section title={t("about.help")}>
         <Row label={t("about.report")} sub={t("about.reportSub")} onPress={() => mail("Inborn: problem report", `${diagnostics}\n\n`)} chevron />
         <Row label={t("about.missing")} onPress={() => mail("Inborn: what's missing?", "")} chevron />
+      </Section>
+      <Section title={t("about.technical")}>
+        <TechnicalDetails />
       </Section>
       <Text style={[styles.foot, type.caption, { color: theme.text3 }]}>{t("about.footer")}</Text>
     </Screen>

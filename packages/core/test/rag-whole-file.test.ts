@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildRagPrompt,
@@ -70,13 +68,16 @@ describe("round 132 · which questions read the whole file", () => {
   const SUBJECT = ["When was the heat pump installed?", "How much rent does the tenant pay?", "מתי הותקנה משאבת החום?", "Summarize the heat pump warranty"];
   it.each(SUBJECT)("%s has a subject of its own and goes to retrieval", (q) => expect(fileAsk(q)).toBeNull());
 
-  it("the composer's Summarize suggestion, sent with a file attached, reads the whole file in every launch locale", () => {
-    for (const locale of ["en", "de", "es", "fr", "ja", "ko", "pt-BR", "zh-Hant"]) {
-      const strings = JSON.parse(readFileSync(join(__dirname, `../../i18n/locales/${locale}.json`), "utf8")) as Record<string, string>;
-      expect([locale, fileAsk(strings["chat.suggest.summarize.prompt"]!.trim())]).toEqual([locale, "summary"]);
-    }
-    expect.hasAssertions();
-  });
+  it.each([
+    ["en", "Summarize the following text in three bullet points:"],
+    ["de", "Fasse den folgenden Text in drei Stichpunkten zusammen:"],
+    ["es", "Resume el siguiente texto en tres puntos:"],
+    ["fr", "Résume le texte suivant en trois points :"],
+    ["ja", "次のテキストを3つの箇条書きで要約してください:"],
+    ["ko", "다음 텍스트를 세 개의 글머리 기호로 요약해 주세요:"],
+    ["pt-BR", "Resuma o texto a seguir em três tópicos:"],
+    ["zh-Hant", "請用三個重點摘要以下文字："],
+  ])("%s: a bare \"summarize this\", sent with a file attached, reads the whole file", (_locale, ask) => expect(fileAsk(ask)).toBe("summary"));
 });
 
 describe("round 132 · pages rebuilt from their passages", () => {
@@ -262,13 +263,13 @@ describe("round 132 · 'what is this file about' on its opening", () => {
   const hits: RetrievalHit[] = chunksOf("a", NINE.slice(0, 2)).map((chunk) => ({ chunk, score: 1, cosine: 0, bm25: 0, bm25Terms: 0 }));
 
   it("the model is told the passages are only the opening, so the answer never passes for a summary", () => {
-    const p = buildRagPrompt({ question: "What is this file about?", hits, docs, strict: false, nCtx: 4096, overview: true, opening: { pages: 2, of: 9 } });
+    const p = buildRagPrompt({ question: "What is this file about?", hits, docs, nCtx: 4096, overview: true, opening: { pages: 2, of: 9 } });
     expect(p.messages[0]!.content).toContain("only the opening of the file, pages 1–2 of 9");
     expect(p.messages[0]!.content).toContain("never present that as a summary of the whole file");
   });
 
   it("a file whose opening is all of it gets no such line", () => {
-    const p = buildRagPrompt({ question: "What is this file about?", hits, docs: new Map([["a", doc("a", 2)]]), strict: false, nCtx: 4096, overview: true, opening: { pages: 2, of: 2 } });
+    const p = buildRagPrompt({ question: "What is this file about?", hits, docs: new Map([["a", doc("a", 2)]]), nCtx: 4096, overview: true, opening: { pages: 2, of: 2 } });
     expect(p.messages[0]!.content).not.toContain("only the opening");
   });
 });

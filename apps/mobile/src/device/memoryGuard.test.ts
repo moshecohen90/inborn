@@ -9,14 +9,11 @@ const engine = vi.hoisted(() => {
     model: "fast",
     state: "loaded" as "unloaded" | "loading" | "loaded",
     generating: false,
-    vision: false,
     tokPerSec: 12,
     guardStop: false,
     stops: 0,
     unloads: [] as string[],
     switches: [] as string[],
-    releases: 0,
-    carried: false,
     /** The model whose weights are resident, when it is not the one the engine names. */
     weights: null as string | null,
     activity: new Set<(busy: boolean) => void>(),
@@ -54,24 +51,13 @@ vi.mock("../engine", () => ({
   getEngineState: () => engine.state,
   getLoadedModelId: () => (engine.state === "loaded" ? (engine.weights ?? engine.model) : null),
   getUnloadReason: () => null,
-  consumeCarriedOver: () => {
-    const was = engine.carried;
-    engine.carried = false;
-    return was;
-  },
   isGenerating: () => engine.generating,
   isWriting: () => false,
   loadSession: async () => undefined,
   noteBackground() {},
   noteForeground() {},
-  peekEngine: () => ({ model: { id: engine.model }, engine: { stats: () => ({ tokPerSec: engine.tokPerSec }), capabilities: () => ({ vision: engine.vision }) } }),
-  clearVisionEased() {},
+  peekEngine: () => ({ model: { id: engine.model }, engine: { stats: () => ({ tokPerSec: engine.tokPerSec }) } }),
   consumePausedByGuard: () => false,
-  releaseVision: async () => {
-    engine.releases++;
-    engine.vision = false;
-    return true;
-  },
   setGenerationCaps() {},
   setPauseCheck() {},
   stopGeneration: () => {
@@ -153,34 +139,9 @@ describe("the device guard after a memory switch (round 134E)", () => {
     busy(false);
   });
 
-  it("drops the picture projector on the first warning and keeps the model; a second warning soon after switches", async () => {
-    Object.assign(engine, { model: "fast", state: "loaded", vision: true, guardStop: false, stops: 0, unloads: [], switches: [], releases: 0 });
-    engine.activity.clear();
-    const guard = await freshGuard();
-    guard.setAvailableTiers(() => ["instant", "fast"]);
-    guard.subscribe(() => undefined);
-    await settle();
-    busy(true);
-    signals.onPatch?.({ memoryPressure: "warning" });
-    await settle();
-    expect({ stops: engine.stops, releases: engine.releases, unloads: engine.unloads, switches: engine.switches }).toEqual({ stops: 1, releases: 1, unloads: [], switches: [] });
-    expect(guard.getState()?.memoryPressure).toBe("normal");
-    busy(false);
-    await settle(5_000);
-
-    engine.guardStop = false;
-    busy(true);
-    signals.onPatch?.({ memoryPressure: "warning" });
-    await settle();
-    expect(engine.unloads).toEqual(["memory"]);
-    busy(false);
-    await settle();
-    expect(engine.switches).toEqual(["instant"]);
-  });
-
   /* Round 134J: build 40, J6. The answer running across the switch was credited to Instant and retired the line at once. */
-  it("keeps the out-of-memory line through the photo turn the switch carried over, and retires it on the next answer", async () => {
-    Object.assign(engine, { model: "fast", state: "loaded", vision: false, guardStop: false, stops: 0, unloads: [], switches: [], releases: 0, carried: false, weights: null });
+  it("keeps the out-of-memory line through an answer still on the old weights, and retires it on the next one", async () => {
+    Object.assign(engine, { model: "fast", state: "loaded", guardStop: false, stops: 0, unloads: [], switches: [], weights: null });
     engine.activity.clear();
     const guard = await freshGuard();
     guard.setAvailableTiers(() => ["instant", "fast"]);
@@ -204,15 +165,8 @@ describe("the device guard after a memory switch (round 134E)", () => {
     await settle();
     expect(line()).toBe("device.memory.switched");
 
-    /* The chat sends the stopped photo again on Instant: that answer ends under the line. */
-    engine.weights = null;
-    engine.carried = true;
-    busy(true);
-    busy(false);
-    await settle();
-    expect(line()).toBe("device.memory.switched");
-
     /* The next message's answer has read it. */
+    engine.weights = null;
     busy(true);
     busy(false);
     await settle();

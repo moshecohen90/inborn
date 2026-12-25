@@ -125,7 +125,7 @@ export function AirplaneTest({ onDone, doneLabel }: { onDone: () => void; doneLa
         <View testID="airplane-answer" style={styles.answer}>
           <View style={styles.answerHead}>
             <Seal size={20} state={busy ? "generating" : "sealed"} label={t("chat.sealed")} haptics={false} />
-            <MonoLabel>{t("chat.modelLabel", { model: modelName })}</MonoLabel>
+            <MonoLabel>{t("chat.modelLabel")}</MonoLabel>
           </View>
           {phase === "loading" ? <Text style={[type.bodySmall, { color: theme.text3 }]}>{t("chat.loading", { model: modelName })}</Text> : null}
           {error ? (

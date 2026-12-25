@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BUNDLED_MANIFEST, findExtension, modelParts, type CatalogModel } from "@inborn/core";
+import { BUNDLED_MANIFEST, modelParts, type CatalogModel } from "@inborn/core";
 
 /* The phone's disk: file uri → bytes, and the text of vault.json. */
 const sizes = new Map<string, number>();
@@ -72,10 +72,8 @@ vi.mock("../src/vault/devFlags", () => ({ DEV_MODELS_BASE_URL: undefined, devBui
 vi.mock("../src/vault/network", () => ({ networkKind: async () => "wifi" }));
 vi.mock("../src/services/storageFull", () => ({ reportStorageFull: () => undefined }));
 
-const { VaultStore, getVault } = await import("../src/vault/store");
+const { VaultStore } = await import("../src/vault/store");
 const { readRecord } = await import("../src/vault/record");
-const { extensionState } = await import("../src/extensions/store.native");
-const { holdView } = await import("../src/extensions/card");
 
 const settled = () => new Promise((r) => setTimeout(r, 0));
 const onDisk = () => JSON.parse(texts.get(RECORD) ?? "null") as { defaultModelId?: string; installs: Record<string, unknown> } | null;
@@ -149,7 +147,7 @@ describe("round 129 · Erase everything leaves the vault's memory equal to the d
   it("AppServices rescans the vault and drops the engine right after the wipe, before the next boot", () => {
     const src = readFileSync(join(__dirname, "../src/services/AppServices.tsx"), "utf8");
     const body = src.slice(src.indexOf("const wipeAll"), src.indexOf("const lock = useAppLock"));
-    const order = ["await wipe(opts)", "await getVault().rescan()", "forgetExtensions()", "await resetEngine()", "setGeneration("].map((s) => body.indexOf(s));
+    const order = ["await wipe(opts)", "await getVault().rescan()", "await resetEngine()", "setGeneration("].map((s) => body.indexOf(s));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
@@ -216,19 +214,5 @@ describe("round 129 · a model file gone at use time heals the vault", () => {
     expect(chat).toContain("useSyncExternalStore(subscribeVault, missingSnapshot)");
     const en = JSON.parse(readFileSync(join(__dirname, "../../../packages/i18n/locales/en.json"), "utf8")) as Record<string, string>;
     expect(en["chat.modelMissing"]).toBe("{model} is no longer on this {device}. Download it again in the vault.");
-  });
-});
-
-describe("round 129 · the document hold card follows the same truth as the library", () => {
-  it("a ready index model whose file is gone shows the Download offer, never 'Downloading… 100%'", async () => {
-    const vault = getVault();
-    await vault.ready();
-    expect(extensionState("embed-e5")).toMatchObject({ kind: "ready" });
-    sizes.delete(inVault(embed));
-    const state = extensionState("embed-e5");
-    expect(state).toEqual({ kind: "missing", bytes: embed.bytes });
-    const view = holdView(findExtension("embed-e5")!, state, { count: 1, size: "468 MB" });
-    expect(view.download).toEqual({ key: "extensions.download", params: { size: "468 MB" } });
-    expect(view.body.params).not.toHaveProperty("pct");
   });
 });

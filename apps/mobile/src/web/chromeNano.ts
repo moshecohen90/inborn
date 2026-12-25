@@ -32,7 +32,7 @@ export class ChromeNanoLM implements LocalLM {
   private last: Stats = { tokPerSec: 0, ttftMs: 0, ctxUsed: 0, memMB: 0 };
 
   capabilities(): Capabilities {
-    return { vision: false, tools: false, embeddings: false, maxContext: this.session?.nCtx ?? 4096 };
+    return { tools: false, maxContext: this.session?.nCtx ?? 4096 };
   }
 
   async load(model: ModelRef, opts: LoadOptions): Promise<Session> {
@@ -83,10 +83,6 @@ export class ChromeNanoLM implements LocalLM {
     const tokPerSec = completionTokens ? (completionTokens * 1000) / Math.max(1, performance.now() - started - ttft) : 0;
     this.last = { tokPerSec, ttftMs: ttft, ctxUsed: chat.inputUsage ?? 0, memMB: 0 };
     yield { done: { promptTokens: Math.round(prompt.length / 4), completionTokens, ttftMs: ttft, tokPerSec } };
-  }
-
-  async embed(): Promise<Float32Array[]> {
-    throw new Error("the Chrome Prompt API has no embeddings");
   }
 
   stats(): Stats {

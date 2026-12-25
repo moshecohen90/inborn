@@ -96,7 +96,7 @@ describe("detectUse with a file attached (round 133B)", () => {
 
 describe("the reply to thanks (round 133B)", () => {
   it("one line in the system prompt and the short plan, only for an acknowledgement", () => {
-    const base = { familySafe: false, tier: "instant" as const, photos: false };
+    const base = { familySafe: false, tier: "instant" as const };
     expect(turnSystemPrompt({ ...base, plainChat: "acknowledgement" })).toContain(SMALL_TALK_LINE);
     expect(turnSystemPrompt(base)).not.toContain(SMALL_TALK_LINE);
     const plan = planAnswerLength({ text: "thank you", use: "chat", plainChat: "acknowledgement" });
@@ -141,7 +141,7 @@ describe("plainChatKind (round 134A)", () => {
 });
 
 describe("the reply to a follow-up (round 134A)", () => {
-  const base = { familySafe: false, tier: "instant" as const, photos: false };
+  const base = { familySafe: false, tier: "instant" as const };
   it("its own line: apply it to the previous answer, ask when unclear, never the thanks line", () => {
     const system = turnSystemPrompt({ ...base, plainChat: "follow-up" });
     expect(system).toContain(FOLLOW_UP_LINE);

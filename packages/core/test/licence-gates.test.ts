@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FEATURES, FEATURE_LIST, FREE_LEDGER_ROWS, PAYWALL_BULLETS, UNBUILT_FEATURES, sellable } from "../src/licence";
+import { FEATURES, FEATURE_LIST, PAYWALL_BULLETS, UNBUILT_FEATURES, sellable } from "../src/licence";
 
 const en = JSON.parse(readFileSync(join(__dirname, "../../i18n/locales/en.json"), "utf8")) as Record<string, string>;
 
@@ -27,14 +27,6 @@ describe("the gate table carries no declared cuts", () => {
 
   it("every unbuilt key is a real key, and the built ones are not hidden in that list", () => {
     for (const f of UNBUILT_FEATURES) expect(FEATURE_LIST, f).toContain(f);
-    for (const wired of ["documents", "ocr", "strictDocuments", "detailedStats", "proModels"]) expect(UNBUILT_FEATURES, wired).not.toContain(wired);
-  });
-
-  it("the §7.3 document rows and the §7.8 statistics row are Pro, and the Free receipt is the four rows §7.1 names", () => {
-    expect(FEATURES.ocr).toBe("pro");
-    expect(FEATURES.strictDocuments).toBe("pro");
-    expect(FEATURES.detailedStats).toBe("pro");
-    expect(FREE_LEDGER_ROWS).toEqual(["model", "quant", "context", "msPerToken"]);
-    for (const detail of ["tokPerSec", "ttft", "tokens", "time"]) expect(FREE_LEDGER_ROWS, detail).not.toContain(detail);
+    for (const wired of ["documents", "proModels"]) expect(UNBUILT_FEATURES, wired).not.toContain(wired);
   });
 });

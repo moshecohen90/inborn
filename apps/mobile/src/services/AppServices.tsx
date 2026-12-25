@@ -11,7 +11,6 @@ import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, t
 import { prepareEngine, type Engine } from "../adapters";
 import { getEngine, hasSessionOverride, isGenerating, resetEngine, subscribeActivity, subscribeEngineState } from "../engine";
 import { getVault } from "../vault/store";
-import { forgetExtensions } from "../extensions/store";
 import { doneDelivery } from "../proof/deliveryLine";
 import { applyBootFloor, startDeviceGuard } from "../device/boot";
 import { getDeviceGuard } from "../device/guard";
@@ -350,7 +349,6 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     await wipe(opts);
     /* The vault and the engine still held the deleted models in memory; the next persist() wrote them back as installed. */
     await getVault().rescan();
-    forgetExtensions();
     await resetEngine();
     resetLibrary();
     bootGate.next();

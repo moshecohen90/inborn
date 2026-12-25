@@ -58,7 +58,7 @@ describe("exportChat", () => {
   ];
 
   it("writes Markdown with headings per turn and optional reasoning", () => {
-    const md = exportChat(chat, messages, "markdown", { modelNames: { instant: "Fast" } });
+    const md = exportChat(chat, messages, { modelNames: { instant: "Fast" } });
     expect(md.filename).toBe("Trip-to-Rome-plan.md");
     expect(md.mimeType).toBe("text/markdown");
     expect(md.body).toContain("# Trip to Rome / plan?");
@@ -68,23 +68,7 @@ describe("exportChat", () => {
     expect(md.body).not.toContain("think");
     expect(md.body.startsWith("---\nai_generated: true\ngenerator: Inborn\nmodel: Fast\ngenerated_at: ")).toBe(true);
     expect(md.body).toContain("Generated with Inborn (on-device AI). Verify before use.");
-    expect(exportChat(chat, messages, "markdown", { reasoning: true }).body).toContain("<details><summary>Reasoning</summary>");
-  });
-
-  it("writes plain text and JSON", () => {
-    const txt = exportChat(chat, messages, "text");
-    expect(txt.filename).toBe("Trip-to-Rome-plan.txt");
-    expect(txt.body.split("\n")[0]).toBe("Trip to Rome / plan?");
-    expect(txt.body).toContain("INSTANT · ");
-    expect(txt.body).toContain("Generated with Inborn (on-device AI). Verify before use.");
-    const json = exportChat(chat, messages, "json", { now: 0 });
-    const parsed = JSON.parse(json.body) as { aiGenerated: boolean; generator: string; chat: { title: string }; messages: { role: string; usage?: unknown; reasoning?: string }[] };
-    expect(parsed.aiGenerated).toBe(true);
-    expect(parsed.generator).toBe("Inborn (on-device AI)");
-    expect(parsed.chat.title).toBe(chat.title);
-    expect(parsed.messages).toHaveLength(2);
-    expect(parsed.messages[1]!.usage).toBeDefined();
-    expect(parsed.messages[1]!.reasoning).toBeUndefined();
+    expect(exportChat(chat, messages, { reasoning: true }).body).toContain("<details><summary>Reasoning</summary>");
   });
 
   it("makes safe file names for any script", () => {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryEmbeddingStore, hashEmbedder, type DocKind, type OpenedDocument, type TextExtractor } from "@inborn/core";
+import { MemoryEmbeddingStore, type DocKind, type OpenedDocument, type TextExtractor } from "@inborn/core";
 import { planDocsTurn } from "../lib/docsGate";
 
 /* The saved library, as the SQLCipher database would hold it. */
@@ -7,31 +7,27 @@ const saved = new MemoryEmbeddingStore();
 const files = new Map<string, string>();
 /* Held open per page so a test can ask its question while the document is still being read. */
 let hold: (() => void) | null = null;
-let embedderMissing = false;
-let embedderBroken = false;
+let readerBroken = false;
 
 vi.mock("./db", () => ({ openRagStore: async () => saved, ragStoreKind: () => "sqlcipher" }));
-/* F1: the deployed host served its SPA shell as the index model, and every embed call died on "invalid magic '<!DO'". */
-const brokenEmbedder = () => ({ ...hashEmbedder(64), embed: () => Promise.reject(new Error("invalid magic '<!DO'")) });
-vi.mock("./embedder", () => ({
-  EMBED_MODEL_ID: "embed-e5",
-  resolveEmbedder: () => (embedderMissing ? null : { path: "/embed.gguf", embedder: embedderBroken ? brokenEmbedder() : hashEmbedder(64), contextTokens: 512 }),
-}));
 vi.mock("./extract", () => ({
   nativeOcr: () => null,
   createExtractors: (): TextExtractor[] => [
     {
       supports: (kind: DocKind) => kind === "txt" || kind === "image" || kind === "pdf",
-      open: async (source): Promise<OpenedDocument> => ({
-        pages: 1,
-        page: async (page: number) => {
-          if (hold) await new Promise<void>((r) => (hold = r));
-          const text = files.get(source.uri) ?? "";
-          /* An empty page with no text layer is what a scan looks like: it ends as needs-ocr, never indexed. */
-          return { page: page + 1, text, needsOcr: !text };
-        },
-        close: async () => undefined,
-      }),
+      open: async (source): Promise<OpenedDocument> => {
+        if (readerBroken) throw new Error("the reader stopped");
+        return {
+          pages: 1,
+          page: async (page: number) => {
+            if (hold) await new Promise<void>((r) => (hold = r));
+            const text = files.get(source.uri) ?? "";
+            /* An empty page with no text layer is what a scan looks like where nothing can read pictures. */
+            return { page: page + 1, text, needsOcr: !text };
+          },
+          close: async () => undefined,
+        };
+      },
     },
   ],
 }));
@@ -52,7 +48,7 @@ vi.mock("./files", () => ({
   sizeOf: (uri: string) => (files.get(uri) ?? "").length || 1,
   storedDocPath: (uri: string) => uri,
 }));
-let prefs = { strict: false, attachments: {} as Record<string, string[]> };
+let prefs = { attachments: {} as Record<string, string[]> };
 vi.mock("./prefs", () => ({ readPrefs: () => prefs, writePrefs: (p: typeof prefs) => void (prefs = p) }));
 
 const { DocumentLibrary } = await import("./library");
@@ -79,9 +75,8 @@ beforeEach(async () => {
   for (const d of await saved.listDocuments()) await saved.deleteDocument(d.id);
   files.clear();
   hold = null;
-  embedderMissing = false;
-  embedderBroken = false;
-  prefs = { strict: false, attachments: {} };
+  readerBroken = false;
+  prefs = { attachments: {} };
 });
 
 describe("attachmentState: what the chat may answer from (QA F125/F126)", () => {
@@ -95,7 +90,7 @@ describe("attachmentState: what the chat may answer from (QA F125/F126)", () => 
     expect(mid.indexing).toBe(true);
     expect(mid.reading).toBe(1);
     /* This is the turn that invented an access code on the 6T: it must wait, not go to the model. */
-    expect(planDocsTurn({ strict: false, ...mid })).toEqual({ kind: "wait" });
+    expect(planDocsTurn(mid)).toEqual({ kind: "wait" });
 
     const waited = library.whenAttachmentsRead("chat-1");
     let done = false;
@@ -112,22 +107,10 @@ describe("attachmentState: what the chat may answer from (QA F125/F126)", () => 
     const after = library.attachmentState("chat-1");
     expect(after.indexing).toBe(false);
     expect(after.hasIndex).toBe(true);
-    expect(planDocsTurn({ strict: false, ...after })).toEqual({ kind: "retrieve" });
+    expect(planDocsTurn(after)).toEqual({ kind: "retrieve" });
   });
 
-  it("a photo attached as a file is reported as a picture, not as a scan to OCR", async () => {
-    /* On the 6T, OCR on door.jpg finished "empty · 0 chunks": a door has no text, so OCR is a dead end and the Photo button is not. */
-    const library = new DocumentLibrary();
-    await attach(library, "chat-1", "door.jpg", "");
-    await settle(library);
-
-    const state = library.attachmentState("chat-1");
-    expect(state.hasIndex).toBe(false);
-    expect(state.blocked).toBe("image");
-    expect(planDocsTurn({ strict: false, ...state })).toEqual({ kind: "refuse", messageKey: "documents.photoNotText" });
-  });
-
-  it("a scan that was never OCR'd is reported as needs-ocr, so the turn says so instead of answering", async () => {
+  it("a scan nothing here can read has no text, so the turn says so instead of answering", async () => {
     const library = new DocumentLibrary();
     await attach(library, "chat-1", "scan.pdf", "");
     await settle(library);
@@ -135,21 +118,8 @@ describe("attachmentState: what the chat may answer from (QA F125/F126)", () => 
     const state = library.attachmentState("chat-1");
     expect(state.hasIndex).toBe(false);
     expect(state.indexing).toBe(false);
-    expect(state.blocked).toBe("needs-ocr");
-    expect(planDocsTurn({ strict: false, ...state })).toEqual({ kind: "refuse", messageKey: "documents.needsOcr" });
-  });
-
-  /* Round 93 replaced the refusal: a file with no index model behind it is read by its words and searched that way. */
-  it("reads the file by its words when the index model is missing, so the turn searches it", async () => {
-    embedderMissing = true;
-    const library = new DocumentLibrary();
-    await attach(library, "chat-1", "handbook.txt", "the access code is ZR-4471-QX");
-    await settle(library);
-
-    const state = library.attachmentState("chat-1");
-    expect(state.blocked).toBeNull();
-    expect(state.hasIndex).toBe(true);
-    expect(planDocsTurn({ strict: false, ...state })).toEqual({ kind: "retrieve" });
+    expect(state.blocked).toBe("no-text");
+    expect(planDocsTurn(state)).toEqual({ kind: "refuse", messageKey: "documents.noText" });
   });
 
   it("a chat with no attachment is untouched: no wait, no refusal", async () => {
@@ -159,7 +129,7 @@ describe("attachmentState: what the chat may answer from (QA F125/F126)", () => 
 
     const state = library.attachmentState("chat-1");
     expect(state).toEqual({ hasAttachment: false, hasIndex: false, indexing: false, blocked: null, reading: 0 });
-    expect(planDocsTurn({ strict: false, ...state })).toEqual({ kind: "model" });
+    expect(planDocsTurn(state)).toEqual({ kind: "model" });
     await expect(library.whenAttachmentsRead("chat-1")).resolves.toBeUndefined();
   });
 
@@ -201,7 +171,7 @@ describe("adding the same file again (QA F139)", () => {
 
     const state = library.attachmentState("chat-1");
     expect(state.hasIndex).toBe(true);
-    expect(planDocsTurn({ strict: false, ...state })).toEqual({ kind: "retrieve" });
+    expect(planDocsTurn(state)).toEqual({ kind: "retrieve" });
   });
 
   it("leaves an indexed twin alone: adding it again does not re-read it", async () => {
@@ -215,17 +185,6 @@ describe("adding the same file again (QA F139)", () => {
     expect(again.id).toBe(first.id);
     expect(library.attachmentState("chat-1").indexing).toBe(false);
     expect(library.state().documents.find((d) => d.id === first.id)?.chunkCount).toBe(chunks);
-  });
-
-  it("does not re-read a scan: OCR stays the user's decision", async () => {
-    const library = new DocumentLibrary();
-    const first = await attach(library, "chat-1", "scan.txt", "");
-    await settle(library);
-    expect(library.attachmentState("chat-1").blocked).toBe("needs-ocr");
-
-    await attach(library, "chat-1", "scan.txt", "");
-    expect(library.state().documents.find((d) => d.id === first.id)?.status).toBe("needs-ocr");
-    expect(library.attachmentState("chat-1").blocked).toBe("needs-ocr");
   });
 });
 
@@ -245,13 +204,11 @@ describe("F302 · a document with no readable text is its own state", () => {
 
     const state = library.attachmentState("chat-1");
     expect(state).toMatchObject({ hasAttachment: true, hasIndex: false, indexing: false, blocked: "no-text" });
-    expect(planDocsTurn({ strict: false, ...state })).toEqual({ kind: "refuse", messageKey: "documents.noText" });
-    /* The complement that matters: it is never sent to the model, in either mode. */
-    for (const strict of [true, false]) expect(planDocsTurn({ strict, ...state }).kind).not.toBe("model");
+    expect(planDocsTurn(state)).toEqual({ kind: "refuse", messageKey: "documents.noText" });
   });
 
-  it("a file whose read failed is not called a scan: the OCR wording is kept for a file with no text (F1)", async () => {
-    embedderBroken = true;
+  it("a file whose read failed is not called a file with no text (F1)", async () => {
+    readerBroken = true;
     const library = new DocumentLibrary();
     const doc = await attach(library, "chat-1", "greenhouse-notes.txt", "The greenhouse vents open at 27 degrees.");
     await settle(library);
@@ -259,14 +216,6 @@ describe("F302 · a document with no readable text is its own state", () => {
 
     const state = library.attachmentState("chat-1");
     expect(state.blocked).not.toBe("no-text");
-    expect(planDocsTurn({ strict: false, ...state })).toEqual({ kind: "refuse", messageKey: "documents.notRead" });
-  });
-
-  it("a scan that still needs OCR keeps its own, different answer", async () => {
-    const library = new DocumentLibrary();
-    await attach(library, "chat-1", "scan.txt", "");
-    await settle(library);
-    expect(library.attachmentState("chat-1").blocked).toBe("needs-ocr");
-    expect(planDocsTurn({ strict: false, ...library.attachmentState("chat-1") })).toEqual({ kind: "refuse", messageKey: "documents.needsOcr" });
+    expect(planDocsTurn(state)).toEqual({ kind: "refuse", messageKey: "documents.notRead" });
   });
 });

@@ -1,19 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryEmbeddingStore, hashEmbedder, type DocKind, type OpenedDocument, type TextExtractor } from "@inborn/core";
+import { MemoryEmbeddingStore, type DocKind, type OpenedDocument, type TextExtractor } from "@inborn/core";
 import { planDocsTurn } from "../lib/docsGate";
 
 /**
  * Round 93 (Moshe, 25.9.2026, web app): "I attach a file and the model does not understand what it is; it is not
  * added to the model at all." Two ways the file never reached the model: a question about the file itself matched no
- * passage (docs/qa/web-attach-fix/before-embed), and with no index model the file was never read at all
+ * passage (docs/qa/web-attach-fix/before-embed), and without a second download the file was never read at all
  * (docs/qa/web-attach-fix/before-noembed).
  */
 const saved = new MemoryEmbeddingStore();
 const files = new Map<string, string>();
-let embedderMissing = false;
 
 vi.mock("./db", () => ({ openRagStore: async () => saved, ragStoreKind: () => "indexeddb" }));
-vi.mock("./embedder", () => ({ EMBED_MODEL_ID: "embed-e5", resolveEmbedder: () => (embedderMissing ? null : { path: "/embed.gguf", embedder: { ...hashEmbedder(64, "embed-e5"), unload: async () => undefined }, contextTokens: 512 }) }));
 vi.mock("./extract", () => ({
   nativeOcr: () => null,
   createExtractors: (): TextExtractor[] => [
@@ -35,7 +33,7 @@ vi.mock("./files", () => ({
   sizeOf: (uri: string) => (files.get(uri) ?? "").length || 1,
   storedDocPath: (uri: string) => uri,
 }));
-let prefs = { strict: false, attachments: {} as Record<string, string[]> };
+let prefs = { attachments: {} as Record<string, string[]> };
 vi.mock("./prefs", () => ({ readPrefs: () => prefs, writePrefs: (p: typeof prefs) => void (prefs = p) }));
 
 const { DocumentLibrary } = await import("./library");
@@ -61,13 +59,12 @@ async function attachNotes(library: Library, chat = "chat") {
 }
 
 beforeEach(async () => {
-  embedderMissing = false;
-  prefs = { strict: false, attachments: {} };
+  prefs = { attachments: {} };
   for (const d of await saved.listDocuments()) await saved.deleteDocument(d.id);
 });
 
 describe("round 93 · an attached file reaches the model", () => {
-  it("with the index model: 'what is this file about' gets the file's passage and a source", async () => {
+  it("'what is this file about' gets the file's passage and a source", async () => {
     const library = new DocumentLibrary();
     const doc = await attachNotes(library);
     const { prompt } = await library.ask(ABOUT, { docIds: [doc.id] });
@@ -76,8 +73,7 @@ describe("round 93 · an attached file reaches the model", () => {
     expect(prompt.messages.at(-1)!.content).toContain("Lindqvist greenhouse");
   });
 
-  it("without the index model the file is still read, by its words, and the turn is not refused", async () => {
-    embedderMissing = true;
+  it("the file is read by its words, and the turn is not refused", async () => {
     const library = new DocumentLibrary();
     const doc = await attachNotes(library);
     expect(doc).toMatchObject({ status: "indexed", embedModel: "lexical" });
@@ -85,39 +81,35 @@ describe("round 93 · an attached file reaches the model", () => {
     expect(doc.chunkCount).toBeGreaterThan(0);
     const state = library.attachmentState("chat");
     expect(state.blocked).toBeNull();
-    expect(planDocsTurn({ strict: false, ...state })).toEqual({ kind: "retrieve" });
+    expect(planDocsTurn(state)).toEqual({ kind: "retrieve" });
   });
 
-  it("without the index model a direct question is answered from the passage, marked as a word search", async () => {
-    embedderMissing = true;
+  it("a direct question is answered from the passage", async () => {
     const library = new DocumentLibrary();
     const doc = await attachNotes(library);
     const direct = await library.ask("When was the heat pump in the greenhouse installed?", { docIds: [doc.id] });
-    expect(direct.lexical).toBe(true);
     expect(direct.prompt.used.map((h) => h.chunk.docId)).toEqual([doc.id]);
     expect(direct.prompt.citations).toHaveLength(1);
     const about = await library.ask(ABOUT, { docIds: [doc.id] });
     expect(about.prompt.used).toHaveLength(1);
   });
 
-  it("an unrelated question still gets no passage", async () => {
-    embedderMissing = true;
+  it("a short file goes whole when no word of the question is in it: the model says whether it holds the answer", async () => {
     const library = new DocumentLibrary();
     const doc = await attachNotes(library);
     const { prompt } = await library.ask("What is the capital of France?", { docIds: [doc.id] });
-    expect(prompt.used).toHaveLength(0);
+    expect(prompt.noAnswer).toBe(false);
+    expect(prompt.messages[0]!.content).toContain("NOT_FOUND_IN_DOCUMENTS");
+    expect(prompt.messages.at(-1)!.content).toContain("Lindqvist greenhouse");
   });
 
-  it("once the index model lands, the word index is rebuilt with vectors", async () => {
-    embedderMissing = true;
+  it("a long file with no matching word gives no passage, so nothing is sent to the model", async () => {
     const library = new DocumentLibrary();
-    const doc = await attachNotes(library);
-    embedderMissing = false;
-    await library.refreshEmbedder();
+    files.set("/picked/long.txt", Array.from({ length: 400 }, (_, i) => `Entry ${i}: ${NOTES}`).join("\n\n"));
+    const doc = await library.importFile("/picked/long.txt", "long.txt");
     await settle(library);
-    expect(library.document(doc.id)).toMatchObject({ status: "indexed", embedModel: "embed-e5" });
-    expect((await saved.vectorsOf([doc.id])).length).toBeGreaterThan(0);
-    const again = await library.ask("When was the heat pump in the greenhouse installed?", { docIds: [doc.id] });
-    expect(again.lexical).toBeFalsy();
+    const { prompt } = await library.ask("What is the capital of France?", { docIds: [doc.id] });
+    expect(prompt.used).toHaveLength(0);
+    expect(prompt.noAnswer).toBe(true);
   });
 });

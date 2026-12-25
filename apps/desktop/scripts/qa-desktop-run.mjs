@@ -43,8 +43,6 @@ return true;`;
 
 const sel = (testId) => JSON.stringify(`[data-testid="${testId}"]`);
 const js = (testId, body) => `const SEL = ${sel(testId)};\n${TOPMOST}\n${body}`;
-const present = (testId) => evalJs(js(testId, 'return !!el;'));
-const text = (testId) => evalJs(js(testId, 'return el && el.innerText.trim();'));
 const press = (testId) => evalJs(`const SEL = ${sel(testId)};${PRESS}`);
 const waitFor = (testId, timeout = 60000) => waitJs(js(testId, 'return !!el;'), timeout);
 
@@ -76,7 +74,6 @@ async function main() {
 
   waitFor('composer-input', 180000);
   step('layout', evalJs('return { width: window.innerWidth, height: window.innerHeight, sidebar: !!document.querySelector(\'[data-testid="wide-sidebar"]\') };'));
-  step('model-chip', text('model-chip'));
   shot('chat-empty');
 
   evalJs(`
@@ -98,11 +95,6 @@ return input.value;`);
   await sleep(2500);
   const answer = evalJs(js('assistant-text', 'return el && el.innerText.trim();'));
   step('answer', answer);
-  if (present('ledger-toggle')) {
-    press('ledger-toggle');
-    await sleep(700);
-    step('ledger', { tokPerSec: text('ledger-tokPerSec'), ttft: text('ledger-ttft'), tokens: text('ledger-tokens') });
-  }
   shot('answer');
 
   result.finishedAt = new Date().toISOString();

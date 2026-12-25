@@ -34,17 +34,17 @@ describe("round 134N · the app's own answer to a question about the assistant",
 
   it("in English: the identity, the model line, the device", () => {
     expect(selfAnswer("identity", "en", { device: "phone", model: "Fast" })).toBe(
-      "I'm Inborn, a private assistant that runs on this phone. Nothing you write or attach leaves it. I help with questions, writing, translation, PDFs and photos. Right now Fast is answering.",
+      "I'm Inborn, a private assistant that runs on this phone. Nothing you write or attach leaves it. I help with questions, writing, translation and documents. Right now Fast is answering.",
     );
     expect(selfAnswer("identity", "en", { device: "phone" })).not.toContain("answering");
     expect(selfAnswer("capabilities", "en", { device: "browser", model: "Fast" })).toBe(
-      "I'm Inborn, and I can answer questions, write and edit text, translate, and explain things step by step. Attach a PDF or a photo and I'll read it and answer about it. All of it happens on this browser.",
+      "I'm Inborn, and I can answer questions, write and edit text, translate, and explain things step by step. Attach a PDF or a Word file and I'll read it and answer about it. All of it happens on this browser.",
     );
   });
 
   it("in the asker's language, inflected for the device; an unknown language falls back to English", () => {
     expect(selfAnswer("identity", "he", { device: "phone", model: "Instant" })).toBe(
-      "אני Inborn, עוזר פרטי שפועל בטלפון הזה. שום דבר שתכתבו או תצרפו לא יוצא ממנו. אני עוזר בשאלות, בכתיבה, בתרגום, בקובצי PDF ובתמונות. כרגע עונה Instant.",
+      "אני Inborn, עוזר פרטי שפועל בטלפון הזה. שום דבר שתכתבו או תצרפו לא יוצא ממנו. אני עוזר בשאלות, בכתיבה, בתרגום ובמסמכים. כרגע עונה Instant.",
     );
     expect(selfAnswer("capabilities", "de", { device: "tablet" })).toContain("auf diesem Tablet");
     expect(selfAnswer("identity", "pt", { device: "phone" })).toBe(selfAnswer("identity", "pt-BR", { device: "phone" }));

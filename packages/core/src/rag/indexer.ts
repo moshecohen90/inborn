@@ -30,47 +30,8 @@ export interface IndexOptions {
 
 export const chunkId = (docId: string, page: number, ord: number): string => `${docId}:${page}:${ord}`;
 
-/** Vectors from another embedder live in another space (and here another dimension), so the document is rebuilt, never cosine-searched. */
-export const needsReindex = (doc: Pick<DocumentRecord, "embedModel" | "indexedPages">, embedder: Pick<Embedder, "id" | "revision">): boolean => doc.indexedPages > 0 && doc.embedModel !== indexModelOf(embedder);
-
-/**
- * The record to re-queue: `indexDocument` rebuilds it from page 0, replacing one page at a time. The old rows of the pages
- * not rebuilt yet stay in the store and are searched by their words until their page is replaced (QA F353).
- */
-export const reindexFrom = (doc: DocumentRecord): DocumentRecord => ({
-  ...doc,
-  status: "queued",
-  indexedPages: 0,
-  chunkCount: 0,
-  ocrPages: 0,
-  flaggedLines: 0,
-  ...(doc.chunkCount > 0 ? { reindexFrom: doc.reindexFrom ?? doc.embedModel ?? "unknown" } : {}),
-});
-
 /** Has rows a question can search: its own index, or while a rebuild runs, the old embedder's rows found by their words. */
 export const isSearchable = (doc: Pick<DocumentRecord, "chunkCount" | "reindexFrom">): boolean => doc.chunkCount > 0 || !!doc.reindexFrom;
-
-/** The page from which a document's vectors are not in the current embedder's space: every page while nothing is rebuilt. */
-export const vectorsValidUpTo = (doc: Pick<DocumentRecord, "reindexFrom" | "indexedPages" | "vectorPages">): number => (doc.reindexFrom ? (doc.vectorPages ?? doc.indexedPages) : Infinity);
-
-/** What a document needs under this embedder and chunking: nothing, new vectors for its stored passages, or a fresh read. */
-export type RebuildKind = "none" | "vectors" | "full";
-
-const baseModel = (embedModel: string | undefined): string | undefined => embedModel?.split("@")[0];
-
-/* A row from before `chunking` was stored, from this same model, was cut by today's chunker: chunker.ts and tokens.ts have not moved since embed-e5 shipped. */
-const storedChunking = (doc: Pick<DocumentRecord, "chunking" | "embedModel">, embedder: Pick<Embedder, "id">, chunking: string): string | undefined =>
-  doc.chunking ?? (baseModel(doc.embedModel) === embedder.id ? chunking : undefined);
-
-export function rebuildKind(doc: Pick<DocumentRecord, "embedModel" | "indexedPages" | "chunkCount" | "status" | "chunking">, embedder: Pick<Embedder, "id" | "revision">, chunking: string): RebuildKind {
-  if (doc.indexedPages === 0) return "none";
-  const sameCut = storedChunking(doc, embedder, chunking) === chunking;
-  if (doc.embedModel === indexModelOf(embedder)) return sameCut ? "none" : "full";
-  return sameCut && doc.status === "indexed" && doc.chunkCount > 0 ? "vectors" : "full";
-}
-
-/** The record to re-queue when only the vectors change: every passage stays, and stays searchable, while `vectorPages` advances. */
-export const reembedFrom = (doc: DocumentRecord): DocumentRecord => ({ ...doc, status: "queued", reindexFrom: doc.reindexFrom ?? doc.embedModel ?? "unknown", vectorPages: doc.vectorPages ?? 0 });
 
 /* Bounded so a long file's run cannot hold every vector it made. */
 const MEMO_LIMIT = 256;
@@ -90,53 +51,6 @@ async function embedTexts(embedder: Embedder, texts: string[], batchSize: number
     memo.delete(key);
   }
   return out;
-}
-
-/**
- * Rebuilds a document's vectors for `embedder` from the passages already stored, page by page: no page is read, OCRed or
- * re-cut, a cancel resumes at `vectorPages`, and a question meanwhile uses the new vectors up to there and words past it.
- */
-export async function reembedStored(o: { doc: DocumentRecord; store: EmbeddingStore; embedder: Embedder; batchSize?: number; signal?: AbortSignal; onProgress?: (p: IndexProgress) => void; chunking?: string; now?: () => number }): Promise<DocumentRecord> {
-  const now = o.now ?? Date.now;
-  const started = now();
-  const chunks = await o.store.chunksOf(o.doc.id);
-  const lastPage = chunks.reduce((max, c) => Math.max(max, c.page), 0);
-  const doc: DocumentRecord = { ...o.doc, status: "indexing", reindexFrom: o.doc.reindexFrom ?? o.doc.embedModel ?? "unknown", vectorPages: o.doc.vectorPages ?? 0 };
-  const total = Math.max(o.doc.pages, lastPage);
-  const report = (phase: IndexProgress["phase"]) => o.onProgress?.({ docId: doc.id, phase, page: doc.vectorPages ?? 0, pages: total, chunks: chunks.length, elapsedMs: now() - started });
-  const byPage = new Map<number, Chunk[]>();
-  for (const c of chunks) if (c.page > doc.vectorPages!) byPage.set(c.page, [...(byPage.get(c.page) ?? []), c]);
-  const memo = new Map<string, Float32Array>();
-  try {
-    for (const [page, rows] of [...byPage].sort((a, b) => a[0] - b[0])) {
-      if (o.signal?.aborted) throw new IndexCancelled();
-      report("embed");
-      await o.store.putChunks(rows, await embedTexts(o.embedder, rows.map((r) => r.text), o.batchSize ?? 8, memo, o.signal));
-      doc.vectorPages = page;
-      await o.store.putDocument(doc);
-      report("store");
-    }
-  } catch (e: unknown) {
-    if (!(e instanceof IndexCancelled) && !o.signal?.aborted) throw e;
-    doc.status = "cancelled";
-    await o.store.putDocument(doc);
-    report("cancelled");
-    return doc;
-  }
-  const done: DocumentRecord = {
-    ...doc,
-    embedModel: indexModelOf(o.embedder),
-    chunkCount: chunks.length,
-    indexedPages: Math.max(o.doc.indexedPages, lastPage),
-    status: chunks.length ? "indexed" : "empty",
-    ...(o.chunking ? { chunking: o.chunking } : {}),
-  };
-  delete done.reindexFrom;
-  delete done.vectorPages;
-  delete done.error;
-  await o.store.putDocument(done);
-  report(done.status === "indexed" ? "done" : "empty");
-  return done;
 }
 
 export class IndexCancelled extends Error {

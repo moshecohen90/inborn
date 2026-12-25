@@ -1,9 +1,8 @@
 import { useRouter } from "expo-router";
 import { useAppServices } from "../services/AppServices";
-import { hasPanel, isWide } from "../lib/layout";
+import { isWide } from "../lib/layout";
 import { useLayoutMode } from "../lib/useLayout";
 import { emitShortcut } from "../lib/shortcuts";
-import { openSidePanel } from "../lib/sidePanel";
 import { Chat } from "../screens/Chat";
 import { resetEngine } from "../engine";
 import { getVault } from "../vault/store";
@@ -26,7 +25,6 @@ export default function Index() {
       onOpenChats={() => (isWide(mode) ? emitShortcut("palette") : router.push("/chats"))}
       onChatCreated={s.chatCreated}
       onNewChat={s.newChat}
-      onOpenDocuments={() => (hasPanel(mode) ? openSidePanel({ kind: "documents" }) : router.push("/documents"))}
       onOpenPaywall={openPaywall}
       onOpenVault={(focus) => router.push(focus ? { pathname: "/vault", params: { focus } } : "/vault")}
       onSwitchModel={(id) => {

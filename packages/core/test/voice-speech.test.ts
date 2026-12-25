@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { chooseDictation, normalizeLocale, pickVoice, shouldRetryDictationStart, speechChunks, speechLanguage } from "../src/voice/speech";
-import { buildPrompt } from "../src/chat/context";
-import { limits } from "../src/licence/gates";
 
 describe("chooseDictation", () => {
   it("takes the system engine only when it runs on the device", () => {
@@ -62,18 +60,6 @@ describe("speechChunks", () => {
   });
   it("drops empties", () => {
     expect(speechChunks("  \n\n ")).toEqual([]);
-  });
-});
-
-describe("images through the licence limits and the prompt builder", () => {
-  it("free gets one photo per message, pro unlimited", () => {
-    expect(limits("free").imagesPerMessage).toBe(1);
-    expect(limits("pro").imagesPerMessage).toBe(Infinity);
-  });
-  it("buildPrompt keeps the images of a kept message and never invents the field", () => {
-    const b = buildPrompt({ system: "s", nCtx: 4096, messages: [{ id: "1", role: "user", content: "look", images: ["file:///a.jpg"] }, { id: "2", role: "assistant", content: "ok" }] });
-    expect(b.messages[1]).toEqual({ role: "user", content: "look", images: ["file:///a.jpg"] });
-    expect(b.messages[2]).toEqual({ role: "assistant", content: "ok" });
   });
 });
 

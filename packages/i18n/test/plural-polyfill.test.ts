@@ -14,15 +14,14 @@ describe("Intl.PluralRules polyfill (Hermes)", () => {
     Object.defineProperty(Intl, "PluralRules", { value: native, writable: true, configurable: true });
   });
 
-  it("installs only the missing pieces and formats models.count for 1 and 2", async () => {
+  it("installs only the missing pieces and formats documents.pages for 1 and 2", async () => {
     const { installed } = await import("../src/intl/index.native");
     expect(installed.pluralRules).toBe(true);
     expect(intl.PluralRules).toBeDefined();
     expect(new Intl.PluralRules("he").select(2)).toBe("two");
     const { initI18n } = await import("../src/index");
     const i18n = await initI18n("en");
-    expect(i18n.t("models.count", { count: 1 })).toBe("1 model on this device");
-    expect(i18n.t("models.count", { count: 2 })).toBe("2 models on this device");
-    expect(i18n.t("vault.details.tokens", { count: 1 })).toBe("1 token");
+    expect(i18n.t("documents.pages", { count: 1 })).toBe("1 page");
+    expect(i18n.t("documents.pages", { count: 2 })).toBe("2 pages");
   });
 });

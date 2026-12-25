@@ -8,12 +8,12 @@ export { reciprocalRankFusion, mmr, type Ranked, type MmrCandidate } from "./fus
 export { stripInstructions, countInstructionLines, looksLikeInstruction, fenceDocuments, fenceMarkers, randomNonce, safeDocName, MAX_DOC_NAME, UNNAMED_DOC, type StrippedText, type FencedPassage } from "./injection";
 export { buildCitations, citationLabel, citationsForAnswer, evidenceTerms, groundedCitations, inheritedCitations, withoutEchoedLabels, withoutStrayMarkers, MIN_SOURCE_SHARE, sourceShare, citedNumbers, pageGlyph, pageUnit, snippetOf, PAGE_WORDS, type PageUnit, type PageWords } from "./citations";
 export { withoutEchoedInstructions, systemOf } from "./echo";
-export { buildRagPrompt, trimHistory, isRelevant, NOT_FOUND_TOKEN, isNotFoundReply, NOTHING_RELEVANT_RULE, thinPageRule, openingRule, DEFAULT_OPENERS, DEFAULT_ANSWER_RESERVE, DEFAULT_HISTORY_SHARE, DEFAULT_MIN_COSINE, DEFAULT_MIN_COSINE_ALONE, DEFAULT_MIN_BM25, DEFAULT_EMBEDDER_ID, RELEVANCE_DOORS, UNMEASURED_DOORS, relevanceDoors, type RelevanceDoors, type PromptOptions, type NoPassageOpeners } from "./prompt";
-export { indexDocument, reembedStored, reembedFrom, rebuildKind, chunkId, needsReindex, reindexFrom, vectorsValidUpTo, isSearchable, IndexCancelled, type IndexOptions, type RebuildKind } from "./indexer";
+export { buildRagPrompt, trimHistory, isRelevant, NOT_FOUND_TOKEN, isNotFoundReply, openingRule, DEFAULT_ANSWER_RESERVE, DEFAULT_HISTORY_SHARE, DEFAULT_MIN_COSINE, DEFAULT_MIN_COSINE_ALONE, DEFAULT_MIN_BM25, DEFAULT_EMBEDDER_ID, RELEVANCE_DOORS, UNMEASURED_DOORS, relevanceDoors, type RelevanceDoors, type PromptOptions } from "./prompt";
+export { indexDocument, chunkId, isSearchable, IndexCancelled, type IndexOptions } from "./indexer";
 export { isAboutAttachment, openingHits, lexicalEmbedder, LEXICAL_INDEX_ID } from "./overview";
-export { fileAsk, filePages, planWholeFile, readWholeFile, sectionNoteMessages, wholeFilePrompt, wholeFitTokens, SECTION_TOKENS, WHOLE_FILE_TOKENS, NOTE_TOKENS, SUMMARY_RESERVE, type FileAsk, type FilePage, type FileSection, type WholeFilePlan, type PlanOptions, type ReadOptions, type SummaryPromptOptions } from "./wholeFile";
+export { fileAsk, filePages, planWholeFile, readWholeFile, sectionNoteMessages, wholeFileHits, wholeFilePrompt, wholeFitTokens, SECTION_TOKENS, WHOLE_FILE_TOKENS, NOTE_TOKENS, SUMMARY_RESERVE, type FileAsk, type FilePage, type FileSection, type WholeFilePlan, type PlanOptions, type ReadOptions, type SummaryPromptOptions } from "./wholeFile";
 export { Retriever, DEFAULT_K, DEFAULT_CANDIDATES, type RetrieveOptions } from "./retriever";
-export { EmbedLanes, LocalLMEmbedder, hashEmbedder, hashVector, forDocuments, forQuery, indexModelOf, usesNomicPrefixes, NOMIC_DOC_PREFIX, NOMIC_QUERY_PREFIX, E5_QUERY_PREFIX } from "./embedder";
+export { hashEmbedder, hashVector, forDocuments, forQuery, indexModelOf, usesNomicPrefixes, NOMIC_DOC_PREFIX, NOMIC_QUERY_PREFIX, E5_QUERY_PREFIX } from "./embedder";
 export { MemoryEmbeddingStore, type StoreSnapshot } from "./store";
 export { SqlEmbeddingStore, RAG_SCHEMA_SQL, RAG_SQL, int8ToBase64, base64ToInt8, type SqlDriver, type SqlValue } from "./sql";
 export { kindOf, assertImportable, looksLikeText, looksLikeHtml, pickedFileName, MAX_DOCUMENT_BYTES, type PickedMeta } from "./extract/sniff";
