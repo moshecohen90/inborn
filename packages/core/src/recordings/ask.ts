@@ -29,22 +29,29 @@ export interface AskPlan {
 
 const ASK_TOKENS = 2400;
 
-/** Every line when the talk is short; otherwise the lines that match the question, each with its neighbours. */
+/** The best hits and how far around each the lines may grow: a question rarely shares its words with the whole answer. */
+const HITS = 12;
+const REACH = 60;
+
+/** Every line when the talk is short; otherwise the lines that match the question, growing outwards until the budget is full. */
 function pick(question: string, sources: readonly AskSource[], budget: number): AskedLine[] {
   const all = sources.flatMap((s) => s.lines.map((l): AskedLine => ({ ...l, recordingId: s.recordingId })));
   const cost = (l: TranscriptLine) => estimateTokens(l.text) + 6;
   if (all.reduce((n, l) => n + cost(l), 0) <= budget) return all;
   const index = new Bm25Index();
   for (const [i, l] of all.entries()) index.add(String(i), l.text);
+  const hits = index.search(question, HITS).map((h) => Number(h.id));
   const chosen = new Set<number>();
   let used = 0;
-  for (const hit of index.search(question, 40)) {
-    const at = Number(hit.id);
-    const block = [at - 1, at, at + 1, at + 2].filter((i) => all[i]?.recordingId === all[at]!.recordingId && !chosen.has(i));
-    const tokens = block.reduce((n, i) => n + cost(all[i]!), 0);
-    if (used + tokens > budget) break;
-    used += tokens;
-    for (const i of block) chosen.add(i);
+  grow: for (let reach = 0; reach <= REACH; reach++) {
+    for (const at of hits) {
+      for (const i of reach ? [at + reach, at - reach] : [at]) {
+        if (all[i]?.recordingId !== all[at]!.recordingId || chosen.has(i)) continue;
+        used += cost(all[i]!);
+        if (used > budget) break grow;
+        chosen.add(i);
+      }
+    }
   }
   return [...chosen].sort((a, b) => a - b).map((i) => all[i]!);
 }

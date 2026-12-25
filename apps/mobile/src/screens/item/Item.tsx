@@ -41,7 +41,8 @@ export function ItemScreen({ id, line }: { id: string; line: number | null }) {
   useEffect(() => {
     if (live) router.replace("/recording");
     /* Deleted here or from the list: one way out for both. */
-    else if (gone) router.canGoBack() ? router.back() : router.replace("/");
+    else if (gone && router.canGoBack()) router.back();
+    else if (gone) router.replace("/");
   }, [live, gone, router]);
   if (!service) return <Redirect href="/" />;
   if (!state || !row || live) return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
