@@ -61,7 +61,7 @@ describe("SqlRecordingStore", () => {
     await store.add({ ...recording("b", 2), peaks: [0.1, 0.9] });
     await store.patch("a", { stage: "transcribing", durationMs: 61_000, audio: null });
     expect((await store.list()).map((r) => r.id)).toEqual(["b", "a"]);
-    expect(await store.get("a")).toEqual({ ...recording("a", 1), stage: "transcribing", durationMs: 61_000, audio: null, notesMs: null });
+    expect(await store.get("a")).toEqual({ ...recording("a", 1), stage: "transcribing", durationMs: 61_000, audio: null, notesMs: null, openTasks: 0 });
     expect((await store.get("b"))!.peaks).toEqual([0.1, 0.9]);
     expect(await store.get("none")).toBeNull();
   });
@@ -89,8 +89,9 @@ describe("SqlRecordingStore", () => {
     const items = [{ id: "i1", kind: "task" as const, text: "Book it", lines: [1] }];
     await store.putNotes({ recordingId: "a", summary: "s", items, modelId: "fast", createdAt: 9, coveredMs: 5000 });
     expect(await store.draft("a")).toBeNull();
-    expect((await store.get("a"))!.notesMs).toBe(5000);
+    expect(await store.get("a")).toMatchObject({ notesMs: 5000, openTasks: 1 });
     await store.putItems("a", [{ ...items[0]!, done: true }]);
+    expect((await store.get("a"))!.openTasks).toBe(0);
     expect((await store.notes("a"))!.items[0]).toMatchObject({ done: true, lines: [1] });
     await store.dropNotes("a");
     expect([await store.notes("a"), (await store.get("a"))!.notesMs]).toEqual([null, null]);
@@ -111,8 +112,10 @@ describe("SqlRecordingStore", () => {
     expect((await store.search(["costs", "50%"])).map((h) => h.recordingId)).toEqual(["a"]);
     expect(await store.search(["5%"])).toEqual([]);
     expect(await store.search([" "])).toEqual([]);
+    await store.putState("gift", "a");
     await store.remove("a");
-    for (const t of RECORDING_TABLES) expect((await driver.all<{ n: number }>(`SELECT count(*) AS n FROM ${t}`))[0]!.n).toBe(t === "recordings" || t === "recording_lines" ? 1 : 0);
+    expect([await store.state("gift"), await store.state("example")]).toEqual(["a", null]);
+    for (const t of RECORDING_TABLES) expect((await driver.all<{ n: number }>(`SELECT count(*) AS n FROM ${t}`))[0]!.n).toBe(["recordings", "recording_lines", "recording_state"].includes(t) ? 1 : 0);
   });
 
   it("survives a database rebuild", async () => {

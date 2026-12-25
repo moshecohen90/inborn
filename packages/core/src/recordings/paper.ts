@@ -1,0 +1,78 @@
+import { CJK, sentences } from "./transcript";
+import type { Recording, TranscriptLine } from "./types";
+
+/**
+ * A letter or a document kept on its own is an item like a recording: its sentences are the lines notes and answers
+ * point at, and a line's time says where it stands: the page, and within it the paragraph.
+ */
+export const PAGE_MS = 5000;
+/* Leaves more than a pause between two pages, so the notes are cut there first. */
+const LAST_PARAGRAPH = 3000;
+
+export const isPaper = (r: Pick<Recording, "origin">): boolean => r.origin === "paper";
+
+/** 1-based. */
+export const pageAt = (ms: number): number => Math.floor(ms / PAGE_MS) + 1;
+
+const LIST_LINE = /^\s*(?:[-*•·–]|\d{1,2}[.)]|[a-z][.)])\s/iu;
+const STOPS = /[.!?…:。！？：]["”’)]?$/u;
+
+/** The paragraphs of a page. A scan and a PDF end every printed line with a break; only the ones that end a thought are kept. */
+export function paperParagraphs(page: string): string[] {
+  const out: string[] = [];
+  const blocks = page
+    .replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/)
+    .map((block) =>
+      block
+        .split("\n")
+        .map((l) => l.replace(/\s+/g, " ").trim())
+        .filter((l) => /[\p{L}\p{N}]/u.test(l)),
+    );
+  const width = Math.max(0, ...blocks.flat().map((l) => l.length));
+  for (const lines of blocks) {
+    let open = "";
+    for (const [i, line] of lines.entries()) {
+      const previous = lines[i - 1];
+      /* A line that stops well before the margin was ended on purpose: an address, a row of a form, the end of a paragraph. */
+      const ended = previous !== undefined && (LIST_LINE.test(line) || previous.length < width * 0.6 || (STOPS.test(previous) && previous.length < width * 0.85));
+      if (!open || ended) {
+        if (open) out.push(open);
+        open = line;
+      } else if (/\p{L}[-­]$/u.test(open) && /^\p{Ll}/u.test(line)) open = open.slice(0, -1) + line;
+      else open = `${open}${CJK.test(open.slice(-1)) && CJK.test(line[0]!) ? "" : " "}${line}`;
+    }
+    if (open) out.push(open);
+  }
+  return out;
+}
+
+/** Pages as numbered lines; `after` is what is already there when a page is added to a paper. */
+export function paperLines(pages: readonly string[], after: { pages: number; lines: number } = { pages: 0, lines: 0 }): TranscriptLine[] {
+  const out: TranscriptLine[] = [];
+  let no = after.lines;
+  for (const [p, page] of pages.entries()) {
+    const start = (after.pages + p) * PAGE_MS;
+    for (const [i, paragraph] of paperParagraphs(page).entries()) {
+      const at = start + Math.min(i, LAST_PARAGRAPH);
+      for (const text of sentences(paragraph)) out.push({ no: ++no, startMs: at, endMs: at, text });
+    }
+  }
+  return out;
+}
+
+export interface PaperParagraph {
+  page: number;
+  lines: TranscriptLine[];
+}
+
+/** The lines as they stand on the paper, for reading. */
+export function paperText(lines: readonly TranscriptLine[]): PaperParagraph[] {
+  const out: PaperParagraph[] = [];
+  for (const line of lines) {
+    const last = out[out.length - 1];
+    if (last && last.lines[0]!.startMs === line.startMs) last.lines.push(line);
+    else out.push({ page: pageAt(line.startMs), lines: [line] });
+  }
+  return out;
+}

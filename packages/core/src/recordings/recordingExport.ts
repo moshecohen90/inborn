@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 import { safeFilename, stamp } from "../chat/export";
 import { directionOf } from "../chat/language";
+import { isPaper, pageAt, paperText } from "./paper";
 import { clock, paragraphs } from "./transcript";
 import type { NoteItem, NoteKind, Recording, RecordingNotes, TranscriptLine } from "./types";
 
@@ -22,10 +23,12 @@ export interface ExportWords {
   transcript: string;
   /** EU AI Act Art. 50(2): every exported summary says it was written by AI. */
   aiNotice: string;
+  /** "p. 2", where a recording has the minute. */
+  page: (n: number) => string;
 }
 
 export interface RecordingExportInput {
-  recording: Pick<Recording, "title" | "createdAt" | "durationMs">;
+  recording: Pick<Recording, "title" | "createdAt" | "durationMs" | "origin">;
   notes: Pick<RecordingNotes, "summary" | "items"> | null;
   lines: readonly TranscriptLine[];
   words: ExportWords;
@@ -41,17 +44,26 @@ interface Section {
   items: { text: string; time: string; done?: boolean }[];
 }
 
+const place = (o: RecordingExportInput, ms: number) => (isPaper(o.recording) ? o.words.page(pageAt(ms)) : clock(ms));
+
 function sections(o: RecordingExportInput): Section[] {
   const timeOf = (i: NoteItem) => {
     const line = o.lines.find((l) => l.no === i.lines[0]);
-    return line ? clock(line.startMs) : "";
+    return line ? place(o, line.startMs) : "";
   };
   return ORDER.map((kind) => ({ title: heading(kind, o.words), items: (o.notes?.items ?? []).filter((i) => i.kind === kind).map((i) => ({ text: i.text, time: timeOf(i), ...(i.done ? { done: true } : {}) })) })).filter((s) => s.items.length);
 }
 
-const talk = (o: RecordingExportInput) => (o.notesOnly ? [] : paragraphs(o.lines).map((p) => ({ time: clock(p.startMs), text: p.lines.map((l) => l.text).join(" ") })));
+const joined = (lines: readonly TranscriptLine[]) => lines.map((l) => l.text).join(" ");
 
-const subtitle = (o: RecordingExportInput) => `${stamp(o.recording.createdAt)} · ${clock(o.recording.durationMs)}`;
+/** The whole text; a paper names each page once, where it begins. */
+function talk(o: RecordingExportInput): { time: string; text: string }[] {
+  if (o.notesOnly) return [];
+  if (!isPaper(o.recording)) return paragraphs(o.lines).map((p) => ({ time: clock(p.startMs), text: joined(p.lines) }));
+  return paperText(o.lines).map((p, i, all) => ({ time: p.page !== all[i - 1]?.page ? o.words.page(p.page) : "", text: joined(p.lines) }));
+}
+
+const subtitle = (o: RecordingExportInput) => (isPaper(o.recording) ? stamp(o.recording.createdAt) : `${stamp(o.recording.createdAt)} · ${clock(o.recording.durationMs)}`);
 
 function asText(o: RecordingExportInput): string {
   const out = [o.recording.title, subtitle(o)];
@@ -59,7 +71,7 @@ function asText(o: RecordingExportInput): string {
   if (o.notes?.summary) out.push("", o.words.summary, o.notes.summary);
   for (const s of sections(o)) out.push("", s.title, ...s.items.map((i) => `${i.done ? "✓" : "-"} ${i.text}${i.time ? ` (${i.time})` : ""}`));
   const body = talk(o);
-  if (body.length) out.push("", o.words.transcript, ...body.flatMap((p) => [`${p.time}`, p.text, ""]));
+  if (body.length) out.push("", o.words.transcript, ...body.flatMap((p) => [...(p.time ? [p.time] : []), p.text, ""]));
   return `${out.join("\n").trimEnd()}\n`;
 }
 
@@ -80,10 +92,10 @@ const xml = (s: string) =>
 function asHtml(o: RecordingExportInput): string {
   const dir = directionOf(o.recording.title + (o.notes?.summary ?? "") + (o.lines[0]?.text ?? ""));
   const list = sections(o)
-    .map((s) => `<h2>${xml(s.title)}</h2><ul>${s.items.map((i) => `<li${i.done ? ' class="done"' : ""}>${xml(i.text)}${i.time ? ` <span>${i.time}</span>` : ""}</li>`).join("")}</ul>`)
+    .map((s) => `<h2>${xml(s.title)}</h2><ul>${s.items.map((i) => `<li${i.done ? ' class="done"' : ""}>${xml(i.text)}${i.time ? ` <span>${xml(i.time)}</span>` : ""}</li>`).join("")}</ul>`)
     .join("");
   const body = talk(o)
-    .map((p) => `<p dir="auto"><span>${p.time}</span> ${xml(p.text)}</p>`)
+    .map((p) => `<p dir="auto">${p.time ? `<span>${xml(p.time)}</span> ` : ""}${xml(p.text)}</p>`)
     .join("");
   return `<!DOCTYPE html><html dir="${dir}"><head><meta charset="utf-8"><title>${xml(o.recording.title)}</title><style>
 @page{margin:20mm 18mm}body{font:11pt/1.55 -apple-system,Roboto,"Noto Sans",sans-serif;color:#1b1b1b;margin:0}
@@ -108,7 +120,7 @@ function asDocx(o: RecordingExportInput): Uint8Array {
   }
   const spoken = talk(o);
   if (spoken.length) body.push(para(run(o.words.transcript), "Heading1", rtl(o.words.transcript)));
-  for (const p of spoken) body.push(para(run(`${p.time}  `, quiet) + run(p.text), "", rtl(p.text)));
+  for (const p of spoken) body.push(para((p.time ? run(`${p.time}  `, quiet) : "") + run(p.text), "", rtl(p.text)));
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const style = (id: string, name: string, size: number, before: number) =>

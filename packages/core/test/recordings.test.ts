@@ -11,7 +11,13 @@ import {
   lineAt,
   linesFromSlice,
   mergeItems,
+  PAGE_MS,
+  pageAt,
+  paperLines,
+  paperParagraphs,
+  paperText,
   paragraphs,
+  partMessages,
   planNotes,
   readAnswer,
   readJson,
@@ -135,6 +141,13 @@ describe("notes", () => {
     expect(sourceLines("血液検査を予約する", 60, visit)).toEqual([]);
   });
 
+  it("keeps an item whose words were inflected or replaced when its facts were said there", () => {
+    const exam = talk(["다음 주에는 수업이 없어요.", "재시험은 12월 2일 아침 8시예요.", "준비물은 계산기와 신분증입니다."]);
+    expect(sourceLines("재시험은 12 월 2 일 아침 8 시에 이루어집니다", 2, exam)).toEqual([2]);
+    expect(sourceLines("계산기와 신분증을 준비하세요", 3, exam)).toEqual([3]);
+    expect(sourceLines("재시험은 12 월 5 일 저녁에 있습니다", 2, talk(["안녕하세요.", "반갑습니다."]))).toEqual([]);
+  });
+
   it("reads a reply cut off by its token cap", () => {
     const cut = '{"summary":"High pressure.","items":[{"kind":"task","text":"Stop the old tablets","line":5},{"kind":"task","text":"Book a bl';
     expect(readPart(cut, visit).items).toEqual([{ kind: "task", text: "Stop the old tablets", lines: [5] }]);
@@ -199,6 +212,59 @@ describe("notes", () => {
   });
 });
 
+const letter = [
+  "Stadtwerke Nord\nMarket Street 4\n\nDear customer,\n\nyour yearly bill came to 312.40 euros. We ask you to pay the amount by 15 Janu-\nary 2027 to the account printed below. You can also pay it in three equal parts\nif you tell us before that day.",
+  "Your meter was read on 2 December.\n\n- Old reading: 40 118\n- New reading: 43 902",
+];
+
+describe("a paper", () => {
+  it("joins printed lines into paragraphs and keeps an address, a list and a broken word apart", () => {
+    expect(paperParagraphs(letter[0]!)).toEqual([
+      "Stadtwerke Nord",
+      "Market Street 4",
+      "Dear customer,",
+      "your yearly bill came to 312.40 euros. We ask you to pay the amount by 15 January 2027 to the account printed below. You can also pay it in three equal parts if you tell us before that day.",
+    ]);
+    expect(paperParagraphs(letter[1]!)).toEqual(["Your meter was read on 2 December.", "- Old reading: 40 118", "- New reading: 43 902"]);
+  });
+
+  it("numbers its sentences and knows the page of each, also for a page added later", () => {
+    const first = paperLines([letter[0]!]);
+    const more = paperLines([letter[1]!], { pages: 1, lines: first.length });
+    expect(more[0]).toMatchObject({ no: first.length + 1, text: "Your meter was read on 2 December." });
+    expect(first.map((l) => pageAt(l.startMs))).toEqual(first.map(() => 1));
+    expect(more.map((l) => pageAt(l.startMs))).toEqual(more.map(() => 2));
+    const shown = paperText([...first, ...more]);
+    expect(shown.map((p) => p.page)).toEqual([1, 1, 1, 1, 2, 2, 2]);
+    expect(shown[3]!.lines).toHaveLength(3);
+  });
+
+  it("is explained as a letter, not as a talk", () => {
+    const [system, user] = partMessages(paperLines(letter), "en", [], "paper");
+    expect(system!.content).toContain("letter or document");
+    expect(system!.content).not.toContain("recorded");
+    expect(user!.content).toMatch(/^Document:\n1\| /);
+  });
+
+  it("is exported with pages where a recording has minutes", () => {
+    const lines = paperLines(letter);
+    const due = lines.find((l) => l.text.includes("15 January"))!;
+    const words: ExportWords = { summary: "What it says", tasks: "What it wants from you", decisions: "Decided", dates: "By when", points: "Worth knowing", transcript: "The text", aiNotice: "Written by AI.", page: (n) => `p. ${n}` };
+    const file = exportRecording(
+      {
+        recording: { title: "Power bill", createdAt: Date.UTC(2026, 11, 24, 9), durationMs: 2 * PAGE_MS, origin: "paper" },
+        notes: { summary: "A yearly power bill.", items: [{ id: "a", kind: "task", text: "Pay 312.40 euros by 15 January.", lines: [due.no] }] },
+        lines,
+        words,
+      },
+      "text",
+    );
+    expect(file.body).toContain("- Pay 312.40 euros by 15 January. (p. 1)");
+    expect(file.body).toContain("p. 2\nYour meter was read on 2 December.");
+    expect(file.body).not.toContain("0:0");
+  });
+});
+
 describe("questions", () => {
   const source = { recordingId: "a", title: "Doctor", when: "2 May", lines: visit };
 
@@ -209,6 +275,28 @@ describe("questions", () => {
     const a = readAnswer("You meet again on Thursday the 14th at 9:30 [7]. Book a blood test first [6], [99].", plan.refs);
     expect(a.text).toBe("You meet again on Thursday the 14th at 9:30. Book a blood test first.");
     expect(a.sources.map((l) => l.no)).toEqual([7, 6]);
+  });
+
+  it("reads two lines cited in one bracket", () => {
+    const plan = askPlan("When do we meet, and what comes first?", [source], "en")!;
+    const a = readAnswer("You meet on Thursday the 14th at 9:30 after a blood test [6, 7].", plan.refs);
+    expect(a.text).toBe("You meet on Thursday the 14th at 9:30 after a blood test.");
+    expect(a.sources.map((l) => l.no)).toEqual([6, 7]);
+  });
+
+  it("keeps a cited reply that says nothing by itself, with the line it replies to", () => {
+    const party = talk(["The flour costs more again.", "Did we decide about the Christmas party?", "Not today.", "Okay, let's open."]);
+    const plan = askPlan("What was decided about the Christmas party?", [{ ...source, lines: party }], "en")!;
+    const a = readAnswer("The Christmas party was not decided on that day. [3]", plan.refs);
+    expect(a.sources.map((l) => l.no)).toEqual([2, 3]);
+    expect(readAnswer("The Christmas party was not decided on that day. [4]", plan.refs).sources).toEqual([]);
+  });
+
+  it("shows no source under a reply that cites everything", () => {
+    const plan = askPlan("What did the blood test cost?", [source], "en")!;
+    const all = plan.refs.map((_, i) => `[${i + 1}]`).join(" ");
+    expect(readAnswer(`The recording does not say what the test cost. ${all}`, plan.refs).sources).toEqual([]);
+    expect(readAnswer("Thursday the 14th at 9:30, after a blood test. [6] [7]", plan.refs).sources).toHaveLength(2);
   });
 
   it("finds the matching lines when everything does not fit", () => {
@@ -230,9 +318,9 @@ describe("the free part", () => {
 });
 
 describe("exports", () => {
-  const words: ExportWords = { summary: "Summary", tasks: "Next steps", decisions: "Decisions", dates: "Dates", points: "Good to know", transcript: "Transcript", aiNotice: "Summary written by AI on this phone. Check it before use." };
+  const words: ExportWords = { summary: "Summary", tasks: "Next steps", decisions: "Decisions", dates: "Dates", points: "Good to know", transcript: "Transcript", aiNotice: "Summary written by AI on this phone. Check it before use.", page: (n) => `p. ${n}` };
   const input = {
-    recording: { title: "Doctor <visit> & tests", createdAt: new Date(2026, 4, 2, 9, 30).getTime(), durationMs: 40_000 },
+    recording: { title: "Doctor <visit> & tests", createdAt: new Date(2026, 4, 2, 9, 30).getTime(), durationMs: 40_000, origin: "mic" as const },
     notes: { summary: "Blood pressure is still high.", items: [{ id: "1", kind: "task" as const, text: "Book a blood test.", lines: [6], done: true }] },
     lines: visit,
     words,

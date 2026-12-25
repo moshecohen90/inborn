@@ -155,11 +155,23 @@ internal object Codec {
   }
 
   private fun mono(buffer: java.nio.ByteBuffer, channels: Int, float: Boolean): FloatArray {
+    val w = weights(channels)
     if (float) {
       val f = buffer.asFloatBuffer()
-      return FloatArray(f.remaining() / channels) { i -> var s = 0f; for (c in 0 until channels) s += f.get(i * channels + c); s / channels }
+      return FloatArray(f.remaining() / channels) { i -> var s = 0f; for (c in 0 until channels) s += f.get(i * channels + c) * w[c]; s }
     }
     val p = buffer.asShortBuffer()
-    return FloatArray(p.remaining() / channels) { i -> var s = 0f; for (c in 0 until channels) s += p.get(i * channels + c); s / channels / 32768f }
+    return FloatArray(p.remaining() / channels) { i -> var s = 0f; for (c in 0 until channels) s += p.get(i * channels + c) * w[c]; s / 32768f }
+  }
+
+  /** Left, right, centre, bass, surrounds: an average would bury the centre, where a film keeps its speech. Four channels may have no centre. */
+  private fun weights(channels: Int) = FloatArray(channels) { c ->
+    when {
+      channels <= 2 -> 1f / channels
+      c < 2 || channels == 4 -> 0.707f
+      c == 2 -> 1f
+      c == 3 && channels >= 6 -> 0f
+      else -> 0.5f
+    }
   }
 }

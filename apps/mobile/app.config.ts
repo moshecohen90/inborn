@@ -89,6 +89,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       /* Only HTTPS via the OS for the model download: exempt, so TestFlight never blocks on export compliance. */
       ITSAppUsesNonExemptEncryption: false,
       ...USAGE,
+      /* A recording goes on with the phone locked. */
+      UIBackgroundModes: ["audio"],
       CFBundleLocalizations: ["en", "de", "es", "fr", "ja", "pt-BR", "ko", "zh-Hant"],
     },
   },

@@ -19,7 +19,7 @@ export type HeardLine = Omit<TranscriptLine, "no">;
 const LINE_CHARS = 180;
 const LINE_MS = 14_000;
 /* CJK has no spaces and carries more per character. */
-const CJK = /[぀-ヿ一-鿿가-힯]/u;
+export const CJK = /[぀-ヿ一-鿿가-힯]/u;
 
 /* Whisper was trained on subtitles and writes these over silence and noise. Whole-line matches only. */
 const PHANTOMS: readonly RegExp[] = [
@@ -58,7 +58,7 @@ export function unloop(text: string): string {
 }
 
 /** Sentence ends, then clause ends for a speaker who never stops. Abbreviations and decimals stay whole. */
-function sentences(text: string): string[] {
+export function sentences(text: string): string[] {
   const parts: string[] = [];
   const limit = CJK.test(text) ? LINE_CHARS / 2 : LINE_CHARS;
   for (const s of text.split(/(?<=[^\s.]{2}[.!?…])\s+(?=[\p{Lu}\p{Lo}\p{N}"“¿¡])|(?<=[。！？])\s*|\n+/u)) {

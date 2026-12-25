@@ -1,14 +1,24 @@
 import {
   allowance,
+  isPaper,
   newId,
+  PAGE_MS,
+  paperLines,
   writeNotes,
   writtenLimit,
+  type AskSource,
   type LicenceTier,
   type Message,
   type NewRecording,
+  type NoteItem,
+  type NotesDraft,
   type Recording,
+  type RecordingHit,
+  type RecordingNotes,
+  type RecordingPaper,
   type RecordingPatch,
   type RecordingStore,
+  type TranscriptLine,
 } from "@inborn/core";
 import type { AudioSlice, RecorderState, RecorderWords } from "../../modules/recorder";
 import { transcribe, type Ears } from "./scribe";
@@ -35,6 +45,8 @@ export interface RecordingFiles {
   temp(name: string): string;
   size(name: string): number;
   exists(name: string): boolean;
+  /** Copies a file from anywhere into the recordings folder. */
+  adopt(uri: string, name: string): Promise<void>;
   remove(name: string): void;
   removeTemp(name: string): void;
   names(): string[];
@@ -69,15 +81,48 @@ export interface RecordingsDeps {
 
 export type WorkStep = "transcript" | "notes";
 
+/** A photo of one page, or a file with all of them, and what was read from it. */
+export interface Sheet {
+  kind: RecordingPaper["kind"];
+  name: string;
+  uri: string;
+  pages: string[];
+}
+
+/** Everything written about one recording. */
+export interface Written {
+  lines: TranscriptLine[];
+  notes: RecordingNotes | null;
+  /** Notes so far, while they are being written. */
+  draft: NotesDraft | null;
+  papers: RecordingPaper[];
+}
+
+export interface Example {
+  title: string;
+  language: string;
+  durationMs: number;
+  audio: string;
+  peaks: number[];
+  lines: TranscriptLine[];
+  summary: string;
+  items: NoteItem[];
+}
+
 export interface RecordingsState {
   recordings: Recording[];
   live: { id: string; paused: boolean; silenced: boolean } | null;
-  work: { id: string; step: WorkStep; share: number } | null;
+  /** `slow`: by the parts done so far, this phone needs more than a few minutes for the rest. */
+  work: { id: string; step: WorkStep; share: number; slow?: boolean } | null;
   importing: { name: string; share: number } | null;
   /** The last recording ended without the user; cleared by `seen()`. */
   cutShort: { id: string; reason: "space" | "microphone" } | null;
   /** Work on these stopped with an error or was cut by the phone; it starts again when the app comes back to the front. */
   held: ReadonlySet<string>;
+  /** Free writes out the first recording that runs past its half hour whole, once. */
+  gift: string | null;
+  /** Grows with every edit of a line, an item or a paper; nothing in the rows shows those. */
+  revision: number;
 }
 
 interface Job {
@@ -87,6 +132,7 @@ interface Job {
 }
 
 const PEAKS = 120;
+const SLOW_MS = 5 * 60_000;
 const wavName = (id: string) => `${id}.wav`;
 const m4aName = (id: string) => `${id}.m4a`;
 const isWav = (name: string) => name.endsWith(".wav");
@@ -96,7 +142,7 @@ const isWav = (name: string) => name.endsWith(".wav");
  * the rows alone (how far the transcript and the notes reach), so whatever was interrupted continues at the next launch.
  */
 export class RecordingsService {
-  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, held: new Set() };
+  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, held: new Set(), gift: null, revision: 0 };
   private readonly listeners = new Set<() => void>();
   private readonly offMic: () => void;
   private job: Job | null = null;
@@ -137,7 +183,7 @@ export class RecordingsService {
     const live = rows.find((r) => r.stage === "recording" && r.audio && mic.state !== "idle" && mic.path?.endsWith(r.audio));
     this.left = { rows, names };
     /* The page can be reloaded over a recording that never stopped. */
-    this.set({ recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
+    this.set({ gift: await this.d.store.state("gift"), recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
   }
 
   /** Once per app run, after `load`: interrupted recordings are sealed, orphaned files go, and unfinished work goes on. */
@@ -241,6 +287,10 @@ export class RecordingsService {
   }
 
   private async recorded(id: string, durationMs: number): Promise<RecordingPatch> {
+    if (!this.state.gift && allowance(this.d.tier(), durationMs).lockedMs) {
+      await this.d.store.putState("gift", id);
+      this.set({ gift: id });
+    }
     const name = wavName(id);
     const peaks = await this.d.mic.peaks(this.d.files.path(name), PEAKS).catch(() => []);
     return { stage: "transcribing", durationMs, sizeBytes: this.d.files.size(name), peaks };
@@ -250,6 +300,11 @@ export class RecordingsService {
     const ms = r.audio && this.d.files.exists(r.audio) ? await this.d.mic.repair(this.d.files.path(r.audio)).catch(() => 0) : 0;
     if (ms < 1000) await this.d.store.remove(r.id);
     else await this.d.store.patch(r.id, await this.recorded(r.id, ms));
+  }
+
+  /** What was bought, or Premium for the one recording Free gives whole. */
+  tierOf(id: string): LicenceTier {
+    return this.state.gift === id ? "pro" : this.d.tier();
   }
 
   private blank(id: string, origin: Recording["origin"], stage: Recording["stage"]): NewRecording {
@@ -283,6 +338,122 @@ export class RecordingsService {
 
   cancelImport = (): void => this.d.mic.cancelImport();
 
+  /** A letter or a document as an item of its own. It is named by the writer, or by its date until then. */
+  async addPaper(sheets: readonly Sheet[], language: string | null): Promise<string> {
+    const id = newId();
+    await this.d.store.add({ ...this.blank(id, "paper", "ready"), audio: null, language });
+    await this.addPages(id, sheets);
+    return id;
+  }
+
+  /** More pages for a letter that is already there; its notes are written again with them. */
+  async addPages(id: string, sheets: readonly Sheet[]): Promise<void> {
+    await this.leave(id);
+    const [r, last] = await Promise.all([this.d.store.get(id), this.d.store.lastLine(id)]);
+    if (!r) return;
+    const pages = sheets.flatMap((s) => s.pages);
+    const had = r.durationMs / PAGE_MS;
+    const lines = paperLines(pages, { pages: had, lines: last?.no ?? 0 });
+    const durationMs = (had + pages.length) * PAGE_MS;
+    const sizes = await this.keep(id, sheets, false);
+    await this.d.store.commitLines(id, lines, durationMs, r.language);
+    await this.d.store.patch(id, { durationMs, sizeBytes: r.sizeBytes + sizes });
+    await this.first(id);
+  }
+
+  /** A paper handed over at a recorded conversation: answers use it, and so do notes written from now on. */
+  async attach(id: string, sheets: readonly Sheet[]): Promise<void> {
+    await this.keep(id, sheets, true);
+    this.edited();
+  }
+
+  async detach(id: string, paperId: string): Promise<void> {
+    const paper = (await this.d.store.papers(id)).find((p) => p.id === paperId);
+    if (!paper) return;
+    await this.d.store.removePaper(paperId);
+    this.d.files.remove(paper.file);
+    this.edited();
+  }
+
+  /** The files and their rows; the text of a paper that is its own item already stands in its lines. */
+  private async keep(id: string, sheets: readonly Sheet[], withText: boolean): Promise<number> {
+    let bytes = 0;
+    for (const s of sheets) {
+      const paperId = newId();
+      const file = `${paperId}.${/\.([a-z0-9]{2,5})$/i.exec(s.uri.split("?")[0]!)?.[1]?.toLowerCase() ?? (s.kind === "pdf" ? "pdf" : "jpg")}`;
+      await this.d.files.adopt(s.uri, file);
+      bytes += this.d.files.size(file);
+      await this.d.store.addPaper({ id: paperId, recordingId: id, kind: s.kind, name: s.name, file, text: withText ? s.pages.join("\n\n") : "", addedAt: this.d.now?.() ?? Date.now() });
+    }
+    return bytes;
+  }
+
+  /** Once per phone, so that the first look at the list shows what a finished recording is. */
+  async addExample(example: () => Example): Promise<void> {
+    if (this.state.recordings.length || (await this.d.store.state("example"))) return;
+    const e = example();
+    const id = newId();
+    await this.d.files.adopt(e.audio, m4aName(id));
+    await this.d.store.add({
+      ...this.blank(id, "sample", "ready"),
+      title: e.title,
+      titleSource: "written",
+      audio: m4aName(id),
+      durationMs: e.durationMs,
+      sizeBytes: this.d.files.size(m4aName(id)),
+      peaks: e.peaks,
+    });
+    await this.d.store.commitLines(id, e.lines, e.durationMs, e.language);
+    await this.d.store.putNotes({ recordingId: id, summary: e.summary, items: e.items, modelId: "example", createdAt: this.d.now?.() ?? Date.now(), coveredMs: e.durationMs });
+    await this.d.store.putState("example", id);
+    await this.refresh();
+  }
+
+  async read(id: string): Promise<Written> {
+    const [lines, notes, draft, papers] = await Promise.all([this.d.store.lines(id), this.d.store.notes(id), this.d.store.draft(id), this.d.store.papers(id)]);
+    return { lines, notes, draft, papers };
+  }
+
+  path = (file: string): string => this.d.files.path(file);
+
+  /** What a question may be answered from: one item, or everything kept. */
+  async sources(ids: readonly string[]): Promise<AskSource[]> {
+    const out: AskSource[] = [];
+    for (const r of this.state.recordings) {
+      if (!ids.includes(r.id)) continue;
+      const { lines, papers } = await this.read(r.id);
+      const attached = papers.filter((p) => p.text).map((p) => ({ name: p.name, text: p.text }));
+      if (lines.length || attached.length) out.push({ recordingId: r.id, title: r.title, when: this.d.dateTitle(r.createdAt), lines, papers: attached, paper: isPaper(r) });
+    }
+    return out;
+  }
+
+  search = (query: string): Promise<RecordingHit[]> => this.d.store.search(query.split(/\s+/));
+
+  /** A word heard wrong, put right by hand. */
+  async correct(id: string, no: number, text: string): Promise<void> {
+    const said = text.replace(/\s+/g, " ").trim();
+    if (!said) return;
+    await this.d.store.editLine(id, no, said);
+    this.edited();
+  }
+
+  tick = (id: string, itemId: string, done: boolean): Promise<void> => this.items(id, (all) => all.map((i) => (i.id === itemId ? { ...i, done } : i)));
+
+  dropItem = (id: string, itemId: string): Promise<void> => this.items(id, (all) => all.filter((i) => i.id !== itemId));
+
+  private async items(id: string, change: (items: NoteItem[]) => NoteItem[]): Promise<void> {
+    const notes = await this.d.store.notes(id);
+    if (!notes) return;
+    await this.d.store.putItems(id, change(notes.items));
+    await this.refresh();
+    this.edited();
+  }
+
+  private edited(): void {
+    this.set({ revision: this.state.revision + 1 });
+  }
+
   async rename(id: string, title: string): Promise<void> {
     await this.d.store.patch(id, { title: title.trim(), titleSource: "user" });
     await this.refresh();
@@ -300,6 +471,8 @@ export class RecordingsService {
 
   /** Write it out again, in a language the user picked because the one heard was wrong. */
   async rewrite(id: string, language: string | null): Promise<void> {
+    /* Without its audio the text is all there is. */
+    if (!this.state.recordings.find((r) => r.id === id)?.audio) return;
     await this.leave(id);
     await this.d.store.clearLines(id);
     await this.d.store.patch(id, { language, stage: "transcribing" });
@@ -405,12 +578,15 @@ export class RecordingsService {
   private owesTranscript(r: Recording): boolean {
     if (!r.audio) return false;
     if (r.id === this.state.live?.id) {
-      const limit = writtenLimit(this.d.tier());
+      const limit = this.liveLimit();
       return limit === null || r.transcribedMs < limit;
     }
     if (r.stage === "recording") return false;
-    return r.stage === "transcribing" || r.transcribedMs < allowance(this.d.tier(), r.durationMs).writtenMs;
+    return r.stage === "transcribing" || r.transcribedMs < allowance(this.tierOf(r.id), r.durationMs).writtenMs;
   }
+
+  /** A recording that would be given whole anyway is not stopped at the half hour. */
+  private liveLimit = (): number | null => (this.state.gift ? writtenLimit(this.d.tier()) : null);
 
   private async hear(job: Job): Promise<void> {
     const { id } = job;
@@ -426,7 +602,7 @@ export class RecordingsService {
       const source = decoded ? this.d.files.temp(decoded) : this.d.files.path(r.audio);
       const target = () => {
         const now = this.state.recordings.find((x) => x.id === id);
-        return allowance(this.d.tier(), now?.durationMs || r.durationMs).writtenMs;
+        return allowance(this.tierOf(id), now?.durationMs || r.durationMs).writtenMs;
       };
       const at = await transcribe({
         recording: r,
@@ -438,7 +614,7 @@ export class RecordingsService {
         },
         live,
         more: (untilMs) => this.moreAudio(untilMs, job.ac.signal),
-        limitMs: () => (live() ? writtenLimit(this.d.tier()) : target()),
+        limitMs: () => (live() ? this.liveLimit() : target()),
         signal: job.ac.signal,
         onProgress: (ms) => {
           this.keepAwake();
@@ -461,7 +637,7 @@ export class RecordingsService {
   private async finish(id: string, at: number): Promise<void> {
     const r = await this.d.store.get(id);
     if (!r?.audio) return;
-    const transcribedMs = Math.max(at, allowance(this.d.tier(), r.durationMs).writtenMs);
+    const transcribedMs = Math.max(at, allowance(this.tierOf(id), r.durationMs).writtenMs);
     if (isWav(r.audio)) {
       const small = m4aName(id);
       try {
@@ -486,16 +662,21 @@ export class RecordingsService {
     if (!lines.length) return void this.wordless.add(id);
     await this.d.ears.free();
     const coveredMs = r.transcribedMs;
+    const already = draft?.coveredMs === coveredMs ? draft.parts : [];
+    const startedAt = Date.now();
     const written = await writeNotes(lines, {
       complete: (messages, schema, maxTokens) => this.d.writer.complete(messages, schema, maxTokens, job.ac.signal),
       language: r.language,
       durationMs: r.durationMs,
-      papers: papers.map((p) => ({ name: p.name, text: p.text })),
-      done: draft?.coveredMs === coveredMs ? draft.parts : [],
+      source: isPaper(r) ? "paper" : "talk",
+      papers: papers.filter((p) => p.text).map((p) => ({ name: p.name, text: p.text })),
+      done: already,
       onPart: async (parts, total) => {
         await this.d.store.putDraft(id, { parts: [...parts], coveredMs });
         this.keepAwake();
-        this.set({ work: { id, step: "notes", share: parts.length / (total + 1) } });
+        /* One more step than parts: the short summary at the end. */
+        const perPart = (Date.now() - startedAt) / Math.max(1, parts.length - already.length);
+        this.set({ work: { id, step: "notes", share: parts.length / (total + 1), slow: perPart * (total + 1 - parts.length) > SLOW_MS } });
       },
       signal: job.ac.signal,
     });
