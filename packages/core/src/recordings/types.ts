@@ -1,6 +1,6 @@
-/** A recording and everything written from it. Times are milliseconds from the start of the audio. */
+/** A recording and everything written from it. Times are milliseconds from the start of the audio; for a paper they are places on it (paper.ts). */
 
-export type RecordingOrigin = "mic" | "import" | "sample";
+export type RecordingOrigin = "mic" | "import" | "sample" | "paper";
 
 /** `recording` survives a crash: a row still in this state at launch is an interrupted recording to repair. */
 export type RecordingStage = "recording" | "transcribing" | "ready";
@@ -13,7 +13,7 @@ export interface Recording {
   origin: RecordingOrigin;
   createdAt: number;
   durationMs: number;
-  /** File name inside the recordings folder, never a full path: iOS moves the app's container on every update. Null once the user deleted the audio and kept the text. */
+  /** File name inside the recordings folder, never a full path: iOS moves the app's container on every update. Null for a paper, and once the user deleted the audio and kept the text. */
   audio: string | null;
   sizeBytes: number;
   stage: RecordingStage;

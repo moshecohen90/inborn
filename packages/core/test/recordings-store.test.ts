@@ -111,8 +111,10 @@ describe("SqlRecordingStore", () => {
     expect((await store.search(["costs", "50%"])).map((h) => h.recordingId)).toEqual(["a"]);
     expect(await store.search(["5%"])).toEqual([]);
     expect(await store.search([" "])).toEqual([]);
+    await store.putState("gift", "a");
     await store.remove("a");
-    for (const t of RECORDING_TABLES) expect((await driver.all<{ n: number }>(`SELECT count(*) AS n FROM ${t}`))[0]!.n).toBe(t === "recordings" || t === "recording_lines" ? 1 : 0);
+    expect([await store.state("gift"), await store.state("example")]).toEqual(["a", null]);
+    for (const t of RECORDING_TABLES) expect((await driver.all<{ n: number }>(`SELECT count(*) AS n FROM ${t}`))[0]!.n).toBe(["recordings", "recording_lines", "recording_state"].includes(t) ? 1 : 0);
   });
 
   it("survives a database rebuild", async () => {

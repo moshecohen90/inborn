@@ -51,10 +51,18 @@ CREATE TABLE IF NOT EXISTS recording_papers (
   added_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS recording_papers_by_recording ON recording_papers (recording_id, added_at);
+CREATE TABLE IF NOT EXISTS recording_state (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL
+);
 `;
 
 /** For the database repair: parents before the rows that point at them. */
-export const RECORDING_TABLES = ["recordings", "recording_lines", "recording_notes", "recording_drafts", "recording_papers"] as const;
+export const RECORDING_TABLES = ["recordings", "recording_lines", "recording_notes", "recording_drafts", "recording_papers", "recording_state"] as const;
+const OWNED = ["recording_lines", "recording_notes", "recording_drafts", "recording_papers"] as const;
+
+/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. */
+export type RecordingStateKey = "gift" | "example";
 
 /** Parts of the notes written before an interruption. */
 export interface NotesDraft {
@@ -93,6 +101,8 @@ export interface RecordingStore {
   addPaper(paper: RecordingPaper): Promise<void>;
   removePaper(id: string): Promise<void>;
   search(terms: readonly string[], limit?: number): Promise<RecordingHit[]>;
+  state(key: RecordingStateKey): Promise<string | null>;
+  putState(key: RecordingStateKey, value: string): Promise<void>;
 }
 
 type RecordingRow = {
@@ -183,7 +193,7 @@ export class SqlRecordingStore implements RecordingStore {
 
   /* Explicit deletes rather than relying on foreign_keys being on for this connection. */
   async remove(id: string): Promise<void> {
-    await this.db.batch([...RECORDING_TABLES].reverse().map((t) => ({ sql: `DELETE FROM ${t} WHERE ${t === "recordings" ? "id" : "recording_id"} = ?`, params: [id] })));
+    await this.db.batch([...OWNED.map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })), { sql: "DELETE FROM recordings WHERE id = ?", params: [id] }]);
   }
 
   async lines(id: string): Promise<TranscriptLine[]> {
@@ -244,6 +254,14 @@ export class SqlRecordingStore implements RecordingStore {
 
   async putDraft(id: string, d: NotesDraft): Promise<void> {
     await this.db.run("INSERT OR REPLACE INTO recording_drafts (recording_id, parts, covered_ms) VALUES (?, ?, ?)", [id, JSON.stringify(d.parts), d.coveredMs]);
+  }
+
+  async state(key: RecordingStateKey): Promise<string | null> {
+    return (await this.db.all<{ value: string }>("SELECT value FROM recording_state WHERE key = ?", [key]))[0]?.value ?? null;
+  }
+
+  async putState(key: RecordingStateKey, value: string): Promise<void> {
+    await this.db.run("INSERT OR REPLACE INTO recording_state (key, value) VALUES (?, ?)", [key, value]);
   }
 
   async papers(id: string): Promise<RecordingPaper[]> {

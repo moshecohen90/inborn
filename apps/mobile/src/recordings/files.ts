@@ -21,6 +21,7 @@ export const recordingFiles: RecordingFiles = {
   temp: (name) => scratch(name).uri,
   size: (name) => fileSize(kept(name)),
   exists: (name) => kept(name).exists,
+  adopt: (uri, name) => new File(uri).copy(kept(name)),
   remove: (name) => safeDelete(kept(name)),
   removeTemp: (name) => safeDelete(scratch(name)),
   names: () => folder().list().map((e) => e.name),
