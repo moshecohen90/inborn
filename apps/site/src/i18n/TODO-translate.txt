@@ -2,7 +2,7 @@
 # A line starting with # is a note. check.mjs lets the listed keys be English and holds every other one to its language.
 #
 # home.h1: keep the <span> round the second sentence. ui.og-alt describes the share picture, which is in English.
-# papers.p, papers.h, facts.opens.v: say PDF only. The photo reader knows English and Hebrew letters today.
+# papers.*, facts.opens.v: the photo reader reads printed pages in all eight languages (Chinese: traditional only), not handwriting.
 # lang.*: the rows of the languages table. Each page puts its own language first.
 # Words in {{BRACES}} are numbers the build fills in. Keep them as they are.
 ui.og-alt

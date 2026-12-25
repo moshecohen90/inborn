@@ -95,7 +95,7 @@ const bytesOf = (id) => catalog.models.find((m) => m.id === id)?.bytes ?? (() =>
  */
 export const FACTS = {
   PRICE_USD: "14.99",
-  APP_SIZE: "120 MB",
+  APP_SIZE: "130 MB",
   WRITER_MEMORY: "6 GB",
   SIZE_WRITER: formatModelBytes(bytesOf("writer")),
   SIZE_EARS_EU: formatModelBytes(bytesOf("speech-parakeet")),
