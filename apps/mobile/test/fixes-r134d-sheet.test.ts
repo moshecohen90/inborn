@@ -30,7 +30,7 @@ describe("round 134D · a thanks or a follow-up in the Ask sheet gets one plain 
     expect(sheetPlainLine(t, "Who can veto a bill?")).toBeNull();
     expect(sheetPlainLine(t, "Who wrote this report?")).toBeNull();
     expect(ask).toMatch(/const whole = summary \? await readWhole\(s, text, docIds, length\.instruction, ac\.signal\) : null;/);
-    expect(ask).toMatch(/: await library\.ask\(text, \{ docIds, strict: strict && !strictLocked/);
+    expect(ask).toMatch(/: await library\.ask\(text, \{ docIds, nCtx: s\.nCtx/);
   });
 
   it("the plain branch returns before the model loads, before readWhole and before library.ask", () => {
