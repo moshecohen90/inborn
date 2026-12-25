@@ -175,20 +175,6 @@ describe("F94 · the policy describes the key store the code actually asks for",
   });
 });
 
-describe("F95 · the policy's incognito sentence matches what the code does with an attached file", () => {
-  it("it no longer says a file is never written to disk", () => {
-    const line = read("docs/legal/privacy-policy.md").split("\n").find((l) => l.includes("**Incognito chats**"))!;
-    expect(line).not.toMatch(/never written to disk/);
-    expect(line).toMatch(/held in a temporary location for the length of the session/);
-    expect(line).toMatch(/deleted when the session ends/);
-  });
-
-  it("and the code it describes exists: a cache directory, and a sweep on the next launch", () => {
-    expect(read("apps/mobile/src/documents/files.native.ts")).toMatch(/new Directory\(Paths\.cache, "incognito"\)/);
-    expect(read("apps/mobile/src/documents/library.ts")).toContain("sweepIncognitoFiles()");
-  });
-});
-
 describe("F97 · the metadata block the screen shows above the text", () => {
   /* What the device puts in front of the reader: the metadata lines under the title, then the body. The F96 guard
      above reads the FILE, which is why Terms could ship naming no licensor, no phone and no effective date. */

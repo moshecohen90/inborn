@@ -39,14 +39,14 @@ import {
   type TextExtractor,
   type WholeFilePlan,
 } from "@inborn/core";
-import { MemoryEmbeddingStore, SplitEmbeddingStore } from "@inborn/core";
+import { MemoryEmbeddingStore } from "@inborn/core";
 import { openRagStore, ragStoreKind } from "./db";
 import type { AnsweredMidReindex } from "../lib/reindexNotice";
 import { resolveEmbedder, type ResolvedEmbedder } from "./embedder";
 import { createExtractors, nativeOcr } from "./extract";
 import { charsByPage, pageHits } from "./pagePhoto";
 import { findDuplicate } from "./dedupe";
-import { copyIntoLibrary, deleteFile, missingSource, readHead, resolveDocUri, restoreFiles, sha256Of, sizeOf, storedDocPath, sweepIncognitoFiles, whenStored } from "./files";
+import { copyIntoLibrary, deleteFile, missingSource, readHead, resolveDocUri, restoreFiles, sha256Of, sizeOf, storedDocPath, whenStored } from "./files";
 import { readPrefs, writePrefs, type DocumentPrefs } from "./prefs";
 /* The gate owns the reasons, so a new one cannot be reported here and go unhandled there. */
 import type { AttachmentBlock } from "../lib/docsGate";
@@ -55,7 +55,7 @@ import type { AttachmentBlock } from "../lib/docsGate";
 export const FREE_PAGE_CAP = 20;
 /* The chunk size a word index is cut to: the index model's own, so its later rebuild keeps the same passages. */
 const WORD_INDEX_CONTEXT = 512;
-/** Attachment keys with this prefix (incognito chats, chats not created yet) live in RAM only (§5.7). */
+/** Attachment keys with this prefix belong to a chat not created yet and are never saved. */
 export const RAM_ATTACH_PREFIX = "ram:";
 
 export type EmbedderStatus = { kind: "ready"; path: string } | { kind: "missing" } | { kind: "loading" } | { kind: "failed"; error: string };
@@ -157,9 +157,6 @@ export class DocumentLibrary {
   private urgent = new Set<string>();
   private listeners = new Set<() => void>();
   private prefs: DocumentPrefs = readPrefs();
-  /* §5.7: a document added inside an incognito session is owned by RAM for as long as the session lasts. */
-  private ram = new MemoryEmbeddingStore();
-  private ramDocs = new Set<string>();
   private pageCharsCache = new Map<string, { key: string; chars: Map<number, number> }>();
   private booted: Promise<void> | null = null;
   private disposed = false;
@@ -172,9 +169,6 @@ export class DocumentLibrary {
   }
 
   private async boot(): Promise<void> {
-    /* A session killed mid-incognito cannot run endSession; its copy is deleted here before anything else opens (§5.7, F95). */
-    const orphans = sweepIncognitoFiles();
-    if (orphans) console.log(`[documents] swept ${orphans} incognito file(s) left by a previous run`);
     let saved: EmbeddingStore;
     try {
       saved = await openRagStore();
@@ -184,7 +178,7 @@ export class DocumentLibrary {
       this.storeKind = "memory";
     }
     if (this.disposed) return;
-    this.store = new SplitEmbeddingStore(saved, this.ram, (id) => this.ramDocs.has(id));
+    this.store = saved;
     for (const d of await this.store.listDocuments()) {
       /* A crash mid-index leaves "indexing"; it resumes from the committed page on the next tap. */
       const doc = d.status === "indexing" ? { ...d, status: "cancelled" as const } : d;
@@ -374,11 +368,9 @@ export class DocumentLibrary {
   // ---- import -------------------------------------------------------------------
 
   /** Copies the file in, sniffs it, records it and queues indexing. Failures are recorded on the document, never thrown. */
-  async importFile(sourceUri: string, name: string, opts: { ocr?: boolean; pageCap?: number; incognito?: boolean } = {}): Promise<DocumentRecord> {
+  async importFile(sourceUri: string, name: string, opts: { ocr?: boolean; pageCap?: number } = {}): Promise<DocumentRecord> {
     await this.ready();
     const id = newId();
-    /* Claimed before the first write: every putDocument and putChunks for this id then routes to RAM (§5.7). */
-    if (opts.incognito) this.ramDocs.add(id);
     const bytes = sizeOf(sourceUri);
     const base: DocumentRecord = { id, name, kind: "unknown", bytes, pages: 0, addedAt: Date.now(), status: "queued", indexedPages: 0, chunkCount: 0, flaggedLines: 0, ocrPages: 0 };
     let doc: DocumentRecord;
@@ -386,7 +378,7 @@ export class DocumentLibrary {
       /* Asked before the size, because a source that is not there and a source of 0 bytes are the same 0 (QA F277). */
       if (missingSource(sourceUri)) throw new ExtractError("missing", `${name}: nothing to read at ${sourceUri}`);
       const kind = assertImportable(name, bytes, readHead(sourceUri));
-      const uri = copyIntoLibrary(sourceUri, id, name, { incognito: opts.incognito });
+      const uri = copyIntoLibrary(sourceUri, id, name);
       /* The record is saved only once its bytes are: a reload in between leaves no record pointing at nothing. */
       await whenStored(uri);
       /* File.copy() can return before Android has written every byte (vault D5); the hash must cover the whole file. */
@@ -542,7 +534,7 @@ export class DocumentLibrary {
       this.commit({ ...doc, status: "failed", error: "unsupported" });
       return;
     }
-    /* Bytes no longer held (an incognito or desktop blob after a reload, a web record from before round 101): only the stored passages are left. */
+    /* Bytes no longer held (a desktop blob after a reload, a web record from before round 101): only the stored passages are left. */
     if (missingSource(doc.uri ? resolveDocUri(doc.uri) : "")) {
       if (!this.lanes || !(doc.reindexFrom || doc.chunkCount > 0)) {
         this.commit({ ...doc, status: "failed", error: "missing" });
@@ -631,30 +623,6 @@ export class DocumentLibrary {
     for (const chatId of Object.keys(this.prefs.attachments)) this.detach(chatId, id);
     deleteFile(doc?.uri);
     await this.store?.deleteDocument(id);
-    this.retriever?.invalidate();
-    this.notify();
-  }
-
-  /** True while this document exists only in RAM, because it was added inside an incognito session. */
-  isIncognito(id: string): boolean {
-    return this.ramDocs.has(id);
-  }
-
-  /**
-   * The incognito session ended (§5.7): every document it held goes, with its temporary file, its chunks and its
-   * vectors. Nothing of it reached the library or the database; the copy the extractor read lived in the cache.
-   */
-  endSession(): void {
-    if (!this.ramDocs.size) return;
-    for (const id of this.ramDocs) {
-      this.cancel(id);
-      deleteFile(this.docs.get(id)?.uri);
-      this.docs.delete(id);
-      this.progress.delete(id);
-      for (const chatId of Object.keys(this.prefs.attachments)) this.detach(chatId, id);
-    }
-    this.ramDocs.clear();
-    this.ram.clear();
     this.retriever?.invalidate();
     this.notify();
   }

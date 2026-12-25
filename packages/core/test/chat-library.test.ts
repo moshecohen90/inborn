@@ -109,31 +109,21 @@ describe("personas", () => {
 });
 
 describe("memory", () => {
-  it("is never read or written from an incognito chat", async () => {
-    const store = new ChatStore(repo());
-    const open = await store.createChat({ modelId: "instant" });
-    const secret = await store.createChat({ modelId: "instant", incognito: true });
-    await store.remember(open.id, "prefers metric units");
-    await expect(store.remember(secret.id, "leak")).rejects.toThrow(/incognito/);
-    expect((await store.memoryFor(open.id)).map((f) => f.content)).toEqual(["prefers metric units"]);
-    expect(await store.memoryFor(secret.id)).toEqual([]);
-  });
-
   it("honours the master switch, the per-persona switch and per-persona facts", async () => {
     const store = new ChatStore(repo());
     const chat = await store.createChat({ modelId: "instant" });
     const all = await store.remember(chat.id, "global fact");
     await store.library.addMemory({ content: "tutor only", personaId: "builtin:tutor" });
-    expect((await store.memoryFor(chat.id)).map((f) => f.content)).toEqual(["global fact"]);
-    expect((await store.memoryFor(chat.id, "builtin:tutor")).map((f) => f.content)).toEqual(["global fact", "tutor only"]);
+    expect((await store.memoryFor()).map((f) => f.content)).toEqual(["global fact"]);
+    expect((await store.memoryFor("builtin:tutor")).map((f) => f.content)).toEqual(["global fact", "tutor only"]);
     await store.setMemoryEnabledFor("builtin:tutor", false);
-    expect(await store.memoryFor(chat.id, "builtin:tutor")).toEqual([]);
+    expect(await store.memoryFor("builtin:tutor")).toEqual([]);
     await store.library.updateMemory(all.id, { enabled: false });
-    expect(await store.memoryFor(chat.id)).toEqual([]);
+    expect(await store.memoryFor()).toEqual([]);
     await store.library.updateMemory(all.id, { enabled: true, content: "edited" });
-    expect((await store.memoryFor(chat.id)).map((f) => f.content)).toEqual(["edited"]);
+    expect((await store.memoryFor()).map((f) => f.content)).toEqual(["edited"]);
     await store.setMemoryEnabled(false);
-    expect(await store.memoryFor(chat.id)).toEqual([]);
+    expect(await store.memoryFor()).toEqual([]);
     await store.setMemoryEnabled(true);
     await store.library.clearMemory();
     expect(await store.library.listMemory()).toEqual([]);
@@ -152,7 +142,7 @@ describe("reports", () => {
 });
 
 describe("exportChat", () => {
-  const chat: Chat = { id: "c1", title: "Trip to Rome / plan?", createdAt: Date.UTC(2026, 8, 5, 10, 30), updatedAt: 1, modelId: "instant", incognito: false, systemPrompt: "Be brief" };
+  const chat: Chat = { id: "c1", title: "Trip to Rome / plan?", createdAt: Date.UTC(2026, 8, 5, 10, 30), updatedAt: 1, modelId: "instant", systemPrompt: "Be brief" };
   const messages: ChatMessage[] = [
     { id: "m1", chatId: "c1", role: "user", content: "Best month?", createdAt: chat.createdAt },
     { id: "m2", chatId: "c1", role: "assistant", content: "**May**.\n\n- mild\n- cheaper", createdAt: chat.createdAt + 1000, modelId: "instant", reasoning: "think", stopped: true, usage: { promptTokens: 10, completionTokens: 5, ttftMs: 100, tokPerSec: 20 } },

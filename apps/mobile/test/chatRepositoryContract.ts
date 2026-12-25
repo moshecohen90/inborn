@@ -14,11 +14,10 @@ export function describeChatRepositoryContract(name: string, open: OpenRepositor
     it("lists pinned first, then most recently updated", async () => {
       const repo = await open({ now: clock() });
       const a = await repo.createChat({ modelId: "instant", title: "a" });
-      const b = await repo.createChat({ modelId: "instant", title: "b", pinned: true });
+      await repo.createChat({ modelId: "instant", title: "b", pinned: true });
       const c = await repo.createChat({ modelId: "instant", title: "c" });
       await repo.appendMessage({ chatId: a.id, role: "user", content: "bump" });
       expect((await repo.listChats()).map((x) => x.title)).toEqual(["b", "a", "c"]);
-      expect(b.incognito).toBe(false);
       expect(c.pinned).toBeUndefined();
     });
 

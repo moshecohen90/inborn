@@ -203,13 +203,12 @@ export interface ChatProps {
   store: ChatStore;
   /** Null until the first message creates the chat. */
   chatId: string | null;
-  incognito: boolean;
   onOpenChats: () => void;
   onChatCreated: (chatId: string) => void;
   /** Persona for a chat that does not exist yet (chosen in the new-chat sheet). */
   personaId?: string;
-  /** Desktop menu / hardware keyboard (§14.4): ⌘N / ⇧⌘I land here when this screen is the one in front. */
-  onNewChat?: (incognito: boolean, personaId?: string) => void;
+  /** Desktop menu / hardware keyboard (§14.4): ⌘N lands here when this screen is the one in front. */
+  onNewChat?: (personaId?: string) => void;
   /** "Manage documents" in the attach sheet → S40. */
   onOpenDocuments?: () => void;
   /** Value moments (§12.3): the mic, "remember this", the PRO tags. Carries why the tap was refused. */
@@ -243,7 +242,7 @@ const NO_SNOOZE: readonly string[] = [];
 
 const CONTINUE_PROMPT = CONTINUE_INSTRUCTION;
 
-export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, personaId, onNewChat, onOpenDocuments, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
+export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onNewChat, onOpenDocuments, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
   const type = useType();
   const fontScale = useFontScale();
   const { t, i18n } = useTranslation();
@@ -351,9 +350,9 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   }, []);
   const [lastDictated, setLastDictated] = useState(false);
   const dictation = useDictation({ draft, setDraft, locale: i18n.language, onFinal: onDictated });
-  /* Attachments key by chat id; a chat that does not exist yet, and every incognito chat, attach under a RAM-only key (§5.7). */
+  /* Attachments key by chat id; a chat that does not exist yet attaches under a RAM-only key (§5.7). */
   const draftKey = useRef(`${RAM_ATTACH_PREFIX}draft-${Date.now().toString(36)}`).current;
-  const [docKey, setDocKey] = useState<string>(chatId ? (incognito ? `${RAM_ATTACH_PREFIX}${chatId}` : chatId) : draftKey);
+  const [docKey, setDocKey] = useState<string>(chatId ?? draftKey);
   const docs = useDocumentContext(docKey);
   const redaction = useRedaction(docKey);
   const { library, state: libraryState } = useDocuments();
@@ -483,8 +482,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     const last = [...rowsRef.current].reverse().find((r) => r.role === "assistant");
     if (last?.stopped && !last.streaming && !last.loop && last.stoppedBy !== "loop") void continueRow(last);
   });
-  useShortcut("new-chat", () => focused.current && onNewChat?.(false));
-  useShortcut("toggle-incognito", () => focused.current && onNewChat?.(!incognito));
+  useShortcut("new-chat", () => focused.current && onNewChat?.());
   useShortcut("focus-composer", () => focused.current && inputRef.current?.focus());
 
   const modelTier = findModel(BUNDLED_MANIFEST, model.id)?.tier;
@@ -499,7 +497,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     if (id) return id;
     const created = await store.createChat({
       modelId: model.id,
-      incognito,
       title: titleFromFirstMessage(firstText),
       personaId: settings.personaId,
       ...(settings.systemPrompt ? { systemPrompt: settings.systemPrompt } : {}),
@@ -508,10 +505,9 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     id = created.id;
     chatRef.current = id;
     setChat(created);
-    const key = incognito ? `${RAM_ATTACH_PREFIX}${id}` : id;
-    library.moveAttachments(draftKey, key);
-    moveRedaction(draftKey, key);
-    setDocKey(key);
+    library.moveAttachments(draftKey, id);
+    moveRedaction(draftKey, id);
+    setDocKey(id);
     onChatCreated(id);
     return id;
   };
@@ -629,7 +625,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     };
     try {
       /* Memory is Pro (§7.6): a lapsed licence stops the model seeing the facts, it does not delete them. */
-      const facts = can("memory") ? await store.memoryFor(chatIdNow, persona.id) : [];
+      const facts = can("memory") ? await store.memoryFor(persona.id) : [];
       const lastUserAt = history.map((m) => m.role).lastIndexOf("user");
       const lastUser = lastUserAt >= 0 ? history[lastUserAt]!.content : "";
       /* F389: what the user asked for, so repetition they requested is not cut as a loop; Continue's own instruction is not the ask. */
@@ -641,7 +637,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       if (!existingMessageId) setWordsOnly(false);
       if (!existingMessageId) setPhotoAdvice(null);
       /* The first message moves the attachments off the draft key, so the gate reads the key this chat has now, not the one this render captured. */
-      const attachKey = incognito ? `${RAM_ATTACH_PREFIX}${chatIdNow}` : chatIdNow;
+      const attachKey = chatIdNow;
       /* Round 133B: "thank you" or "And now" after an answer about a file is chat, not a question for the file. */
       const plainChat = !existingMessageId && !history[lastUserAt]?.images?.length && !photoDocIds.length ? plainChatKind(lastUser) : null;
       const smallTalk = plainChat !== null;
@@ -1291,7 +1287,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       if (picked) {
         const name = picked.slice("file:".length).trim();
         const uri = new File(Paths.document, name).uri;
-        void pickIntoLibrary(library, tierRef.current, docsRef.current.documents.length, incognito, async () => ({ uri, name, text: async () => "" })).then((r) => onPickedRef.current(r));
+        void pickIntoLibrary(library, tierRef.current, docsRef.current.documents.length, async () => ({ uri, name, text: async () => "" })).then((r) => onPickedRef.current(r));
         return;
       }
       /* The document half of the same file driver: `attach: <name in Documents>` and `strict: on|off`, so the attach sheet's two decisions can be driven over USB. */
@@ -1307,7 +1303,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
               flash(t(fileRefusalKey(verdict.moment)));
               continue;
             }
-            const doc = await library.importFile(new File(Paths.document, name).uri, name, { incognito });
+            const doc = await library.importFile(new File(Paths.document, name).uri, name, {});
             docsRef.current.attach(doc.id);
           }
         })();
@@ -1343,7 +1339,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
             blocked ??= verdict.moment;
             continue;
           }
-          const doc = await library.importFile(f.uri, name, { pageCap: tier === "free" ? FREE_PAGE_CAP_SHARE : undefined, incognito });
+          const doc = await library.importFile(f.uri, name, { pageCap: tier === "free" ? FREE_PAGE_CAP_SHARE : undefined });
           if (doc.status === "failed" || doc.status === "empty") flash(t("quick.fileFailed", { name: isolateName(name) }));
           else {
             docs.attach(doc.id);
@@ -1497,7 +1493,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   const importFile = () => {
     setAttachOpen(false);
     afterSheetClose(() => {
-      void pickIntoLibrary(library, tier, docs.documents.length, incognito).then(onPicked, (e: unknown) => flash(errorText(e)));
+      void pickIntoLibrary(library, tier, docs.documents.length).then(onPicked, (e: unknown) => flash(errorText(e)));
     });
   };
   /* The count is the sheet's to render; the tap also has to answer for the Work formats already in the library (QA F129). */
@@ -1759,7 +1755,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
         {/* The pill stays 28 pt tall by design; the press target around it is the 44 pt one (QA F243). */}
         <Pressable testID="model-chip" accessibilityRole="button" accessibilityLabel={t("modelSheet.title")} onPress={() => setModelSheetOpen(true)} style={styles.chipTarget}>
           <View style={[shape.chip, styles.modelChip, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
-            {incognito ? <Icon name="incognito" size={14} color={theme.text2} /> : <ChipGlyph size={12} color={theme.text2} />}
+            <ChipGlyph size={12} color={theme.text2} />
             <Text numberOfLines={1} style={[type.monoLabel, styles.modelChipText, { color: theme.text2 }]}>
               {chipLabel(t, model.id)}
             </Text>
@@ -1767,11 +1763,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
         </Pressable>
       </FloatingToolbar>
       <BannerSpacer />
-      {incognito ? (
-        <Text testID="incognito-badge" style={[type.monoLabel, styles.centered, { color: theme.text2 }]}>
-          {t("chat.incognito.badge")}
-        </Text>
-      ) : null}
       {statusLine ? (
         <Text testID="status-line" style={[type.mono, styles.centered, { color: status.kind === "error" ? theme.danger : theme.text3 }]}>
           {statusLine}
@@ -1997,7 +1988,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
           setDraft("");
         }}
         placeholder={t("chat.placeholder")}
-        incognito={incognito}
       />
     </>
   );
@@ -2005,7 +1995,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   const bottomBlock = wide ? <View style={styles.column}>{bottom}</View> : bottom;
 
   return (
-    <View style={[styles.root, { backgroundColor: incognito ? theme.well : theme.bg, paddingTop: liquidGlass ? 0 : insets.top + 8, paddingBottom: lift || insets.bottom }]}>
+    <View style={[styles.root, { backgroundColor: theme.bg, paddingTop: liquidGlass ? 0 : insets.top + 8, paddingBottom: lift || insets.bottom }]}>
       {/* Glass only reads as glass with content moving under it (§9.7): on iOS 26 both bars float over the list, which pads itself by their measured heights. */}
       {liquidGlass ? null : top}
       <FlatList
@@ -2038,7 +2028,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
             <Seal size={72} color={theme.sealed} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={false} label={sealLabel} />
             <Text style={[type.monoLabel, { color: theme.text3 }]}>{chipLabel(t, model.id)}</Text>
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
-              {incognito ? t("chat.incognito.headline") : t("onboarding.headline", { device: deviceNoun() })}
+              {t("onboarding.headline", { device: deviceNoun() })}
             </Text>
             <View style={styles.suggestions}>
               {SUGGESTIONS.map((s, i) => (
@@ -2150,28 +2140,26 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
               />
             ) : null}
             {actionRow.role === "assistant" ? <SheetItem testID="action-read" label={readingId === actionRow.id ? t("chat.readAloud.stop") : t("chat.readAloud")} onPress={() => readAloud(actionRow)} /> : null}
-            {!incognito ? (
-              <SheetItem
-                testID="action-remember"
-                label={t("chat.remember")}
-                hint={t("chat.rememberHint")}
-                trailing={ent.pro ? undefined : <ProTag onPress={() => {
-                  setActionRow(null);
+            <SheetItem
+              testID="action-remember"
+              label={t("chat.remember")}
+              hint={t("chat.rememberHint")}
+              trailing={ent.pro ? undefined : <ProTag onPress={() => {
+                setActionRow(null);
+                afterSheetClose(() => onOpenPaywall?.("memory"));
+              }} />}
+              onPress={() => {
+                const id = chatRef.current;
+                const row = actionRow;
+                setActionRow(null);
+                if (!ent.pro) {
                   afterSheetClose(() => onOpenPaywall?.("memory"));
-                }} />}
-                onPress={() => {
-                  const id = chatRef.current;
-                  const row = actionRow;
-                  setActionRow(null);
-                  if (!ent.pro) {
-                    afterSheetClose(() => onOpenPaywall?.("memory"));
-                    return;
-                  }
-                  if (!id) return;
-                  void store.remember(id, row.role === "user" ? row.content : markdownToText(row.content).slice(0, 300), persona.id).then(() => flash(t("chat.remembered")));
-                }}
-              />
-            ) : null}
+                  return;
+                }
+                if (!id) return;
+                void store.remember(id, row.role === "user" ? row.content : markdownToText(row.content).slice(0, 300), persona.id).then(() => flash(t("chat.remembered")));
+              }}
+            />
             {actionRow.role === "assistant" ? (
               <SheetItem
                 testID="action-report"

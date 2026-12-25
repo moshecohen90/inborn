@@ -28,7 +28,6 @@ vi.mock("./files", () => ({
   whenStored: async () => true,
   copyIntoLibrary: (uri: string) => uri,
   missingSource: () => false,
-  sweepIncognitoFiles: () => 0,
   deleteFile: () => undefined,
   readHead: () => new TextEncoder().encode("plain text"),
   resolveDocUri: (uri: string) => uri,

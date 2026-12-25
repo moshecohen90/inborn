@@ -217,7 +217,6 @@ const toChat = (r: ChatRow): Chat => ({
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   modelId: r.model_id,
-  incognito: false,
   ...(r.persona_id ? { personaId: r.persona_id } : {}),
   ...(r.pinned ? { pinned: true } : {}),
   ...(r.archived ? { archived: true } : {}),
@@ -267,7 +266,7 @@ export async function migrateDesktop(): Promise<number> {
   return current;
 }
 
-/** SQLCipher on the Rust side (same schema and SQL as the phones); the key lives in the OS keychain. Refuses incognito rows. */
+/** SQLCipher on the Rust side (same schema and SQL as the phones); the key lives in the OS keychain. */
 export class TauriChatRepository implements ChatRepository {
   private constructor(
     readonly fts: boolean,
@@ -298,7 +297,6 @@ export class TauriChatRepository implements ChatRepository {
   }
 
   async createChat(input: NewChat): Promise<Chat> {
-    if (input.incognito) throw new Error("incognito chats are RAM-only and never written to disk");
     const now = Date.now();
     const chat: Chat = {
       id: newId(),
@@ -306,7 +304,6 @@ export class TauriChatRepository implements ChatRepository {
       createdAt: now,
       updatedAt: now,
       modelId: input.modelId,
-      incognito: false,
       ...(input.personaId ? { personaId: input.personaId } : {}),
       ...(input.pinned ? { pinned: true } : {}),
       ...(input.folderId ? { folderId: input.folderId } : {}),

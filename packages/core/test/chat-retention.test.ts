@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ChatStore, DAY_MS, InMemoryChatRepository, applyRetention, deletesAt, deletesInDays, expiredChats, type Chat } from "../src/index";
 
-const chat = (over: Partial<Chat> = {}): Chat => ({ id: over.id ?? "c", title: "t", createdAt: 0, updatedAt: 0, modelId: "instant", incognito: false, ...over });
+const chat = (over: Partial<Chat> = {}): Chat => ({ id: over.id ?? "c", title: "t", createdAt: 0, updatedAt: 0, modelId: "instant", ...over });
 const NOW = 100 * DAY_MS;
 
 describe("auto-delete after N days (spec §7.5, S52)", () => {
-  it("is off at 0 days and never touches a pinned or incognito chat", () => {
+  it("is off at 0 days and never touches a pinned chat", () => {
     expect(deletesAt(chat({ updatedAt: 0 }), 0)).toBeNull();
     expect(deletesAt(chat({ updatedAt: 0, pinned: true }), 7)).toBeNull();
-    expect(deletesAt(chat({ updatedAt: 0, incognito: true }), 7)).toBeNull();
     expect(expiredChats([chat({ id: "old" }), chat({ id: "pin", pinned: true })], 7, NOW).map((c) => c.id)).toEqual(["old"]);
   });
 
@@ -39,15 +38,13 @@ describe("auto-delete after N days (spec §7.5, S52)", () => {
     expect(expiredChats([chat({ updatedAt: NOW - 61_000 })], 1, NOW, minute)).toHaveLength(1);
   });
 
-  it("applyRetention deletes through the store and leaves incognito and pinned chats alone", async () => {
+  it("applyRetention deletes through the store and leaves pinned chats alone", async () => {
     const repo = new InMemoryChatRepository({ now: () => NOW - 10 * DAY_MS });
     const store = new ChatStore(repo);
     const old = await store.createChat({ modelId: "instant", title: "old" });
     const kept = await store.createChat({ modelId: "instant", title: "kept", pinned: true });
-    const secret = await store.createChat({ modelId: "instant", title: "secret", incognito: true });
     expect(await applyRetention(store, 7, NOW)).toEqual([old.id]);
-    const left = (await store.listChats()).map((c) => c.id).sort();
-    expect(left).toEqual([kept.id, secret.id].sort());
+    expect((await store.listChats()).map((c) => c.id)).toEqual([kept.id]);
     expect(await applyRetention(store, 0, NOW)).toEqual([]);
   });
 

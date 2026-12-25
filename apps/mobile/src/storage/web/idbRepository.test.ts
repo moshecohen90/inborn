@@ -35,11 +35,10 @@ function seedV1(factory: IDBFactory, dbName: string, chat: Record<string, unknow
 }
 
 describe("IdbChatRepository", () => {
-  it("refuses incognito rows and survives reopening with every field", async () => {
+  it("survives reopening with every field", async () => {
     const factory = new IDBFactory();
     const dbName = name();
     const repo = await IdbChatRepository.open({ now: clock(), name: dbName, factory });
-    await expect(repo.createChat({ modelId: "instant", incognito: true })).rejects.toThrow(/incognito/);
     const chat = await repo.createChat({ modelId: "instant", title: "kept", systemPrompt: "Be brief", thinking: false });
     const m = await repo.appendMessage({ chatId: chat.id, role: "assistant", content: "still here", reasoningMs: 40, stoppedBy: "user", stopped: true });
     await repo.updateChat(chat.id, { pinned: true, summary: "s", summaryUpTo: m.id, folderId: "f" });
@@ -66,7 +65,7 @@ describe("IdbChatRepository", () => {
     );
     const repo = await IdbChatRepository.open({ now: clock(), name: dbName, factory });
     expect(repo.version).toBe(IDB_VERSION);
-    expect(await repo.listChats()).toEqual([{ id: "c1", title: "from v1", createdAt: 1, updatedAt: 3, modelId: "instant", incognito: false, pinned: true }]);
+    expect(await repo.listChats()).toEqual([{ id: "c1", title: "from v1", createdAt: 1, updatedAt: 3, modelId: "instant", pinned: true }]);
     expect((await repo.listMessages("c1")).map((m) => m.id)).toEqual(["m1", "m2", "m3"]);
     expect(await repo.deleteMessagesFrom("c1", "m2")).toBe(2);
     expect((await repo.listMessages("c1")).map((m) => m.id)).toEqual(["m1"]);
@@ -80,7 +79,7 @@ describe("IdbChatRepository", () => {
     const chat = await repo.createChat({ modelId: "instant", thinking: false });
     await repo.updateChat(chat.id, { pinned: true });
     await repo.updateChat(chat.id, { pinned: false, archived: false });
-    expect(Object.keys((await repo.getChat(chat.id))!).sort()).toEqual(["createdAt", "id", "incognito", "modelId", "thinking", "title", "updatedAt"]);
+    expect(Object.keys((await repo.getChat(chat.id))!).sort()).toEqual(["createdAt", "id", "modelId", "thinking", "title", "updatedAt"]);
     const m = await repo.appendMessage({ chatId: chat.id, role: "user", content: "x", stopped: false });
     expect(Object.keys((await repo.listMessages(chat.id))[0]!).sort()).toEqual(["chatId", "content", "createdAt", "id", "role"]);
     expect(Object.keys(m).sort()).toEqual(["chatId", "content", "createdAt", "id", "role"]);

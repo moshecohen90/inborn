@@ -12,10 +12,7 @@ export interface Migration {
   sql: string;
 }
 
-/**
- * Versioned, append-only (PRAGMA user_version). Each step runs once inside one transaction; never edit a shipped step.
- * Incognito has no column on purpose: rows never get here (spec §5.7), so the shape itself cannot store one.
- */
+/** Versioned, append-only (PRAGMA user_version). Each step runs once inside one transaction; never edit a shipped step. */
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,

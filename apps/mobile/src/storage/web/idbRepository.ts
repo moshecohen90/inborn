@@ -68,7 +68,7 @@ const OPTIONAL_MESSAGE = ["reasoning", "reasoningMs", "modelId", "stopped", "sto
 
 /** Rows come back without `undefined` keys or stale flags, matching the SQL repositories' `toChat`. */
 function toChat(row: Chat): Chat {
-  const chat: Chat = { id: row.id, title: row.title, createdAt: row.createdAt, updatedAt: row.updatedAt, modelId: row.modelId, incognito: false };
+  const chat: Chat = { id: row.id, title: row.title, createdAt: row.createdAt, updatedAt: row.updatedAt, modelId: row.modelId };
   for (const key of OPTIONAL_CHAT) {
     const v = row[key];
     // `thinking` is tri-state (undefined = engine default), so false stays; the two flags read as absent when off.
@@ -116,7 +116,6 @@ export interface IdbOptions {
 /**
  * Web chats in IndexedDB (spec §5.3 "OPFS/IndexedDB on web"). No SQLCipher here: the rows sit in the browser
  * profile in clear, guarded only by the profile itself; the `webStorageNotice` string says so to the user.
- * Never stores an incognito chat.
  */
 export class IdbChatRepository implements ChatRepository {
   private readonly now: () => number;
@@ -150,7 +149,6 @@ export class IdbChatRepository implements ChatRepository {
   }
 
   async createChat(input: NewChat): Promise<Chat> {
-    if (input.incognito) throw new Error("incognito chats are RAM-only and never written to disk");
     const t = this.now();
     const chat = toChat({
       id: this.id(),
@@ -158,7 +156,6 @@ export class IdbChatRepository implements ChatRepository {
       createdAt: t,
       updatedAt: t,
       modelId: input.modelId,
-      incognito: false,
       ...(input.personaId ? { personaId: input.personaId } : {}),
       ...(input.pinned ? { pinned: true } : {}),
       ...(input.folderId ? { folderId: input.folderId } : {}),

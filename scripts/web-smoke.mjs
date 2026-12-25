@@ -78,8 +78,8 @@ const LOCALES = ["en", "de", "fr", "es", "pt-BR", "ja", "ko", "zh-Hant", "pseudo
 /** What `<html lang>` must say per UI locale (F384): screen readers pick their voice from it. */
 const HTML_LANG = { en: "en", de: "de", fr: "fr", es: "es", "pt-BR": "pt-BR", ja: "ja", ko: "ko", "zh-Hant": "zh-Hant", pseudo: "en-XA" };
 const LOCK_PASSCODE = "2468";
-/** The two sidebar buttons that share one row: the narrowest place a translated label has to fit (QA F103, F304). */
-const LABEL_BUTTONS = ["new-chat", "new-incognito"];
+/** The narrowest place a translated label has to fit (QA F103, F304). */
+const LABEL_BUTTONS = ["new-chat"];
 /* React DOM's development warnings about what it was handed (F371). Production builds print none of them. */
 const REACT_WARNING_RE = /React does not recognize the|for a non-boolean attribute|Invalid DOM property|Invalid value for prop|Unknown event handler property|is using incorrect casing|unique "key" prop|Cannot update a component|cannot be a child of|cannot contain a nested|React Components must start with an uppercase/;
 /* React Native prop names that mean nothing to a browser: on the DOM they are junk, and what they asked for is not done. */
@@ -193,7 +193,7 @@ const skipOnboarding = (ctx, { keep = true } = {}) =>
     };
     r.onsuccess = () => {
       const tx = r.result.transaction("chats", "readwrite");
-      tx.objectStore("chats").put({ id: "smoke-kept", title: "Kept chat", createdAt: 1, updatedAt: 1, modelId: "instant", incognito: false });
+      tx.objectStore("chats").put({ id: "smoke-kept", title: "Kept chat", createdAt: 1, updatedAt: 1, modelId: "instant" });
       tx.oncomplete = () => r.result.close();
     };
   }, keep);
@@ -779,14 +779,13 @@ try {
         localStorage.setItem("inborn.prefs", JSON.stringify({ ...prefs, onboarded: true, locale: lng }));
       }, locale);
       await page.goto(new URL("/chats", server.url).href);
-      await page.getByTestId("new-incognito").waitFor({ timeout: 60_000 });
+      await page.getByTestId("new-chat").waitFor({ timeout: 60_000 });
       const clipped = await truncatedLabels(page, LABEL_BUTTONS);
       const html = await page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir }));
       if (html.lang !== HTML_LANG[locale] || html.dir !== "ltr") throw new Error(`${locale}: <html lang="${html.lang}" dir="${html.dir}">, expected lang="${HTML_LANG[locale]}" dir="ltr"`);
       result.labels[locale] = {
         html,
         newChat: ((await page.getByTestId("new-chat").textContent()) ?? "").trim(),
-        incognito: ((await page.getByTestId("new-incognito").textContent()) ?? "").trim(),
         clipped,
       };
       if (locale === "fr") await page.screenshot({ path: path.join(outDir, "web-smoke-labels-fr-390.png") });
@@ -1341,5 +1340,5 @@ console.log(`PASS: Auto follows a live OS change at 12:00 (dark → light → da
 console.log(`PASS: layout swept ${LAYOUT_SCREENS.map((s) => s.id).join(", ")} at ${REQUIRED_WIDTHS.join(" / ")} in ${REQUIRED_THEMES.join(" + ")} — no horizontal scroll, composer row aligned, every control >= ${MIN_TOUCH_PX}px`);
 console.log(`PASS: <html lang> follows the UI language in ${Object.keys(result.labels).length} locales (ja = "${result.labels.ja.html.lang}", pseudo = "${result.labels.pseudo.html.lang}")`);
 console.log(`PASS: locked, Tab reaches only ${result.lock.stops.join(", ")}; no chat title in the accessibility tree, no palette, no answer in the DOM; unlocked cleanly`);
-console.log(`PASS: ${Object.keys(result.labels).length} locales at 390, no clipped sidebar label (fr incognito = "${result.labels.fr.incognito}")`);
+console.log(`PASS: ${Object.keys(result.labels).length} locales at 390, no clipped sidebar label (fr = "${result.labels.fr.newChat}")`);
 console.log(`PASS: no model, the price list still reads ${result.paywallWithoutModel.pro.replace(/\n/g, " · ")} / ${result.paywallWithoutModel.work.replace(/\n/g, " · ")}`);

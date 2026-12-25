@@ -4,7 +4,7 @@ import type { Citation } from "../rag/types";
 /** Who ended a generation early: the user tapped Stop, the system (memory, heat, background) cut it (§8.8, §10.3), or the repetition guard cut a loop (F369). */
 export type StoppedBy = "user" | "system" | "loop";
 
-/** A conversation (spec §5.3). `incognito` chats live in RAM only and never reach a persistent repository (§5.7). */
+/** A conversation (spec §5.3). */
 export interface Chat {
   id: string;
   title: string;
@@ -13,7 +13,6 @@ export interface Chat {
   updatedAt: number;
   modelId: string;
   personaId?: string;
-  incognito: boolean;
   pinned?: boolean;
   archived?: boolean;
   folderId?: string;
@@ -58,7 +57,6 @@ export interface NewChat {
   modelId: string;
   title?: string;
   personaId?: string;
-  incognito?: boolean;
   pinned?: boolean;
   folderId?: string;
   systemPrompt?: string;

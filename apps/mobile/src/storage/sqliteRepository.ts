@@ -153,7 +153,6 @@ const toChat = (r: ChatRow): Chat => ({
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   modelId: r.model_id,
-  incognito: false,
   ...(r.persona_id ? { personaId: r.persona_id } : {}),
   ...(r.pinned ? { pinned: true } : {}),
   ...(r.archived ? { archived: true } : {}),
@@ -255,7 +254,7 @@ async function rebuild(damaged: SQLite.SQLiteDatabase, key: string, damage: stri
   return { db, version: await migrate(db), outcome: { kind: "rebuilt", copied: report.copied, lost: report.lost, quarantined } };
 }
 
-/** SQLCipher-encrypted chats + library (expo-sqlite with `useSQLCipher`). Refuses incognito rows outright. */
+/** SQLCipher-encrypted chats + library (expo-sqlite with `useSQLCipher`). */
 export class SqliteChatRepository implements ChatRepository, LibraryRepository {
   private constructor(
     private readonly db: ReopeningDatabase,
@@ -338,7 +337,6 @@ export class SqliteChatRepository implements ChatRepository, LibraryRepository {
   }
 
   async createChat(input: NewChat): Promise<Chat> {
-    if (input.incognito) throw new Error("incognito chats are RAM-only and never written to disk");
     const now = Date.now();
     const chat: Chat = {
       id: Crypto.randomUUID(),
@@ -346,7 +344,6 @@ export class SqliteChatRepository implements ChatRepository, LibraryRepository {
       createdAt: now,
       updatedAt: now,
       modelId: input.modelId,
-      incognito: false,
       ...(input.personaId ? { personaId: input.personaId } : {}),
       ...(input.pinned ? { pinned: true } : {}),
       ...(input.folderId ? { folderId: input.folderId } : {}),

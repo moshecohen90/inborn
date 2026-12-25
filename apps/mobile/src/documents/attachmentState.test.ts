@@ -44,7 +44,6 @@ vi.mock("./files", () => ({
     return stored;
   },
   missingSource: () => false,
-  sweepIncognitoFiles: () => 0,
   deleteFile: (uri: string | undefined) => void (uri && files.delete(uri)),
   readHead: (uri: string) => new TextEncoder().encode(/\.pdf$/.test(uri) ? "%PDF-1.4" : "plain text"),
   resolveDocUri: (uri: string) => uri,

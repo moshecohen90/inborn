@@ -22,7 +22,7 @@ interface Props {
 
 const FORMATS: ExportFormat[] = ["markdown", "text", "json"];
 
-/** Single-chat export through the system share sheet (§7.1), plus every saved chat at once (Pro). Incognito chats never get here (the menu hides it). */
+/** Single-chat export through the system share sheet (§7.1), plus every saved chat at once (Pro). */
 export function ExportSheet({ chat, onClose, store, onUnlock, onExported }: Props) {
   const { t } = useTranslation();
   const { tier } = useEntitlement();
@@ -39,7 +39,7 @@ export function ExportSheet({ chat, onClose, store, onUnlock, onExported }: Prop
     );
   /* One record per sheet opening: the readable copy shares the same hash and signature as the .json just sent. */
   const runSigned = async (readable: boolean) => {
-    if (!chat || chat.incognito) return;
+    if (!chat) return;
     if (gate.signedLocked) {
       onClose();
       afterSheetClose(() => onUnlock?.("signedExport"));
@@ -56,7 +56,7 @@ export function ExportSheet({ chat, onClose, store, onUnlock, onExported }: Prop
     deliver(readable ? { filename: `${f.baseName}.md`, mimeType: "text/markdown", body: f.markdown } : { filename: `${f.baseName}.json`, mimeType: "application/json", body: f.json }, t("export.signedDialog", { title: chat.title || t("newChat.title") }));
   };
   const run = async (format: ExportFormat) => {
-    if (!chat || chat.incognito) return;
+    if (!chat) return;
     const messages = await store.listMessages(chat.id);
     const file = exportChat(chat, messages, format, { modelNames: modelNames(), reasoning: false });
     onClose();
@@ -68,7 +68,7 @@ export function ExportSheet({ chat, onClose, store, onUnlock, onExported }: Prop
       afterSheetClose(() => onUnlock?.("exportAll"));
       return;
     }
-    const chats = (await store.listChats()).filter((c) => !c.incognito);
+    const chats = await store.listChats();
     const parts: string[] = [];
     for (const c of chats) parts.push(exportChat(c, await store.listMessages(c.id), "markdown", { modelNames: modelNames(), reasoning: false }).body);
     onClose();

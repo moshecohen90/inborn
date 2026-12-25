@@ -40,7 +40,7 @@ const modelName = (id: string | undefined, o: ExportOptions) => (id ? (o.modelNa
 /** EU AI Act Art. 50(2) marking (docs/legal/ai-act-notes.md): every export says, visibly, that the text is AI-generated. */
 const AI_NOTICE = "Generated with Inborn (on-device AI). Verify before use.";
 
-/** One chat as a file (§7.1: single-chat export is free). Incognito chats are never passed here by the UI. */
+/** One chat as a file (§7.1: single-chat export is free). */
 export function exportChat(chat: Chat, messages: readonly ChatMessage[], format: ExportFormat, options: ExportOptions = {}): ExportFile {
   const stem = safeFilename(chat.title);
   const turns = messages.filter((m) => m.role === "user" || m.role === "assistant");

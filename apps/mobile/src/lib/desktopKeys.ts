@@ -19,7 +19,7 @@ export function matchKey(e: KeyEventLike): Shortcut | null {
   if (!mod || e.altKey) return null;
   switch (e.key.toLowerCase()) {
     case "n":
-      return e.shiftKey ? "new-incognito" : "new-chat";
+      return e.shiftKey ? null : "new-chat";
     case "k":
       return "palette";
     case "f":

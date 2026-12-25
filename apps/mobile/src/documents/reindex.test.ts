@@ -40,7 +40,6 @@ vi.mock("./files", () => ({
     return stored;
   },
   missingSource: (uri: string) => gone.has(uri),
-  sweepIncognitoFiles: () => 0,
   deleteFile: (uri: string | undefined) => void (uri && files.delete(uri)),
   readHead: () => new TextEncoder().encode("plain text"),
   resolveDocUri: (uri: string) => uri,

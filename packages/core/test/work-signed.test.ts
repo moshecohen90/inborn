@@ -9,7 +9,7 @@ import { buildRecord, recordHash, renderRecord, signRecord, signingPublicKey, ve
 
 const NOW = Date.UTC(2026, 8, 7, 9, 0, 0);
 const SEED = randomBytes(32).toString("hex");
-const chat: Chat = { id: "c1", title: "Intake call", createdAt: NOW - 86_400_000, updatedAt: NOW - 1000, modelId: "instant", incognito: false };
+const chat: Chat = { id: "c1", title: "Intake call", createdAt: NOW - 86_400_000, updatedAt: NOW - 1000, modelId: "instant" };
 const messages: ChatMessage[] = [
   { id: "m1", chatId: "c1", role: "user", content: "Summarise the intake notes.", createdAt: NOW - 5000 },
   { id: "m2", chatId: "c1", role: "assistant", content: "Here is the summary…", createdAt: NOW - 4000, modelId: "instant" },

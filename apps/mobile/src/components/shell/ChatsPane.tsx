@@ -48,8 +48,8 @@ export function ChatsPane({ embedded = false, onClose }: { embedded?: boolean; o
             s.openChat(chat);
             after();
           }}
-          onNewChat={(incognito, personaId) => {
-            s.newChat(incognito, personaId);
+          onNewChat={(personaId) => {
+            s.newChat(personaId);
             after();
           }}
           onDeleted={s.chatDeleted}

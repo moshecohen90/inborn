@@ -123,8 +123,6 @@ fn shortcut(app: &AppHandle, id: &str) {
 fn build_menu(app: &App) -> tauri::Result<Menu<tauri::Wry>> {
   let handle = app.handle();
   let new_chat = MenuItemBuilder::with_id("new-chat", t("desktop.menu.newChat")).accelerator("CmdOrCtrl+N").build(handle)?;
-  let new_incognito = MenuItemBuilder::with_id("new-incognito", t("desktop.menu.newIncognito")).accelerator("CmdOrCtrl+Shift+N").build(handle)?;
-  let toggle_incognito = MenuItemBuilder::with_id("toggle-incognito", t("desktop.menu.toggleIncognito")).accelerator("CmdOrCtrl+Shift+I").build(handle)?;
   let focus = MenuItemBuilder::with_id("focus-composer", t("desktop.menu.focusComposer")).accelerator("CmdOrCtrl+L").build(handle)?;
   let search = MenuItemBuilder::with_id("search", t("desktop.menu.search")).accelerator("CmdOrCtrl+F").build(handle)?;
   let stop = MenuItemBuilder::with_id("stop", t("desktop.menu.stop")).accelerator("CmdOrCtrl+.").build(handle)?;
@@ -136,8 +134,6 @@ fn build_menu(app: &App) -> tauri::Result<Menu<tauri::Wry>> {
 
   let file = SubmenuBuilder::new(handle, t("desktop.menu.file"))
     .item(&new_chat)
-    .item(&new_incognito)
-    .item(&toggle_incognito)
     .separator()
     .item(&import)
     .separator()
@@ -251,7 +247,7 @@ pub fn install(app: &mut App) -> tauri::Result<()> {
     "tray-new-chat" => shortcut(app, "new-chat"),
     "import-gguf" => models::import_via_dialog(app),
     "check-updates" => crate::updater::check_from_menu(app.clone()),
-    id @ ("new-chat" | "new-incognito" | "toggle-incognito" | "focus-composer" | "search" | "stop" | "palette" | "toggle-sidebar" | "model-picker") => shortcut(app, id),
+    id @ ("new-chat" | "focus-composer" | "search" | "stop" | "palette" | "toggle-sidebar" | "model-picker") => shortcut(app, id),
     _ => {}
   });
   if let Some(window) = app.get_webview_window("main") {

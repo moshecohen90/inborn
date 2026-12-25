@@ -34,7 +34,6 @@ vi.mock("./files", async () => {
       return toStoredPath(dest, ROOT);
     },
     missingSource: (uri: string) => !uri || disk.get(normalize(resolveDocUri(uri))) === undefined,
-    sweepIncognitoFiles: () => 0,
     restoreFiles: async () => undefined,
     whenStored: async () => true,
     deleteFile: (uri: string | undefined) => void (uri && disk.delete(normalize(resolveDocUri(uri)))),

@@ -53,7 +53,6 @@ export function architectureStatement(input: StatementInput): string {
     ``,
     `- ${p[1]}`,
     `- Documents in the library are indexed on the device; the index lives in the same encrypted database.`,
-    `- Incognito chats are held in memory only and are discarded when closed.`,
     `- Purchase entitlements are verified on the device against the store's signature and cached in a sealed file keyed from the same secret.`,
     ``,
     `## 4. Access control`,

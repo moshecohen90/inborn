@@ -42,7 +42,6 @@ describe("InMemoryChatRepository", () => {
     const c = await repo.createChat({ modelId: "instant", title: "c" });
     await repo.appendMessage({ chatId: a.id, role: "user", content: "bump" });
     expect((await repo.listChats()).map((x) => x.title)).toEqual(["b", "a", "c"]);
-    expect(b.incognito).toBe(false);
     expect(c.pinned).toBeUndefined();
   });
 
@@ -95,7 +94,7 @@ describe("InMemoryChatRepository", () => {
   });
 
   it("sortChats is stable for equal keys and does not mutate", () => {
-    const base: Chat = { id: "", title: "", createdAt: 0, updatedAt: 5, modelId: "m", incognito: false };
+    const base: Chat = { id: "", title: "", createdAt: 0, updatedAt: 5, modelId: "m" };
     const input = [{ ...base, id: "x" }, { ...base, id: "y" }];
     expect(sortChats(input).map((c) => c.id)).toEqual(["x", "y"]);
     expect(input.map((c) => c.id)).toEqual(["x", "y"]);

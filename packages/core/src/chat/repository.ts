@@ -54,7 +54,7 @@ export function searchExclusions(chats: readonly Pick<Chat, "id" | "folderId">[]
   return out;
 }
 
-/** Folders, personas, memory and reports (§5.3 row 1). Persistent only: incognito never writes here. */
+/** Folders, personas, memory and reports (§5.3 row 1). */
 export interface LibraryRepository {
   listFolders(): Promise<Folder[]>;
   createFolder(name: string): Promise<Folder>;
@@ -152,7 +152,7 @@ export function applyChatPatch(chat: Chat, patch: ChatPatch): void {
   for (const key of ["pinned", "archived"] as const) if (!chat[key]) delete chat[key];
 }
 
-/** RAM-only repository: unit tests, the web fallback, and every incognito chat (spec §5.7). */
+/** RAM-only repository: unit tests and the fallback when no storage opens. */
 export class InMemoryChatRepository implements ChatRepository, LibraryRepository {
   private readonly chats = new Map<string, Chat>();
   private readonly messages = new Map<string, ChatMessage[]>();
@@ -186,7 +186,6 @@ export class InMemoryChatRepository implements ChatRepository, LibraryRepository
       createdAt: t,
       updatedAt: t,
       modelId: input.modelId,
-      incognito: !!input.incognito,
       ...(input.personaId ? { personaId: input.personaId } : {}),
       ...(input.pinned ? { pinned: true } : {}),
       ...(input.folderId ? { folderId: input.folderId } : {}),
@@ -404,12 +403,6 @@ export class InMemoryChatRepository implements ChatRepository, LibraryRepository
 
   async deleteReport(id: string): Promise<void> {
     this.reports.delete(id);
-  }
-
-  /** Forgets everything. The ChatStore calls this to end an incognito session. */
-  clear(): void {
-    this.chats.clear();
-    this.messages.clear();
   }
 
   private require(id: string): Chat {

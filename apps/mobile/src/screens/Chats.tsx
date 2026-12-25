@@ -42,7 +42,7 @@ export interface ChatsProps {
   /** In the wide shell's sidebar the pane is permanent: no close button, and the header keeps the safe inset of the window, not of a pushed screen. */
   embedded?: boolean;
   onOpenChat: (chat: Chat) => void;
-  onNewChat: (incognito: boolean, personaId?: string) => void;
+  onNewChat: (personaId?: string) => void;
   onDeleted: (chatId: string) => void;
   /** Folders and "export all" are §12.3 value moments; the host opens S60 with the reason. */
   onOpenPaywall?: (reason?: PaywallReason) => void;
@@ -72,7 +72,7 @@ export function Chats({ store, activeChatId, onClose, embedded = false, onOpenCh
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
-  const [sheet, setSheet] = useState<{ incognito: boolean; personaId: string } | null>(null);
+  const [sheet, setSheet] = useState<{ personaId: string } | null>(null);
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -191,15 +191,13 @@ export function Chats({ store, activeChatId, onClose, embedded = false, onOpenCh
     }
   };
 
-  // Desktop ⌘N / ⇧⌘I (spec §8.9): open the new-chat sheet, or flip its incognito switch when it is already up.
-  useShortcut("new-chat", () => setSheet({ incognito: false, personaId: DEFAULT_PERSONA_ID }));
-  useShortcut("toggle-incognito", () => setSheet((s) => ({ incognito: !s?.incognito, personaId: s?.personaId ?? DEFAULT_PERSONA_ID })));
+  useShortcut("new-chat", () => setSheet({ personaId: DEFAULT_PERSONA_ID }));
 
   const startChat = () => {
     const s = sheet;
     setSheet(null);
     if (!s) return;
-    onNewChat(s.incognito, s.personaId === DEFAULT_PERSONA_ID ? undefined : s.personaId);
+    onNewChat(s.personaId === DEFAULT_PERSONA_ID ? undefined : s.personaId);
   };
 
   const visible = useMemo(() => chats.filter((c) => !pendingIds.has(c.id)), [chats, pendingIds]);
@@ -263,12 +261,11 @@ export function Chats({ store, activeChatId, onClose, embedded = false, onOpenCh
         ) : null}
         <View style={styles.rowText}>
           <View style={styles.titleRow}>
-            {item.incognito ? <Icon name="incognito" size={16} color={theme.text2} /> : item.pinned ? <Icon name="pin" size={14} color={theme.text3} /> : null}
+            {item.pinned ? <Icon name="pin" size={14} color={theme.text3} /> : null}
             <Text numberOfLines={1} style={[type.body, styles.titleText, { color: theme.text }]}>
               {item.title || t("newChat.title")}
             </Text>
           </View>
-          {item.incognito ? <Text style={[type.caption, { color: theme.text3 }]}>{t("chats.notSaved")}</Text> : null}
           {daysLeft !== null ? (
             <Text testID={`chat-deletes-${item.id}`} style={[type.caption, { color: theme.text3 }]}>
               {t("chats.deletesIn", { count: daysLeft })}
@@ -295,7 +292,7 @@ export function Chats({ store, activeChatId, onClose, embedded = false, onOpenCh
         </Pressable>
       </View>
     );
-    if (selecting || item.incognito) return line;
+    if (selecting) return line;
     return (
       <SwipeRow
         actions={[
@@ -338,17 +335,12 @@ export function Chats({ store, activeChatId, onClose, embedded = false, onOpenCh
       <TextInput testID="chats-search" value={query} onChangeText={setQuery} placeholder={t("chats.search")} placeholderTextColor={theme.text3} style={[shape.field, styles.search, { backgroundColor: theme.well, borderColor: theme.border, color: theme.text }]} accessibilityLabel={t("chats.search")} />
       {!selecting ? (
         <View style={styles.actions}>
-          {/* Android: the new-chat FAB (§9.7) owns this action, so the row keeps only incognito. */}
           {materialChrome ? null : (
-            <Pressable testID="new-chat" accessibilityRole="button" onPress={() => setSheet({ incognito: false, personaId: DEFAULT_PERSONA_ID })} style={[shape.control, styles.action, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
+            <Pressable testID="new-chat" accessibilityRole="button" onPress={() => setSheet({ personaId: DEFAULT_PERSONA_ID })} style={[shape.control, styles.action, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
               <Icon name="plus" size={18} color={theme.text} />
               <Text numberOfLines={1} style={[type.body, type.strong, { color: theme.text }]}>{t("chats.new")}</Text>
             </Pressable>
           )}
-          <Pressable testID="new-incognito" accessibilityRole="button" onPress={() => setSheet({ incognito: true, personaId: DEFAULT_PERSONA_ID })} style={[shape.control, styles.action, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
-            <Icon name="incognito" size={18} color={theme.text} />
-            <Text numberOfLines={1} style={[type.body, type.strong, { color: theme.text }]}>{t("chats.incognito")}</Text>
-          </Pressable>
         </View>
       ) : null}
       <View style={styles.listArea}>
@@ -423,7 +415,7 @@ export function Chats({ store, activeChatId, onClose, embedded = false, onOpenCh
           renderItem={({ item }) => renderRow(item)}
         />
       )}
-      {materialChrome && !selecting ? <Fab testID="new-chat" icon="plus" label={t("chats.new")} onPress={() => setSheet({ incognito: false, personaId: DEFAULT_PERSONA_ID })} /> : null}
+      {materialChrome && !selecting ? <Fab testID="new-chat" icon="plus" label={t("chats.new")} onPress={() => setSheet({ personaId: DEFAULT_PERSONA_ID })} /> : null}
       </View>
       {selecting ? (
         <View style={[styles.bulkBar, { backgroundColor: theme.surface1, borderColor: theme.border, paddingBottom: insets.bottom + 8 }]}>
@@ -468,7 +460,7 @@ export function Chats({ store, activeChatId, onClose, embedded = false, onOpenCh
         </View>
       ) : null}
 
-      <Sheet visible={sheet !== null} onClose={() => setSheet(null)} title={sheet?.incognito ? t("chats.incognito") : t("newChat.title")} testID="new-chat-sheet">
+      <Sheet visible={sheet !== null} onClose={() => setSheet(null)} title={t("newChat.title")} testID="new-chat-sheet">
         <View style={styles.sheetBody}>
           <Text style={[type.monoLabel, { color: theme.text3 }]}>{t("newChat.persona")}</Text>
           <View style={styles.personaWrap}>
@@ -488,22 +480,6 @@ export function Chats({ store, activeChatId, onClose, embedded = false, onOpenCh
             <Text style={[type.monoLabel, { color: theme.text2 }]}>
               {chipLabel(t, model.id)} · {t("newChat.fits")}
             </Text>
-          </View>
-          <View style={styles.switchRow}>
-            <View style={styles.rowText}>
-              <View style={styles.titleRow}>
-                <Icon name="incognito" size={16} color={theme.text2} />
-                <Text style={[type.body, { color: theme.text }]}>{t("newChat.incognito")}</Text>
-              </View>
-              <Text style={[type.caption, { color: theme.text2 }]}>{t("chat.incognito.toggleHint")}</Text>
-            </View>
-            <Toggle
-              testID="incognito-switch"
-              value={sheet?.incognito ?? false}
-              onChange={(incognito) => {
-                if (sheet) setSheet({ ...sheet, incognito });
-              }}
-            />
           </View>
           <View style={styles.sheetActions}>
             <Pressable accessibilityRole="button" onPress={() => setSheet(null)} style={shape.control}>
@@ -539,34 +515,30 @@ export function Chats({ store, activeChatId, onClose, embedded = false, onOpenCh
                   {menu.chat.title || t("newChat.title")}
                 </Text>
                 <SheetItem testID="menu-rename" label={t("chats.rename")} onPress={() => setMenu({ ...menu, renaming: true })} />
-                {!menu.chat.incognito ? (
-                  <>
-                    <SheetItem testID="menu-pin" label={menu.chat.pinned ? t("chats.unpin") : t("chats.pin")} onPress={() => void patch(menu.chat, { pinned: !menu.chat.pinned })} />
-                    <SheetItem testID="menu-archive" label={menu.chat.archived ? t("chats.unarchive") : t("chats.archive")} onPress={() => void patch(menu.chat, { archived: !menu.chat.archived, pinned: false })} />
-                    <SheetItem
-                      testID="menu-move"
-                      label={t("folders.move")}
-                      trailing={foldersGated ? <ProTag onPress={() => {
-                        setMenu(null);
-                        afterSheetClose(() => unlock("folders"));
-                      }} /> : undefined}
-                      onPress={() => {
-                        const chat = menu.chat;
-                        setMenu(null);
-                        afterSheetClose(() => (foldersGated ? unlock("folders") : setFolderMode({ kind: "move", chat })));
-                      }}
-                    />
-                    <SheetItem
-                      testID="menu-export"
-                      label={t("export.title")}
-                      onPress={() => {
-                        const chat = menu.chat;
-                        setMenu(null);
-                        afterSheetClose(() => setExporting(chat));
-                      }}
-                    />
-                  </>
-                ) : null}
+                <SheetItem testID="menu-pin" label={menu.chat.pinned ? t("chats.unpin") : t("chats.pin")} onPress={() => void patch(menu.chat, { pinned: !menu.chat.pinned })} />
+                <SheetItem testID="menu-archive" label={menu.chat.archived ? t("chats.unarchive") : t("chats.archive")} onPress={() => void patch(menu.chat, { archived: !menu.chat.archived, pinned: false })} />
+                <SheetItem
+                  testID="menu-move"
+                  label={t("folders.move")}
+                  trailing={foldersGated ? <ProTag onPress={() => {
+                    setMenu(null);
+                    afterSheetClose(() => unlock("folders"));
+                  }} /> : undefined}
+                  onPress={() => {
+                    const chat = menu.chat;
+                    setMenu(null);
+                    afterSheetClose(() => (foldersGated ? unlock("folders") : setFolderMode({ kind: "move", chat })));
+                  }}
+                />
+                <SheetItem
+                  testID="menu-export"
+                  label={t("export.title")}
+                  onPress={() => {
+                    const chat = menu.chat;
+                    setMenu(null);
+                    afterSheetClose(() => setExporting(chat));
+                  }}
+                />
                 <SheetItem testID="menu-delete" label={t("chats.delete")} danger onPress={() => requestDelete([menu.chat])} />
                 <SheetItem label={t("chats.cancel")} onPress={() => setMenu(null)} />
               </>
