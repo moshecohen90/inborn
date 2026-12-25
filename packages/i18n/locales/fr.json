@@ -677,6 +677,7 @@
   "home.headline": "Dictez vos notes. Elles restent confidentielles.",
   "home.sub": "Dictez, enregistrez ou numérisez. Inborn met tout par écrit {device, select, phone {sur ce téléphone} tablet {sur cette tablette} computer {sur cet ordinateur} other {sur cet appareil}}, et rien n'en sort sans que vous l'envoyiez.",
   "home.airplane": "Fonctionne en mode avion",
+  "home.sent": "Envoyé sur Internet : {sent}",
   "home.ask": "Poser une question",
   "home.list": "{device, select, phone {Sur ce téléphone} tablet {Sur cette tablette} computer {Sur cet ordinateur} other {Sur cet appareil}}",
   "home.importing": "Lecture du fichier · {percent} %",

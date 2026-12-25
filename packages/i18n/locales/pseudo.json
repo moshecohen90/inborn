@@ -677,6 +677,7 @@
   "home.headline": "[Dïçtàté ÿôür ñôtés. Kéép thém prïvàté.~~~~~~~~~~~~~~~~]",
   "home.sub": "[Dïçtàté, réçôrd ôr sçàñ. Îñbôrñ wrïtés ït üp ôñ thïs {device}, àñd ñôthïñg léàvés ït üñléss ÿôü séñd ït.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "home.airplane": "[Wôrks ïñ àïrplàñé môdé~~~~~~~~~]",
+  "home.sent": "[Séñt tô thé ïñtérñét: {sent}~~~~~~~~~]",
   "home.ask": "[Åsk à qüéstïôñ~~~~~~]",
   "home.list": "[Öñ thïs {device}~~~~]",
   "home.importing": "[Réàdïñg thé fïlé · {percent}%~~~~~~~~]",

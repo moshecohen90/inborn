@@ -677,6 +677,7 @@
   "home.headline": "Diktiere deine Notizen. Sie bleiben vertraulich.",
   "home.sub": "Diktieren, aufnehmen oder scannen. Inborn schreibt es {device, select, phone {auf diesem Telefon} tablet {auf diesem Tablet} computer {auf diesem Computer} other {auf diesem Gerät}} auf, und nichts verlässt das Gerät, solange du es nicht sendest.",
   "home.airplane": "Funktioniert im Flugmodus",
+  "home.sent": "Ins Internet gesendet: {sent}",
   "home.ask": "Frage stellen",
   "home.list": "{device, select, phone {Auf diesem Telefon} tablet {Auf diesem Tablet} computer {Auf diesem Computer} other {Auf diesem Gerät}}",
   "home.importing": "Datei wird gelesen · {percent} %",

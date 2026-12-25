@@ -677,6 +677,7 @@
   "home.headline": "Dictate your notes. Keep them private.",
   "home.sub": "Dictate, record or scan. Inborn writes it up on this {device}, and nothing leaves it unless you send it.",
   "home.airplane": "Works in airplane mode",
+  "home.sent": "Sent to the internet: {sent}",
   "home.ask": "Ask a question",
   "home.list": "On this {device}",
   "home.importing": "Reading the file · {percent}%",

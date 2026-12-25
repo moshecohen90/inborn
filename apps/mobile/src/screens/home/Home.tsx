@@ -207,7 +207,7 @@ export function Home() {
       />
       {/* The one number every private app should be able to show; it opens the proof. */}
       <Pressable testID="open-proof" accessibilityRole="button" onPress={() => router.push("/proof")} style={[styles.footer, { borderTopColor: theme.border, paddingBottom: insets.bottom }]}>
-        <Text style={[type.mono, { color: theme.text3 }]}>{t("proof.outIn", { out: formatBytes(meter.out), in: formatBytes(meter.in) })}</Text>
+        <Text style={[type.mono, { color: theme.text3 }]}>{t("home.sent", { sent: formatBytes(meter.out) })}</Text>
       </Pressable>
       {pendingId ? (
         <View testID="undo-toast" style={[styles.toast, { backgroundColor: theme.surface2, borderColor: theme.border, bottom: insets.bottom + 56 }]}>

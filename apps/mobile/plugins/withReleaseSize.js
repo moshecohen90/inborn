@@ -19,6 +19,7 @@ const RULES = `
 -dontwarn com.gemalto.jp2.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.slf4j.**
+-dontwarn com.google.android.datatransport.**
 `;
 
 /*

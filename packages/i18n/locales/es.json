@@ -677,6 +677,7 @@
   "home.headline": "Dicta tus notas. Siguen siendo privadas.",
   "home.sub": "Dicta, graba o escanea. Inborn lo pone por escrito {device, select, phone {en este teléfono} tablet {en esta tableta} computer {en esta computadora} other {en este dispositivo}}, y nada sale de ahí si no lo envías.",
   "home.airplane": "Funciona en modo avión",
+  "home.sent": "Enviado a internet: {sent}",
   "home.ask": "Hacer una pregunta",
   "home.list": "{device, select, phone {En este teléfono} tablet {En esta tableta} computer {En esta computadora} other {En este dispositivo}}",
   "home.importing": "Leyendo el archivo · {percent} %",

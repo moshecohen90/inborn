@@ -677,6 +677,7 @@
   "home.headline": "Dite suas notas. Elas continuam privadas.",
   "home.sub": "Dite, grave ou digitalize. O Inborn escreve tudo {device, select, phone {neste celular} tablet {neste tablet} computer {neste computador} other {neste dispositivo}}, e nada sai daqui se você não enviar.",
   "home.airplane": "Funciona no modo avião",
+  "home.sent": "Enviado para a internet: {sent}",
   "home.ask": "Fazer uma pergunta",
   "home.list": "{device, select, phone {Neste celular} tablet {Neste tablet} computer {Neste computador} other {Neste dispositivo}}",
   "home.importing": "Lendo o arquivo · {percent}%",

@@ -677,6 +677,7 @@
   "home.headline": "話すだけで記録に。内容は外に出ません。",
   "home.sub": "話す、録音する、書類を撮る。Inbornが{device, select, phone {このスマホ} tablet {このタブレット} computer {このパソコン} other {このデバイス}}の中で文章にします。自分で送らないかぎり、外には出ません。",
   "home.airplane": "機内モードでも使えます",
+  "home.sent": "インターネットへの送信: {sent}",
   "home.ask": "質問する",
   "home.list": "{device, select, phone {このスマホ} tablet {このタブレット} computer {このパソコン} other {このデバイス}}の中",
   "home.importing": "ファイルを読み込み中 · {percent}%",
