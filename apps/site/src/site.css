@@ -15,9 +15,9 @@
   --cta-fill: #E6EAEE;
   --cta-text: #0A0D11;
   --mark-bg: rgba(240, 179, 91, 0.16);
-  /* The Faraday screen: the site's one piece of ornament, drawn in CSS so the page still fetches nothing. */
-  --mesh: rgba(154, 166, 178, 0.16);
   --rule: #1F262E;
+  --ease: cubic-bezier(.23, 1, .32, 1);
+  --side: clamp(16px, 4vw, 40px);
   color-scheme: dark light;
 }
 @media (prefers-color-scheme: light) {
@@ -36,7 +36,6 @@
     --cta-fill: #12161B;
     --cta-text: #F3F5F7;
     --mark-bg: rgba(240, 179, 91, 0.28);
-    --mesh: rgba(18, 22, 27, 0.07);
     --rule: #DDE3E9;
   }
 }
@@ -48,7 +47,8 @@
 @font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-style: normal; font-display: swap; src: url("/fonts/IBMPlexMono-Medium.woff2") format("woff2"); }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* The header is 56px and sticky: a jump to a heading has to stop under it. */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
 body {
   margin: 0;
   background: var(--bg);
@@ -56,51 +56,43 @@ body {
   font: 400 16px/25px "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   /* Wide content scrolls inside its own container; the page itself never does. */
-  overflow-x: hidden;
+  overflow-x: clip;
 }
+::selection { background: var(--accent-fill); color: #0A0D11; }
 a { color: inherit; text-decoration: underline; text-decoration-color: var(--text-3); text-underline-offset: 3px; }
 a:hover { text-decoration-color: currentColor; }
-a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 code, .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
 code { font-size: 14px; background: var(--well); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
-pre { margin: 12px 0 0; background: var(--well); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 20px; }
-pre code { background: none; border: 0; padding: 0; font-size: inherit; }
 .small { font-size: 14px; line-height: 20px; color: var(--text-2); }
-.label {
-  display: inline-block; margin-inline-end: 10px;
-  font: 500 11px/14px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3);
-}
+.label { display: inline-block; margin-inline-end: 8px; font-weight: 500; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; inset-inline-start: -999px; top: 8px; background: var(--cta-fill); color: var(--cta-text); padding: 8px 12px; border-radius: 10px; z-index: 20; }
 .skip:focus { inset-inline-start: 8px; }
 
-/* The comparison tables hold a whole short sentence per cell, so six columns at the model table's 760px would set
-   three words to a line. They scroll inside .table-wrap, as every table here does. */
-.compare-table { min-width: 1180px; }
-.compare-table th[scope="row"] { font: 500 15px/22px "IBM Plex Sans", system-ui, sans-serif; letter-spacing: normal; text-transform: none; color: var(--text); }
-.compare-table td { color: var(--text-2); }
-.compare-table tr.self th[scope="row"] { box-shadow: inset 2px 0 var(--accent); }
-.compare-table tr.self td { color: var(--text); }
-.compare-table.cloud td:first-of-type { color: var(--text); box-shadow: inset 2px 0 var(--accent); }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--side); width: 100%; }
 
 /* header */
 .top {
-  display: flex; align-items: center; gap: 12px;
-  padding: 12px clamp(16px, 4vw, 40px);
-  border-bottom: 1px solid var(--rule);
-  position: sticky; top: 0; z-index: 10;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: saturate(140%) blur(12px);
+  position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: saturate(140%) blur(12px);
 }
-.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
+.top > .wrap { display: flex; align-items: center; gap: 8px; min-height: 56px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
 .seal { width: 26px; height: 26px; flex: none; }
-.top nav { display: flex; gap: 2px; margin-inline-start: auto; }
-.top nav a { text-decoration: none; padding: 10px 12px; border-radius: 10px; color: var(--text-2); min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; }
+.top nav { display: none; }
+.top nav a { text-decoration: none; padding: 0 12px; border-radius: 10px; color: var(--text-2); min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; }
 .top nav a:hover { color: var(--text); background: var(--surface-1); }
 .top nav a[aria-current="page"] { color: var(--text); }
+.top .btn { min-height: 44px; padding: 0 16px; font-size: 15px; }
+.top .lang { margin-inline-start: auto; }
+@media (min-width: 820px) {
+  .top nav { display: flex; gap: 2px; margin-inline-start: auto; }
+  .top .lang { margin-inline-start: 0; }
+}
 
-/* Language switcher: plain links in both places (the site ships no JavaScript), a <details> in the header so eight
-   languages cost one 44px target, and the full list in the footer so a crawler and a reader always see all of them. */
+/* Language switcher: plain links in both places, a <details> in the header so eight languages cost one 44px target,
+   and the full list in the footer so a crawler and a reader always see all of them. */
 .lang { position: relative; flex: none; }
 .lang > summary {
   list-style: none; cursor: pointer; min-height: 44px; padding: 0 10px; border-radius: 10px;
@@ -119,215 +111,237 @@ pre code { background: none; border: 0; padding: 0; font-size: inherit; }
 .lang-menu a { text-decoration: none; color: var(--text-2); font-size: 15px; padding: 0 12px; border-radius: 8px; min-height: 44px; display: flex; align-items: center; }
 .lang-menu a:hover { color: var(--text); background: var(--surface-2); }
 .lang-menu a[aria-current="true"] { color: var(--text); font-weight: 600; }
-.lang-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; max-width: 1180px; margin: 0 auto 20px; }
-.lang-list .label { margin: 0; }
+.lang-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin: 0 0 12px; }
 .lang-list a { text-decoration: none; color: var(--text-2); font-size: 15px; min-height: 44px; display: inline-flex; align-items: center; }
 .lang-list a:hover { color: var(--text); text-decoration: underline; }
 .lang-list a[aria-current="true"] { color: var(--text); font-weight: 600; }
 
-/* content columns (spec §9.3: body 65–72 chars) */
-main { padding: 0 clamp(16px, 4vw, 40px); margin: 0 auto; width: 100%; }
-main.narrow { max-width: 760px; padding-top: 40px; }
-main.wide { max-width: 1180px; }
-/* Only the landing page opens with a hero that brings its own top space. */
-main.wide > h1:first-child { margin-top: 40px; }
-main.narrow > h1 { margin-top: 0; }
-h1 { font-size: clamp(28px, 4.4vw, 40px); line-height: 1.16; font-weight: 600; letter-spacing: -0.025em; margin: 0 0 24px; }
-h2 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.22; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 12px; }
-h3 { font-size: 17px; line-height: 24px; font-weight: 600; margin: 0 0 8px; }
+/* content columns (spec 9.3: body 65 to 72 characters) */
+main { margin: 0 auto; width: 100%; }
+main.narrow, main.read { max-width: calc(720px + 2 * var(--side)); padding: 40px var(--side) 0; }
+h1, h2, h3 { font-weight: 600; text-wrap: balance; }
+h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.12; letter-spacing: -0.028em; margin: 0 0 24px; }
+h2 { font-size: clamp(24px, 2.7vw, 34px); line-height: 1.18; letter-spacing: -0.022em; margin: 0 0 12px; }
+h3 { font-size: 17px; line-height: 24px; margin: 0 0 8px; }
 p, ul, ol { margin: 0 0 16px; }
+p { text-wrap: pretty; }
 ul, ol { padding-inline-start: 22px; }
 li { margin-bottom: 6px; }
 hr { border: 0; border-top: 1px solid var(--rule); margin: 32px 0; }
-.prose h2 { margin-top: 40px; }
+.lede { font-size: 18px; line-height: 28px; color: var(--text-2); }
+.prose h2 { font-size: clamp(21px, 2.2vw, 26px); margin-top: 44px; }
+.prose > h2:first-child { margin-top: 0; }
 .prose h3 { margin-top: 28px; }
 .prose h2 + p, .prose h3 + p { margin-top: 0; }
 .legal p:first-of-type { color: var(--text-2); }
 /* The legal texts cite bare URLs: a 357px one panned the whole page sideways at 390 rather than breaking. */
 .prose a, .legal a { overflow-wrap: anywhere; }
-.lede-2 { color: var(--text-2); font-size: 17px; line-height: 27px; max-width: 62ch; }
 
 .notice { border: 1px solid var(--border); background: var(--surface-1); border-radius: 14px; padding: 14px 16px; margin: 0 0 32px; color: var(--text-2); font-size: 14px; line-height: 20px; }
 mark.ph { background: var(--mark-bg); color: var(--text); border-radius: 4px; padding: 0 4px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; }
 
 /* tables */
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; margin: 16px 0 16px; }
-table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 20px; min-width: 760px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 22px; min-width: 760px; }
+/* These say few enough words to stand whole on a 390px phone, and keep it that way: a table that pans hides its answer. */
+table.fit { min-width: 0; }
 th, td { text-align: start; vertical-align: top; padding: 11px 14px; border-bottom: 1px solid var(--border); }
 /* A size or a license broken over two lines reads as two values; the table scrolls in its own box instead. */
 td .mono, td.mono { white-space: nowrap; }
-th { color: var(--text-3); font: 500 11px/14px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; background: var(--surface-1); }
-tbody tr:last-child td { border-bottom: 0; }
+thead th, thead td { background: var(--surface-1); color: var(--text-2); font-weight: 500; font-size: 14px; line-height: 20px; }
+tbody th { font-weight: 500; }
+.fit tbody td { color: var(--text-2); }
+.fit.two th { width: 34%; }
+.fit.two td::first-letter { text-transform: uppercase; }
+tbody tr:last-child > * { border-bottom: 0; }
+@media (max-width: 480px) { .fit { font-size: 14px; line-height: 20px; } .fit th, .fit td { padding: 10px; } }
 
-/* The comparison tables hold a whole short sentence per cell, so six columns at the model table's 760px would set
-   three words to a line. They scroll inside .table-wrap, as every table here does. */
-.compare-table { min-width: 1180px; }
-.compare-table th[scope="row"] { font: 500 15px/22px "IBM Plex Sans", system-ui, sans-serif; letter-spacing: normal; text-transform: none; color: var(--text); }
-.compare-table td { color: var(--text-2); }
-.compare-table tr.self th[scope="row"] { box-shadow: inset 2px 0 var(--accent); }
-.compare-table tr.self td { color: var(--text); }
-.compare-table.cloud td:first-of-type { color: var(--text); box-shadow: inset 2px 0 var(--accent); }
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 10px; flex: none;
+  text-decoration: none; font-weight: 500; border: 1px solid var(--border); background: var(--surface-1); color: var(--text);
+}
+.btn:hover { background: var(--surface-2); border-color: var(--text-3); }
+.btn.primary { background: var(--cta-fill); color: var(--cta-text); border-color: transparent; }
+.btn.primary:hover { background: var(--cta-fill); filter: brightness(1.08); }
+.btn:active, .store-badge:active, .play:active { transform: scale(0.98); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 14px; }
+/* The store's own artwork, at one height and with nothing touching it. */
+.store-badge { display: block; border-radius: 8px; }
+.store-badge img { display: block; height: 48px; width: auto; }
 
-/* ---------- landing: hero ---------- */
-.hero { position: relative; padding: clamp(48px, 9vw, 104px) 0 clamp(40px, 6vw, 72px); }
-.hero-body { position: relative; z-index: 1; }
-.mesh {
-  position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    repeating-linear-gradient(90deg, var(--mesh) 0 1px, transparent 1px 36px),
-    repeating-linear-gradient(0deg, var(--mesh) 0 1px, transparent 1px 36px);
-  -webkit-mask-image: radial-gradient(120% 96% at 22% 8%, #000 0%, transparent 70%);
-  mask-image: radial-gradient(120% 96% at 22% 8%, #000 0%, transparent 70%);
-}
-/* The seal is the product's mark: at desktop widths it holds the right of the hero, set in a port on the panel,
-   instead of the stock illustration this page would otherwise need. */
-.hero-seal { display: none; }
-@media (min-width: 1140px) {
-  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 48px; align-items: center; }
-  .hero .mesh { grid-area: 1 / 1 / 2 / 3; }
-  .hero-seal {
-    display: grid; place-items: center; position: relative; z-index: 1; justify-self: center;
-    width: 292px; height: 292px; border-radius: 50%; border: 1px solid var(--border);
-    background: radial-gradient(circle at 50% 50%, var(--well) 0%, transparent 72%);
-  }
-  .hero-seal .seal { width: 188px; height: 188px; }
-}
-.eyebrow { font-size: 11px; line-height: 16px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); margin: 0 0 20px; }
-.hero h1 { font-size: clamp(36px, 5.2vw, 64px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 20px; max-width: 16ch; }
-.hero .lede { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; color: var(--text-2); max-width: 58ch; margin: 0 0 32px; }
+/* pictures of the app */
+.shot { display: block; overflow: hidden; border: 1px solid var(--border); border-radius: 22px; background: var(--surface-1); }
+.shot img { display: block; width: 100%; height: auto; }
 
-/* The composer is the demonstration, not a decoration: the page hands the typed line straight to the app. */
-.composer { display: flex; gap: 8px; max-width: 680px; background: var(--well); border: 1px solid var(--border); border-radius: 14px; padding: 8px; }
-.composer input {
-  flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0 14px;
-  background: transparent; border: 0; color: var(--text);
-  font: 400 16px/24px "IBM Plex Sans", system-ui, sans-serif;
-}
-.composer input::placeholder { color: var(--text-3); }
-.composer input:focus { outline: none; }
-.composer:focus-within { border-color: var(--accent); }
-.composer button {
-  flex: none; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px;
-  background: var(--cta-fill); color: var(--cta-text); cursor: pointer;
-  font: 500 15px/1 "IBM Plex Sans", system-ui, sans-serif;
-}
-.composer button:hover { filter: brightness(1.08); }
-.composer-note { max-width: 62ch; margin: 12px 0 0; }
-.readout {
-  display: inline-flex; flex-wrap: wrap; gap: 6px 18px; margin: 28px 0 0; padding: 12px 18px;
-  border: 1px solid var(--border); border-radius: 999px; background: var(--well);
-  font: 400 12px/16px "IBM Plex Mono", ui-monospace, monospace; color: var(--text-2); letter-spacing: 0.04em;
-}
-.readout b { font-weight: 500; color: var(--accent); }
-.readout .ok { color: var(--sealed); }
-.readout-cap { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--text-3); letter-spacing: 0.02em; }
-
-/* ---------- landing: bands ---------- */
-/* A numbered rail beside each band, not a stack of centred cards: at 1024+ the page reads as an instrument panel. */
-/* A grid track is min-content wide by default, so the 760px models table pushed the whole page sideways below 1024px. */
-.band { border-top: 1px solid var(--rule); padding: clamp(40px, 5vw, 64px) 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-.rail { display: flex; align-items: baseline; gap: 10px; }
-.rail .num { font-size: 12px; letter-spacing: 0.1em; color: var(--accent); }
-.rail-k { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); }
-.band-body > p { max-width: 68ch; }
-
-@media (min-width: 1024px) {
-  .band { grid-template-columns: 148px minmax(0, 1fr); gap: 32px; }
-  .rail { flex-direction: column; align-items: flex-start; gap: 6px; position: sticky; top: 84px; align-self: start; }
+/* ---------- home ---------- */
+.hero { padding: 32px 0 28px; }
+.hero h1 { font-size: clamp(36px, 10.2vw, 60px); line-height: 1.03; letter-spacing: -0.04em; margin: 0 0 18px; }
+.hero h1 span { display: block; }
+.hero .lede { margin: 0 0 20px; }
+.hero .small { margin: 0; }
+@media (min-width: 960px) {
+  .hero { padding: 60px 0 48px; }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 56px; align-items: end; }
+  .hero h1 { font-size: clamp(60px, 6.5vw, 84px); margin: 0; }
 }
 
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); margin: 20px 0 0; }
-/* Four cards in a three-up grid leave an orphan on the second row; these sections have four, so they go two-up. */
-@media (min-width: 760px) { .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
-.card h3 { margin: 6px 0 8px; }
-.card p { margin: 0 0 8px; color: var(--text-2); }
-.card p:last-child { margin: 0; }
-.card .num { font-size: 12px; line-height: 16px; color: var(--accent); letter-spacing: 0.06em; }
-/* A command inside a card wraps rather than hiding its tail behind a scrollbar the reader will not find. */
-.card pre { font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-
-.steps { counter-reset: step; list-style: none; padding: 0; margin: 20px 0 0; }
-.steps > li { counter-increment: step; position: relative; padding: 0 0 22px 46px; }
-.steps > li:last-child { padding-bottom: 0; }
-.steps > li::before {
-  content: counter(step, decimal-leading-zero); position: absolute; inset-inline-start: 0; top: 1px;
-  font: 500 12px/22px "IBM Plex Mono", ui-monospace, monospace; color: var(--accent); letter-spacing: 0.08em;
+/* the example */
+.example { background: var(--surface-1); border: 1px solid var(--border); border-radius: 20px; padding: 18px 16px 14px; }
+.example h2 { margin: 0 0 4px; }
+.example-head p { color: var(--text-2); margin: 0 0 14px; }
+.example h3 { font-size: 15px; line-height: 22px; color: var(--text-2); margin: 0 0 4px; }
+.player { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px 14px; align-items: center; background: var(--surface-1); padding: 8px 0 12px; border-bottom: 1px solid var(--rule); }
+/* Once it plays, the pause button and the line being said stay in sight while the notes scroll by. */
+.started .player { position: sticky; top: 56px; z-index: 2; }
+.play { width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--cta-fill); color: var(--cta-text); display: grid; place-items: center; cursor: pointer; }
+.play:hover { filter: brightness(1.08); }
+.play svg { width: 26px; height: 26px; fill: currentColor; }
+.i-pause, .playing .i-play { display: none; }
+.playing .i-pause { display: inline; }
+.strip { position: relative; height: 52px; cursor: pointer; }
+.strip svg { display: block; width: 100%; height: 100%; }
+.bars { fill: var(--text-3); opacity: 0.9; }
+.bars rect { rx: 1px; }
+.bars .src { fill: var(--accent-fill); }
+.head { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; width: 2px; border-radius: 1px; background: var(--text); opacity: 0; }
+.started .head { opacity: 1; }
+.marks { display: none; }
+.clock { font: 400 13px/25px "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; color: var(--text-2); margin: 0; grid-column: 1 / 3; grid-row: 2; justify-self: end; align-self: start; }
+.now { grid-column: 1 / 3; grid-row: 2; margin: 0; padding-inline-end: 100px; min-height: 50px; color: var(--text); }
+.example-body { padding-top: 14px; display: grid; gap: 14px; }
+/* On a phone the transcript scrolls in its own box, so the page after it is not a screen and a half away. */
+@media (max-width: 899px) { .talk ol { position: relative; max-height: 200px; overflow-y: auto; border-block: 1px solid var(--rule); padding: 0 8px; margin: 0 -8px 12px; } .example > p.small { margin: 0; padding-top: 0; border-top: 0; } }
+.notes ul, .talk ol { list-style: none; padding: 0; margin: 0 0 12px; }
+.notes li, .talk li { margin: 0; }
+.notes p { margin: 0 0 16px; }
+.example a[data-at] { display: grid; gap: 10px; align-items: start; text-decoration: none; min-height: 44px; padding: 9px 8px; margin: 0 -8px; border-radius: 10px; }
+.example a[data-at]:hover { background: var(--surface-2); }
+.notes a[data-at] { grid-template-columns: auto minmax(0, 1fr); }
+.jump { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px 0 7px; border-radius: 13px; background: var(--mark-bg); color: var(--accent); font: 500 13px/1 "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.jump svg { width: 10px; height: 10px; fill: currentColor; }
+.talk a[data-at] { grid-template-columns: 38px minmax(0, 1fr); color: var(--text-2); }
+.when { font: 400 13px/25px "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; color: var(--text-3); }
+.talk .src .when { color: var(--accent); }
+.talk a[aria-current="true"], .talk a:target { background: var(--mark-bg); color: var(--text); }
+.example > .small { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+/* The text and its times stand alone when scripts are off; a play button that does nothing would not. */
+@media (scripting: none) { .player, .example .tap { display: none; } }
+@media (min-width: 900px) {
+  .example { padding: 28px 32px 20px; }
+  .player { grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: 20px; padding: 6px 0 14px; }
+  .play { width: 60px; height: 60px; }
+  .strip { height: 64px; }
+  .marks { display: block; width: 100%; height: 18px; overflow: visible; }
+  .marks text { font: 500 11px "IBM Plex Sans", system-ui, sans-serif; fill: var(--accent); }
+  .clock { grid-column: auto; grid-row: auto; align-self: center; }
+  .now { grid-column: 2 / 4; padding: 0; min-height: 25px; }
+  .example-body { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; padding-top: 22px; }
 }
-.steps h3 { margin: 0 0 6px; }
-.steps p { color: var(--text-2); margin: 0; max-width: 66ch; }
-.platform { display: inline-block; margin-inline-start: 8px; font: 500 11px/14px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; vertical-align: middle; }
 
-.tiers .card { display: flex; flex-direction: column; }
-.tiers .card.featured { border-color: var(--accent); }
-.tiers .price { font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -0.03em; margin: 4px 0 2px; color: var(--text); }
-.tiers .price small { font-size: 14px; font-weight: 400; color: var(--text-3); letter-spacing: 0; margin-inline-start: 6px; }
-.tiers ul { padding-inline-start: 18px; margin: 12px 0 0; color: var(--text-2); font-size: 15px; }
-
-/* FAQ: a question is a heading with its whole answer under it, so a chunk lifted out of the page still stands alone. */
-.qa-list { margin-top: 20px; border-top: 1px solid var(--rule); }
-.qa { border-bottom: 1px solid var(--rule); padding: 20px 0; }
-.qa h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -0.01em; }
-.qa p { margin: 0; color: var(--text-2); max-width: 74ch; }
-
-.stores { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 20px 0 16px; max-width: 720px; }
-.store {
-  display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  min-height: 76px; padding: 14px 18px; text-decoration: none;
-  background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+/* what you get: the three screens stand on the section's bottom edge */
+.gives { padding: 36px 0 0; }
+.gives .wrap { display: grid; gap: 32px; }
+.give { display: grid; gap: 16px; align-content: space-between; }
+.give p, .papers p { color: var(--text-2); margin: 0; }
+.give .shot { height: 240px; border-end-start-radius: 0; border-end-end-radius: 0; border-bottom: 0; }
+.gives .shot, .papers .shot { max-width: 400px; width: 100%; margin: 0 auto; }
+/* On a phone the example, a screen above, already shows a transcript and its notes. */
+@media (max-width: 899px) { .shot-transcript, .shot-notes { display: none; } }
+@media (min-width: 900px) {
+  .gives { padding-top: 96px; }
+  .gives .wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  .give .shot { height: 440px; }
+  .give h2 { font-size: 26px; }
 }
-.store:hover { border-color: var(--accent); }
-/* F410: the badge is the store's own artwork at Apple's 40 px floor; the card around it keeps a quarter-height clear space. */
-.store-badge { display: block; align-self: flex-start; height: 40px; width: auto; margin: 0 0 10px; }
-.store-k { font: 500 11px/14px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
-.store-v { font-size: 16px; font-weight: 500; color: var(--text); }
-.store-n { font-size: 13px; color: var(--text-2); }
 
-/* ---------- blog ---------- */
-.posts { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-.post-link {
-  display: flex; flex-direction: column; height: 100%; gap: 8px; text-decoration: none;
-  background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; padding: 22px;
+.papers { border-top: 1px solid var(--rule); padding: 36px 0 0; }
+.papers .wrap { display: grid; gap: 16px; }
+.papers .shot { height: 240px; border-end-start-radius: 0; border-end-end-radius: 0; border-bottom: 0; }
+@media (min-width: 900px) {
+  .papers { padding-top: 72px; }
+  .papers .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: center; }
+  .papers .wrap > div { grid-column: 2; grid-row: 1; padding-bottom: 72px; max-width: 52ch; }
+  .papers .shot { grid-column: 1; grid-row: 1; height: 460px; margin: 0; }
+  .papers h2, .where h2, .questions h2, .get h2 { font-size: 40px; }
+  .papers p { font-size: 18px; line-height: 28px; }
 }
-.post-link:hover { border-color: var(--accent); }
-.post-link h2 { font-size: 21px; line-height: 1.24; margin: 0; }
-.post-link p { color: var(--text-2); margin: 0; flex: 1 1 auto; font-size: 15px; line-height: 23px; }
-.post-link .more { font: 500 13px/1 "IBM Plex Sans", system-ui, sans-serif; color: var(--accent); }
-/* The first paragraph answers the title outright: it is marked so a reader and an extractor find it in the same place. */
-.post .answer { font-size: 18px; line-height: 29px; color: var(--text); border-inline-start: 2px solid var(--accent); padding-inline-start: 18px; margin: 0 0 32px; }
-.post p { max-width: 70ch; }
+
+.where { background: var(--surface-1); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 36px 0 16px; }
+.where p:last-child { margin: 0; }
+.where a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (min-width: 900px) {
+  .where { padding: 88px 0 64px; }
+  .where .wrap, .questions .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; }
+  .where p { font-size: 18px; line-height: 28px; max-width: 62ch; }
+}
+
+.price { padding: 36px 0; }
+.price .wrap { display: grid; gap: 28px; }
+.price ul { list-style: none; padding: 0; margin: 0; }
+.price li { margin: 0; padding: 8px 0; border-top: 1px solid var(--rule); }
+.amount { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; color: var(--text-2); font-size: 15px; line-height: 21px; }
+.amount strong { font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--text); }
+@media (min-width: 760px) {
+  .price { padding: 88px 0; }
+  /* The two lists start on one line: the first row holds the names and the amount, the second the lists. */
+  .price .wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; }
+  .price .wrap > div { display: grid; grid-row: 1 / 4; grid-template-rows: subgrid; align-content: start; }
+  .price h2 { grid-row: 1; }
+  .amount { grid-row: 2; }
+  .price ul { grid-row: 3; }
+}
+
+.questions { border-top: 1px solid var(--rule); padding: 36px 0; }
+.questions details { border-top: 1px solid var(--rule); }
+.questions details:last-child { border-bottom: 1px solid var(--rule); }
+.questions summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; font-weight: 500; font-size: 17px; }
+.questions summary::-webkit-details-marker { display: none; }
+.questions summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-inline-end: 4px; border-right: 1.5px solid var(--text-3); border-bottom: 1.5px solid var(--text-3); transform: translateY(-2px) rotate(45deg); }
+.questions details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.questions summary:hover { color: var(--accent); }
+.questions details p { color: var(--text-2); max-width: 64ch; margin: 0 0 18px; }
+@media (min-width: 900px) { .questions { padding: 88px 0; } .questions summary { min-height: 60px; } }
+
+.get { border-top: 1px solid var(--rule); padding: 36px 0; }
+.get .small { margin: 0; }
+.scan { display: none; }
+@media (min-width: 900px) {
+  .get { padding: 88px 0; }
+  .get .wrap { display: flex; justify-content: space-between; align-items: center; gap: 64px; }
+  .scan { display: flex; align-items: center; gap: 24px; max-width: 400px; }
+  .scan .qr { width: 148px; height: 148px; flex: none; border-radius: 14px; }
+}
+
+/* ---------- offline page ---------- */
+.beside { display: grid; gap: 24px; }
+.beside .shot { width: 100%; max-width: 260px; margin: 0 auto; }
+@media (min-width: 700px) { .beside { grid-template-columns: minmax(0, 1fr) 240px; gap: 40px; align-items: start; } }
+.prose .actions { margin: 40px 0 0; }
 
 /* ---------- footer ---------- */
-.bottom { border-top: 1px solid var(--rule); padding: 44px clamp(16px, 4vw, 40px) 56px; margin-top: 48px; color: var(--text-2); }
-main.wide + .bottom { margin-top: 0; }
-.footer-grid { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); max-width: 1180px; margin: 0 auto 28px; }
-.footer-grid > div p { margin: 12px 0 0; max-width: 34ch; }
-.footer-grid nav { display: flex; flex-direction: column; align-items: flex-start; }
-.footer-grid nav .label { margin-bottom: 4px; }
+.bottom { border-top: 1px solid var(--rule); padding: 24px 0 28px; color: var(--text-2); }
+main:not(.home) + .bottom { margin-top: 48px; }
+.footer-grid { display: grid; gap: 4px 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 4px; }
+.footer-grid > div { grid-column: 1 / 3; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.footer-grid > div p { margin: 0; font-size: 14px; }
+.footer-grid nav { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .footer-grid nav a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; color: var(--text-2); font-size: 15px; }
 .footer-grid nav a:hover { color: var(--text); text-decoration: underline; }
-.bottom > p { max-width: 1180px; margin: 0 auto 10px; }
-.readout-line { letter-spacing: 0.08em; color: var(--text-3); }
-
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 10px; text-decoration: none; font-weight: 500; border: 1px solid var(--border); background: var(--surface-1); color: var(--text); }
-.btn.primary { background: var(--cta-fill); color: var(--cta-text); border-color: transparent; }
-.btn.compact { min-height: 44px; padding: 0 14px; font-size: 14px; flex: none; }
-.btn:hover { filter: brightness(1.08); }
-
-@media (max-width: 640px) {
-  /* One row cannot hold the brand, three links and the button at 44px each: the nav takes a row of its own. */
-  .top { flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
-  .top nav { order: 3; width: 100%; margin-inline-start: 0; border-top: 1px solid var(--rule); padding-top: 4px; }
-  .top nav a { flex: 1 1 0; justify-content: center; padding: 10px 6px; font-size: 14px; }
-  /* The picker keeps its first-row slot when the nav drops to a row of its own, and takes the free space; a second
-     auto margin on the button would split that space and leave the picker floating beside the brand. */
-  .lang { margin-inline-start: auto; }
-  .lang-menu { inset-inline-end: -8px; }
-  .btn.compact { margin-inline-start: 8px; }
-  .composer { flex-wrap: wrap; }
-  .composer input { flex-basis: 100%; }
-  .composer button { width: 100%; }
+.fine p { font-size: 14px; line-height: 20px; color: var(--text-2); margin: 0 0 10px; max-width: 110ch; }
+@media (min-width: 820px) {
+  .bottom { padding: 56px 0; }
+  .footer-grid { grid-template-columns: 2fr 1fr 1fr; gap: 32px; margin-bottom: 20px; }
+  .footer-grid > div { grid-column: auto; display: block; }
 }
+
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .top nav a, .card, .store, .post-link { transition: background-color 120ms cubic-bezier(.23, 1, .32, 1), border-color 120ms cubic-bezier(.23, 1, .32, 1), color 120ms cubic-bezier(.23, 1, .32, 1); }
+  html { scroll-behavior: smooth; }
+  .btn, .play, .store-badge, .top nav a, .example a[data-at], .questions summary { transition: background-color 120ms var(--ease), border-color 120ms var(--ease), color 120ms var(--ease), transform 120ms var(--ease); }
+  .questions summary::after { transition: transform 180ms var(--ease); }
+}
+/* The sound draws itself once, the first time it comes into sight; demo.js says when. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .bars { clip-path: inset(0 100% 0 0); transition: clip-path 900ms var(--ease); }
+  .seen .bars { clip-path: inset(0); }
 }

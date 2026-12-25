@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action {{APP_ORIGIN}}; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; media-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -9,12 +9,24 @@
   Cross-Origin-Resource-Policy: same-origin
   Cache-Control: public, max-age=600, no-transform
 
+# The host joins the same header from two blocks, and a browser then keeps the shorter time: "!" drops the first one.
+# All but the fonts carry their own hash in the address, so a changed file is a new address.
 /fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable, no-transform
+
+/media/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable, no-transform
+
+/og/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable, no-transform
 
 /site.css
-  Cache-Control: public, max-age=86400, no-transform
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable, no-transform
 
-/play/*
-  Content-Type: video/mp4
-  Cross-Origin-Resource-Policy: cross-origin
+/demo.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable, no-transform

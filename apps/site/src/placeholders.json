@@ -1,0 +1,14 @@
+{
+  "473f0cec36cef72dc363672c13390eeee9ca310db432f3f548ae876c4548c1ee": "shot-airplane-day.webp: the recording screen, with the airplane sign in the phone's top bar; day mode",
+  "9ba0fce4b5714f70c0de053da41311758a476d54f001f0f1be27382c4e74dbf7": "shot-airplane-night.webp: the recording screen, with the airplane sign in the phone's top bar; night mode",
+  "58b1bc2240b61a1f4205c246511a2331cdf9e50ae32e8801ecedb8e98fe935f6": "shot-ask-day.webp: a question about that recording, the answer, and under it the line it came from; day mode",
+  "fb43a4e09ed73bc313c975ea0603fc5fc12d2671961d1435bedf72e61183f41c": "shot-ask-night.webp: a question about that recording, the answer, and under it the line it came from; night mode",
+  "9cbf29f897ef95087ee156d4e6f06902588d6db30140d464155de80bb9f9fe17": "shot-notes-day.webp: the notes of that recording: the summary, then the to-dos with the sentence each came from; day mode",
+  "c95d296b92d804c7b4c7f8d9a7b3e513adfe512eed3ec4e4e108688c51d4e210": "shot-notes-night.webp: the notes of that recording: the summary, then the to-dos with the sentence each came from; night mode",
+  "dbc5e2f8e32b17812c43afb2c6d2c61dde77c266a779026ee24359b0939da086": "shot-paper-day.webp: an English school letter: what it says, what it wants from you, by when; day mode",
+  "aeeec4093af0405efeeca021fb9c43e4e4e7c6aec76b65100fd1cd5a90388f6b": "shot-paper-night.webp: an English school letter: what it says, what it wants from you, by when; night mode",
+  "6a380fda2f71b503384bae42f63b8fbf38c3d0f2b99bcf2f00eabeca1c3af1ea": "shot-transcript-day.webp: a finished recording: the player at the top, the text under it, each line with its time; day mode",
+  "0d198ae851ca33fa3ae550368ab309981265179390bc68d13ed2d1e9a2254922": "shot-transcript-night.webp: a finished recording: the player at the top, the text under it, each line with its time; night mode",
+  "562bd157d9c5c518f5754e8c49968e550c47c55e8be3b6c9bdd5d81c290749bf": "example-en.m4a: the made-up voices of the kitchen meeting",
+  "f33e40782d1e22008644f7dbe7ab75510537a619cee85b007e212e78861f31cf": "src/example/en.json: the notes the app wrote for that sound"
+}

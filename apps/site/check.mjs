@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 /**
- * Gate for the built site (spec §13.4: zero cookies, zero third-party JS): every page must reference nothing off-origin,
- * carry no <script>, and every link/asset it references must exist in dist. Also checks the CSP in _headers.
+ * Gate for the built site: every page references nothing off-origin, the only script is our own player on the home page,
+ * every link, file and redirect target exists, every language is complete, and no page scrolls sideways.
  *
- *   node apps/site/check.mjs   (after build.mjs)
+ *   node apps/site/check.mjs              (after build.mjs)
+ *   RELEASE=1 node apps/site/check.mjs    also refuses a stand-in picture, sound or example
  */
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { COMPARE_APPS, COMPARE_COLUMNS, COMPARE_FAQ_COUNT, EN, FAQ_COUNT, LOCALES, RTL_LOCALES, SIZE_FAST, SIZE_INSTANT, TOKENS, compareCell, siteOrigin, strings } from "./build.mjs";
+import { EN, LOCALES, MOVED_PAGES, RTL_LOCALES, TOKENS, appOrigin, placeholders, siteOrigin, strings } from "./build.mjs";
 import { headerProblems } from "./headerCheck.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -19,49 +22,8 @@ const dist = path.join(here, "dist");
 const src = path.join(here, "src");
 const problems = [];
 
-/* F280/F281: the app and the browser used to quote two different sizes for the same model file (533 MB vs 508 MB,
-   1.3 GB vs 1.2 GB) because the size was hand-typed on the site instead of read from the catalog. Pinning the two
-   sizes the catalog ships today catches both a formula regression (binary math prints "508 MB"/"1.2 GB") and a
-   catalog change nobody updated here for; the page scan below catches a hardcoded number that bypassed the token. */
-if (SIZE_INSTANT !== "533 MB") problems.push(`SIZE_INSTANT is "${SIZE_INSTANT}", expected "533 MB" (packages/core/src/catalog/manifest.json, id "instant")`);
-if (SIZE_FAST !== "1.3 GB") problems.push(`SIZE_FAST is "${SIZE_FAST}", expected "1.3 GB" (packages/core/src/catalog/manifest.json, id "fast")`);
-/* Every place the site names a model's download size, so a future edit cannot quietly hardcode a number again. */
-const SIZE_MENTIONS = [
-  ["index.html", ["Your browser downloads one model once: {{SIZE_INSTANT}} (Instant) or {{SIZE_FAST}} (Fast, on capable computers and tablets)", "the Instant model, {{SIZE_INSTANT}}, is inside the app download", "the Instant model, {{SIZE_INSTANT}}, ships inside the app", "In a browser, one model downloads once into the browser's own storage: {{SIZE_INSTANT}} (Instant) or {{SIZE_FAST}} (Fast, on capable computers and tablets)"]],
-  ["download.html", ["the Instant model, {{SIZE_INSTANT}}, arrives with the app", "Your browser downloads one model once into its own storage: {{SIZE_INSTANT}} (Instant) or {{SIZE_FAST}} (Fast, on capable computers and tablets)"]],
-  ["blog/why-on-device.html", ["Inborn ships a 0.8B model inside the app, {{SIZE_INSTANT}}, so the first chat works"]],
-  ["compare.html", ["Instant, {{SIZE_INSTANT}}, ships inside the app"]],
-];
-for (const [file, sentences] of SIZE_MENTIONS) {
-  const html = readFileSync(path.join(dist, file), "utf8");
-  for (const sentence of sentences) {
-    const expected = sentence.replace("{{SIZE_INSTANT}}", SIZE_INSTANT).replace("{{SIZE_FAST}}", SIZE_FAST);
-    if (!html.includes(expected)) problems.push(`${file}: missing "${expected}" (a model size was hardcoded instead of using {{SIZE_INSTANT}}/{{SIZE_FAST}}?)`);
-  }
-}
-
-/* F319: /compare states facts about other companies' products. A row must carry every column in every language, and
-   every competitor must link its own public page, because that link is where the claim is checked. A question already
-   answered on the home page must not be answered here too: two URLs carrying one answer split the citation and
-   neither wins. */
-for (const [id, name, url] of COMPARE_APPS) {
-  const self = url === `${siteOrigin}/`;
-  if (!self && !/^https?:\/\//.test(url)) problems.push(`/compare: "${name}" has no link to its own public page`);
-  if (!self && url.startsWith(siteOrigin)) problems.push(`/compare: "${name}" links to us instead of to its own page`);
-  for (const column of COMPARE_COLUMNS) {
-    for (const l of LOCALES) {
-      const cell = strings[l.code]?.[compareCell(id, column)] ?? (l === EN ? undefined : strings[EN.code][compareCell(id, column)]);
-      if (!cell?.trim()) problems.push(`/compare (${l.code}): row "${name}" leaves "${column}" empty (say "Not verified" instead)`);
-    }
-  }
-}
-for (const l of LOCALES) {
-  const home = new Set(Array.from({ length: FAQ_COUNT }, (_, i) => (strings[l.code]?.[`faq.${i + 1}.q`] ?? strings[EN.code][`faq.${i + 1}.q`]).toLowerCase()));
-  for (let i = 1; i <= COMPARE_FAQ_COUNT; i++) {
-    const q = strings[l.code]?.[`compare.faq.${i}.q`] ?? strings[EN.code][`compare.faq.${i}.q`];
-    if (home.has(q.toLowerCase())) problems.push(`/compare (${l.code}): "${q}" is already answered on the home page`);
-  }
-}
+/** Strings the seven other languages still show in English, on purpose and by name. */
+const toTranslate = new Set(readFileSync(path.join(src, "i18n/TODO-translate.txt"), "utf8").split("\n").filter((k) => k && !k.startsWith("#")));
 
 /* ---------- The eight languages (F314–F316) ---------- */
 
@@ -76,9 +38,11 @@ const rtl = [...(/RTL_LOCALES[^=]*=\s*new Set\(\[([^\]]*)\]/.exec(i18nSrc)?.[1] 
 if (rtl.join(",") !== [...RTL_LOCALES].join(",")) problems.push(`the site's RTL set is ${[...RTL_LOCALES].join(",")}, packages/i18n says ${rtl.join(",")}`);
 
 /* Nothing here may be identical to English by accident. A short string legitimately can be (a brand, a licence id,
-   "0 B", a model name), so the rule is: a sentence — long, with a space — that came back untouched was not translated. */
+   "0 B", a model name), so the rule is: a sentence — long, with a space — that came back untouched was not translated.
+   A string waiting for its translation is named in TODO-translate.txt. */
 const enStrings = strings[EN.code];
 const setOf = (s, re) => [...s.matchAll(re)].map((m) => m[0]).sort().join("|");
+for (const key of toTranslate) if (!(key in enStrings)) problems.push(`TODO-translate.txt: "${key}" is not a key of en.json`);
 const tokensOf = (s) => setOf(s, /\{\{[A-Za-z_:.-]+\}\}/g);
 const tagsOf = (s) => setOf(s, /<[^>]+>/g);
 for (const l of LOCALES) {
@@ -90,12 +54,12 @@ for (const l of LOCALES) {
     if (!(key in got)) { problems.push(`${file}: no "${key}"`); continue; }
     if (tokensOf(enStrings[key]) !== tokensOf(got[key])) problems.push(`${file}: "${key}" does not carry the same {{tokens}} as English`);
     if (tagsOf(enStrings[key]) !== tagsOf(got[key])) problems.push(`${file}: "${key}" does not carry the same HTML as English`);
-    if (got[key] === enStrings[key] && enStrings[key].length > 45 && /\s/.test(enStrings[key])) problems.push(`${file}: "${key}" is still the English sentence`);
+    if (!toTranslate.has(key) && got[key] === enStrings[key] && enStrings[key].length > 45 && /\s/.test(enStrings[key])) problems.push(`${file}: "${key}" is still the English sentence`);
   }
   for (const key of Object.keys(got)) if (!(key in enStrings)) problems.push(`${file}: "${key}" is not a key of en.json`);
 }
 
-/** Every .html under dist, including the blog posts in their own directory. */
+/** Every .html under dist, in every language. */
 function htmlFiles(dir, base = dist) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? htmlFiles(path.join(dir, e.name), base) : e.name.endsWith(".html") ? [path.relative(base, path.join(dir, e.name))] : []);
@@ -110,11 +74,11 @@ for (const l of LOCALES) {
   for (const file of enPages) {
     if (!existsSync(path.join(dist, l.dir, file))) problems.push(`${l.code} is missing ${file}`);
   }
-  for (const f of ["llms.txt", "llms-full.txt"]) if (!existsSync(path.join(dist, l.dir, f))) problems.push(`${l.code} is missing ${f}`);
+  if (!existsSync(path.join(dist, l.dir, "llms.txt"))) problems.push(`${l.code} is missing llms.txt`);
 }
 if (pages.length !== enPages.length * LOCALES.length) problems.push(`dist holds ${pages.length} pages, expected ${enPages.length} × ${LOCALES.length}`);
 
-/** The path a file serves, e.g. "de/blog/why-on-device.html" → "/de/blog/why-on-device", "ja/index.html" → "/ja/". */
+/** The path a file serves, e.g. "de/support.html" → "/de/support", "ja/index.html" → "/ja/". */
 const servedPath = (file) => "/" + file.replace(/index\.html$/, "").replace(/\.html$/, "");
 const localeOf = (file) => LOCALES.find((l) => l.dir && (file === `${l.dir}/index.html` || file.startsWith(`${l.dir}/`))) ?? EN;
 
@@ -143,10 +107,11 @@ for (const file of pages) {
     const back = alternatesOf(readFileSync(path.join(dist, target), "utf8"));
     if (back.get(l.code) !== `${siteOrigin}${servedPath(file)}`) problems.push(`${file}: ${code} (${target}) does not point back at it`);
   }
-  /* The English legal texts are published as English on purpose and carry lang="en"; nothing else may be. */
+  /* The English legal texts and the English example are published as English on purpose and carry lang="en"; nothing else may be. */
   if (l !== EN) {
-    const outside = html.replace(/<article[^>]*lang="en"[\s\S]*?<\/article>/g, "").replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
+    const outside = html.replace(/<(article|a|h2|p|span)\b[^>]* lang="en"[^>]*>[\s\S]*?<\/\1>/g, "").replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
     for (const key of Object.keys(enStrings)) {
+      if (toTranslate.has(key)) continue;
       const value = enStrings[key];
       if (value.length > 45 && /\s/.test(value) && outside.includes(value.replace(/&/g, "&amp;"))) {
         problems.push(`${file}: still shows the English "${key}"`);
@@ -177,13 +142,38 @@ if (!readFileSync(path.join(dist, "robots.txt"), "utf8").includes(`Sitemap: ${si
 
 problems.push(...headerProblems(readFileSync(path.join(dist, "_headers"), "utf8")));
 
+/* A redirect has to name a page that is gone and land on one that exists, at a spot that exists on it. */
+const hasId = (file, id) => new RegExp(`\\bid="${id}"`).test(readFileSync(path.join(dist, file), "utf8"));
+const fileOf = (served) => pages.find((f) => servedPath(f) === served);
+const moved = readFileSync(path.join(dist, "_redirects"), "utf8").trim().split("\n").map((line) => line.split(" "));
+if (moved.length !== Object.keys(MOVED_PAGES).length * LOCALES.length) problems.push(`_redirects holds ${moved.length} lines, expected ${Object.keys(MOVED_PAGES).length} × ${LOCALES.length}`);
+for (const [from, to, code] of moved) {
+  const [target, id] = to.split("#");
+  if (code !== "301") problems.push(`_redirects: ${from} answers ${code}, not 301`);
+  if (fileOf(from)) problems.push(`_redirects: ${from} is a page the site still builds`);
+  if (!fileOf(target)) problems.push(`_redirects: ${from} goes to ${to}, which the site does not build`);
+  else if (id && !hasId(fileOf(target), id)) problems.push(`_redirects: ${from} goes to ${to}, and that page has no "${id}"`);
+}
+
+/* The stand-ins are listed by content, so putting the real file in its place is what clears one. */
+const standIns = [path.join(dist, "media"), path.join(src, "example")]
+  .flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => path.join(dir, f)))
+  .filter((f) => statSync(f).isFile())
+  .map((f) => placeholders[createHash("sha256").update(readFileSync(f)).digest("hex")])
+  .filter(Boolean);
+if (process.env.RELEASE === "1") problems.push(...standIns.map((what) => `still a stand-in: ${what}`));
+
+const PLAYER = /<script src="\/demo\.js\?v=[0-9a-f]{10}" defer><\/script>/g;
 for (const file of pages) {
   const html = readFileSync(path.join(dist, file), "utf8");
-  /* JSON-LD is a data block: WHATWG "prepare the script element" returns before the CSP step, so it never executes
-     and never trips script-src 'none'. Anything else that looks like a script is still fatal. */
+  /* JSON-LD is a data block: WHATWG "prepare the script element" returns before the CSP step, so it never executes.
+     The player is the one script the site has, and only the home page plays anything. Any other is fatal. */
   const ld = [];
   const stripped = html.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, (_, body) => { ld.push(body); return ""; });
-  if (/<script/i.test(stripped)) problems.push(`${file}: contains <script>`);
+  const isHome = servedPath(file) === `${localeOf(file).dir ? `/${localeOf(file).dir}` : ""}/`;
+  const players = stripped.match(PLAYER)?.length ?? 0;
+  if (players !== (isHome ? 1 : 0)) problems.push(`${file}: loads the player ${players} times`);
+  if (/<script/i.test(stripped.replace(PLAYER, ""))) problems.push(`${file}: contains <script>`);
   if (!ld.length && !file.endsWith("404.html")) problems.push(`${file}: no JSON-LD`);
   for (const body of ld) {
     if (/[<>]/.test(body)) problems.push(`${file}: ld+json contains a raw angle bracket (escape as \\u003c / \\u003e)`);
@@ -204,7 +194,7 @@ for (const file of pages) {
   if (stray) problems.push(`${file}: unresolved build token ${stray[0]}`);
   const strayKey = /\{\{t:[^}]*\}\}/.exec(html);
   if (strayKey) problems.push(`${file}: unresolved string key ${strayKey[0]}`);
-  for (const m of html.matchAll(/\b(?:src|href|action)="([^"]+)"/g)) {
+  for (const m of html.matchAll(/\b(?:src|srcset|data-src|href|action)="([^"]+)"/g)) {
     const ref = m[1];
     if (/^https?:\/\//.test(ref)) {
       // Outbound hyperlinks (stores' refund pages, licence texts) are fine; anything the browser would fetch is not.
@@ -212,50 +202,39 @@ for (const file of pages) {
       const isAsset = /<(link|img|script|source|video|audio|iframe|object|embed)\b[^>]*$/i.test(tag);
       const own = ref.startsWith(siteOrigin);
       if (isAsset && !own) problems.push(`${file}: loads external asset ${ref}`);
+      if (ref.startsWith(appOrigin)) problems.push(`${file}: links to the earlier web app (${ref})`);
+      if (ref.startsWith("https://play.google.com/store/apps/details") && !/&(amp;)?referrer=.*utm_campaign%3Dsite-/.test(ref)) problems.push(`${file}: a Google Play link with no campaign tag (${ref})`);
       continue;
     }
-    if (/^(mailto:|#|data:)/.test(ref)) continue;
-    const local = ref.replace(/[#?].*$/, "");
+    if (/^(mailto:|data:)/.test(ref)) continue;
+    const [local, id] = [ref.replace(/[#?].*$/, "") || servedPath(file), /#(.+)$/.exec(ref)?.[1]];
+    if (id && fileOf(local) && !hasId(fileOf(local), id)) problems.push(`${file}: ${ref} names a spot that page does not have`);
     const candidates = [local, `${local}.html`, local.replace(/\/$/, "/index.html")].map((p) => path.join(dist, p));
     if (!candidates.some((p) => existsSync(p))) problems.push(`${file}: dead link ${ref}`);
   }
   if (!/<meta name="description"/.test(html)) problems.push(`${file}: no meta description`);
   if (!/<html lang="/.test(html)) problems.push(`${file}: no lang attribute`);
 }
-for (const f of ["sitemap.xml", "robots.txt", "llms.txt", "llms-full.txt", "404.html", "favicon.svg", "site.css"]) {
+for (const f of ["sitemap.xml", "robots.txt", "llms.txt", "404.html", "favicon.svg", "site.css", "demo.js"]) {
   if (!existsSync(path.join(dist, f))) problems.push(`missing ${f}`);
 }
 
 /* A page that pans sideways on a phone is unreadable there, and CSS alone cannot say whether it does: the home band
    held a 760px table and overflowed by 388px at 390 with every rule looking correct (QA F240). So: measure it. */
-const WIDTHS = [390, 768];
+const WIDTHS = [390, 768, 1280];
+const listing = (dir) => (existsSync(dir) ? readdirSync(dir).sort().reverse().map((d) => path.join(dir, d)) : []);
+/** playwright-core and a headless shell, wherever npx and Playwright keep them on this machine; null when either is missing. */
 function headlessShell() {
-  const dirs = [process.env.PLAYWRIGHT_CORE_DIR, "/Users/moshecohen/.npm/_npx/9833c18b2d85bc59/node_modules"].filter(Boolean);
-  let playwright = null;
-  for (const dir of dirs) {
-    try {
-      playwright = createRequire(path.join(dir, "/"))("playwright-core");
-      break;
-    } catch {
-      /* try the next location */
-    }
-  }
-  if (!playwright) return null;
-  if (process.env.CHROMIUM_PATH) return { playwright, executablePath: process.env.CHROMIUM_PATH };
-  const wanted = playwright.chromium.executablePath();
-  if (existsSync(wanted)) return { playwright, executablePath: wanted };
-  const cache = /^(.*)\/chromium[^/]*-\d+\//.exec(wanted)?.[1];
-  if (!cache || !existsSync(cache)) return null;
-  const found = readdirSync(cache)
-    .filter((d) => /^chromium_headless_shell-\d+$/.test(d))
-    .sort()
-    .reverse()
-    .flatMap((d) => readdirSync(path.join(cache, d)).map((sub) => path.join(cache, d, sub, "chrome-headless-shell")))
-    .find((p) => existsSync(p));
-  return found ? { playwright, executablePath: found } : null;
+  const require = createRequire(import.meta.url);
+  const npx = listing(path.join(os.homedir(), ".npm/_npx")).map((d) => path.join(d, "node_modules"));
+  const modules = [process.env.PLAYWRIGHT_CORE_DIR, ...npx].filter(Boolean).map((d) => path.join(d, "playwright-core")).find((d) => existsSync(d));
+  const caches = ["Library/Caches/ms-playwright", ".cache/ms-playwright"].flatMap((d) => listing(path.join(os.homedir(), d)));
+  const executablePath = process.env.CHROMIUM_PATH ??
+    caches.filter((d) => /chromium_headless_shell-\d+$/.test(d)).flatMap(listing).map((d) => path.join(d, "chrome-headless-shell")).find((f) => existsSync(f));
+  return modules && executablePath ? { playwright: require(modules), executablePath } : null;
 }
 
-const MIME = { ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml", ".txt": "text/plain", ".xml": "application/xml", ".woff2": "font/woff2", ".png": "image/png" };
+const MIME = { ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml", ".txt": "text/plain", ".xml": "application/xml", ".woff2": "font/woff2", ".png": "image/png", ".webp": "image/webp", ".js": "text/javascript", ".m4a": "audio/mp4" };
 /* Over file:// the pages' absolute /site.css never loads and every unstyled table "overflows": the gate has to serve dist. */
 function serve() {
   const server = createServer((req, res) => {
@@ -269,10 +248,10 @@ function serve() {
 
 const shell = headlessShell();
 if (!shell) {
-  console.log("· no headless chromium: the sideways-scroll measurement was skipped (set CHROMIUM_PATH)");
+  console.log("· no headless chromium: the sideways-scroll measurement was skipped (needs playwright-core and a chrome-headless-shell; PLAYWRIGHT_CORE_DIR and CHROMIUM_PATH say where)");
 } else {
   const { server, port } = await serve();
-  const browser = await shell.playwright.chromium.launch({ headless: true, executablePath: shell.executablePath, args: ["--disable-gpu", "--hide-scrollbars"] });
+  const browser = await shell.playwright.chromium.launch({ headless: true, executablePath: shell.executablePath, args: ["--disable-gpu", "--hide-scrollbars", "--use-mock-keychain"] });
   for (const width of WIDTHS) {
     const ctx = await browser.newContext({ viewport: { width, height: 900 } });
     const page = await ctx.newPage();
@@ -285,19 +264,9 @@ if (!shell) {
           .filter((el) => el.getBoundingClientRect().right > win + 1)
           .map((el) => `${el.tagName.toLowerCase()}.${(el.className || "").toString().split(" ")[0]}`)
           .slice(0, 4);
-        /* The one string CSS cannot wrap: a placeholder too long for the box is cut mid-word, and four of the eight
-           translations were (F317). Measuring it needs the text in the field, so it is put there and taken out again. */
-        const input = dom.getElementById("q");
-        let placeholder = null;
-        if (input) {
-          input.value = input.placeholder;
-          if (input.scrollWidth > input.clientWidth + 1) placeholder = { need: input.scrollWidth, have: input.clientWidth, text: input.placeholder };
-          input.value = "";
-        }
-        return { doc: dom.documentElement.scrollWidth, win, wide: [...new Set(wide)], placeholder };
+        return { doc: dom.documentElement.scrollWidth, win, wide: [...new Set(wide)] };
       });
       if (out.doc > out.win + 1) problems.push(`${file}: scrolls sideways at ${width} (${out.doc} > ${out.win})${out.wide.length ? ` — ${out.wide.join(", ")}` : ""}`);
-      if (out.placeholder) problems.push(`${file}: the composer placeholder is cut off at ${width} (needs ${out.placeholder.need}px in ${out.placeholder.have}px): "${out.placeholder.text}"`);
     }
     await ctx.close();
   }
@@ -309,4 +278,6 @@ if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join("\n"));
   process.exit(1);
 }
-console.log(`✓ ${pages.length} pages in ${LOCALES.length} languages: strings complete, hreflang symmetric, sitemaps exact, no scripts, no external assets, no dead links, CSP present${shell ? `, no sideways scroll at ${WIDTHS.join("/")}` : ""}`);
+console.log(`✓ ${pages.length} pages in ${LOCALES.length} languages: strings complete, hreflang symmetric, sitemaps exact, ${moved.length} redirects land, one script of our own, no external assets, no dead links, CSP present${shell ? `, no sideways scroll at ${WIDTHS.join("/")}` : ""}`);
+if (toTranslate.size) console.log(`· ${toTranslate.size} strings are still English in the other languages (src/i18n/TODO-translate.txt)`);
+if (standIns.length) console.log(`· ${standIns.length} stand-ins are still in place (src/placeholders.json); RELEASE=1 refuses them`);

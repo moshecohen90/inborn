@@ -1,16 +1,17 @@
 /**
  * The `_headers` half of the site gate (spec §13.4: zero third-party JS), pure so it can be tested on text.
  *
- * Both script-src forms are needed: the presence check catches a file that dropped the directive, the negative one
- * catches a later per-path block that re-allows scripts. Round 43 replaced the second with the first (QA F200).
+ * The site has one script of its own, the player on the home page, so script-src is exactly 'self'. Both forms are
+ * needed: the presence check catches a file that dropped the directive, the negative one catches a later per-path
+ * block that lets in another source.
  */
 export function headerProblems(headers) {
   const problems = [];
   if (!/Content-Security-Policy: default-src 'none'/.test(headers)) problems.push("_headers: CSP must start from default-src 'none'");
-  if (!/script-src 'none'/.test(headers)) problems.push("_headers: script-src must be 'none'");
-  for (const m of headers.matchAll(/script-src\s+([^;\n]*)/g)) {
-    if (m[1].trim() !== "'none'") problems.push(`_headers: script-src must be 'none', not ${m[1].trim()}`);
+  if (!/script-src 'self'/.test(headers)) problems.push("_headers: script-src must be 'self'");
+  for (const m of headers.matchAll(/(script-src|connect-src)\s+([^;\n]*)/g)) {
+    if (m[2].trim() !== "'self'") problems.push(`_headers: ${m[1]} must be 'self', not ${m[2].trim()}`);
   }
-  if (/form-action\s+(?!'none'|https:\/\/)/.test(headers)) problems.push("_headers: form-action must be 'none' or one https origin");
+  if (/form-action\s+(?!'none')/.test(headers)) problems.push("_headers: form-action must be 'none'");
   return problems;
 }
