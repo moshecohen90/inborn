@@ -78,8 +78,8 @@ CREATE TABLE IF NOT EXISTS recording_state (
 export const RECORDING_TABLES = ["recordings", "recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers", "recording_state"] as const;
 const OWNED = ["recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers"] as const;
 
-/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. */
-export type RecordingStateKey = "gift" | "example";
+/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. `words`: what the person taught Inborn to write. */
+export type RecordingStateKey = "gift" | "example" | "words";
 
 /** Parts of the notes written before an interruption. */
 export interface NotesDraft {

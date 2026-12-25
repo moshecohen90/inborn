@@ -1,9 +1,11 @@
 import {
   allowance,
+  applyWords,
   formOf,
   isDictated,
   isPaper,
   isThick,
+  learnable,
   needsModel,
   newId,
   PAGE_MS,
@@ -13,12 +15,15 @@ import {
   readForm,
   tidyLines,
   titleFrom,
+  withWord,
+  worthLearning,
   writeNotes,
   writeTalkForm,
   writtenLimit,
   type AskSource,
   type FormId,
   type FormItem,
+  type LearnedWord,
   type LicenceTier,
   type Message,
   type NewRecording,
@@ -142,6 +147,8 @@ export interface RecordingsState {
   stopped: ReadonlySet<string>;
   /** Free writes out the first recording that runs past its half hour whole, once. */
   gift: string | null;
+  /** Names and terms the person taught Inborn to write. */
+  learned: readonly LearnedWord[];
   /** Grows with every edit of a line or an item; nothing in the rows shows those. */
   revision: number;
 }
@@ -168,8 +175,9 @@ const onPaper = (l: TranscriptLine, language: string | null): TranscriptLine =>
  * the rows alone (how far the transcript and the notes reach), so whatever was interrupted continues at the next launch.
  */
 export class RecordingsService {
-  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, revision: 0 };
+  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, learned: [], revision: 0 };
   private readonly listeners = new Set<() => void>();
+  private readonly once = new Set<string>();
   private readonly offMic: () => void;
   private job: Job | null = null;
   private loop: Promise<void> | null = null;
@@ -213,7 +221,8 @@ export class RecordingsService {
     const live = rows.find((r) => r.stage === "recording" && r.audio && mic.state !== "idle" && mic.path?.endsWith(r.audio));
     this.left = { rows, names };
     /* The page can be reloaded over a recording that never stopped. */
-    this.set({ gift: await this.d.store.state("gift"), recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
+    const learned = await this.d.store.state("words");
+    this.set({ gift: await this.d.store.state("gift"), learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
   }
 
   /** Once per app run, after `load`: interrupted recordings are sealed, orphaned files go, and unfinished work goes on. */
@@ -452,13 +461,38 @@ export class RecordingsService {
 
   search = (query: string): Promise<RecordingHit[]> => this.d.store.search(query.split(/\s+/));
 
-  /** A word heard wrong, put right by hand. In a dictation that is the clean text, and with it every form that uses the line. */
-  async correct(id: string, no: number, text: string): Promise<void> {
+  /**
+   * A word heard wrong, put right by hand. In a dictation that is the clean text, and with it every form that uses the line.
+   * Returns a word that was put right the same way before, so the person can be asked whether to always write it so.
+   */
+  async correct(id: string, no: number, text: string): Promise<LearnedWord | null> {
     const said = text.replace(/\s+/g, " ").trim();
     const r = this.state.recordings.find((x) => x.id === id);
-    if (!said || !r) return;
+    if (!said || !r) return null;
+    /* Only a dictation keeps what was heard beside the correction. */
+    const old = r.origin === "dictation" ? (await this.d.store.lines(id)).find((l) => l.no === no) : undefined;
     await this.d.store.editLine(id, no, said, isDictated(r) ? "clean" : "text");
     this.edited();
+    for (const pair of old ? learnable(onPaper(old, r.language).clean!, said, r.language) : []) {
+      if (this.once.has(pair.heard) || this.state.learned.some((w) => w.heard === pair.heard && w.meant === pair.meant)) continue;
+      const hits = await this.d.store.search([pair.heard], 500);
+      const word = worthLearning(pair, hits.flatMap((h) => (h.line && !(h.recordingId === id && h.line.no === no) ? [h.line] : [])));
+      if (word) return word;
+    }
+    return null;
+  }
+
+  /** From now on it is written this way whenever it is heard. */
+  learn = (word: LearnedWord): Promise<void> => this.know(withWord(this.state.learned, word));
+
+  /** The person fixed it here only; not asked about again until the app starts anew. */
+  onlyHere = (word: LearnedWord): void => void this.once.add(word.heard);
+
+  forget = (word: LearnedWord): Promise<void> => this.know(this.state.learned.filter((w) => w.heard !== word.heard));
+
+  private async know(learned: readonly LearnedWord[]): Promise<void> {
+    await this.d.store.putState("words", JSON.stringify(learned));
+    this.set({ learned });
   }
 
   /** Takes a sentence out of the clean text of a dictation; it stays in what was spoken. */
@@ -482,17 +516,18 @@ export class RecordingsService {
   }
 
   /** Moves a sentence of a form to another section or puts it in other words; null takes it out. */
-  async editForm(id: string, form: FormId, itemId: string, change: { section?: string; text?: string } | null): Promise<void> {
+  async editForm(id: string, form: FormId, itemId: string, change: { section?: string; text?: string } | null): Promise<LearnedWord | null> {
     const f = (await this.d.store.forms(id)).find((x) => x.form === form);
     const item = f?.items.find((i) => i.id === itemId);
-    if (!f || !item) return;
+    if (!f || !item) return null;
     const text = change?.text?.replace(/\s+/g, " ").trim();
     if (text !== undefined && !item.text) return this.correct(id, item.lines[0]!, text);
-    if (text === "") return;
+    if (text === "") return null;
     const { check, ...rest } = item;
     const next: FormItem = { ...rest, ...(change?.section && { section: change.section }), ...(text ? { text } : check && { check }), edited: true };
     await this.d.store.putForm({ ...f, items: f.items.flatMap((i) => (i.id !== itemId ? [i] : change ? [next] : [])) });
     this.edited();
+    return null;
   }
 
   private unwritten(id: string, form: FormId): RecordingForm {
@@ -712,6 +747,7 @@ export class RecordingsService {
         live,
         more: (untilMs) => this.moreAudio(untilMs, job.ac.signal),
         limitMs: () => (live() ? this.liveLimit() : target()),
+        fix: (text) => applyWords(text, this.state.learned),
         signal: job.ac.signal,
         onProgress: (ms) => {
           this.keepAwake();

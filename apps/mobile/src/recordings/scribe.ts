@@ -40,6 +40,8 @@ export interface ScribeOptions {
   more(untilMs: number): Promise<void>;
   /** Audio past this waits for Premium; read again for every slice, so a purchase takes effect in the middle. */
   limitMs(): number | null;
+  /** Puts the names and terms this person taught Inborn into what was heard. */
+  fix?(text: string): string;
   signal: AbortSignal;
   onProgress(transcribedMs: number): void;
 }
@@ -74,7 +76,8 @@ export async function transcribe(o: ScribeOptions): Promise<number> {
       guess = heard.language;
       if (same >= SAME_LANGUAGE) language = guess;
     }
-    const lines = heard ? appendLines(last, linesFromSlice(heard.segments, at, heard.speech)) : [];
+    const said = heard ? linesFromSlice(heard.segments, at, heard.speech) : [];
+    const lines = appendLines(last, o.fix ? said.map((l) => ({ ...l, text: o.fix!(l.text) })) : said);
     at = slice.endMs;
     await o.store.commitLines(id, lines, at, language);
     last = lines[lines.length - 1] ?? last;

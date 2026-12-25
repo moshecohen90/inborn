@@ -10,3 +10,4 @@ export * from "./ask";
 export * from "./allowance";
 export * from "./recordingExport";
 export * from "./store";
+export { applyWords, learnable, withWord, worthLearning, type LearnedWord } from "./words";

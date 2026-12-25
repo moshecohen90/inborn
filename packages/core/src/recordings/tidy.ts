@@ -90,6 +90,12 @@ const SPEECH: Record<string, Speech> = {
 
 const speechOf = (language: string | null): Speech | null => SPEECH[(language ?? "").toLowerCase().split("-")[0]!] ?? null;
 
+/** Whether a "not", "without" or "never" is among the words; in any language while it is not known which one is spoken. */
+export const turnsRound = (text: string, language: string | null): boolean => {
+  const speech = speechOf(language);
+  return (speech ? [speech] : Object.values(SPEECH)).some((s) => has(s.negates, text));
+};
+
 const bare = (text: string) => text.replace(/^[\s.,;:!?…。！？、，]+|[\s.,;:!?…。！？、，]+$/gu, "");
 /* A global regex keeps its place between calls to test(). */
 const has = (re: RegExp, text: string) => text.search(re) >= 0;

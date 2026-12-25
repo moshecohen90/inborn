@@ -67,7 +67,8 @@ class MemoryStore implements RecordingStore {
   renameFolder: RecordingStore["renameFolder"] = async (from, to) => this.rows.forEach((r) => void (r.folder === from && this.rows.set(r.id, { ...r, folder: to })));
   state: RecordingStore["state"] = async (key) => this.facts.get(key) ?? null;
   putState: RecordingStore["putState"] = async (key, value) => void this.facts.set(key, value);
-  search = async () => [];
+  search: RecordingStore["search"] = async ([term]) =>
+    [...this.text].flatMap(([recordingId, lines]) => lines.filter((l) => `${l.text} ${l.clean ?? ""}`.toLowerCase().includes(term!.toLowerCase())).map((line) => ({ recordingId, line })));
 }
 
 const IDLE: RecorderState = { state: "idle", path: null, durationMs: 0, silenced: false, endedBy: null };
@@ -536,6 +537,41 @@ describe("RecordingsService", () => {
     expect(p.store.filled[0]!.items[0]!.id).not.toBe(old!.id);
     await p.service.dropForm(id, "client");
     expect(p.service.getState().recordings[0]!.forms).toEqual(["attendance"]);
+  });
+
+  it("offers to write a word it keeps hearing wrong, and writes it from then on", async () => {
+    const p = phone({ model: null });
+    const first = await dictate(p, ["She takes lysinopryl at night."]);
+    expect(await p.service.correct(first, 1, "She takes lisinopril at night.")).toBeNull();
+    const second = await dictate(p, ["Lysinopryl was raised."]);
+    const word = await p.service.correct(second, 1, "Lisinopril was raised.");
+    expect(word).toEqual({ heard: "Lysinopryl", meant: "lisinopril" });
+    await p.service.learn(word!);
+    const third = await dictate(p, ["Stop lysinopryl today."]);
+    expect(await clean(p, third)).toEqual(["Stop lisinopril today."]);
+
+    const later = p.make();
+    await later.load();
+    expect(later.getState().learned).toEqual([word]);
+    await p.service.forget(word!);
+    expect(JSON.parse(p.store.facts.get("words")!)).toEqual([]);
+  });
+
+  it("asks about a word once, and learns nothing from a conversation", async () => {
+    const p = phone({ model: null });
+    const id = await dictate(p, ["We saw Hendriksen."]);
+    await p.service.correct(id, 1, "We saw Henrickson.");
+    const again = await dictate(p, ["Call Hendriksen."]);
+    const word = await p.service.correct(again, 1, "Call Henrickson.");
+    p.service.onlyHere(word!);
+    const more = await dictate(p, ["Hendriksen paid."]);
+    expect(await p.service.correct(more, 1, "Henrickson paid.")).toBeNull();
+
+    p.world.says = ["Lysinopryl helps."];
+    p.disk.set("content://a", 25_000);
+    const talk = await p.service.importAudio("content://a", "a.mp3");
+    await p.quiet();
+    expect(await p.service.correct(talk, 1, "Lisinopril helps.")).toBeNull();
   });
 
   it("sorts a conversation into a form after its notes, in sentences that can be put in other words", async () => {
