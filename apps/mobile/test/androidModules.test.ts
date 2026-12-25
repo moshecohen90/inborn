@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 
-const kotlin = (path: string) => readFileSync(new URL(`../modules/${path}`, import.meta.url), "utf8");
+const kotlin = (path: string) => readFileSync(join(__dirname, "../modules", path), "utf8");
 const readAloud = kotlin("read-aloud/android/src/main/java/com/inbornapp/readaloud/ReadAloudModule.kt");
 const assetPacks = kotlin("asset-packs/android/src/main/java/com/inbornapp/assetpacks/AssetPacksModule.kt");
 

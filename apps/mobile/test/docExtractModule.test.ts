@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { isScan } from "../modules/doc-extract";
 
 vi.mock("expo", () => ({ requireOptionalNativeModule: () => null }));
 
-const source = (path: string) => readFileSync(new URL(`../modules/doc-extract/${path}`, import.meta.url), "utf8");
+const source = (path: string) => readFileSync(join(__dirname, "../modules/doc-extract", path), "utf8");
 const kotlin = (name: string) => source(`android/src/main/java/com/inbornapp/docextract/${name}.kt`);
 
 const page = (text: string, imageShare: number) => ({ text, needsOcr: !text.trim(), imageShare });

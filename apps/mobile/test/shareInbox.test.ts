@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const inbox = vi.hoisted(() => ({ release: vi.fn(async () => undefined), clear: vi.fn(async () => undefined), here: true }));
@@ -11,7 +12,7 @@ const shareIntent = load("expo-share-intent/plugin/build/ios/writeIosShareExtens
   getPrivacyInfoContent: () => string;
   getPrivacyInfoFilePath: (root: string, options: object) => string;
 };
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const read = (path: string) => readFileSync(join(__dirname, "..", path), "utf8");
 
 beforeEach(() => {
   vi.resetModules();
