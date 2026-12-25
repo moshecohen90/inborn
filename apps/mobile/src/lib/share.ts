@@ -19,8 +19,10 @@ const UTI: Record<string, string> = {
 
 const outgoing = () => new Directory(Paths.cache, "outgoing");
 
+let exports = 0;
 function place(filename: string): File {
-  const dir = outgoing();
+/** Every export gets a folder of its own: two items can carry one title, and the app that received the first may still be reading it. */
+  const dir = new Directory(outgoing(), `${Date.now()}-${++exports}`);
   dir.create({ intermediates: true, idempotent: true });
   return new File(dir, filename);
 }
@@ -85,7 +87,8 @@ async function save(out: File, mimeType: string): Promise<boolean> {
   try {
     return await saveToPhone(out.uri, out.name, mimeType);
   } finally {
-    if (out.exists) out.delete();
+    const own = out.parentDirectory;
+    if (own.exists) own.delete();
   }
 }
 
