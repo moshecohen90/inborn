@@ -16,8 +16,12 @@ class MemoryStore implements RecordingStore {
   facts = new Map<string, string>();
   list = async () => [...this.rows.values()].sort((a, b) => b.createdAt - a.createdAt).map((r) => this.shown(r));
   get = async (id: string) => (this.rows.has(id) ? this.shown(this.rows.get(id)!) : null);
-  private shown = (r: Recording): Recording => ({ ...r, notesMs: this.written.get(r.id)?.coveredMs ?? null });
-  add = async (r: NewRecording) => void this.rows.set(r.id, { ...r, notesMs: null });
+  private shown = (r: Recording): Recording => ({
+    ...r,
+    notesMs: this.written.get(r.id)?.coveredMs ?? null,
+    openTasks: this.written.get(r.id)?.items.filter((i) => i.kind === "task" && !i.done).length ?? 0,
+  });
+  add = async (r: NewRecording) => void this.rows.set(r.id, { ...r, notesMs: null, openTasks: 0 });
   patch: RecordingStore["patch"] = async (id, p) => void (this.rows.has(id) && this.rows.set(id, { ...this.rows.get(id)!, ...p }));
   remove = async (id: string) => void [this.rows, this.text, this.written, this.drafts].forEach((m) => m.delete(id));
   lines = async (id: string) => this.text.get(id) ?? [];

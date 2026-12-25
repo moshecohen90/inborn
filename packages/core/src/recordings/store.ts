@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS recording_notes (
   items TEXT NOT NULL,
   model_id TEXT NOT NULL,
   created_at INTEGER NOT NULL,
-  covered_ms INTEGER NOT NULL
+  covered_ms INTEGER NOT NULL,
+  open_tasks INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS recording_drafts (
   recording_id TEXT PRIMARY KEY NOT NULL REFERENCES recordings (id) ON DELETE CASCADE,
@@ -76,7 +77,7 @@ export interface RecordingHit {
   line: TranscriptLine | null;
 }
 
-export type NewRecording = Omit<Recording, "notesMs">;
+export type NewRecording = Omit<Recording, "notesMs" | "openTasks">;
 export type RecordingPatch = Partial<Omit<NewRecording, "id" | "origin" | "createdAt">>;
 
 export interface RecordingStore {
@@ -119,6 +120,7 @@ type RecordingRow = {
   transcribed_ms: number;
   peaks: string;
   notes_ms: number | null;
+  open_tasks: number | null;
 };
 type LineRow = { recording_id: string; no: number; start_ms: number; end_ms: number; text: string; edited: number };
 type NotesRow = { recording_id: string; summary: string; items: string; model_id: string; created_at: number; covered_ms: number };
@@ -138,6 +140,7 @@ const toRecording = (r: RecordingRow): Recording => ({
   transcribedMs: r.transcribed_ms,
   peaks: JSON.parse(r.peaks) as number[],
   notesMs: r.notes_ms,
+  openTasks: r.open_tasks ?? 0,
 });
 
 const toLine = (r: LineRow): TranscriptLine => ({ no: r.no, startMs: r.start_ms, endMs: r.end_ms, text: r.text, ...(r.edited ? { edited: true } : {}) });
@@ -154,9 +157,11 @@ const COLUMNS: Record<keyof RecordingPatch, string> = {
   peaks: "peaks",
 };
 
-const SELECT_RECORDING = "SELECT r.*, n.covered_ms AS notes_ms FROM recordings r LEFT JOIN recording_notes n ON n.recording_id = r.id";
+const SELECT_RECORDING = "SELECT r.*, n.covered_ms AS notes_ms, n.open_tasks FROM recordings r LEFT JOIN recording_notes n ON n.recording_id = r.id";
 
 const INSERT_LINE = "INSERT OR REPLACE INTO recording_lines (recording_id, no, start_ms, end_ms, text, edited) VALUES (?, ?, ?, ?, ?, ?)";
+
+const openTasks = (items: readonly NoteItem[]) => items.filter((i) => i.kind === "task" && !i.done).length;
 
 const escapeLike = (term: string) => term.replace(/[\\%_]/g, (c) => `\\${c}`);
 
@@ -232,15 +237,15 @@ export class SqlRecordingStore implements RecordingStore {
   async putNotes(n: RecordingNotes): Promise<void> {
     await this.db.batch([
       {
-        sql: "INSERT OR REPLACE INTO recording_notes (recording_id, summary, items, model_id, created_at, covered_ms) VALUES (?, ?, ?, ?, ?, ?)",
-        params: [n.recordingId, n.summary, JSON.stringify(n.items), n.modelId, n.createdAt, n.coveredMs],
+        sql: "INSERT OR REPLACE INTO recording_notes (recording_id, summary, items, model_id, created_at, covered_ms, open_tasks) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        params: [n.recordingId, n.summary, JSON.stringify(n.items), n.modelId, n.createdAt, n.coveredMs, openTasks(n.items)],
       },
       { sql: "DELETE FROM recording_drafts WHERE recording_id = ?", params: [n.recordingId] },
     ]);
   }
 
   async putItems(id: string, items: readonly NoteItem[]): Promise<void> {
-    await this.db.run("UPDATE recording_notes SET items = ? WHERE recording_id = ?", [JSON.stringify(items), id]);
+    await this.db.run("UPDATE recording_notes SET items = ?, open_tasks = ? WHERE recording_id = ?", [JSON.stringify(items), openTasks(items), id]);
   }
 
   async dropNotes(id: string): Promise<void> {

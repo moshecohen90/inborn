@@ -106,5 +106,8 @@ export function readAnswer(reply: string, refs: readonly AskedLine[]): Answer {
     const beside = [refs[at - 1], refs[at + 1]].find((n) => n?.recordingId === l.recordingId && shares(n));
     return beside ? [beside, l].sort((a, b) => a.no - b.no) : [];
   });
-  return { text, sources: [...new Set(sources)].slice(0, 4) };
+  /* "It is not in these lines [1] [2] [3] …": an answer that points at everything points at nothing. */
+  const distinct = new Set(cited).size;
+  const everywhere = distinct > 8 || (distinct > 3 && distinct === refs.length);
+  return { text, sources: everywhere ? [] : [...new Set(sources)].slice(0, 4) };
 }

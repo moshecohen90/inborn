@@ -285,6 +285,13 @@ describe("questions", () => {
     expect(readAnswer("The Christmas party was not decided on that day. [4]", plan.refs).sources).toEqual([]);
   });
 
+  it("shows no source under a reply that cites everything", () => {
+    const plan = askPlan("What did the blood test cost?", [source], "en")!;
+    const all = plan.refs.map((_, i) => `[${i + 1}]`).join(" ");
+    expect(readAnswer(`The recording does not say what the test cost. ${all}`, plan.refs).sources).toEqual([]);
+    expect(readAnswer("Thursday the 14th at 9:30, after a blood test. [6] [7]", plan.refs).sources).toHaveLength(2);
+  });
+
   it("finds the matching lines when everything does not fit", () => {
     const filler = talk(Array.from({ length: 800 }, (_, i) => `We talked for a while about the weather in week ${i}.`));
     const plan = askPlan("How much is the boiler?", [{ ...source, lines: filler }, { recordingId: "b", title: "Plumber", when: "3 May", lines: talk(["The new boiler would cost 1,900 euros."]) }], null)!;

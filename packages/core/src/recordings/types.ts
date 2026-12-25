@@ -25,6 +25,8 @@ export interface Recording {
   peaks: number[];
   /** How far into the audio its notes reach; null while there are none. Read with the row, stored with the notes. */
   notesMs: number | null;
+  /** To-dos not ticked yet; read and stored like `notesMs`. */
+  openTasks: number;
 }
 
 export interface TranscriptLine {

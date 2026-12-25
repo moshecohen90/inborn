@@ -444,6 +444,7 @@ export class RecordingsService {
     const notes = await this.d.store.notes(id);
     if (!notes) return;
     await this.d.store.putItems(id, change(notes.items));
+    await this.refresh();
     this.edited();
   }
 
