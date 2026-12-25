@@ -49,11 +49,20 @@ export function registerLocale(locale: string, translation: Record<string, strin
   if (i18next.isInitialized) i18next.addResourceBundle(locale, "translation", translation, true, true);
 }
 
+/** The locale we ship for a device tag: phones report "de-DE" and "es-MX", the files are "de" and "es". */
+export function shippedLocale(tag: string): string | undefined {
+  if (resources[tag]) return tag;
+  const [lang = "", ...rest] = tag.toLowerCase().split(/[-_]/);
+  if (lang === "zh") return rest.some((p) => ["hant", "tw", "hk", "mo"].includes(p)) && !rest.includes("hans") ? "zh-Hant" : undefined;
+  if (lang === "pt") return "pt-BR";
+  return resources[lang] ? lang : undefined;
+}
+
 let langListener = false;
 
 /** `defaultVariables` reach every string (e.g. `{device}` from the shell), so "stays on this {device}" needs no per-call argument. */
 export async function initI18n(locale: string, deviceLocales: readonly string[] = [], defaultVariables: Record<string, string> = {}): Promise<i18n> {
-  const preferred = [locale, ...deviceLocales].find((l) => resources[l]) ?? "en";
+  const preferred = [locale, ...deviceLocales].map(shippedLocale).find((l) => l !== undefined) ?? "en";
   await i18next.use(ICU).use(initReactI18next).init({
     resources,
     lng: preferred,
