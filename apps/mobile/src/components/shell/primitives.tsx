@@ -216,7 +216,6 @@ export function Mesh() {
 /** Layout shapes shared by the shell screens; text goes through useType(). */
 export const shellStyles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 8 },
-  well: { borderWidth: 1, borderRadius: radius.control, padding: 12 },
 });
 
 const styles = StyleSheet.create({
