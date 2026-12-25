@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The desktop proof, unattended: launch the built app, walk onboarding, send one prompt on the Rust
+ * The desktop proof, unattended: launch the built app, send one prompt on the Rust
  * engine, photograph the window, quit. No mouse, no keystrokes, no dialog — everything goes through the
  * `--features qa` control socket (`qa-drive.mjs`), and the capture only ever sees our own window
  * (`screencapture -l` on macOS, PrintWindow on Windows).
@@ -46,8 +46,6 @@ const js = (testId, body) => `const SEL = ${sel(testId)};\n${TOPMOST}\n${body}`;
 const present = (testId) => evalJs(js(testId, 'return !!el;'));
 const text = (testId) => evalJs(js(testId, 'return el && el.innerText.trim();'));
 const press = (testId) => evalJs(`const SEL = ${sel(testId)};${PRESS}`);
-// Onboarding enables some of its buttons only after the screen has finished revealing itself.
-const pressable = (testId) => evalJs(js(testId, 'return !!el && el.getAttribute("aria-disabled") !== "true";'));
 const waitFor = (testId, timeout = 60000) => waitJs(js(testId, 'return !!el;'), timeout);
 
 let shotIndex = 0;
@@ -67,7 +65,6 @@ async function main() {
   step('place', JSON.parse(run('place', '--width', arg('width', '1120'), '--height', arg('height', '720'))));
   waitJs('return document.readyState === "complete" && !!document.querySelector("div");', 60000);
   if (process.argv.includes('--reset')) {
-    // Start at S01 every time: the shell keeps "onboarded" in the webview's localStorage, not in the vault.
     evalJs('localStorage.clear(); setTimeout(() => location.reload(), 50); return true;');
     await sleep(2500);
     waitJs('return document.readyState === "complete" && !!document.querySelector("div");', 60000);
@@ -76,23 +73,6 @@ async function main() {
   step('title', evalJs('return document.title;'));
   step('body-text-length', evalJs('return document.body.innerText.length;'));
   shot('launch');
-
-  // Onboarding: press whichever of the known steps is on screen until the composer is, so a run that
-  // resumes half-way through a previous one still finishes.
-  const ONBOARDING = ['onboarding-continue', 'start-chatting', 'airplane-skip', 'sealed-start', 'lock-start'];
-  let lastScreen = evalJs('return document.body.innerText.slice(0, 120);');
-  const onboardingUntil = Date.now() + 180000;
-  while (Date.now() < onboardingUntil && !present('composer-input')) {
-    const next = ONBOARDING.find((id) => pressable(id));
-    if (!next) { await sleep(1500); continue; }
-    const screen = evalJs('return document.body.innerText.slice(0, 120);');
-    step(`onboarding:${next}`, screen);
-    // The launch shot already is the first onboarding screen.
-    if (screen !== lastScreen || shotIndex > 1) shot(`onboarding-${next}`);
-    lastScreen = screen;
-    press(next);
-    await sleep(1200);
-  }
 
   waitFor('composer-input', 180000);
   step('layout', evalJs('return { width: window.innerWidth, height: window.innerHeight, sidebar: !!document.querySelector(\'[data-testid="wide-sidebar"]\') };'));

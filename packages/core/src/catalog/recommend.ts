@@ -88,7 +88,7 @@ export const recommendModel = (input: RecommendInput): ModelRecommendation | nul
 /**
  * The one RECOMMENDED every surface names (Moshe 23.9, decision 6: the best model for this device first): §7.8 on
  * use, language and device, with what is already installed left out, so a bundled Instant never outranks the tier
- * the device is meant to run. Onboarding, the vault, the chat's Model sheet and the browser door all call this.
+ * the device is meant to run. The vault, the chat's Model sheet and the browser offer all call this.
  */
 export const deviceRecommendation = (input: RecommendInput): ModelRecommendation | null => rankModels({ ...input, installed: [] })[0] ?? null;
 

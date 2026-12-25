@@ -41,7 +41,7 @@ describe("F406 · the deployed catalog lists both extensions at the CDN", () => 
 
 describe("F407/F408 · the browser copy", () => {
   const en = JSON.parse(readFileSync(join(repo, "packages/i18n/locales/en.json"), "utf8")) as Record<string, string>;
-  it("the door, onboarding and the model sheet say photos come with the photo pack, not only in the app", () => {
+  it("the offer and the model sheet say photos come with the photo pack, not only in the app", () => {
     expect(en["models.copy.instant.goodForNoPhotos"]).toMatch(/photo pack/);
     expect(en["models.copy.instant.goodForNoPhotos"]).not.toMatch(/in the app/);
     expect(en["vault.details.visionWeb"]).toMatch(/photo pack/);
@@ -51,7 +51,7 @@ describe("F407/F408 · the browser copy", () => {
     expect(chat).toContain("photoDisabled={webPhotos ? !modelSees : !visionReady || !modelSees}");
     expect(chat).toContain('t("chat.attach.photoWebPack", { size: visionSize })');
   });
-  it("the Model step says extensions come later, on demand", () => {
+  it("the model offer says extensions come later, on demand", () => {
     expect(readFileSync(join(__dirname, "../src/web/ModelOffer.tsx"), "utf8")).toContain('t("web.download.extensionsLater")');
     expect(en["web.download.extensionsLater"]).toMatch(/^Only the text model downloads now\./);
   });

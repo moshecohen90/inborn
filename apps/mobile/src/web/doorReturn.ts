@@ -1,5 +1,3 @@
-import { needsModel } from "./doorRoutes";
-
 /** Where the download door's back arrow leads: the screen that opened it, the model in use there, and whether that screen was the chat's Model sheet. */
 export interface DoorReturn {
   to: string;
@@ -44,7 +42,7 @@ export function readDoorReturn(): DoorReturn | null {
  */
 export function doorBack(r: DoorReturn | null, installed: readonly string[], offered: string | null): DoorReturn | null {
   if (!r || (r.prev !== null && r.prev === offered)) return null;
-  if (!needsModel(r.to)) return r;
+  if (r.to !== "/") return r;
   return r.prev !== null && installed.includes(r.prev) ? r : null;
 }
 

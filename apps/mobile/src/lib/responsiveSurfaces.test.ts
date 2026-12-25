@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -7,25 +7,10 @@ import { describe, expect, it } from "vitest";
 const src = join(__dirname, "..");
 const read = (file: string) => readFileSync(join(src, file), "utf8");
 
-/** The bare JSX flag, so `shellStyles.card` or a `-card` testID inside the same element cannot satisfy it. */
-const hasCardProp = (source: string) => /(?:^|\s)card(?=\s|$)/m.test(source.slice(source.indexOf("<Screen"), source.indexOf("<Screen") + 700));
-
 describe("responsive surfaces", () => {
-  it("gives every onboarding step the centred card (F110)", () => {
-    const dir = join(src, "screens/Onboarding");
-    const steps = readdirSync(dir).filter((f) => f.endsWith(".tsx"));
-    expect(steps.sort()).toEqual(["LockOffer.tsx", "ModelChoice.tsx", "Sealed.tsx", "Welcome.tsx"]);
-    for (const step of steps) expect(hasCardProp(readFileSync(join(dir, step), "utf8")), step).toBe(true);
-  });
-
-  it("fails the same check on a step that lost the prop", () => {
-    expect(hasCardProp('<Screen header={null} mesh testID="onboarding-welcome" footer={<Footer />}>')).toBe(false);
-    expect(hasCardProp('<Screen testID="x"><View style={[shellStyles.card, {}]} testID="model-ready-card" /></Screen>')).toBe(false);
-  });
-
-  it("caps column, actions and card in the one shell every stack screen goes through", () => {
+  it("caps column and actions in the one shell every stack screen goes through", () => {
     const shell = read("components/shell/Screen.tsx");
-    for (const hook of ["useContentMaxWidth", "useActionMaxWidth", "useCardMaxWidth"]) expect(shell).toContain(hook);
+    for (const hook of ["useContentMaxWidth", "useActionMaxWidth"]) expect(shell).toContain(hook);
   });
 
   it("caps the two screens that build their own root instead of using Screen", () => {

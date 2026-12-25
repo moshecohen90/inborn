@@ -66,9 +66,9 @@ function Shell() {
   const { lock, prefs, captured, openShared } = useAppServices();
   const [bannerInset, setBannerInset] = useState(0);
   const mode = useLayoutMode();
-  /* Onboarding and the legal screens own the whole window: a chats sidebar beside a first-run screen would be the shell before the app exists. */
+  /* The legal and lock screens own the whole window. */
   const segments = useSegments();
-  const fullBleed = segments[0] === "onboarding" || segments[0] === "legal" || segments[0] === "lock";
+  const fullBleed = segments[0] === "legal" || segments[0] === "lock";
   const wide = isWide(mode) && !fullBleed;
   const sidebar = useSidebarOpen();
   const [palette, setPalette] = useState(false);
@@ -108,7 +108,6 @@ function Shell() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
       <Stack.Screen name="chats" options={{ animation: "slide_from_left" }} />
       <Stack.Screen name="paywall" options={{ presentation: "modal" }} />
-      <Stack.Screen name="voice" options={{ presentation: "fullScreenModal", animation: "fade" }} />
     </Stack>
   );
   return (

@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useAppServices } from "../services/AppServices";
 import { hasPanel, isWide } from "../lib/layout";
 import { useLayoutMode } from "../lib/useLayout";
@@ -13,7 +13,6 @@ export default function Index() {
   const s = useAppServices();
   const router = useRouter();
   const mode = useLayoutMode();
-  if (!s.prefs.onboarded) return <Redirect href="/onboarding" />;
   return (
     <Chat
       key={s.active.key}

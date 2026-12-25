@@ -10,7 +10,7 @@ import { Button, Toggle } from "../../components/shell/primitives";
 import { font } from "../../services/type";
 import { webDoorsApply } from "../../web/doors";
 
-/** Emergency wipe (§5.7): two confirmations, models optional, no recovery. Ends in onboarding with a fresh key. */
+/** Emergency wipe (§5.7): two confirmations, models optional, no recovery. Ends in an empty app with a fresh key. */
 export function WipeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -32,9 +32,9 @@ export function WipeSheet({ visible, onClose }: { visible: boolean; onClose: () 
     try {
       await wipeAll({ models });
       onClose();
-      /* The browser read its catalog and OPFS once at load; onboarding after a wipe must see the models gone. */
-      if (Platform.OS === "web" && webDoorsApply()) location.assign("/onboarding");
-      else router.replace("/onboarding");
+      /* The browser read its catalog and OPFS once at load; the empty app must see the models gone. */
+      if (Platform.OS === "web" && webDoorsApply()) location.assign("/");
+      else router.replace("/");
     } finally {
       setBusy(false);
     }

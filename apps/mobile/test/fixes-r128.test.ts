@@ -129,7 +129,7 @@ describe("round 128 · the keyboard", () => {
     const composer = read("../src/components/chat/Composer.tsx");
     expect(composer).not.toMatch(/editable=/);
     expect(composer).toContain("const canSend = composerCanSend({ text: value, busy, disabled });");
-    expect(chat).toContain('disabled={status.kind === "error"}');
+    expect(chat).toContain('disabled={status.kind === "error" || noModel}');
     expect(chat).toContain('t(queued ? "chat.queued" : "chat.loading"');
   });
 

@@ -1,26 +1,20 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { usePathname } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../services/theme";
 import { useTranslation } from "react-i18next";
-import { Icon, MIN_TOUCH, radius, type Theme } from "@inborn/ui";
-import { leaveDoor, webBoot, webReady, type WebBoot } from "./boot";
-import { doorBack, readDoorReturn, saveDoorReturn } from "./doorReturn";
-import { ModelOffer } from "./ModelOffer";
-import { useAppServices } from "../services/AppServices";
+import { Icon, MIN_TOUCH, type Theme } from "@inborn/ui";
+import { webBoot, type WebBoot } from "./boot";
 import { writeEnginePref } from "./prefs";
 import { registerServiceWorker, type OfflineState } from "./serviceWorker";
 import { font } from "../services/type";
 import { Toggle } from "../components/shell/primitives";
 import { webDoorsApply } from "./doors";
-import { webRoute } from "./doorRoutes";
-import { browserKeepsData } from "./keptData";
 import { StoreBadges } from "./StoreBadges";
 import { protectStorage } from "./durable";
 
 export { GET_APP_URL, STORE_LINKS } from "./links";
 
-/** Web doors (spec §8.9, §14.3): the notice strip, the phone door, first-run onboarding, the model offer and the engine switch. */
+/** The browser's own chrome around the app (spec §8.9, §14.3): the notice strip, the phone line and the engine switch. The model offer lives in the empty chat. */
 export function WebShell({ children }: { children: ReactNode }) {
   return webDoorsApply() ? <BrowserShell>{children}</BrowserShell> : <>{children}</>;
 }
@@ -28,62 +22,22 @@ export function WebShell({ children }: { children: ReactNode }) {
 function BrowserShell({ children }: { children: ReactNode }) {
   const boot = webBoot();
   const { theme } = useTheme();
-  const { t } = useTranslation();
-  const { prefs, updatePrefs } = useAppServices();
-  const [ready] = useState(() => webReady(boot));
-  const [back] = useState(() => doorBack(readDoorReturn(), boot.choices.filter((c) => c.installed).map((c) => c.source.id), boot.source?.id ?? null));
   const [offline, setOffline] = useState<OfflineState>("installing");
   const [updateReady, setUpdateReady] = useState(false);
-  /* A model still in OPFS means the browser cleared nothing: the reader picked another one, and onboarding must not restart. */
-  const holdsModel = boot.choices.some((c) => c.installed) || boot.status.kind === "partial";
-  const [keeps, setKeeps] = useState<boolean | null>(holdsModel ? true : null);
-  const route = webRoute(usePathname(), { ready, onboarded: prefs.onboarded, hasSource: !!boot.source, keeps });
-  const askKeeps = prefs.onboarded && !ready && !holdsModel;
-  /* A full load, not a router hop: the web boot (catalog, OPFS state, engine) is read once per page, and a wipe or a deep link must meet a fresh one. */
-  const redirect = route.kind === "redirect" ? route.to : null;
-
   useEffect(() => {
     void registerServiceWorker(setOffline, () => setUpdateReady(true));
   }, []);
+  /* F411: with a model here, the browser is asked (again) to keep it; Chrome grants more readily with engagement. */
+  const holdsModel = boot.status.kind === "ready";
   useEffect(() => {
-    if (askKeeps) void browserKeepsData().then(setKeeps);
-  }, [askKeeps]);
-  /* F411: once onboarded, the browser is asked (again) to keep the model; Chrome grants more readily with engagement. */
-  useEffect(() => {
-    if (prefs.onboarded) void protectStorage("onboarded");
-  }, [prefs.onboarded]);
-  const restart = route.kind === "restart-onboarding";
-  useEffect(() => {
-    if (restart) updatePrefs({ onboarded: false });
-  }, [restart, updatePrefs]);
-  useEffect(() => {
-    if (redirect) location.replace(redirect);
-  }, [redirect]);
+    if (holdsModel) void protectStorage("visit");
+  }, [holdsModel]);
 
-  /* Onboarded, and no model file any more: nothing on this browser was ever downloaded, so the browser cleared it. */
-  const gone = !holdsModel;
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
       <Strip boot={boot} theme={theme} offline={offline} />
       {updateReady ? <UpdateLine theme={theme} /> : null}
-      {/* The app services picked their engine at boot, before the file existed; a reload is the honest hand-over (same as the engine switch). */}
-      {route.kind === "children" ? (
-        children
-      ) : route.kind === "model-step" ? (
-        <ModelOffer
-          framed
-          boot={boot}
-          theme={theme}
-          note={gone ? t("web.modelGone") : null}
-          onBack={back ? () => leaveDoor(back) : undefined}
-          onReady={() => {
-            saveDoorReturn(null);
-            location.reload();
-          }}
-        />
-      ) : route.kind === "catalog" ? (
-        <CatalogDoor theme={theme} />
-      ) : null}
+      {children}
     </View>
   );
 }
@@ -153,25 +107,6 @@ function UpdateLine({ theme }: { theme: Theme }) {
   );
 }
 
-/**
- * The catalog itself did not arrive, so there is nothing to offer and nothing to blame on this browser (B1, 24.9.2026:
- * the origin served the SPA shell for /models/manifest.json and the app said "no model on this browser" forever).
- */
-function CatalogDoor({ theme }: { theme: Theme }) {
-  const { t } = useTranslation();
-  return (
-    <View testID="catalog-door" style={styles.door}>
-      <View style={[styles.card, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
-        <Text style={[styles.headline, { color: theme.text }]}>{t("web.catalog.title")}</Text>
-        <Text style={[styles.body, { color: theme.text2 }]}>{t("web.catalog.explain")}</Text>
-        <Pressable testID="catalog-retry" accessibilityRole="button" onPress={() => location.reload()} style={[styles.cta, { backgroundColor: theme.ctaFill }]}>
-          <Text style={[styles.body, styles.strong, { color: theme.ctaText }]}>{t("web.catalog.retry")}</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   strip: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 2, paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: 1 },
@@ -185,12 +120,7 @@ const styles = StyleSheet.create({
   getApp: { minHeight: MIN_TOUCH },
   updateLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 12, paddingHorizontal: 12, borderBottomWidth: 1 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 2 },
-  door: { flex: 1, alignItems: "center", justifyContent: "center", padding: 16 },
-  card: { width: "100%", maxWidth: 440, padding: 20, gap: 12, borderWidth: 1, borderRadius: radius.card },
-  headline: { ...font("sans", "600"), fontSize: 22, letterSpacing: -0.2 },
-  body: { ...font("sans"), fontSize: 16, lineHeight: 22 },
   caption: { ...font("sans"), fontSize: 12, lineHeight: 16 },
   strong: { fontWeight: "600" },
   mono: { ...font("mono"), fontSize: 12, letterSpacing: 0.3 },
-  cta: { minHeight: 44, paddingHorizontal: 20, borderRadius: radius.control, alignItems: "center", justifyContent: "center" },
 });

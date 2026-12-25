@@ -126,7 +126,7 @@ describe("one RECOMMENDED per device (F345, Moshe's decision 6: the best model f
   it("the recommended row still says truthfully whether it is on the device", () => {
     expect(modelChoices(input({ installed: ["instant", "fast"] })).recommended?.reason.installed).toBe(true);
   });
-  it("native onboarding's device default (pickDefault) is the same model for a phone or tablet chatting in English or no language yet", () => {
+  it("the native device default (pickDefault) is the same model for a phone or tablet chatting in English or no language yet", () => {
     const chips = { phone: ["ios-entry", "ios-mid", "ios-high", "ios-flagship", "android-entry", "android-legacy", "android-mid", "android-high", "android-flagship"], tablet: ["ios-mid", "ios-high", "ios-flagship"] } as const;
     for (const deviceClass of ["phone", "tablet"] as const)
       for (const chip of chips[deviceClass])

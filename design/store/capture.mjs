@@ -144,7 +144,6 @@ const shOk = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: "utf8", 
 const now = () => Date.now();
 
 const prefsFor = (locale, lock = false) => ({
-  onboarded: true,
   installedAt: now() - 12 * 86400e3,
   themeMode: "dark",
   textScale: 1,

@@ -197,7 +197,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
   );
 }
 
-/** The Faraday dot grid: white at 3 %, 8 px spacing; only under vault and onboarding surfaces, never behind chat text. */
+/** The Faraday dot grid: white at 3 %, 8 px spacing; only under vault and proof surfaces, never behind chat text. */
 export function Mesh() {
   const { scheme } = useTheme();
   const dot = scheme === "light" ? "#12161B" : "#FFFFFF";

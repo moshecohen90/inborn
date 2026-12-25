@@ -92,7 +92,7 @@ export interface AppServices {
   switchToInstant(): void;
   switchBack(): void;
   continueGeneration(): void;
-  /** Emergency wipe, then a fresh boot (new key, new database, onboarding again). */
+  /** Emergency wipe, then a fresh boot (new key, new database). */
   wipeAll(opts: WipeOptions): Promise<void>;
 }
 

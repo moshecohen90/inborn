@@ -2,7 +2,7 @@ import type { DeliverySource } from "@inborn/core";
 
 /**
  * Which "last delivery" line the Proof screen prints. The source is read off the delivery the way
- * `onboarding/modelStep.ts` does it, never guessed from the platform: F206 shipped "Apple-hosted asset
+ * the vault does it, never guessed from the platform: F206 shipped "Apple-hosted asset
  * pack" for a file our own CDN served, on the one screen whose whole job is literal accuracy.
  */
 export function deliveryKey(source: DeliverySource): string {

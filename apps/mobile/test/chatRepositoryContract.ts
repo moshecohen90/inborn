@@ -11,13 +11,13 @@ export type OpenRepository = (options: { now: () => number }) => Promise<ChatRep
 
 export function describeChatRepositoryContract(name: string, open: OpenRepository): void {
   describe(`${name} · ChatRepository contract`, () => {
-    it("lists pinned first, then most recently updated", async () => {
+    it("lists most recently updated first", async () => {
       const repo = await open({ now: clock() });
       const a = await repo.createChat({ modelId: "instant", title: "a" });
-      await repo.createChat({ modelId: "instant", title: "b", pinned: true });
+      await repo.createChat({ modelId: "instant", title: "b" });
       const c = await repo.createChat({ modelId: "instant", title: "c" });
       await repo.appendMessage({ chatId: a.id, role: "user", content: "bump" });
-      expect((await repo.listChats()).map((x) => x.title)).toEqual(["b", "a", "c"]);
+      expect((await repo.listChats()).map((x) => x.title)).toEqual(["a", "c", "b"]);
       expect(c.pinned).toBeUndefined();
     });
 

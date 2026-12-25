@@ -6,7 +6,7 @@
 
 export const PERSIST_KEY = "inborn.storage.persist";
 
-export type PersistReason = "download" | "onboarded";
+export type PersistReason = "download" | "visit";
 
 export interface PersistRecord {
   granted: boolean;
@@ -85,7 +85,7 @@ export function lastProtection(env: DurableEnv = pageEnv()): PersistRecord | nul
     const raw = env.local?.getItem(PERSIST_KEY);
     if (!raw) return null;
     const r = JSON.parse(raw) as Partial<PersistRecord>;
-    return typeof r.granted === "boolean" && typeof r.at === "number" && (r.reason === "download" || r.reason === "onboarded") ? (r as PersistRecord) : null;
+    return typeof r.granted === "boolean" && typeof r.at === "number" && typeof r.reason === "string" ? (r as PersistRecord) : null;
   } catch {
     return null;
   }

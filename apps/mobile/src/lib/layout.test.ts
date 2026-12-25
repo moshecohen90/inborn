@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACTION_WIDTH, CARD_WIDTH, COLUMN_WIDTH, DESKTOP_MIN, PANEL_WIDTH, SIDEBAR_WIDTH, WIDE_MIN, actionMaxWidth, cardMaxWidth, contentMaxWidth, hasPanel, isWide, layoutModeFor } from "./layout";
+import { ACTION_WIDTH, COLUMN_WIDTH, DESKTOP_MIN, PANEL_WIDTH, SIDEBAR_WIDTH, WIDE_MIN, actionMaxWidth, contentMaxWidth, hasPanel, isWide, layoutModeFor } from "./layout";
 
 describe("layout mode", () => {
   it("keeps every phone width on the phone shell", () => {
@@ -58,12 +58,11 @@ describe("layout mode", () => {
   });
 });
 
-describe("content, action and card widths", () => {
+describe("content and action widths", () => {
   it("leaves a phone's own gutters as the whole rule", () => {
     for (const w of [320, 375, 390, 412, 430, WIDE_MIN - 1]) {
       expect(contentMaxWidth(w)).toBeUndefined();
       expect(actionMaxWidth(w)).toBeUndefined();
-      expect(cardMaxWidth(w)).toBeUndefined();
     }
   });
 
@@ -71,20 +70,18 @@ describe("content, action and card widths", () => {
     for (const w of [WIDE_MIN, 768, 1024, DESKTOP_MIN, 1440, 1920, 3840]) {
       expect(contentMaxWidth(w)).toBe(COLUMN_WIDTH);
       expect(actionMaxWidth(w)).toBe(ACTION_WIDTH);
-      expect(cardMaxWidth(w)).toBe(CARD_WIDTH);
     }
   });
 
   it("keeps the caps in the order the shell stacks them", () => {
-    /* An action sits inside the onboarding card, which sits inside the reading column, which sits inside the message column. */
-    expect(ACTION_WIDTH).toBeLessThan(CARD_WIDTH);
-    expect(CARD_WIDTH).toBeLessThan(COLUMN_WIDTH);
+    /* An action sits inside the reading column, which sits inside the message column. */
+    expect(ACTION_WIDTH).toBeLessThan(COLUMN_WIDTH);
     expect(COLUMN_WIDTH).toBeLessThanOrEqual(WIDE_MIN);
   });
 
   it("never returns a cap wider than the window it was asked about", () => {
     for (let w = 200; w <= 2000; w += 1) {
-      for (const cap of [contentMaxWidth(w), actionMaxWidth(w), cardMaxWidth(w)]) {
+      for (const cap of [contentMaxWidth(w), actionMaxWidth(w)]) {
         if (cap !== undefined) expect(cap).toBeLessThanOrEqual(w);
       }
     }

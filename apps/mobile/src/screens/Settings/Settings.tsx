@@ -18,7 +18,7 @@ import { PasscodeSheet } from "../../lock/PasscodeSheet";
 import { WipeSheet } from "./WipeSheet";
 import { securityRows } from "./securityRows";
 import { meterLabel } from "../../lib/models";
-import { lockCopy, timeoutLabel } from "../Onboarding/LockOffer";
+import { lockCopy, timeoutLabel } from "../../lock/lockCopy";
 import { useType } from "../../services/type";
 import { exportAll } from "../../lib/exportAll";
 import { shareFile } from "../../lib/share";

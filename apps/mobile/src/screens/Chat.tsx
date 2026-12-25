@@ -126,6 +126,7 @@ import { PartialAnswerSaver } from "../lib/partialAnswer";
 import { gatePhotoSend, planVisionTurn } from "../lib/visionGate";
 import { useDeviceState } from "../device/useDeviceState";
 import { memorySwitchShowing } from "../device/mapState";
+import { EmptyModel } from "../components/chat/EmptyModel";
 import { ExtensionHoldCard } from "../components/chat/ExtensionHoldCard";
 import { PhotoHoldCard } from "../components/chat/PhotoHoldCard";
 import { seerOf, type HeldPhoto } from "../extensions/photoCard";
@@ -151,7 +152,7 @@ import { shape } from "../components/chat/styles";
 import { useType } from "../services/type";
 import { copyText } from "../lib/clipboard";
 import { shareFile } from "../lib/share";
-import { chipLabel, modelLabel, describeLoad } from "../lib/models";
+import { NULL_MODEL_ID, chipLabel, modelLabel, describeLoad } from "../lib/models";
 import { getVault } from "../vault/store";
 import { GET_APP_URL } from "../web/links";
 import { useShortcut } from "../lib/shortcuts";
@@ -1425,7 +1426,8 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onO
     return betterForLanguage({ current: vault.model(model.id), use, languageCode: adviceLanguage, device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.offered() });
   }, [adviceLanguage, model.id, use, browserPick, tier]);
 
-  const statusLine = status.kind === "loading" ? t("chat.loading", { model: chipLabel(t, model.id) }) : status.kind === "error" ? (status.missing ? t("chat.modelMissing", { model: chipLabel(t, model.id) }) : t("chat.loadFailed", { model: chipLabel(t, model.id), error: status.error })) : null;
+  const noModel = model.id === NULL_MODEL_ID;
+  const statusLine = noModel ? (rows.length ? t("onboarding.model.none") : null) : status.kind === "loading" ? t("chat.loading", { model: chipLabel(t, model.id) }) : status.kind === "error" ? (status.missing ? t("chat.modelMissing", { model: chipLabel(t, model.id) }) : t("chat.loadFailed", { model: chipLabel(t, model.id), error: status.error })) : null;
   const sealOverride = sealState && sealState !== "sealed" && sealState !== "generating" ? sealState : undefined;
   const sealLabel = sealOverride === "loading" ? t("chat.delivering") : t("chat.sealed");
   const attachedNames = docs.documents.map((d) => d.name);
@@ -1918,7 +1920,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onO
           abort.current?.abort();
         }}
         busy={busy || summarizing}
-        disabled={status.kind === "error"}
+        disabled={status.kind === "error" || noModel}
         waiting={status.kind === "loading" ? t(queued ? "chat.queued" : "chat.loading", { model: chipLabel(t, model.id) }) : null}
         editing={editingId !== null}
         onCancelEdit={() => {
@@ -1968,6 +1970,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onO
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
               {t("onboarding.headline", { device: deviceNoun() })}
             </Text>
+            {noModel && sealOverride !== "loading" ? <EmptyModel onGet={() => onOpenVault?.()} /> : null}
             <View style={styles.suggestions}>
               {SUGGESTIONS.map((s, i) => (
                 <Pressable
