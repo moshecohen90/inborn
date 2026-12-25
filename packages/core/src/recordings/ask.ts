@@ -98,7 +98,13 @@ export function readAnswer(reply: string, refs: readonly AskedLine[]): Answer {
     .replace(/,+(?=[.!?]|\s*$)/g, "")
     .trim();
   const said = [...evidenceTerms(text)];
-  const supports = (l: AskedLine) => mainScript(l.text) !== mainScript(text) || sourceShare([...evidenceTerms(l.text)], [text]) > 0 || sourceShare(said, [l.text]) > 0;
-  const sources = [...new Set(cited)].filter(supports);
-  return { text, sources: sources.slice(0, 4) };
+  const shares = (l: AskedLine) => sourceShare([...evidenceTerms(l.text)], [text]) > 0 || sourceShare(said, [l.text]) > 0;
+  const sources = cited.flatMap((l) => {
+    if (mainScript(l.text) !== mainScript(text) || shares(l)) return [l];
+    /* "Not today." answers the line before it: a short reply is shown with the line that gives it its meaning. */
+    const at = refs.indexOf(l);
+    const beside = [refs[at - 1], refs[at + 1]].find((n) => n?.recordingId === l.recordingId && shares(n));
+    return beside ? [beside, l].sort((a, b) => a.no - b.no) : [];
+  });
+  return { text, sources: [...new Set(sources)].slice(0, 4) };
 }

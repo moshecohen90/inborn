@@ -277,6 +277,14 @@ describe("questions", () => {
     expect(a.sources.map((l) => l.no)).toEqual([7, 6]);
   });
 
+  it("keeps a cited reply that says nothing by itself, with the line it replies to", () => {
+    const party = talk(["The flour costs more again.", "Did we decide about the Christmas party?", "Not today.", "Okay, let's open."]);
+    const plan = askPlan("What was decided about the Christmas party?", [{ ...source, lines: party }], "en")!;
+    const a = readAnswer("The Christmas party was not decided on that day. [3]", plan.refs);
+    expect(a.sources.map((l) => l.no)).toEqual([2, 3]);
+    expect(readAnswer("The Christmas party was not decided on that day. [4]", plan.refs).sources).toEqual([]);
+  });
+
   it("finds the matching lines when everything does not fit", () => {
     const filler = talk(Array.from({ length: 800 }, (_, i) => `We talked for a while about the weather in week ${i}.`));
     const plan = askPlan("How much is the boiler?", [{ ...source, lines: filler }, { recordingId: "b", title: "Plumber", when: "3 May", lines: talk(["The new boiler would cost 1,900 euros."]) }], null)!;

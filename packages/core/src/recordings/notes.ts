@@ -239,7 +239,7 @@ export function readPart(reply: string, part: readonly TranscriptLine[]): NotesP
 }
 
 const POINTS_PER_HOUR = 14;
-const POINTS_PER_PAGE = 2;
+const POINTS_PER_PAGE = 12;
 
 /** One list in the order things were said: the same thing noted twice keeps its first wording and both lines. */
 export function mergeItems(parts: readonly NotesPart[], durationMs: number, source: NotesSource = "talk"): Omit<NoteItem, "id">[] {
