@@ -162,7 +162,8 @@ export function QuickActionsSheet({ visible, onClose, text, replaceable, run, bu
               <Text style={[type.bodySmall, type.strong, { color: theme.text }]}>{t("chat.copy")}</Text>
             </Pressable>
           ) : null}
-          {result && !streaming && replaceable && onReplace ? (
+          {/* The answer covers only the part that was read; replacing would delete the rest. */}
+          {result && !streaming && replaceable && onReplace && !clipped.truncated ? (
             <Pressable testID="quick-replace" accessibilityRole="button" onPress={() => onReplace(result)} style={[shape.control, styles.btn, { backgroundColor: theme.ctaFill }]}>
               <Text style={[type.bodySmall, type.strong, { color: theme.ctaText }]}>{t("quick.replace")}</Text>
             </Pressable>
