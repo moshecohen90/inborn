@@ -24,7 +24,7 @@ interface NativeDocExtract {
   /** Renders one page to a PNG in the cache directory at `scale` × 72 dpi and returns its file URI. */
   renderPage(id: string, index: number, scale: number): Promise<string>;
   closePdf(id: string): Promise<void>;
-  /** BCP-47 tags the on-device OCR can read (iOS Vision) or Tesseract language codes bundled with the app (Android). */
+  /** BCP-47 tags of the languages this phone can read a picture in. */
   ocrLanguages(): Promise<string[]>;
   /** Text recognition on an image file, fully on the device. */
   recognizeText(imageUri: string, languages: string[]): Promise<NativeOcrResult>;

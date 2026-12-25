@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Puts the speech files that ship inside the app (apps/mobile/speech-files.json) into INBORN_MODELS_DIR, default
- * `<repo>/.models`. Both are public; a file whose bytes do not match the pinned sha256 is never kept.
+ * Puts the files that ship inside the app, for speech (apps/mobile/speech-files.json) and for reading scans
+ * (modules/doc-extract/ocr-files.json), into INBORN_MODELS_DIR, default `<repo>/.models`. All are public; a file whose
+ * bytes do not match the pinned sha256 is never kept.
  */
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
@@ -12,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dir = process.env.INBORN_MODELS_DIR || path.join(repo, ".models");
-const files = JSON.parse(readFileSync(path.join(repo, "apps/mobile/speech-files.json"), "utf8"));
+const files = ["speech-files.json", "modules/doc-extract/ocr-files.json"].flatMap((list) => JSON.parse(readFileSync(path.join(repo, "apps/mobile", list), "utf8")));
 
 async function sha256(file) {
   const h = createHash("sha256");
@@ -20,9 +21,9 @@ async function sha256(file) {
   return h.digest("hex");
 }
 
-mkdirSync(dir, { recursive: true });
 for (const f of files) {
   const dest = path.join(dir, f.file);
+  mkdirSync(path.dirname(dest), { recursive: true });
   if (existsSync(dest) && (await sha256(dest)) === f.sha256) {
     console.log(`${f.file}: already here`);
     continue;

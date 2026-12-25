@@ -37,10 +37,13 @@ Not in the default catalogue and why (spec §11.4): Gemma ≤3 / 3n / EmbeddingG
 
 | Component | Version | Licence | Attribution | Notes |
 |---|---|---|---|---|
-| llama.cpp / ggml | vendored by llama.rn 0.12.9 and wllama 3.6.1 | MIT | Copyright (c) 2023-2026 The ggml authors (Georgi Gerganov) | LICENSE text on the Licences screen |
-| llama.rn | 0.12.9 | MIT | Copyright (c) 2023 Jhen-Jie Hong (mybigday). https://github.com/mybigday/llama.rn | No privacy manifest shipped by the pod; see `app-privacy-details.md` |
+| llama.cpp / ggml | vendored by llama.rn 0.13.1 and wllama 3.6.1 | MIT | Copyright (c) 2023-2026 The ggml authors (Georgi Gerganov) | LICENSE text on the Licences screen |
+| llama.rn | 0.13.1 | MIT | Copyright (c) 2023 Jhen-Jie Hong (mybigday). https://github.com/mybigday/llama.rn | No privacy manifest shipped by the pod; see `app-privacy-details.md` |
 | wllama (+ wllama-compat) | 3.6.1 | MIT | ngxson. https://github.com/ngxson/wllama | WebAssembly build of llama.cpp served from our origin |
-| whisper.cpp (via whisper.rn) | planned | MIT | ggml-org | |
+| whisper.cpp (via whisper.rn) | whisper.rn 0.7.4 | MIT | ggml-org | |
+| Tesseract OCR + `tessdata_fast` language files | Android: 5.5.1 via tesseract4android 4.9.0; iOS: 4.1; language files 4.1.0 (`apps/mobile/modules/doc-extract/ocr-files.json`) | Apache-2.0 | The Tesseract OCR authors; Adaptech s.r.o. https://github.com/adaptech-cz/Tesseract4Android | Licence text on the Licences screen |
+| Leptonica (inside Tesseract) | 1.85.0 | BSD-2-Clause | Copyright (C) 2001-2020 Leptonica | Notice + disclaimer |
+| PdfBox-Android | 2.0.27.0 | Apache-2.0 | Copyright 2014 The Apache Software Foundation; Tom Roush. https://github.com/TomRoush/PdfBox-Android | Android only; NOTICE file kept |
 | SQLCipher (via expo-sqlite `useSQLCipher: true`) | bundled in expo-sqlite 57.0.2 | BSD-2-Clause | Copyright (c) 2025, ZETETIC LLC. https://github.com/sqlcipher/sqlcipher/blob/master/LICENSE.md | Notice + disclaimer in docs/Licences screen; "Zetetic" name not used to endorse |
 | SQLite | bundled | Public domain | | No obligation |
 | sqlite-vec | planned | MIT OR Apache-2.0 | Alex Garcia | choose MIT |

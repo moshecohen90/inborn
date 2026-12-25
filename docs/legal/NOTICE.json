@@ -120,12 +120,12 @@
     },
 
     {
-      "id": "llama.cpp", "group": "engine", "name": "llama.cpp / ggml", "version": "vendored by llama.rn 0.12.9 and wllama 3.6.1",
+      "id": "llama.cpp", "group": "engine", "name": "llama.cpp / ggml", "version": "vendored by llama.rn 0.13.1 and wllama 3.6.1",
       "license": "MIT", "licenseUrl": "https://github.com/ggml-org/llama.cpp/blob/master/LICENSE",
       "homepage": "https://github.com/ggml-org/llama.cpp", "attribution": "Copyright (c) 2023-2026 The ggml authors", "obligations": ["copyright notice"], "restrictions": [], "scope": "shipped"
     },
     {
-      "id": "llama.rn", "group": "engine", "name": "llama.rn", "version": "0.12.9",
+      "id": "llama.rn", "group": "engine", "name": "llama.rn", "version": "0.13.1",
       "license": "MIT", "licenseUrl": "https://github.com/mybigday/llama.rn/blob/main/LICENSE",
       "homepage": "https://github.com/mybigday/llama.rn", "attribution": "Copyright (c) 2023 Jhen-Jie Hong", "obligations": ["copyright notice"], "restrictions": [], "scope": "shipped"
     },
@@ -138,6 +138,24 @@
       "id": "whisper.cpp", "group": "engine", "name": "whisper.cpp (via whisper.rn)", "version": "",
       "license": "MIT", "licenseUrl": "https://github.com/ggml-org/whisper.cpp/blob/master/LICENSE",
       "homepage": "https://github.com/ggml-org/whisper.cpp", "attribution": "Copyright (c) 2023-2026 The ggml authors", "obligations": ["copyright notice"], "restrictions": [], "scope": "shipped"
+    },
+    {
+      "id": "tesseract", "group": "engine", "name": "Tesseract OCR and its language files (tessdata_fast)", "version": "Android: 5.5.1 via tesseract4android 4.9.0; iOS: 4.1; language files 4.1.0",
+      "license": "Apache-2.0", "licenseUrl": "https://github.com/tesseract-ocr/tesseract/blob/main/LICENSE",
+      "homepage": "https://github.com/tesseract-ocr/tesseract", "attribution": "The Tesseract OCR authors; tesseract4android by Adaptech s.r.o.",
+      "obligations": ["copyright notice", "licence text"], "restrictions": [], "scope": "shipped"
+    },
+    {
+      "id": "leptonica", "group": "engine", "name": "Leptonica (inside Tesseract)", "version": "1.85.0",
+      "license": "BSD-2-Clause", "licenseUrl": "https://github.com/DanBloomberg/leptonica/blob/master/leptonica-license.txt",
+      "homepage": "http://www.leptonica.org", "attribution": "Copyright (C) 2001-2020 Leptonica. All rights reserved.",
+      "obligations": ["reproduce copyright notice, conditions and disclaimer"], "restrictions": [], "scope": "shipped"
+    },
+    {
+      "id": "pdfbox-android", "group": "engine", "name": "PdfBox-Android (reads the text in a PDF on Android)", "version": "2.0.27.0",
+      "license": "Apache-2.0", "licenseUrl": "https://github.com/TomRoush/PdfBox-Android/blob/master/LICENSE.txt",
+      "homepage": "https://github.com/TomRoush/PdfBox-Android", "attribution": "Copyright 2014 The Apache Software Foundation; Android port by Tom Roush",
+      "obligations": ["copyright notice", "licence text", "NOTICE file"], "restrictions": [], "scope": "shipped"
     },
     {
       "id": "sqlcipher", "group": "engine", "name": "SQLCipher (via expo-sqlite useSQLCipher)", "version": "bundled in expo-sqlite 57.0.2",
