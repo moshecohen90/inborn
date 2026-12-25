@@ -225,7 +225,7 @@ describe("RecordingsService", () => {
     await p.store.putState("gift", "an earlier one");
     await p.up();
     p.disk.set("content://talk", 70 * MIN);
-    const id = await p.service.importFile("content://talk", "Lecture 4.mp3");
+    const id = await p.service.importAudio("content://talk", "Lecture 4.mp3");
     await p.quiet();
     const free = p.store.rows.get(id)!;
     expect(free).toMatchObject({ title: "Boiler visit", stage: "ready", durationMs: 70 * MIN });
@@ -244,7 +244,7 @@ describe("RecordingsService", () => {
     await p.up();
     p.disk.set("content://a", 5 * MIN);
     p.world.hearMs = 20;
-    const id = await p.service.importFile("content://a", "a.mp3");
+    const id = await p.service.importAudio("content://a", "a.mp3");
     await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBeGreaterThan(0));
     p.world.busy = true;
     await p.service.yieldToChat();
@@ -284,7 +284,7 @@ describe("RecordingsService", () => {
     await p.up();
     p.world.failHear = true;
     p.disk.set("content://a", 40_000);
-    const id = await p.service.importFile("content://a", "a.mp3");
+    const id = await p.service.importAudio("content://a", "a.mp3");
     await p.quiet();
     expect(p.service.getState().held.has(id)).toBe(true);
     p.world.failHear = false;
@@ -304,7 +304,7 @@ describe("RecordingsService", () => {
       throw new WriterStopped("hot");
     };
     p.disk.set("content://a", 10_000);
-    const id = await p.service.importFile("content://a", "a.mp3");
+    const id = await p.service.importAudio("content://a", "a.mp3");
     await p.quiet();
     expect(p.service.getState().held.has(id)).toBe(true);
     expect(p.store.rows.get(id)!.stage).toBe("ready");
@@ -316,7 +316,7 @@ describe("RecordingsService", () => {
     const p = phone({ model: null });
     await p.up();
     p.disk.set("content://a", 10_000);
-    const id = await p.service.importFile("content://a", "a.mp3");
+    const id = await p.service.importAudio("content://a", "a.mp3");
     await p.quiet();
     expect(p.store.rows.get(id)!.stage).toBe("ready");
     expect(p.store.written.has(id)).toBe(false);
@@ -368,7 +368,7 @@ describe("RecordingsService", () => {
     await p.up();
     p.world.hearMs = 30;
     p.disk.set("content://a", 5 * MIN);
-    const id = await p.service.importFile("content://a", "a.mp3");
+    const id = await p.service.importAudio("content://a", "a.mp3");
     await vi.waitFor(() => expect(p.service.getState().work?.id).toBe(id));
     await p.service.remove(id);
     await p.quiet();
@@ -381,7 +381,7 @@ describe("RecordingsService", () => {
     const p = phone();
     await p.up();
     p.disk.set("content://a", 60_000);
-    const id = await p.service.importFile("content://a", "a.mp3");
+    const id = await p.service.importAudio("content://a", "a.mp3");
     await p.quiet();
     await p.service.rewrite(id, "de");
     await vi.waitFor(() => expect(p.store.written.get(id)?.coveredMs).toBe(60_000));
@@ -400,7 +400,7 @@ describe("RecordingsService", () => {
     expect([p.service.getState().gift, p.service.tierOf(first), p.service.tierOf("other")]).toEqual([first, "pro", "free"]);
     await p.service.remove(first);
     p.disk.set("content://b", 40 * MIN);
-    const second = await p.service.importFile("content://b", "b.mp3");
+    const second = await p.service.importAudio("content://b", "b.mp3");
     await p.quiet();
     expect(p.store.rows.get(second)!.transcribedMs).toBeLessThan(31 * MIN);
   });
@@ -430,7 +430,7 @@ describe("RecordingsService", () => {
     const p = phone();
     await p.up();
     p.disk.set("content://a", 10_000);
-    const id = await p.service.importFile("content://a", "a.mp3");
+    const id = await p.service.importAudio("content://a", "a.mp3");
     await p.quiet();
     const before = p.service.getState().revision;
     await p.service.attach(id, [{ kind: "pdf", name: "Quote", uri: "file:///tmp/quote.pdf", pages: ["Boiler 900", "Work 300"] }]);
@@ -446,7 +446,7 @@ describe("RecordingsService", () => {
     await p.up();
     p.world.answer = async () => JSON.stringify({ title: "Two things", summary: "S.", items: [{ kind: "point", text: "One sentence was said", line: 1 }, { kind: "task", text: "Another sentence was said", line: 2 }] });
     p.disk.set("content://a", 40_000);
-    const id = await p.service.importFile("content://a", "a.mp3");
+    const id = await p.service.importAudio("content://a", "a.mp3");
     await p.quiet();
     await p.service.correct(id, 1, "  Put   right. ");
     await p.service.correct(id, 2, "  ");

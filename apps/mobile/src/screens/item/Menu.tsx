@@ -1,0 +1,102 @@
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { TRANSLATION_LANGUAGES, isPaper, reportText, type ChatMessage, type Recording, type ReportInput } from "@inborn/core";
+import { ReportSheet } from "../../components/chat/ReportSheet";
+import { Sheet, SheetItem } from "../../components/chat/Sheet";
+import { Button } from "../../components/shell/primitives";
+import { RenameField } from "../../components/shell/RenameField";
+import { afterSheetClose } from "../../lib/sheetHandover";
+import { shareFile } from "../../lib/share";
+import { useTheme } from "../../lib/theme";
+import type { RecordingsService, Written } from "../../recordings/service";
+import { useAppServices } from "../../services/AppServices";
+import { useType } from "../../services/type";
+
+interface Props {
+  visible: boolean;
+  onClose: () => void;
+  service: RecordingsService;
+  row: Recording;
+  written: Written | null;
+  /** Whether this phone can write notes now. */
+  writes: boolean;
+}
+
+type Stage = "menu" | "rename" | "language" | "delete";
+
+/** The rest of what can be done with an item, one sheet that changes what it asks. */
+export function ItemMenu({ visible, onClose, service, row, written, writes }: Props) {
+  const theme = useTheme();
+  const type = useType();
+  const { t } = useTranslation();
+  const { store } = useAppServices();
+  const [stage, setStage] = useState<Stage>("menu");
+  const [reported, setReported] = useState<ChatMessage | null>(null);
+  const notes = written?.notes ?? null;
+  const { id, title } = row;
+  const paper = isPaper(row);
+  const close = () => {
+    onClose();
+    setStage("menu");
+  };
+  const act = (run: () => Promise<void>) => () => {
+    close();
+    void run().catch((e: unknown) => console.warn("[item]", e));
+  };
+  const report = () => {
+    if (!notes) return;
+    close();
+    const content = [notes.summary, ...notes.items.map((i) => `- ${i.text}`)].filter(Boolean).join("\n");
+    afterSheetClose(() => setReported({ id, chatId: id, role: "assistant", content, modelId: notes.modelId, createdAt: notes.createdAt }));
+  };
+  const saveReport = async (r: ReportInput) => void (await store.library.saveReport(r));
+  const emailReport = async (r: ReportInput) => {
+    const saved = await store.library.saveReport(r);
+    setReported(null);
+    afterSheetClose(() => void shareFile({ filename: "inborn-report.txt", mimeType: "text/plain", body: reportText(saved) }, t("report.email")));
+  };
+  const say = (text: string) => <Text style={[type.body, { color: theme.text2 }]}>{text}</Text>;
+  const heading: Record<Stage, string> = { menu: title, rename: t("chats.rename"), language: t("item.menu.language"), delete: t("item.delete.title", { title }) };
+  return (
+    <>
+      <Sheet visible={visible} onClose={close} title={heading[stage]} testID="item-menu">
+        {stage === "menu" ? (
+          <>
+            <SheetItem testID="item-rename" label={t("chats.rename")} onPress={() => setStage("rename")} />
+            {writes && written?.lines.length ? <SheetItem testID="item-renew" label={t("item.menu.renew")} onPress={act(() => service.renewNotes(id))} /> : null}
+            {row.audio ? <SheetItem testID="item-language" label={t("item.menu.language")} onPress={() => setStage("language")} /> : null}
+            {notes ? <SheetItem testID="item-report" label={t("item.menu.report")} onPress={report} /> : null}
+            <SheetItem testID="item-delete" label={t("chats.delete")} danger onPress={() => setStage("delete")} />
+          </>
+        ) : null}
+        {stage === "rename" ? (
+          <View style={styles.body}>
+            <RenameField testID="item-title" value={title} onCancel={close} onSave={(text) => act(() => service.rename(id, text))()} />
+          </View>
+        ) : null}
+        {stage === "language" ? (
+          <>
+            <View style={styles.body}>{say(t("item.rewrite.body"))}</View>
+            <SheetItem testID="language-auto" label={t("item.rewrite.auto")} onPress={act(() => service.rewrite(id, null))} />
+            {TRANSLATION_LANGUAGES.map(({ code, name }) => (
+              <SheetItem key={code} testID={`language-${code}`} label={t(`language.${code}`, { defaultValue: name })} onPress={act(() => service.rewrite(id, code))} />
+            ))}
+          </>
+        ) : null}
+        {stage === "delete" ? (
+          <View style={styles.body}>
+            {say(t(paper ? "item.delete.bodyPaper" : "item.delete.body"))}
+            <Button testID="item-delete-go" variant="danger" title={t("chats.delete")} onPress={act(() => service.remove(id))} />
+            <Button variant="link" title={t("chats.cancel")} onPress={close} />
+          </View>
+        ) : null}
+      </Sheet>
+      {reported ? <ReportSheet message={reported} onClose={() => setReported(null)} onSave={saveReport} onEmail={emailReport} /> : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { paddingHorizontal: 12, paddingBottom: 8, gap: 12 },
+});

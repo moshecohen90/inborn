@@ -1,0 +1,218 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Redirect, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
+import { clock, isPaper, type AskedLine, type Recording, type TranscriptLine } from "@inborn/core";
+import { Icon, MIN_TOUCH, type IconName } from "@inborn/ui";
+import { shape } from "../../components/chat/styles";
+import { BannerSpacer } from "../../components/shell/bannerInset";
+import { Button, Segmented } from "../../components/shell/primitives";
+import { Header } from "../../components/shell/Screen";
+import { afterSheetClose } from "../../lib/sheetHandover";
+import { useTheme } from "../../lib/theme";
+import { useContentMaxWidth } from "../../lib/useLayout";
+import { openPaywall, useEntitlement } from "../../licence";
+import type { RecordingsService, RecordingsState, Written } from "../../recordings/service";
+import { useItem } from "../../recordings/useItem";
+import { useListener } from "../../recordings/useListener";
+import { usePlayer } from "../../recordings/usePlayer";
+import { useWriter } from "../../recordings/useWriter";
+import { useType } from "../../services/type";
+import { AskSheet } from "../ask/AskSheet";
+import { pageMeta, placeIn } from "../home/meta";
+import { Card } from "./Card";
+import { DownloadCard } from "./DownloadCard";
+import { ItemMenu } from "./Menu";
+import { Notes } from "./Notes";
+import { PlayerBar } from "./PlayerBar";
+import { ShareSheet } from "./ShareSheet";
+import { StatusCard } from "./StatusCard";
+import { Transcript } from "./Transcript";
+import { lockedMinutes, statusOf } from "./status";
+
+/** One recording or paper: its sound, what came of it, and every word. `line` is where a search led. */
+export function ItemScreen({ id, line }: { id: string; line: number | null }) {
+  const theme = useTheme();
+  const router = useRouter();
+  const { service, state, row, written } = useItem(id);
+  const live = state?.live?.id === id;
+  const gone = !!state && !row;
+  useEffect(() => {
+    if (live) router.replace("/recording");
+    /* Deleted here or from the list: one way out for both. */
+    else if (gone && router.canGoBack()) router.back();
+    else if (gone) router.replace("/");
+  }, [live, gone, router]);
+  if (!service) return <Redirect href="/" />;
+  if (!state || !row || live) return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
+  return <Item service={service} state={state} row={row} written={written} line={line} />;
+}
+
+interface ItemProps {
+  service: RecordingsService;
+  state: RecordingsState;
+  row: Recording;
+  written: Written | null;
+  line: number | null;
+}
+
+type Tab = "notes" | "text";
+
+function Item({ service, state, row, written, line }: ItemProps) {
+  const theme = useTheme();
+  const type = useType();
+  const insets = useSafeAreaInsets();
+  const maxWidth = useContentMaxWidth();
+  const { t, i18n } = useTranslation();
+  const { tier } = useEntitlement();
+  const { id } = row;
+  const paper = isPaper(row);
+  const own = row.origin === "mic" || row.origin === "import";
+  const itemTier = service.tierOf(id);
+  const writer = useWriter();
+  const listener = useListener(own ? row.language : null);
+  const player = usePlayer(row.audio ? service.path(row.audio) : null, row.durationMs);
+  const [tab, setTab] = useState<Tab>(line ? "text" : "notes");
+  const [marked, setMarked] = useState(line);
+  const [sheet, setSheet] = useState<"ask" | "share" | "menu" | null>(null);
+  const [ids] = useState([id]);
+  const cut = useCutShort(service, state, id);
+  const closeSheet = () => setSheet(null);
+
+  const lines = written?.lines ?? [];
+  const from = useRef(line);
+  useEffect(() => {
+    const at = from.current === null ? null : lines.find((l) => l.no === from.current);
+    if (!at) return;
+    from.current = null;
+    if (row.audio) player.seek(at.startMs);
+  }, [lines, player, row.audio]);
+
+  /* The sound of the sentence is right here; a paper has only its text to show it in. */
+  const show = useCallback(
+    (l: TranscriptLine) => {
+      if (row.audio) return player.play(l.startMs);
+      setMarked(l.no);
+      setTab("text");
+    },
+    [player, row.audio],
+  );
+  const showSource = (l: AskedLine) => {
+    closeSheet();
+    afterSheetClose(() => show(l));
+  };
+
+  const noted = !!written?.notes || !!written?.draft?.parts.length;
+  const status = statusOf(row, written, state, itemTier, writer);
+  const locked = lockedMinutes(row, itemTier);
+  const gift = state.gift === id && tier === "free" && row.stage === "ready" && !status;
+  /* One offer at a time at the top: the notes first, they are what the recording was made for. */
+  const offersWriter = status?.kind === "writer" && status.view.kind === "offer";
+  const ears =
+    listener && row.stage === "ready" && lines.length ? (
+      <DownloadCard testID="speech-card" view={listener} title={t("item.speech.title")} offer={t("item.speech.offer")} arriving={t("item.speech.arriving")} failed={t("item.speech.failed")} safe={t("item.writer.safe")} />
+    ) : null;
+
+  const top = (
+    <>
+      <View style={styles.head}>
+        <Text testID="item-heading" accessibilityRole="header" numberOfLines={2} style={[type.title, { color: theme.text }]}>
+          {row.title}
+        </Text>
+        <Text style={[type.mono, { color: theme.text2 }]}>{pageMeta(t, i18n.language, row)}</Text>
+      </View>
+      {cut ? <Card testID="cut-short" lines={[t(`item.cut.${cut}`, { time: clock(row.durationMs) })]} /> : null}
+      {status ? <StatusCard status={status} onRetry={() => void service.first(id)} /> : null}
+      {offersWriter ? null : ears}
+    </>
+  );
+  const end = (
+    <>
+      {locked ? (
+        <Card testID="item-locked" lines={[t("item.locked", { count: locked })]}>
+          <Button testID="item-unlock" title={t("item.lockedGo")} onPress={() => openPaywall("fullRecordings")} />
+        </Card>
+      ) : null}
+      {gift ? (
+        <Card testID="item-gift" lines={[t("item.gift")]}>
+          <Button variant="link" title={t("item.lockedGo")} onPress={() => openPaywall("fullRecordings")} />
+        </Card>
+      ) : null}
+      {offersWriter ? ears : null}
+    </>
+  );
+  const page = { row, player, top, end, onLine: show };
+
+  return (
+    <View testID="item" style={[styles.flex, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
+      <Header
+        end={
+          <>
+            <HeaderButton testID="open-share" icon="share" label={t("share.title")} onPress={() => setSheet("share")} />
+            <HeaderButton testID="open-menu" icon="more" label={t("chats.more")} onPress={() => setSheet("menu")} />
+          </>
+        }
+      />
+      <BannerSpacer />
+      <View style={[styles.fixed, { maxWidth }]}>
+        {row.audio ? <PlayerBar player={player} peaks={row.peaks} /> : null}
+        {noted ? (
+          <Segmented
+            testID="item-tabs"
+            options={[
+              { value: "notes", label: t("item.notes") },
+              { value: "text", label: t(paper ? "item.paper.text" : "item.section.transcript") },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        ) : null}
+      </View>
+      <View style={styles.flex}>
+        {noted && tab === "notes" ? (
+          <Notes {...page} written={written!} onTick={(item, done) => void service.tick(id, item, done)} onDrop={(item) => void service.dropItem(id, item)} />
+        ) : (
+          <Transcript {...page} lines={lines} marked={marked} onCorrect={(no, text) => void service.correct(id, no, text)} />
+        )}
+      </View>
+      {lines.length && writer.kind !== "none" ? (
+        <View style={[styles.footer, { borderTopColor: theme.border, paddingBottom: insets.bottom + 8 }]}>
+          <Pressable testID="open-ask" accessibilityRole="button" onPress={() => setSheet("ask")} style={[shape.field, styles.ask, { maxWidth, backgroundColor: theme.well, borderColor: theme.border }]}>
+            <Text style={[type.body, { color: theme.text3 }]}>{t("item.ask")}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      <AskSheet visible={sheet === "ask"} onClose={closeSheet} service={service} ids={ids} scope={paper ? "paper" : "talk"} place={(l) => placeIn(t, row, l.startMs)} onSource={showSource} />
+      <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} />
+      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} writes={writer.kind === "ready"} />
+    </View>
+  );
+}
+
+/** Why the recording ended by itself, told once: on the page that opens after it. */
+function useCutShort(service: RecordingsService, state: RecordingsState, id: string): "space" | "microphone" | null {
+  const [cut] = useState(state.cutShort?.id === id ? state.cutShort.reason : null);
+  useEffect(() => {
+    if (cut) service.seen();
+  }, [cut, service]);
+  return cut;
+}
+
+function HeaderButton({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID: string }) {
+  const theme = useTheme();
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.headerButton}>
+      <Icon name={icon} size={22} color={theme.text2} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  headerButton: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: "center", justifyContent: "center" },
+  fixed: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
+  head: { gap: 4 },
+  footer: { paddingHorizontal: 16, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  ask: { width: "100%", alignSelf: "center", justifyContent: "center" },
+});

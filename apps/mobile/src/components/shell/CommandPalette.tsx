@@ -9,6 +9,7 @@ import type { Chat } from "@inborn/core";
 import { useAppServices } from "../../services/AppServices";
 import { useTheme } from "../../services/theme";
 import { useType } from "../../services/type";
+import { openChatRoute } from "../../lib/chatPath";
 import { useOpenSheet } from "../../lib/openSheets";
 import { hasPanel } from "../../lib/layout";
 import { useLayoutMode } from "../../lib/useLayout";
@@ -53,7 +54,7 @@ export function CommandPalette({ visible, onClose }: { visible: boolean; onClose
 
   const screens: Item[] = useMemo(
     () => [
-      { key: "new-chat", label: t("chats.new"), run: () => s.newChat() },
+      { key: "new-chat", label: t("chats.new"), run: () => (s.newChat(), openChatRoute(router)) },
       { key: "documents", label: t("documents.title"), run: () => (hasPanel(mode) ? openSidePanel({ kind: "documents" }) : router.push("/documents")) },
       { key: "proof", label: t("proof.title"), run: () => router.push("/proof") },
       { key: "settings", label: t("settings.title"), run: () => router.push("/settings") },
@@ -67,7 +68,7 @@ export function CommandPalette({ visible, onClose }: { visible: boolean; onClose
   const chatHits = chats
     .filter((c) => matches(c.title ?? ""))
     .slice(0, MAX_CHATS)
-    .map<Item>((c) => ({ key: `chat:${c.id}`, label: c.title || t("chats.title"), run: () => s.openChat(c) }));
+    .map<Item>((c) => ({ key: `chat:${c.id}`, label: c.title || t("chats.title"), run: () => (s.openChat(c), openChatRoute(router)) }));
   const all = [...screenHits, ...chatHits];
 
   return (

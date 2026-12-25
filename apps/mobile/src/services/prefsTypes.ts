@@ -23,6 +23,8 @@ export interface Prefs {
   clipboardExpirySec: number;
   /** Family-safe mode (§11.1 Guideline 1.2): on by default, adults may turn it off in Settings. */
   contentSafety: boolean;
+  /** Was asked once to tell the people in the room before recording them. */
+  toldAboutRecording: boolean;
   meter: MeterState;
 }
 
@@ -35,6 +37,7 @@ export const defaultPrefs = (now: number): Prefs => ({
   autoDeleteDays: 0,
   clipboardExpirySec: 0,
   contentSafety: true,
+  toldAboutRecording: false,
   meter: { outBytes: 0, inBytes: 0, lastTx: 0, lastRx: 0, since: now },
 });
 

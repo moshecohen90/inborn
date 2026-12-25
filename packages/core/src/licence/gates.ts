@@ -16,6 +16,12 @@ export const FEATURES = {
   iconPacks: "pro",
   /** Catalog entries flagged `proOnly` (Sharp). */
   proModels: "pro",
+  /** Everything after the free half hour of a recording, written out (recordings/allowance.ts). */
+  fullRecordings: "pro",
+  /** One question to all recordings and papers at once; asking a single one is free. */
+  askEverything: "pro",
+  /** Word, web page and subtitle files of an item; sharing its text is free. */
+  exportFiles: "pro",
 } as const satisfies Record<string, Exclude<LicenceTier, "free">>;
 
 /**

@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import type { LicenceTier, Recording } from "@inborn/core";
+import type { RecordingsState, Written } from "../../recordings/service";
+import type { WriterView } from "../../recordings/useWriter";
+import { lockedMinutes, statusOf } from "./status";
+
+const MIN = 60_000;
+const row = (over: Partial<Recording> = {}): Recording => ({ id: "a", title: "Meeting", titleSource: "auto", origin: "mic", createdAt: 1, durationMs: 40 * MIN, audio: "a.m4a", sizeBytes: 1, stage: "ready", language: "en", transcribedMs: 30 * MIN, peaks: [], notesMs: null, openTasks: 0, ...over }) as Recording;
+const written = (lines = 1, notes = false): Written => ({ lines: Array.from({ length: lines }, (_, no) => ({ no, startMs: 0, endMs: 1, text: "x" })), notes: notes ? {} : null, draft: null, papers: [] }) as unknown as Written;
+const state = (over: Partial<Pick<RecordingsState, "work" | "held">> = {}) => ({ work: null, held: new Set<string>(), ...over }) as Pick<RecordingsState, "work" | "held">;
+const READY: WriterView = { kind: "ready" };
+const OFFER: WriterView = { kind: "offer", id: "writer", bytes: 1 };
+const of = (r: Recording, w: Written | null, s = state(), tier: LicenceTier = "free", writer: WriterView = READY) => statusOf(r, w, s, tier, writer)?.kind ?? null;
+
+describe("what an item says about itself", () => {
+  it("says nothing while it is still recording, or before its text was read", () => {
+    expect(of(row({ stage: "recording" }), null)).toBeNull();
+    expect(of(row(), null)).toBeNull();
+  });
+  it("shows the work that runs on it, never a full hundred", () => {
+    expect(statusOf(row(), written(), state({ work: { id: "a", step: "transcript", share: 1 } }), "free", READY)).toEqual({ kind: "transcribing", percent: 99 });
+    expect(statusOf(row(), written(), state({ work: { id: "a", step: "notes", share: 0.5, slow: true } }), "free", READY)).toEqual({ kind: "writing", percent: 50, slow: true });
+  });
+  it("waits its turn, and says so when it was stopped", () => {
+    expect(of(row({ transcribedMs: 5 * MIN }), written())).toBe("waiting");
+    expect(of(row({ transcribedMs: 5 * MIN }), written(), state({ held: new Set(["a"]) }))).toBe("held");
+  });
+  it("Free is done with a long recording at its first 30 minutes; Premium goes on", () => {
+    expect(of(row(), written())).toBe("next");
+    expect(of(row(), written(), state(), "pro")).toBe("waiting");
+  });
+  it("offers the writer only while the notes are missing", () => {
+    expect(of(row(), written(), state(), "free", OFFER)).toBe("writer");
+    expect(of(row({ notesMs: 30 * MIN }), written(1, true), state(), "free", OFFER)).toBeNull();
+  });
+  it("a phone that cannot write says so once, and keeps notes it already has", () => {
+    expect(of(row(), written(), state(), "free", { kind: "none" })).toBe("writer");
+    expect(of(row({ notesMs: 10 * MIN }), written(1, true), state(), "free", { kind: "none" })).toBeNull();
+  });
+  it("a recording without a word says so", () => {
+    expect(of(row(), written(0))).toBe("silent");
+  });
+});
+
+describe("the minutes Premium would write", () => {
+  it("are those past the first 30, and none for Premium or a paper", () => {
+    expect(lockedMinutes(row(), "free")).toBe(10);
+    expect(lockedMinutes(row(), "pro")).toBe(0);
+    expect(lockedMinutes(row({ origin: "paper", audio: null }), "free")).toBe(0);
+    expect(lockedMinutes(row({ durationMs: 32 * MIN }), "free")).toBe(0);
+  });
+});

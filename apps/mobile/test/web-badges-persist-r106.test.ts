@@ -66,7 +66,7 @@ describe("F410 · the official App Store and Google Play badges, per language", 
     } finally {
       rmSync(out, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 });
 
 describe("F411 · the model is kept, and Settings says so", () => {

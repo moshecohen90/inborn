@@ -1,9 +1,10 @@
 import { Platform } from "react-native";
+import { getLocales } from "expo-localization";
 import { initParakeet, initWhisper, initWhisperVad, type ParakeetContext, type WhisperContext, type WhisperVadContext } from "whisper.rn/index";
 import type { SpeechSpan } from "@inborn/core";
 import { getVault } from "../vault/store";
 import type { Ears, Heard } from "./scribe";
-import { BASE_FILE, PARAKEET_ID, PARAKEET_LANGUAGES, VAD_FILE, WHISPER_SMALL_ID } from "./speechModels";
+import { BASE_FILE, PARAKEET_ID, PARAKEET_LANGUAGES, VAD_FILE, WHISPER_SMALL_ID, believable } from "./speechModels";
 
 const GPU = Platform.OS === "ios";
 const THREADS = 4;
@@ -89,6 +90,9 @@ class PhoneEars implements Ears {
     const parakeet = installed(PARAKEET_ID);
     if (language && parakeet && PARAKEET_LANGUAGES.has(language)) return { segments: await this.hearParakeet(parakeet, path, signal), speech, language };
     const heard = await this.hearWhisper(path, language, signal);
+    const phone = getLocales().flatMap((l) => l.languageCode ?? []);
+    /* Heard again in the phone's language, and left out of the count that settles it (scribe.ts). */
+    if (!language && phone[0] && heard.language && !believable(heard.language, phone)) return { ...(await this.hear(path, phone[0], speech, signal)), language: null };
     if (!language && parakeet && heard.language && PARAKEET_LANGUAGES.has(heard.language)) return { segments: await this.hearParakeet(parakeet, path, signal), speech, language: heard.language };
     return { ...heard, speech };
   }

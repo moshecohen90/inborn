@@ -1,39 +1,9 @@
-import { useRouter } from "expo-router";
-import { useAppServices } from "../services/AppServices";
-import { isWide } from "../lib/layout";
-import { useLayoutMode } from "../lib/useLayout";
-import { emitShortcut } from "../lib/shortcuts";
-import { Chat } from "../screens/Chat";
-import { resetEngine } from "../engine";
-import { getVault } from "../vault/store";
-import { openPaywall } from "../licence";
+import { useRecordings } from "../recordings";
+import { ChatRoute } from "../screens/ChatRoute";
+import { Home } from "../screens/home/Home";
 
+/** Home is what was recorded and kept; without a recorder (web, desktop) it is the chat. */
 export default function Index() {
-  const s = useAppServices();
-  const router = useRouter();
-  const mode = useLayoutMode();
-  return (
-    <Chat
-      key={s.active.key}
-      store={s.store}
-      chatId={s.active.id}
-      seed={s.active.seed}
-      onSeedConsumed={s.seedConsumed}
-      sealState={s.sealState}
-      sealProgress={s.delivery && (s.delivery.status === "delivering" || s.delivery.status === "verifying") ? s.delivery.progress : undefined}
-      /* §8.9: the wide shell keeps the chats in the sidebar, so the chats door is the command palette instead. */
-      onOpenChats={() => (isWide(mode) ? emitShortcut("palette") : router.push("/chats"))}
-      onChatCreated={s.chatCreated}
-      onNewChat={s.newChat}
-      onOpenPaywall={openPaywall}
-      onOpenStorage={() => router.push("/settings/storage")}
-      onSwitchModel={(id) => {
-        getVault().setDefault(id);
-        void resetEngine().then(() => {
-          s.modelChanged();
-          s.reloadChat();
-        });
-      }}
-    />
-  );
+  const { service } = useRecordings();
+  return service ? <Home /> : <ChatRoute />;
 }

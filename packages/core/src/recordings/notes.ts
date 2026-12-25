@@ -231,7 +231,8 @@ export function readPart(reply: string, part: readonly TranscriptLine[]): NotesP
     if (!raw || typeof raw !== "object") continue;
     const { kind, text, line } = raw as Record<string, unknown>;
     const said = tidy(text);
-    if (said.length < 3 || !KINDS.includes(kind as NoteKind)) continue;
+    /* The model sometimes answers with the line's number instead of what was said on it. */
+    if (said.length < 3 || !/\p{L}/u.test(said) || !KINDS.includes(kind as NoteKind)) continue;
     const lines = sourceLines(said, Number(line), part);
     if (lines.length) items.push({ kind: kind as NoteKind, text: said, lines });
   }
