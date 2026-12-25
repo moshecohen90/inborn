@@ -487,6 +487,7 @@
   "settings.security.autoDelete.off": "채팅은 직접 지울 때까지 남아요.",
   "settings.security.days": "{count, plural, other {#일}}",
   "settings.security.clipboard": "클립보드 만료",
+  "settings.security.clipboard.sub": "복사한 텍스트는 Inborn이 열려 있는 동안 지워져요. 다른 앱으로 이동했다면 돌아올 때 지워져요.",
   "settings.security.seconds": "{count}초",
   "settings.chat": "채팅",
   "settings.chat.familySafe": "가족 안심 모드",

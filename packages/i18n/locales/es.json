@@ -482,6 +482,7 @@
   "settings.security.autoDelete": "Eliminar chats automáticamente",
   "settings.security.days": "{count, plural, one {# día} other {# días}}",
   "settings.security.clipboard": "Caducidad del portapapeles",
+  "settings.security.clipboard.sub": "El texto copiado se borra mientras Inborn está abierta. Si pasaste a otra app, se borra cuando vuelves.",
   "settings.security.seconds": "{count} s",
   "settings.chat": "CHAT",
   "settings.chat.familySafe": "Modo apto para todos",

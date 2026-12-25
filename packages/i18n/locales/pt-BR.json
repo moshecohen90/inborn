@@ -482,6 +482,7 @@
   "settings.security.autoDelete": "Excluir chats automaticamente",
   "settings.security.days": "{count, plural, one {# dia} other {# dias}}",
   "settings.security.clipboard": "Validade da área de transferência",
+  "settings.security.clipboard.sub": "O texto copiado é apagado enquanto o Inborn está aberto. Se você foi para outro app, ele é apagado quando você volta.",
   "settings.security.seconds": "{count} s",
   "settings.chat": "CHAT",
   "settings.chat.familySafe": "Modo para toda a família",

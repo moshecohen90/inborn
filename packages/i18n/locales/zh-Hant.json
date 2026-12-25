@@ -487,6 +487,7 @@
   "settings.security.autoDelete.off": "對話會一直留著，直到你刪除它們。",
   "settings.security.days": "{count, plural, other {# 天}}",
   "settings.security.clipboard": "剪貼簿到期時間",
+  "settings.security.clipboard.sub": "Inborn 開啟期間，複製的文字會被清除。如果你切換到其他 App，回來時才會清除。",
   "settings.security.seconds": "{count} 秒",
   "settings.chat": "對話",
   "settings.chat.familySafe": "闔家安心模式",

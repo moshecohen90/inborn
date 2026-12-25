@@ -482,6 +482,7 @@
   "settings.security.autoDelete": "Suppression automatique des chats",
   "settings.security.days": "{count, plural, one {# jour} other {# jours}}",
   "settings.security.clipboard": "Expiration du presse-papiers",
+  "settings.security.clipboard.sub": "Le texte copié est effacé tant qu'Inborn est ouverte. Si vous êtes passé à une autre app, il est effacé à votre retour.",
   "settings.security.seconds": "{count} s",
   "settings.chat": "CHAT",
   "settings.chat.familySafe": "Mode tout public",

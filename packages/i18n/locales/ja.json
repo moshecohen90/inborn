@@ -482,6 +482,7 @@
   "settings.security.autoDelete": "チャットを自動削除",
   "settings.security.days": "{count, plural, other {# 日}}",
   "settings.security.clipboard": "クリップボードの有効期限",
+  "settings.security.clipboard.sub": "コピーしたテキストは、Inbornを開いている間に消去されます。別のアプリに移った場合は、戻ってきたときに消去されます。",
   "settings.security.seconds": "{count} 秒",
   "settings.chat": "チャット",
   "settings.chat.familySafe": "ファミリーセーフモード",

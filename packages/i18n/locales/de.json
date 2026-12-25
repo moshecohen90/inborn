@@ -482,6 +482,7 @@
   "settings.security.autoDelete": "Chats automatisch löschen",
   "settings.security.days": "{count, plural, one {# Tag} other {# Tage}}",
   "settings.security.clipboard": "Zwischenablage leeren nach",
+  "settings.security.clipboard.sub": "Der kopierte Text wird gelöscht, solange Inborn geöffnet ist. Wenn du zu einer anderen App gewechselt bist, wird er gelöscht, sobald du zurückkommst.",
   "settings.security.seconds": "{count} s",
   "settings.chat": "CHAT",
   "settings.chat.familySafe": "Familienfreundlicher Modus",

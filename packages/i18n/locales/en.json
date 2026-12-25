@@ -487,6 +487,7 @@
   "settings.security.autoDelete.off": "Chats stay until you delete them.",
   "settings.security.days": "{count, plural, one {# day} other {# days}}",
   "settings.security.clipboard": "Clipboard expiry",
+  "settings.security.clipboard.sub": "The copied text is cleared while Inborn is open. If you have moved to another app, it is cleared when you come back.",
   "settings.security.seconds": "{count} s",
   "settings.chat": "CHAT",
   "settings.chat.familySafe": "Family-safe mode",

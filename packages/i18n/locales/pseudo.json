@@ -487,6 +487,7 @@
   "settings.security.autoDelete.off": "[Chàts stàÿ üñtïl ÿôü délété thém.~~~~~~~~~~~~~~]",
   "settings.security.days": "[{count, plural, one {# day} other {# days}}~~~~]",
   "settings.security.clipboard": "[Clïpbôàrd éxpïrÿ~~~~~~~]",
+  "settings.security.clipboard.sub": "[Thé çôpïéd téxt ïs çléàréd whïlé Îñbôrñ ïs ôpéñ. Îf ÿôü hàvé môvéd tô àñôthér àpp, ït ïs çléàréd whéñ ÿôü çômé bàçk.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "settings.security.seconds": "[{count} s~]",
   "settings.chat": "[CHÅT~~]",
   "settings.chat.familySafe": "[Fàmïlÿ-sàfé môdé~~~~~~~]",

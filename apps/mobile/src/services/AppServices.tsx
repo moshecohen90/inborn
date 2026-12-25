@@ -7,7 +7,7 @@ import { drafts } from "../lib/drafts";
 import { forgetPausedChat } from "../lib/pausedTurn";
 import { getLibrary, resetLibrary, retireLibrary } from "../documents/library";
 import { closeRecordings, getRecordings, openRecordings } from "../recordings";
-import { setClipboardExpiry } from "../lib/clipboard";
+import { setClipboardExpiry, watchClipboardReturn } from "../lib/clipboard";
 import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload } from "@inborn/core";
 import { prepareEngine, type Engine } from "../adapters";
 import { getEngine, hasSessionOverride, isGenerating, resetEngine, subscribeActivity, subscribeEngineState } from "../engine";
@@ -210,6 +210,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
   useEffect(() => {
     if (prefs.locale && i18next.isInitialized && i18next.language !== prefs.locale) void i18next.changeLanguage(prefs.locale);
   }, [prefs.locale]);
+  useEffect(watchClipboardReturn, []);
 
   // Android: one flag covers both rows; FLAG_SECURE is what blanks the recents thumbnail as well as screenshots.
   useEffect(() => {
