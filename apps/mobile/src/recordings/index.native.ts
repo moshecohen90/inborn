@@ -4,6 +4,7 @@ import { SqlRecordingStore } from "@inborn/core";
 import { onRecorder, recorder } from "../../modules/recorder";
 import { setMakeWay, subscribeActivity } from "../engine";
 import { DEV_TIER } from "../licence/devFlags";
+import { clearOutgoing } from "../lib/share";
 import { getLicence, licenceIfStarted } from "../licence/licence";
 import { openKeyedDb } from "../storage/keyedDb";
 import { getVault } from "../vault/store";
@@ -42,6 +43,7 @@ export async function openRecordings(): Promise<void> {
 }
 
 async function start(mic: NonNullable<typeof recorder>): Promise<() => Promise<void>> {
+  clearOutgoing();
   const db = await openKeyedDb();
   let service: RecordingsService;
   try {

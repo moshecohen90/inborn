@@ -4,11 +4,12 @@ import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Icon, MIN_TOUCH } from "@inborn/ui";
-import { clock, formOf, FORMS, isDictated, isPaper, pageAt, pageSource, type AskedLine, type FormId, type Recording, type TranscriptLine } from "@inborn/core";
+import { clock, formOf, FORMS, isDictated, isPaper, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type Recording, type TranscriptLine } from "@inborn/core";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Button, Segmented } from "../../components/shell/primitives";
 import { Header } from "../../components/shell/Screen";
+import { readsPhotos } from "../../documents/extract";
 import { afterSheetClose } from "../../lib/sheetHandover";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
@@ -23,6 +24,8 @@ import { useAppServices } from "../../services/AppServices";
 import { useType } from "../../services/type";
 import { AskSheet } from "../ask/AskSheet";
 import { pageMeta, placeIn } from "../home/meta";
+import { PaperSheet } from "../home/PaperSheet";
+import { usePaper } from "../home/usePaper";
 import { Card } from "./Card";
 import { Document } from "./Document";
 import { DownloadCard } from "./DownloadCard";
@@ -93,6 +96,7 @@ function Item({ service, state, row, written, line }: ItemProps) {
   const folders = useMemo(() => foldersOf(state.recordings), [state.recordings]);
   const cut = useCutShort(service, state, id);
   const closeSheet = () => setSheet(null);
+  const more = usePaper({ add: (sheets) => service.addPages(id, sheets), from: row.durationMs / PAGE_MS });
 
   const lines = written?.lines ?? [];
   const from = useRef(line);
@@ -238,7 +242,8 @@ function Item({ service, state, row, written, line }: ItemProps) {
       ) : null}
       <AskSheet visible={sheet === "ask"} onClose={closeSheet} service={service} ids={ids} scope={paper ? "paper" : "talk"} place={(l) => placeIn(t, row, l.startMs)} onSource={showSource} />
       <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={form} />
-      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={form} writes={writer.kind === "ready"} />
+      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={form} writes={writer.kind === "ready"} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
+      <PaperSheet flow={more} visible={sheet === null} />
       <FormsSheet visible={sheet === "forms"} onClose={closeSheet} title={t("form.make")} lead={leadGroup(prefs.dictationForm, forms[0]?.form)} without={forms.map((f) => f.form)} onPick={make} />
       <FolderSheet visible={sheet === "folder"} onClose={closeSheet} folders={folders} chosen={row.folder} onPick={(folder) => void service.putFolder(id, folder)} />
     </View>

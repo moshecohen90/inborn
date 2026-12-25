@@ -23,12 +23,14 @@ interface Props {
   form: RecordingForm | null;
   /** Whether this phone can write now. */
   writes: boolean;
+  /** A paper takes one more page; nothing else does. */
+  onAddPage?: () => void;
 }
 
 type Stage = "menu" | "rename" | "language" | "delete";
 
 /** The rest of what can be done with an item, one sheet that changes what it asks. */
-export function ItemMenu({ visible, onClose, service, row, written, form, writes }: Props) {
+export function ItemMenu({ visible, onClose, service, row, written, form, writes, onAddPage }: Props) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
@@ -66,6 +68,16 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
       <Sheet visible={visible} onClose={close} title={heading[stage]} testID="item-menu">
         {stage === "menu" ? (
           <>
+            {onAddPage ? (
+              <SheetItem
+                testID="item-add-page"
+                label={t("item.menu.addPage")}
+                onPress={() => {
+                  close();
+                  afterSheetClose(onAddPage);
+                }}
+              />
+            ) : null}
             <SheetItem testID="item-rename" label={t("chats.rename")} onPress={() => setStage("rename")} />
             {form ? (
               <>

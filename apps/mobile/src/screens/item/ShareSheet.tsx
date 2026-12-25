@@ -6,7 +6,7 @@ import { Sheet, SheetItem } from "../../components/chat/Sheet";
 import { PremiumTag } from "../../components/shell/PremiumTag";
 import { copyText } from "../../lib/clipboard";
 import { afterSheetClose } from "../../lib/sheetHandover";
-import { shareAudio, shareFile } from "../../lib/share";
+import { canSave, saveAudio, saveFile, shareAudio, shareFile } from "../../lib/share";
 import { useTheme } from "../../lib/theme";
 import { openPaywall, useEntitlement } from "../../licence";
 import type { RecordingsService, Written } from "../../recordings/service";
@@ -24,13 +24,18 @@ interface Props {
   form: RecordingForm | null;
 }
 
-/** Everything that can leave this item, and only by a tap here. */
+type What = RecordingFormat | "audio";
+type Saved = "yes" | "failed" | null;
+
+/** Everything that can leave this item, and only by a tap here. Where a file can also stay on the phone, the sheet asks which of the two. */
 export function ShareSheet({ visible, onClose, service, row, written, form }: Props) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
   const { can } = useEntitlement();
   const [copied, setCopied] = useState(false);
+  const [what, setWhat] = useState<What | null>(null);
+  const [saved, setSaved] = useState<Saved>(null);
   const paper = isPaper(row);
   const files = can("exportFiles");
   const lines = written?.lines ?? [];
@@ -64,6 +69,8 @@ export function ShareSheet({ visible, onClose, service, row, written, form }: Pr
     );
   const close = () => {
     setCopied(false);
+    setWhat(null);
+    setSaved(null);
     onClose();
   };
   const leave = (go: () => void) => () => {
@@ -74,10 +81,28 @@ export function ShareSheet({ visible, onClose, service, row, written, form }: Pr
     await copyText(String(make("text", !!notes).body));
     setCopied(true);
   };
-  const send = (format: RecordingFormat) => leave(() => void shareFile(make(format), t("share.title")).catch(warn));
-  const premium = (format: RecordingFormat) => (files ? send(format) : leave(() => openPaywall("exportFiles")));
-  const tag = files ? null : <PremiumTag />;
   const { audio } = row;
+  const audioName = safeFilename(row.title, "recording");
+  const send = (it: What) => leave(() => void (it !== "audio" ? shareFile(make(it), t("share.title")) : audio ? shareAudio(service.path(audio), audioName, t("share.title")) : Promise.resolve(false)).catch(warn));
+  const save = async (it: What) => {
+    setSaved(null);
+    try {
+      if (it !== "audio" ? await saveFile(make(it)) : audio && (await saveAudio(service.path(audio), audioName))) setSaved("yes");
+    } catch (e: unknown) {
+      warn(e);
+      setSaved("failed");
+    }
+  };
+  const take = (it: What) => (canSave() ? () => setWhat(it) : send(it));
+  const premium = (format: RecordingFormat) => (files ? take(format) : leave(() => openPaywall("exportFiles")));
+  const tag = files ? null : <PremiumTag />;
+  if (what)
+    return (
+      <Sheet visible={visible} onClose={close} title={t(`share.${what}`)} testID="share-sheet">
+        <SheetItem testID="share-save" label={t(saved === "yes" ? "share.saved" : saved === "failed" ? "share.saveFailed" : "share.save")} onPress={() => void save(what)} />
+        <SheetItem testID="share-send" label={t("chat.send")} onPress={send(what)} />
+      </Sheet>
+    );
   return (
     <Sheet visible={visible} onClose={close} title={t("share.title")} testID="share-sheet">
       {lines.length ? (
@@ -88,13 +113,13 @@ export function ShareSheet({ visible, onClose, service, row, written, form }: Pr
             </Text>
           ) : null}
           <SheetItem testID="share-copy" label={t(copied ? "share.copied" : document ? "share.copyForm" : notes ? "share.copyNotes" : "share.copyText")} onPress={() => void copy().catch(warn)} />
-          <SheetItem testID="share-text" label={t("share.text")} onPress={send("text")} />
+          <SheetItem testID="share-text" label={t("share.text")} onPress={take("text")} />
           <SheetItem testID="share-docx" label={t("share.docx")} trailing={tag} onPress={premium("docx")} />
           <SheetItem testID="share-html" label={t("share.html")} trailing={tag} onPress={premium("html")} />
           {paper ? null : <SheetItem testID="share-srt" label={t("share.srt")} trailing={tag} onPress={premium("srt")} />}
         </>
       ) : null}
-      {audio ? <SheetItem testID="share-audio" label={t("share.audio")} onPress={leave(() => void shareAudio(service.path(audio), safeFilename(row.title, "recording"), t("share.title")).catch(warn))} /> : null}
+      {audio ? <SheetItem testID="share-audio" label={t("share.audio")} onPress={take("audio")} /> : null}
     </Sheet>
   );
 }

@@ -5,6 +5,7 @@ interface NativeShareTarget {
   finishProcessText(text: string | null): boolean;
   hasProcessText(): boolean;
   contentMeta(uri: string): { name?: string | null; mimeType?: string | null } | null;
+  saveFile(uri: string, name: string, mimeType: string): Promise<boolean>;
   addListener(event: "onShare", listener: (payload: Record<string, unknown>) => void): { remove(): void };
 }
 
@@ -19,6 +20,9 @@ export function onShare(listener: (payload: Record<string, unknown>) => void): (
   const sub = native?.addListener("onShare", listener);
   return () => sub?.remove();
 }
+
+/** Android: asks where on the phone to keep a copy; false when the person leaves the picker. */
+export const saveToPhone = async (uri: string, name: string, mimeType: string): Promise<boolean> => (await native?.saveFile(uri, name, mimeType)) ?? false;
 
 /** "Replace" (text) sends the result back to the selecting app; null tells it the user cancelled. */
 export const finishProcessText = (text: string | null): boolean => native?.finishProcessText(text) ?? false;

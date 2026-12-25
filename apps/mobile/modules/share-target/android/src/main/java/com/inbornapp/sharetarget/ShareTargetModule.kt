@@ -4,17 +4,26 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Share target (spec §7.7): ACTION_SEND text or one file into the app, ACTION_PROCESS_TEXT through ProcessTextActivity.
  * Files are copied into the app cache while the intent's URI grant is alive; nothing is read later.
  */
 class ShareTargetModule : Module() {
+  private lateinit var saver: AppContextActivityResultLauncher<SaveRequest, Uri?>
+
   override fun definition() = ModuleDefinition {
     Name("ShareTarget")
 
@@ -53,10 +62,31 @@ class ShareTargetModule : Module() {
       if (name == null && type == null) null else mapOf("name" to name, "mimeType" to type)
     }
 
+    RegisterActivityContracts { saver = registerForActivityResult(SaveContract()) }
+
+    /** Copies a file of the app to where the person says; false when they leave the picker. */
+    AsyncFunction("saveFile") Coroutine { uri: String, name: String, mimeType: String ->
+      val target = saver.launch(SaveRequest(name, mimeType)) ?: return@Coroutine false
+      withContext(Dispatchers.IO) { save(File(requireNotNull(Uri.parse(uri).path)), target) }
+      true
+    }
+
     OnNewIntent { intent ->
       val activity = appContext.currentActivity
       val payload = (if (activity != null) payloadOf(activity, intent) else null) ?: PendingShare.take()
       if (payload != null) sendEvent("onShare", payload)
+    }
+  }
+
+  private fun save(source: File, target: Uri) {
+    val resolver = (appContext.reactContext ?: throw Exceptions.ReactContextLost()).contentResolver
+    try {
+      val output = resolver.openOutputStream(target) ?: throw IOException("no output")
+      output.use { o -> source.inputStream().use { it.copyTo(o) } }
+    } catch (e: Exception) {
+      // Half a file under the right name would pass for the document.
+      runCatching { DocumentsContract.deleteDocument(resolver, target) }
+      throw e
     }
   }
 

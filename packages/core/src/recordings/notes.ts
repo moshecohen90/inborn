@@ -24,8 +24,12 @@ const KINDS: readonly NoteKind[] = ["task", "decision", "date", "point"];
 
 /** Transcript tokens per request: measured on the writer, shorter parts find more of what was said and get less of it wrong. */
 export const PART_TOKENS = 1000;
+/** A contract or a record holds a fact in every line, and the items of a longer part are used up on its first clauses. */
+const PAPER_PART_TOKENS = 500;
 export const PART_ANSWER_TOKENS = 1000;
 const FINAL_ANSWER_TOKENS = 420;
+/** What the last request may read: the context less its rules and its answer. */
+const FINAL_TOKENS = 2800;
 /** Up to this many parts every small fact counts; a longer talk is asked for the weightier ones, or its list fills up with asides. */
 const SHORT_TALK_PARTS = 3;
 const ITEMS = 12;
@@ -124,11 +128,14 @@ export function partMessages(part: readonly TranscriptLine[], language: string |
 
 /** Title and summary of the whole, written from the parts. */
 export function finalMessages(parts: readonly NotesPart[], language: string | null, source: NotesSource = "talk"): Message[] {
+  let room = FINAL_TOKENS;
+  const fits = (text: string) => (room -= estimateTokens(text) + 4) >= 0;
+  /* Every part's summary comes before any part's details, so the end of a long document is still heard. */
+  const summaries = parts.map((p) => (fits(p.summary) ? p.summary : ""));
   const body = parts
-    .map((p, i) => {
-      const items = p.items.filter((it) => it.kind !== "point").map((it) => `- ${it.text}`);
-      return `Part ${i + 1}: ${p.summary}${items.length ? `\n${items.join("\n")}` : ""}`;
-    })
+    .map((p, i) => [`Part ${i + 1}: ${summaries[i]}`, ...p.items.filter((it) => it.kind !== "point" && fits(it.text)).map((it) => `- ${it.text}`)])
+    .filter((said, i) => summaries[i] || said.length > 1)
+    .map((said) => said.join("\n"))
     .join("\n\n");
   return [
     {
@@ -287,7 +294,7 @@ export interface WriteNotesOptions {
 /** The notes of a whole recording; null when aborted, or when the model wrote nothing usable. */
 export async function writeNotes(lines: readonly TranscriptLine[], o: WriteNotesOptions): Promise<WrittenNotes | null> {
   if (!lines.length) return null;
-  const { parts } = planNotes(lines);
+  const { parts } = planNotes(lines, o.source === "paper" ? PAPER_PART_TOKENS : PART_TOKENS);
   const maxItems = o.source !== "paper" && parts.length > SHORT_TALK_PARTS ? ITEMS_IN_LONG_TALK : ITEMS;
   const written: NotesPart[] = [...(o.done ?? [])].slice(0, parts.length);
   for (const part of parts.slice(written.length)) {

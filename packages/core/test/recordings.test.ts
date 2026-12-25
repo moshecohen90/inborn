@@ -253,6 +253,26 @@ describe("a paper", () => {
     expect(shown[3]!.lines).toHaveLength(3);
   });
 
+  it("is read in parts half as long, and the last request holds however many there are", async () => {
+    const long = talk(Array.from({ length: 1500 }, (_, i) => `Clause ${i}: the tenant pays the repair of the garden wall within thirty days.`));
+    let asked = 0;
+    let last = "";
+    await writeNotes(long, {
+      language: "en",
+      source: "paper",
+      durationMs: 5000,
+      complete: async (m) => {
+        asked++;
+        last = m[1]!.content;
+        return JSON.stringify({ summary: `This part, number ${asked}, is about the repair of the garden wall and who pays for it.`, items: [{ kind: "task", text: "Pay the repair of the garden wall within thirty days.", line: 1 }] });
+      },
+    });
+    const parts = asked - 1;
+    expect(parts).toBeGreaterThan(1.8 * planNotes(long).parts.length);
+    expect(estimateRagTokens(last)).toBeLessThan(3200);
+    expect(last).toContain(`number ${parts},`);
+  });
+
   it("is explained as a letter, not as a talk", () => {
     const [system, user] = partMessages(paperLines(letter), "en", "paper");
     expect(system!.content).toContain("letter or document");

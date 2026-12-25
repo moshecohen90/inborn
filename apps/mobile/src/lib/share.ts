@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
-import { File, Paths } from "expo-file-system";
+import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import { hasShareTarget, saveToPhone } from "../../modules/share-target";
 
 export interface ShareableFile {
   filename: string;
@@ -16,7 +17,41 @@ const UTI: Record<string, string> = {
   "audio/wav": "com.microsoft.waveform-audio",
 };
 
-const send = (uri: string, mimeType: string, dialogTitle: string) => Sharing.shareAsync(uri, { mimeType, dialogTitle, UTI: UTI[mimeType] ?? "public.plain-text" });
+const outgoing = () => new Directory(Paths.cache, "outgoing");
+
+function place(filename: string): File {
+  const dir = outgoing();
+  dir.create({ intermediates: true, idempotent: true });
+  return new File(dir, filename);
+}
+
+function written(file: ShareableFile): File {
+  const out = place(file.filename);
+  out.write(file.body);
+  return out;
+}
+
+/** The recording itself, under its title instead of its internal name. */
+async function audioCopy(uri: string, title: string): Promise<File> {
+  const from = new File(uri);
+  const out = place(`${title}${from.extension}`);
+  await from.copy(out, { overwrite: true });
+  return out;
+}
+
+const audioType = (file: File) => (file.extension === ".wav" ? "audio/wav" : "audio/mp4");
+
+const send = (file: File, mimeType: string, dialogTitle: string) => Sharing.shareAsync(file.uri, { mimeType, dialogTitle, UTI: UTI[mimeType] ?? "public.plain-text" });
+
+/** The app that receives a file may read it long after the share sheet closed, so the copies go at the next start and not sooner. */
+export function clearOutgoing(): void {
+  try {
+    const dir = outgoing();
+    if (dir.exists) dir.delete();
+  } catch (e: unknown) {
+    console.warn("[share] clear", e);
+  }
+}
 
 /** Hands a generated file to the system share sheet; the file lives in the app cache and never leaves by itself. */
 export async function shareFile(file: ShareableFile, dialogTitle: string): Promise<boolean> {
@@ -32,18 +67,31 @@ export async function shareFile(file: ShareableFile, dialogTitle: string): Promi
     return true;
   }
   if (!(await Sharing.isAvailableAsync())) return false;
-  const out = new File(Paths.cache, file.filename);
-  out.write(file.body);
-  await send(out.uri, file.mimeType, dialogTitle);
+  await send(written(file), file.mimeType, dialogTitle);
   return true;
 }
 
-/** The recording itself, under its title instead of its internal name. */
 export async function shareAudio(uri: string, title: string, dialogTitle: string): Promise<boolean> {
   if (!(await Sharing.isAvailableAsync())) return false;
-  const from = new File(uri);
-  const out = new File(Paths.cache, `${title}${from.extension}`);
-  await from.copy(out, { overwrite: true });
-  await send(out.uri, from.extension === ".wav" ? "audio/wav" : "audio/mp4", dialogTitle);
+  const out = await audioCopy(uri, title);
+  await send(out, audioType(out), dialogTitle);
   return true;
+}
+
+/** Android's share sheet has no way to keep a file on the phone, which is how it reaches a computer over a cable. The one of iOS has. */
+export const canSave = hasShareTarget;
+
+async function save(out: File, mimeType: string): Promise<boolean> {
+  try {
+    return await saveToPhone(out.uri, out.name, mimeType);
+  } finally {
+    if (out.exists) out.delete();
+  }
+}
+
+export const saveFile = async (file: ShareableFile): Promise<boolean> => save(written(file), file.mimeType);
+
+export async function saveAudio(uri: string, title: string): Promise<boolean> {
+  const out = await audioCopy(uri, title);
+  return save(out, audioType(out));
 }

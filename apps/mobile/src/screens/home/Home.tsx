@@ -71,7 +71,13 @@ export function Home() {
   const { pendingId, request, undo } = useUndo((id) => service?.remove(id));
   const open = useCallback((id: string, line?: number) => router.push({ pathname: "/item/[id]", params: { id, ...(line === undefined ? {} : { line: String(line) }) } }), [router]);
   const openRow = useCallback((id: string) => open(id), [open]);
-  const paper = usePaper({ importAudio: flow.importAudio, folder, onItem: (id) => front.current && open(id) });
+  const arrive = (id: string | null | undefined) => {
+    if (id && front.current) open(id);
+  };
+  const paper = usePaper({
+    add: async (sheets, language, name) => arrive(await service?.addPaper(sheets, language, name, folder)),
+    importAudio: async (file) => arrive(await flow.importAudio(file)),
+  });
   const openMenu = useCallback((id: string) => setMenu({ id, renaming: false }), []);
   if (!service || !state) return null;
 

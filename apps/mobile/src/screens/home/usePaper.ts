@@ -7,8 +7,8 @@ import { deleteFile, readHead, sizeOf, tempCopy } from "../../documents/files";
 import { isSound, ITEM_TYPES, pickedName } from "../../documents/office";
 import { pickPhoto, uprightPhoto } from "../../images/pick";
 import { afterSheetClose } from "../../lib/sheetHandover";
-import { useRecordings } from "../../recordings";
 import { hasWords, readPaper } from "../../recordings/readPaper";
+import type { Sheet } from "../../recordings/service";
 
 export type PaperStage =
   | { kind: "reading"; page: number }
@@ -37,9 +37,16 @@ interface Page {
 
 const PREVIEW = 200;
 
-/** From a paper in the hand or a file on the phone to an item: photograph or pick, read it here, open it. */
-export function usePaper({ importAudio, folder, onItem }: { importAudio: (file: { uri: string; name: string }) => Promise<string | null>; folder: string | null; onItem: (id: string) => void }): PaperFlow {
-  const { service } = useRecordings();
+interface Options {
+  /** What becomes of the pages once they are read. */
+  add: (sheets: Sheet[], language: string | null, name: string) => Promise<void>;
+  /** Pages the paper already has: the next one is counted after them. */
+  from?: number;
+  importAudio?: (file: { uri: string; name: string }) => Promise<void>;
+}
+
+/** From a paper in the hand or a file on the phone to its pages: photograph or pick, and read it here. */
+export function usePaper({ add, from = 0, importAudio }: Options): PaperFlow {
   const { t } = useTranslation();
   const [stage, setStage] = useState<PaperStage | null>(null);
   const [reading, setReading] = useState<PaperFlow["reading"]>(null);
@@ -57,7 +64,7 @@ export function usePaper({ importAudio, folder, onItem }: { importAudio: (file: 
     if (!shot.ok) return setStage(shot.reason === "cancelled" ? rest() : { kind: shot.reason === "permission" ? "denied" : "failed" });
     const ac = new AbortController();
     job.current = ac;
-    const page = kept.current.length + 1;
+    const page = from + kept.current.length + 1;
     setStage({ kind: "reading", page });
     let used = false;
     try {
@@ -82,10 +89,10 @@ export function usePaper({ importAudio, folder, onItem }: { importAudio: (file: 
     const pages = kept.current;
     kept.current = [];
     setStage(null);
-    if (!service || !pages.length) return;
+    if (!pages.length) return;
     try {
-      const sheets = pages.map((p, i) => ({ kind: "photo" as const, name: t("item.page", { page: i + 1 }), uri: p.uri, pages: [p.text] }));
-      onItem(await service.addPaper(sheets, detectLanguage(pages.map((p) => p.text).join("\n")), "", folder));
+      const sheets = pages.map((p, i) => ({ kind: "photo" as const, name: t("item.page", { page: from + i + 1 }), uri: p.uri, pages: [p.text] }));
+      await add(sheets, detectLanguage(pages.map((p) => p.text).join("\n")), "");
     } catch (e: unknown) {
       console.warn("[scan] keep", e);
       setStage({ kind: "failed" });
@@ -95,15 +102,10 @@ export function usePaper({ importAudio, folder, onItem }: { importAudio: (file: 
   };
 
   const open = async () => {
-    if (!service) return;
     const file = await chooseFile(ITEM_TYPES).catch(() => null);
     if (!file) return;
     const name = pickedName(file.uri, file.name);
-    if (isSound(file.uri, name)) {
-      const id = await importAudio({ uri: file.uri, name });
-      if (id) onItem(id);
-      return;
-    }
+    if (importAudio && isSound(file.uri, name)) return importAudio({ uri: file.uri, name });
     const ac = new AbortController();
     job.current = ac;
     let copy: string | null = null;
@@ -118,7 +120,7 @@ export function usePaper({ importAudio, folder, onItem }: { importAudio: (file: 
       }
       const { pages, language } = await readPaper({ uri: copy, name, kind, bytes }, { ...tools, signal: ac.signal, onPage: (page, all) => setReading({ name, page, pages: all }) });
       if (!pages.some(hasWords)) return setStage({ kind: "blankFile" });
-      onItem(await service.addPaper([{ kind: kind === "image" ? "photo" : kind === "pdf" ? "pdf" : "file", name, uri: copy, pages }], language, name, folder));
+      await add([{ kind: kind === "image" ? "photo" : kind === "pdf" ? "pdf" : "file", name, uri: copy, pages }], language, name);
     } catch (e: unknown) {
       if (ac.signal.aborted) return;
       console.warn("[open]", e);
