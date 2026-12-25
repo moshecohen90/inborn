@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Platform, StyleSheet, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
@@ -8,6 +8,7 @@ import { useAppServices } from "../../services/AppServices";
 import { Screen } from "../../components/shell/Screen";
 import { Button, Row, Section, Segmented } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
+import { ModelFiles } from "./ModelFiles";
 import { WipeSheet } from "./WipeSheet";
 import { storageSizes, type StorageSizes } from "./storageSizes";
 import { useType } from "../../services/type";
@@ -27,6 +28,7 @@ export function Storage() {
   const [confirmChats, setConfirmChats] = useState(false);
   const [wipeOpen, setWipeOpen] = useState(false);
   const [tick, setTick] = useState(0);
+  const remeasure = useCallback(() => setTick((n) => n + 1), []);
 
   useEffect(() => {
     let alive = true;
@@ -44,7 +46,7 @@ export function Storage() {
     const chats = await store.listChats();
     for (const c of chats) await store.deleteChat(c.id);
     setConfirmChats(false);
-    setTick((n) => n + 1);
+    remeasure();
   };
   const size = (n: number | null | undefined) => (n === null || n === undefined ? "—" : formatBytes(n));
 
@@ -57,6 +59,7 @@ export function Storage() {
         <Row testID="storage-reports" label={t("storage.reports")} sub={t("reports.row")} onPress={() => router.push("/settings/reports")} chevron />
         <DurableStorage theme={theme} />
       </Section>
+      <ModelFiles onChanged={remeasure} />
       <Text testID="storage-backup" style={[type.bodySmall, styles.note, { color: theme.text2 }]}>{t(Platform.OS === "web" ? "storage.backup.web" : Platform.OS === "android" ? "storage.backup.android" : "storage.backup")}</Text>
       <Text style={[type.bodySmall, { color: theme.text3 }]}>{t("storage.noSync")}</Text>
       <Section title={t("storage.actions")}>

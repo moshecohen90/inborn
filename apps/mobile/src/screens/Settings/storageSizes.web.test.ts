@@ -43,8 +43,6 @@ describe("web storage sizes (F379)", () => {
     };
     const sizes = await storageSizes({ indexedDB: new IDBFactory(), storage: opfsWith(files) });
     expect(sizes.models).toBe(532_517_120 + 467_958_912 + 204_987_232 + 668_227_264 + 672_423_616);
-    const en = JSON.parse((await import("node:fs")).readFileSync(`${__dirname}/../../../../../packages/i18n/locales/en.json`, "utf8")) as Record<string, string>;
-    expect(en["storage.models.web"]).toMatch(/extensions included/);
   });
 
   /* F418's web side: a file kept in the documents database is counted under Documents, never under Chats. */

@@ -47,8 +47,7 @@ vi.mock("./paths", () => ({
 }));
 vi.mock("./device", () => ({ readDevice: () => ({ os: "android", chip: "mid" }), freeDiskBytes: () => 64 * 1024 ** 3 }));
 vi.mock("./network", () => ({ networkKind: async () => "wifi", onNetworkChange: () => () => undefined }));
-vi.mock("./hf", () => ({ hfHeaders: () => ({}), hfSearchAvailable: () => false }));
-vi.mock("./hash", () => ({ fileGgufHeader: async () => null, fileSha256: async () => "" }));
+vi.mock("./hash", () => ({ fileSha256: async () => "" }));
 vi.mock("../licence/devFlags", () => ({ devBuild: () => false }));
 vi.mock("../services/storageFull", () => ({ reportStorageFull: () => undefined }));
 

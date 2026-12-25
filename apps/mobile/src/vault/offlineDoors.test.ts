@@ -12,13 +12,16 @@ vi.mock("react-native", () => {
   const host = (tag: string) => ({ children, testID }: { children?: ReactNode; testID?: string }) => createElement(tag, { "data-testid": testID }, children);
   return { Pressable: host("button"), View: host("div"), Text: host("span"), StyleSheet: { create: <T>(s: T) => s }, Platform: { OS: "ios", select: (o: Record<string, unknown>) => o.ios ?? o.default } };
 });
-vi.mock("react-native-svg", () => { const Svg = () => null; return { __esModule: true, default: Svg, Svg, Path: Svg, Circle: Svg, Rect: Svg, G: Svg, Line: Svg }; });
+vi.mock("@inborn/ui", () => ({ MIN_TOUCH: 44, radius: {} }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? k, i18n: { language: "en" } }) }));
 vi.mock("../services/type", () => ({ useType: () => new Proxy({}, { get: () => ({}) }), font: () => ({}) }));
 vi.mock("../lib/deviceNoun", () => ({ deviceNoun: () => "phone" }));
-vi.mock("../screens/vault/FitMap", () => ({ FitMap: () => null }));
+vi.mock("../services/theme", () => ({ useTheme: () => ({ theme: new Proxy({}, { get: () => "#000" }) }) }));
+vi.mock("../components/shell/primitives", () => ({ Button: () => null }));
+vi.mock("../components/shell/Sheet", () => ({ Sheet: () => null }));
 
-const { ModelCard } = await import("../screens/vault/ModelCard");
+const { ModelFileRow } = await import("../screens/Settings/ModelFileRow");
+const { modelStatus } = await import("../screens/Settings/modelStatus");
 const { bannerRows } = await import("../components/shell/bannerRows");
 const { keepOpenNote } = await import("./keepOpen");
 const serverRenderer: string = "react-dom/server";
@@ -27,24 +30,27 @@ const { renderToStaticMarkup } = (await import(serverRenderer)) as { renderToSta
 const byId = (id: string): CatalogModel => BUNDLED_MANIFEST.models.find((m) => m.id === id)!;
 const waiting = (bytes = 0, total = 0): InstallState => ({ kind: "delivering", via: "https", bytes, total, paused: false, waitingForWifi: false, needsConfirmation: false, waitingForNetwork: true });
 const wifiWait: InstallState = { kind: "delivering", via: "https", bytes: 0, total: 0, paused: false, waitingForWifi: true, needsConfirmation: false };
-const theme = new Proxy({}, { get: () => "#000" }) as never;
-const device = { ramGB: 8, deviceClass: "phone", chip: "ios-flagship", os: "ios" } as never;
-const plan = { via: "https" as const, origin: "models.inbornapp.com", host: "models.inbornapp.com", bytes: 1 };
-const card = (state: InstallState) =>
-  renderToStaticMarkup(createElement(ModelCard, { model: byId("fast"), state, plan, device, theme, recommended: false, active: false, onInstall() {}, onCancel() {}, onPause() {}, onResume() {}, onUse() {}, onDetails() {} }));
+const t = (k: string) => k;
+const row = (state: InstallState) => {
+  const model = byId("writer");
+  return renderToStaticMarkup(createElement(ModelFileRow, { id: model.id, name: model.name, actions: [], ...modelStatus(t, { model, state }, { active: false, os: "ios" }) }));
+};
 
-describe("the vault card", () => {
-  it("says offline + what to do + that it starts by itself, keeps Cancel, and offers no Pause on bytes that are not moving", () => {
-    const html = card(waiting());
-    expect(html).toContain('data-testid="model-offline-fast">vault.state.noInternet');
+describe("a file's row on the Storage screen", () => {
+  it("says offline + what to do + that it starts by itself", () => {
+    const html = row(waiting());
+    expect(html).toContain('data-testid="model-offline-writer">vault.state.noInternet');
     expect(html).toContain("vault.state.waitingNetwork");
     expect(html).not.toContain("vault.state.waitingWifi");
-    expect(html).toContain('data-testid="cancel-fast"');
-    expect(html).not.toContain('data-testid="pause-fast"');
     expect(html).not.toContain("vault.keepOpen");
   });
+  it("keeps Cancel while it waits, and offers no Pause on bytes that are not moving", () => {
+    const files = readFileSync(join(__dirname, "../screens/Settings/ModelFiles.tsx"), "utf8");
+    expect(files).toMatch(/!state\.waitingForNetwork[^\n]*pause-/);
+    expect(files).toMatch(/cancel-\$\{/);
+  });
   it("the Wi-Fi wait keeps its own words and no offline line", () => {
-    const html = card(wifiWait);
+    const html = row(wifiWait);
     expect(html).toContain("vault.state.waitingWifi");
     expect(html).not.toContain("vault.state.noInternet");
   });

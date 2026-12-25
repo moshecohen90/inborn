@@ -26,7 +26,7 @@ export default function Index() {
       onChatCreated={s.chatCreated}
       onNewChat={s.newChat}
       onOpenPaywall={openPaywall}
-      onOpenVault={(focus) => router.push(focus ? { pathname: "/vault", params: { focus } } : "/vault")}
+      onOpenStorage={() => router.push("/settings/storage")}
       onSwitchModel={(id) => {
         getVault().setDefault(id);
         void resetEngine().then(() => {

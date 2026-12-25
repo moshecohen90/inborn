@@ -9,7 +9,7 @@ import { deviceNoun } from "../lib/deviceNoun";
 import { modelCopy } from "../lib/models";
 import { languagesLine } from "../lib/languagesLine";
 import type { WebModelChoice } from "./modelChoice";
-import { removable, storedLine, type StoredState } from "./storedModels";
+import { storedLine, type StoredState } from "./storedModels";
 
 export interface ModelOptionsProps {
   choices: readonly WebModelChoice[];
@@ -17,24 +17,19 @@ export interface ModelOptionsProps {
   currentId: string | null;
   onChoose: (id: string) => void;
   theme: Theme;
-  /** Open on first render (the vault, where the list is the screen's subject). The door folds it away. */
-  open?: boolean;
   /** No switching while a download runs: the worker holds one job. */
   disabled?: boolean;
   /** Each row's line from the OPFS walk (`webStoredState`): installed, half-downloaded or not here, with its size once. */
   stateOf: (id: string) => StoredState;
-  /** The vault frees an installed model here; the offer in the empty chat does not. */
-  onRemove?: (id: string) => void;
 }
 
 /**
  * The other models this browser can run (Moshe, 24.9: recommend the best one for the device, and offer the rest
- * below it). One list for the download offer and the browser vault, so the two cannot
- * disagree about what is on offer here. Every number comes from the catalog: size, measured speed, languages.
+ * below it, folded). Every number comes from the catalog: size, measured speed, languages.
  */
-export function ModelOptions({ choices, currentId, onChoose, theme, open: initialOpen = false, disabled, stateOf, onRemove }: ModelOptionsProps) {
+export function ModelOptions({ choices, currentId, onChoose, theme, disabled, stateOf }: ModelOptionsProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(initialOpen);
+  const [open, setOpen] = useState(false);
   const others = choices.filter((c) => c.source.id !== currentId);
   if (!others.length) return null;
   return (
@@ -44,24 +39,22 @@ export function ModelOptions({ choices, currentId, onChoose, theme, open: initia
         <Text style={[styles.caption, styles.strong, { color: theme.text2 }]}>{t("web.models.more", { count: others.length })}</Text>
       </Pressable>
       {open
-        ? others.map((choice) => <OptionRow key={choice.source.id} choice={choice} state={stateOf(choice.source.id)} theme={theme} onChoose={onChoose} onRemove={onRemove} disabled={disabled} />)
+        ? others.map((choice) => <OptionRow key={choice.source.id} choice={choice} state={stateOf(choice.source.id)} theme={theme} onChoose={onChoose} disabled={disabled} />)
         : null}
     </View>
   );
 }
 
-function OptionRow({ choice, state, theme, onChoose, onRemove, disabled }: { choice: WebModelChoice; state: StoredState; theme: Theme; onChoose: (id: string) => void; onRemove?: (id: string) => void; disabled?: boolean }) {
+function OptionRow({ choice, state, theme, onChoose, disabled }: { choice: WebModelChoice; state: StoredState; theme: Theme; onChoose: (id: string) => void; disabled?: boolean }) {
   const { t, i18n } = useTranslation();
-  const [confirming, setConfirming] = useState(false);
   const { source, model, speed, languages, recommended } = choice;
   const names = languagesLine(languages.map((c) => t(`language.${c}`, { defaultValue: c })));
   const line = storedLine(state, formatModelBytes);
-  const canRemove = !!onRemove && removable(state);
   return (
     <View testID={`web-model-${source.id}`} style={[styles.row, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
       <Text style={[styles.name, { color: theme.text }]}>{source.name}</Text>
       {recommended ? <Text style={[styles.monoLabel, { color: theme.accent }]}>{t("models.recommended", { device: deviceNoun() })}</Text> : null}
-      {model ? <Text style={[styles.caption, { color: theme.text2 }]}>{modelCopy(t, model, { photos: false }).goodFor}</Text> : null}
+      {model ? <Text style={[styles.caption, { color: theme.text2 }]}>{modelCopy(t, model)}</Text> : null}
       <Text testID={`web-model-speed-${source.id}`} style={[styles.mono, { color: theme.text3 }]}>
         {speed ? t("vault.speed", { min: speed[0], max: speed[1], device: deviceNoun() }) : t("vault.speedUnknown", { device: deviceNoun() })}
       </Text>
@@ -73,36 +66,15 @@ function OptionRow({ choice, state, theme, onChoose, onRemove, disabled }: { cho
       <Text testID={`web-model-state-${source.id}`} style={[styles.mono, { color: state.kind === "installed" ? theme.sealed : theme.text2 }]}>
         {t(line.key, line.params)}
       </Text>
-      {confirming ? (
-        <View testID={`web-model-remove-confirm-${source.id}`} style={styles.confirm}>
-          <Text style={[styles.caption, { color: theme.text }]}>{t("vault.web.remove.confirm", { model: source.name, size: formatModelBytes(source.bytes) })}</Text>
-          <View style={styles.actions}>
-            <Pressable testID={`web-model-remove-go-${source.id}`} accessibilityRole="button" onPress={() => { setConfirming(false); onRemove?.(source.id); }} style={[styles.choose, styles.action, { borderColor: theme.danger }]}>
-              <Text style={[styles.caption, styles.strong, { color: theme.danger }]}>{t("vault.remove")}</Text>
-            </Pressable>
-            <Pressable testID={`web-model-remove-cancel-${source.id}`} accessibilityRole="button" onPress={() => setConfirming(false)} style={[styles.choose, styles.action, { borderColor: theme.border }]}>
-              <Text style={[styles.caption, styles.strong, { color: theme.text }]}>{t("vault.cancel")}</Text>
-            </Pressable>
-          </View>
-        </View>
-      ) : (
-        <View style={styles.actions}>
-          <Pressable
-            testID={`web-model-choose-${source.id}`}
-            accessibilityRole="button"
-            disabled={disabled}
-            onPress={() => onChoose(source.id)}
-            style={[styles.choose, styles.action, { borderColor: theme.border, opacity: disabled ? 0.5 : 1 }]}
-          >
-            <Text style={[styles.caption, styles.strong, { color: theme.text }]}>{state.kind === "installed" ? t("vault.use") : t("web.models.choose")}</Text>
-          </Pressable>
-          {canRemove ? (
-            <Pressable testID={`web-model-remove-${source.id}`} accessibilityRole="button" disabled={disabled} onPress={() => setConfirming(true)} style={[styles.choose, styles.action, { borderColor: theme.border }]}>
-              <Text style={[styles.caption, styles.strong, { color: theme.text }]}>{t("vault.remove")}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      )}
+      <Pressable
+        testID={`web-model-choose-${source.id}`}
+        accessibilityRole="button"
+        disabled={disabled}
+        onPress={() => onChoose(source.id)}
+        style={[styles.choose, { borderColor: theme.border, opacity: disabled ? 0.5 : 1 }]}
+      >
+        <Text style={[styles.caption, styles.strong, { color: theme.text }]}>{state.kind === "installed" ? t("vault.use") : t("web.models.choose")}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -117,7 +89,4 @@ const styles = StyleSheet.create({
   mono: { ...font("mono"), fontSize: 11, letterSpacing: 0.3 },
   monoLabel: { ...font("mono", "500"), fontSize: 10, letterSpacing: 0.9, textTransform: "uppercase" },
   choose: { minHeight: MIN_TOUCH, marginTop: 4, paddingHorizontal: 14, borderWidth: 1, borderRadius: radius.control, alignItems: "center", justifyContent: "center" },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  action: { flexGrow: 1, flexBasis: 120 },
-  confirm: { gap: 4 },
 });

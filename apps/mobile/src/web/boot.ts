@@ -1,14 +1,22 @@
-import { ALLOWED_MODEL_HOSTS } from "@inborn/core";
+import { ALLOWED_MODEL_HOSTS, BUNDLED_MANIFEST, modelParts } from "@inborn/core";
 import { classifyDevice, readDeviceSignals, type DeviceGate } from "./deviceGate";
 import { WebModelDelivery, fetchManifest, type CatalogError, type WebModelSource } from "./modelDelivery";
 import type { RoomNote, StorageRoom } from "@inborn/core";
 import { chosenSource, webModelChoices, webRoom, webRoomNote, type WebModelChoice } from "./modelChoice";
-import { deleteModel, inventoryStatus, modelStatus, opfsInventory, opfsSupported, readyModelStatus, storageEstimate, type ModelStatus, type OpfsInventory } from "./opfs";
+import { deleteModel, deleteStored, inventoryPaths, inventoryStatus, modelStatus, opfsInventory, opfsSupported, readyModelStatus, storageEstimate, type ModelStatus, type OpfsInventory } from "./opfs";
 import { chromePromptApiAvailable } from "./chromeNano";
 import { readEnginePref, readModelPref, writeModelPref, type WebEngine } from "./prefs";
 import { removable, storedState, type StoredState } from "./storedModels";
 import { saveDoorReturn, type DoorReturn } from "./doorReturn";
 import { bootLanguage } from "./language";
+import { PERSIST_KEY } from "./durable";
+
+/** A photo pack or document index an older version downloaded; nothing uses it now, and only the reader deletes it. */
+export interface StoredExtension {
+  id: string;
+  paths: string[];
+  bytes: number;
+}
 
 /** Everything the web tier decides before the first screen: gate, which model, whether it is already on this device. */
 export interface WebBoot {
@@ -16,7 +24,7 @@ export interface WebBoot {
   engine: WebEngine;
   chromePromptApi: boolean;
   opfs: boolean;
-  /** Every model this browser can install, best first; the empty chat's offer and the vault read this one list. */
+  /** Every model this browser can install, best first; the empty chat's offer and Storage read this one list. */
   choices: WebModelChoice[];
   /** The chosen one (the reader's pick, else the recommendation): what the engine loads and the door offers. */
   source: WebModelSource | null;
@@ -25,6 +33,7 @@ export interface WebBoot {
   status: ModelStatus;
   /** Every offered model's file in this browser's storage, from one OPFS walk; `choices[].installed` and `status` are read from it. */
   stored: ReadonlyMap<string, ModelStatus>;
+  extensions: StoredExtension[];
   /** Free space when the page loaded: the ranking behind `choices` read it, and the sheet must read the same. */
   room: StorageRoom | null;
   /** Set when that space, and nothing else, made the recommendation a smaller model. */
@@ -63,7 +72,7 @@ export function prepareWebBoot(): Promise<WebBoot> {
     const source = chosenSource(choices, readModelPref());
     const status: ModelStatus = (source && statusOf.get(source.id)) || { kind: "missing" };
     const roomNote = webRoomNote({ sources, gate, languageCode, room });
-    boot = { gate, engine: chromePromptApi ? engine : "wllama", chromePromptApi, opfs, choices, source, catalogError: catalog.error, status, stored: statusOf, room, roomNote };
+    boot = { gate, engine: chromePromptApi ? engine : "wllama", chromePromptApi, opfs, choices, source, catalogError: catalog.error, status, stored: statusOf, extensions: inventory ? storedExtensions(inventory) : [], room, roomNote };
     return boot;
   })();
   return pending;
@@ -84,10 +93,18 @@ export async function chooseWebModel(id: string): Promise<WebModelSource | null>
   return choice.source;
 }
 
-/** What the vault, the Model sheet and the door say about one offered model: in use, installed, half-downloaded or not here. */
+/** What Storage and the download offer say about one offered model: in use, installed, half-downloaded or not here. */
 export function webStoredState(b: WebBoot, id: string): StoredState {
   const choice = b.choices.find((c) => c.source.id === id);
   return storedState(b.stored.get(id) ?? { kind: "missing" }, choice?.source.bytes ?? 0, b.engine !== "chrome-nano" && b.source?.id === id);
+}
+
+function storedExtensions(inventory: OpfsInventory): StoredExtension[] {
+  return BUNDLED_MANIFEST.models
+    .filter((m) => m.role === "vision" || m.role === "embedding")
+    .map((m) => ({ id: m.id, paths: modelParts(m).flatMap((p) => inventoryPaths(inventory, p.file)) }))
+    .filter((e) => e.paths.length > 0)
+    .map((e) => ({ ...e, bytes: e.paths.reduce((sum, path) => sum + (inventory.files.get(path) ?? 0), 0) }));
 }
 
 function applyInventory(b: WebBoot, inventory: OpfsInventory): void {
@@ -95,6 +112,7 @@ function applyInventory(b: WebBoot, inventory: OpfsInventory): void {
   b.stored = stored;
   b.choices = b.choices.map((c) => ({ ...c, installed: stored.get(c.source.id)?.kind === "ready" }));
   if (b.source) b.status = stored.get(b.source.id) ?? b.status;
+  b.extensions = storedExtensions(inventory);
 }
 
 const storedListeners = new Set<() => void>();
@@ -114,18 +132,41 @@ export async function refreshStoredModels(): Promise<void> {
   for (const fn of storedListeners) fn();
 }
 
-/** Frees a model the page does not run: the GGUF and its sidecars go. */
-export async function removeWebModel(id: string): Promise<boolean> {
+/** Frees one model: the GGUF and its sidecars go. The page reloads at `to` when it was running that model, because the engine is chosen once per page load. */
+export async function removeWebModel(id: string, to: string): Promise<boolean> {
   const b = webBoot();
   const choice = b.choices.find((c) => c.source.id === id);
-  if (!choice || !removable(webStoredState(b, id))) return false;
+  const state = webStoredState(b, id);
+  if (!choice || !removable(state)) return false;
   await deleteModel(choice.source.file);
   await refreshStoredModels();
+  const next = b.choices.find((c) => c.installed)?.source.id ?? null;
+  if (!next) forgetProtection();
+  if (state.kind === "in-use") {
+    writeModelPref(next);
+    location.assign(to);
+  }
   return true;
 }
 
+/* The record says a model was kept here; without it the empty chat would blame the browser for a file the reader removed. */
+function forgetProtection(): void {
+  try {
+    localStorage.removeItem(PERSIST_KEY);
+  } catch {
+    /* no localStorage: nothing was recorded either */
+  }
+}
+
+export async function removeWebExtension(id: string): Promise<void> {
+  const extension = webBoot().extensions.find((e) => e.id === id);
+  if (!extension) return;
+  await deleteStored(extension.paths);
+  await refreshStoredModels();
+}
+
 /**
- * The vault took another model. One this browser holds loads at once; one it does not opens the
+ * Storage took another model. One this browser holds loads at once; one it does not opens the
  * door, which remembers the screen and the model the reader came from so its back arrow can return there.
  */
 export async function switchWebModel(id: string, from: Omit<DoorReturn, "prev">): Promise<void> {

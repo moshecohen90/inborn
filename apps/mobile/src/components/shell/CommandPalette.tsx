@@ -55,7 +55,6 @@ export function CommandPalette({ visible, onClose }: { visible: boolean; onClose
     () => [
       { key: "new-chat", label: t("chats.new"), run: () => s.newChat() },
       { key: "documents", label: t("documents.title"), run: () => (hasPanel(mode) ? openSidePanel({ kind: "documents" }) : router.push("/documents")) },
-      { key: "vault", label: t("vault.title"), run: () => router.push("/vault") },
       { key: "proof", label: t("proof.title"), run: () => router.push("/proof") },
       { key: "settings", label: t("settings.title"), run: () => router.push("/settings") },
     ],

@@ -86,7 +86,7 @@ export async function deleteModel(file: string): Promise<void> {
   for (const name of [file, `${file}.json`, `${file}.state.json`]) await dir.removeEntry(name).catch(() => undefined);
 }
 
-/* "cache" is wllama's own OPFS cache: the embedder GGUF it fetched by URL. */
+/* "cache" is wllama's own OPFS cache: where older versions left the photo packs and the document index. */
 const STORED_DIRS = [MODELS_DIR, "cache"];
 
 /** One walk of what the app keeps in OPFS: every file's size, and the verified-download record beside each model. */
@@ -129,7 +129,21 @@ export const inventoryBytes = (inv: OpfsInventory): number => [...inv.files.valu
 /** The same verdict as `modelStatus`, read from the walk instead of a second look at the disk. */
 export const inventoryStatus = (inv: OpfsInventory, file: string): ModelStatus => statusFrom(inv.files.get(`${MODELS_DIR}/${file}`), inv.metas.get(file) ?? null);
 
-/** Bytes of every file the app keeps in OPFS; the Storage screen, the space figures and the vault's model rows read this one walk. */
+/** Paths of a model file wherever it was cached: wllama puts a hash before the name and keeps a record beside it. */
+export const inventoryPaths = (inv: OpfsInventory, file: string): string[] => [...inv.files.keys()].filter((path) => path.includes(file));
+
+export async function deleteStored(paths: readonly string[]): Promise<void> {
+  const root = await navigator.storage.getDirectory();
+  for (const path of paths) {
+    const [dir, name] = path.split("/") as [string, string];
+    await root
+      .getDirectoryHandle(dir)
+      .then((d) => d.removeEntry(name))
+      .catch(() => undefined);
+  }
+}
+
+/** Bytes of every file the app keeps in OPFS; the Storage screen, the space figures and the model rows read this one walk. */
 export async function opfsModelBytes(storage: StorageManager): Promise<number> {
   return inventoryBytes(await opfsInventory(storage));
 }

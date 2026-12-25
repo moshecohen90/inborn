@@ -65,7 +65,6 @@ vi.mock("../src/vault/paths", () => ({
 }));
 vi.mock("../src/vault/device", () => ({ readDevice: () => ({ os: "ios", chip: "high", ramGB: 8 }), freeDiskBytes: () => 64 * 1024 ** 3 }));
 vi.mock("../src/vault/hash", () => ({
-  fileGgufHeader: async () => null,
   fileSha256: async (f: FakeFile) => (f.uri === BUNDLED ? instant.sha256 : (BUNDLED_MANIFEST.models.flatMap(modelParts).find((p) => f.uri.endsWith(`/${p.file}`))?.sha256 ?? "")),
 }));
 vi.mock("../src/vault/devFlags", () => ({ DEV_MODELS_BASE_URL: undefined, devBuild: () => false }));
@@ -213,6 +212,6 @@ describe("round 129 · a model file gone at use time heals the vault", () => {
     expect(chat).toMatch(/onSwitchModel\?\.\(back\)/);
     expect(chat).toContain("useSyncExternalStore(subscribeVault, missingSnapshot)");
     const en = JSON.parse(readFileSync(join(__dirname, "../../../packages/i18n/locales/en.json"), "utf8")) as Record<string, string>;
-    expect(en["chat.modelMissing"]).toBe("{model} is no longer on this {device}. Download it again in the vault.");
+    expect(en["chat.modelMissing"]).toBe("{model} is no longer on this {device}. Download it again in Storage.");
   });
 });

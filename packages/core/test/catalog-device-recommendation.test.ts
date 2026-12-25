@@ -15,6 +15,10 @@ describe("one recommended model per device (F345)", () => {
             expect(deviceRecommendation({ use: "chat", languageCode, device, installed: ["instant"], catalog })?.model.id, `${deviceClass} ${chip} ${ramGB} ${languageCode}`).toBe(pickDefault(catalog, device)?.id);
           }
   });
+  it("a Pro computer with 16 GB hears about Sharp", () => {
+    const device: DeviceProfile = { ramGB: 16, deviceClass: "desktop", pro: true };
+    expect(deviceRecommendation({ use: "chat", languageCode: "en", device, installed: [], catalog })?.model.id).toBe("sharp");
+  });
 });
 
 describe("free space in the one recommendation (F13)", () => {

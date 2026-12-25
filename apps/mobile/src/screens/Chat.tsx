@@ -151,8 +151,8 @@ export interface ChatProps {
   onNewChat?: () => void;
   /** Value moments (§12.3): the PRO tags. Carries why the tap was refused. */
   onOpenPaywall?: (reason?: PaywallReason) => void;
-  /** The vault; `focus` is the catalog id of the card an "install X" entry point is about, scrolled to and marked. */
-  onOpenVault?: (focus?: string) => void;
+  /** Settings › Storage, where a phone or a computer with no model gets one. */
+  onOpenStorage?: () => void;
   /** §7.8 advice card "Switch": the vault's default changes and this chat remounts on the new model. */
   onSwitchModel?: (id: string) => void;
   /** The shell's seal state ("loading" while the first model pack is still arriving, §8.8). */
@@ -179,7 +179,7 @@ const photoName = (label: string, at = new Date()): string => `${label} ${at.get
 
 const CONTINUE_PROMPT = CONTINUE_INSTRUCTION;
 
-export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
+export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onOpenPaywall, onOpenStorage, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
   const type = useType();
   const fontScale = useFontScale();
   const { t, i18n } = useTranslation();
@@ -1277,7 +1277,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onO
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
               {t("onboarding.headline", { device: deviceNoun() })}
             </Text>
-            {noModel && sealOverride !== "loading" ? <EmptyModel onGet={() => onOpenVault?.(getVault().recommendedId())} /> : null}
+            {noModel && sealOverride !== "loading" ? <EmptyModel onGet={() => onOpenStorage?.()} /> : null}
           </View>
         }
         renderItem={({ item }) =>
