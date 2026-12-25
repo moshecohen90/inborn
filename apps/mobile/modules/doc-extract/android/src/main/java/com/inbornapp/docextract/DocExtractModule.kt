@@ -144,12 +144,15 @@ class DocExtractModule : Module() {
           if (langs.isEmpty()) throw ExtractException("ERR_NO_OCR", "no OCR language data bundled")
           val api = tessFor(langs.joinToString("+"))
           val bitmap = android.graphics.BitmapFactory.decodeFile(path(imageUri).absolutePath) ?: throw ExtractException("ERR_IMAGE", "cannot decode image")
-          api.setImage(bitmap)
+          val lit = evenLight(bitmap)
+          bitmap.recycle()
+          api.setImage(lit)
           val text = api.utF8Text ?: ""
           val confidence = api.meanConfidence()
+          val pieces = textPieces(api, lit.width, lit.height)
           api.clear()
-          bitmap.recycle()
-          promise.resolve(mapOf("text" to text, "confidence" to confidence / 100.0))
+          lit.recycle()
+          promise.resolve(mapOf("text" to text, "confidence" to confidence / 100.0, "pieces" to pieces))
         } catch (e: ExtractException) {
           promise.reject(e.code, e.message, e)
         } catch (e: Throwable) {

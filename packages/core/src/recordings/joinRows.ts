@@ -1,0 +1,57 @@
+/** A piece of text the photo reader found and its box, as shares of the page (0 to 1) measured from the top left. */
+export interface TextPiece {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Running text in two columns has two wide pieces side by side; a table row has a narrow one. */
+const WIDE = 0.3;
+/** About six degrees: a hand-held photo. Further off, a cell lines up with the row above or below its own. */
+const TILT = 0.1;
+
+const apart = (a: TextPiece, b: TextPiece) => a.x + a.width <= b.x || b.x + b.width <= a.x;
+const levelOf = (p: TextPiece, tilt: number) => p.y + p.height / 2 - tilt * (p.x + p.width / 2);
+
+/** The tilt at which the most pieces stand level with a neighbour. A few thousandths too much, and a dose joins the wrong medicine. */
+function tiltOf(pieces: readonly TextPiece[]): number {
+  const pairs = pieces.flatMap((a, i) => pieces.slice(i + 1).filter((b) => apart(a, b) && Math.abs(levelOf(a, 0) - levelOf(b, 0)) < TILT).map((b) => [a, b] as const));
+  let best = { tilt: 0, score: 0 };
+  for (let step = 0; step <= 100; step++) {
+    /* From straight outwards, so an even score keeps the smaller tilt. */
+    const tilt = (step % 2 ? 1 : -1) * Math.ceil(step / 2) * (TILT / 50);
+    const score = pairs.reduce((sum, [a, b]) => sum + Math.max(0, 1 - Math.abs(levelOf(a, tilt) - levelOf(b, tilt)) / (Math.min(a.height, b.height) / 3)), 0);
+    if (score > best.score * 1.02) best = { tilt, score };
+  }
+  return best.tilt;
+}
+
+/** Pieces that stand on one printed line, from the top of the page down. */
+export function rowsOf(pieces: readonly TextPiece[]): TextPiece[][] {
+  const tilt = tiltOf(pieces);
+  const level = (p: TextPiece) => levelOf(p, tilt);
+  const rows: TextPiece[][] = [];
+  for (const p of [...pieces].sort((a, b) => level(a) - level(b))) {
+    const row = rows.slice(-3).find((r) => r.every((o) => apart(o, p)) && r.some((o) => Math.abs(level(o) - level(p)) < Math.min(o.height, p.height) / 2));
+    if (row) row.push(p);
+    else rows.push([p]);
+  }
+  const fromRight = pieces.filter((p) => /[֐-ۿ]/u.test(p.text)).length * 2 > pieces.length;
+  return rows.map((r) => r.sort((a, b) => (fromRight ? b.x - a.x : a.x - b.x)));
+}
+
+/**
+ * The text of a photographed page with every table row on one line. Readers hand over a table column by column, and then nobody can
+ * tell which dose belongs to which medicine. A page without a table comes back as the reader wrote it (`asRead`).
+ */
+export function joinRows(pieces: readonly TextPiece[], asRead = pieces.map((p) => p.text).join("\n")): string {
+  const rows = rowsOf(pieces);
+  const page = Math.max(...pieces.map((p) => p.x + p.width)) - Math.min(...pieces.map((p) => p.x));
+  const shared = rows.filter((r) => r.length > 1);
+  const columns = shared.filter((r) => Math.min(...r.map((p) => p.width)) > page * WIDE);
+  if (columns.length * 2 >= shared.length) return asRead;
+  /* A row of a table is a thought of its own: the blank lines keep paperParagraphs from running it into the next one. */
+  return rows.map((r) => (r.length > 1 ? `\n${r.map((p) => p.text).join(" ")}\n` : r[0]!.text)).join("\n");
+}

@@ -1,0 +1,452 @@
+{
+ "language": "de",
+ "dictations": [
+  {
+   "id": "de-attendance-1",
+   "form": "attendance",
+   "lines": [
+    [
+     "Aktenvermerk Nerenz, Herausgabe der Negative aus dem aufgelösten Fotostudio.",
+     "matter"
+    ],
+    [
+     "Mandantin hier in der Kanzlei, halbe Stunde, die Tochter hat draußen gewartet.",
+     "matter"
+    ],
+    [
+     "Der frühere Mitinhaber hat die Schachteln beim Räumen mitgenommen.",
+     "facts"
+    ],
+    [
+     "Die Scans haben sie damals auf zwei Festplatten verteilt.",
+     "facts"
+    ],
+    [
+     "Mitgebracht hat sie eine handschriftliche Liste der Schachteln, mit Filmtiteln am Rand.",
+     "facts"
+    ],
+    [
+     "Ich habe ihr erklärt, dass wir die Nutzung der Bilder und die Herausgabe der Negative getrennt betrachten müssen.",
+     "advice"
+    ],
+    [
+     "Sie will vor allem die beschrifteten Hüllen wiederhaben, in der Reihenfolge, in der sie im Regal standen.",
+     "instructions"
+    ],
+    [
+     "Keine Forderung wegen der Scans in das erste Schreiben aufnehmen.",
+     "instructions"
+    ],
+    [
+     "Ach, bei einer Schachtel steht auf ihrer Liste Kopien, da waren laut Mandantin trotzdem Originale drin.",
+     "facts"
+    ],
+    [
+     "Geraten, die Liste erst mal so zu lassen und die Abweichung gesondert festzuhalten.",
+     "advice"
+    ],
+    [
+     "Sie ist damit einverstanden, dass ich zunächst beim Kollegen auf der Gegenseite anrufe.",
+     "instructions"
+    ],
+    [
+     "Liste einscannen und die Stelle mit den Kopien für den Rückruf markieren.",
+     "actions"
+    ],
+    [
+     "Anruf bei der Gegenseite am Mittwoch, Wiedervorlage für Montag danach.",
+     "actions"
+    ],
+    [
+     "Besprechung mit dreißig Minuten erfassen.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "de-client-1",
+   "form": "client",
+   "lines": [
+    [
+     "Es geht um die Anmeldung des neuen Vorstands Ihres Reparaturvereins zum Vereinsregister.",
+     "background"
+    ],
+    [
+     "Das Protokoll hatten wir im September zusammen durchgesehen, weil dort die Annahme der Wahl fehlte.",
+     "background"
+    ],
+    [
+     "Die Erklärungen zur Annahme haben wir mit der Anmeldung eingereicht.",
+     "background"
+    ],
+    [
+     "Das Registergericht hat uns inzwischen die Eintragung bestätigt.",
+     "progress"
+    ],
+    [
+     "Im aktuellen Auszug sind die beiden neuen Vorstandsmitglieder mit der gemeinsamen Vertretungsbefugnis aufgeführt.",
+     "progress"
+    ],
+    [
+     "Den Auszug finden Sie in der Anlage, den können Sie an Ihre Bank weitergeben.",
+     "next"
+    ],
+    [
+     "Die Bank hatte Sie beim letzten Mal auch nach dem Wortlaut der Satzung gefragt.",
+     "background"
+    ],
+    [
+     "Bitte schicken Sie ihr dann gleich die Satzung mit, die Sie mir im September gegeben haben.",
+     "next"
+    ],
+    [
+     "Ich habe die Papierausfertigung der Anmeldung heute zurückbekommen.",
+     "progress"
+    ],
+    [
+     "Wenn Sie die für Ihren Ordner brauchen, legen wir sie Ihnen zur Abholung bereit.",
+     "next"
+    ],
+    [
+     "Geben Sie mir bitte bis Freitag kurz Bescheid, ob Sie sie abholen möchten.",
+     "next"
+    ],
+    [
+     "Mit freundlichen Grüßen.",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "de-visit-1",
+   "form": "visit",
+   "lines": [
+    [
+     "Stomasprechstunde, es brennt seit dem Wechsel auf die kleineren Basisplatten.",
+     "subjective"
+    ],
+    [
+     "Beim Sitzen zieht es unten, im Liegen merkt sie fast nichts.",
+     "subjective"
+    ],
+    [
+     "Gestern zweimal gewechselt, weil es unter dem Rand feucht war.",
+     "subjective"
+    ],
+    [
+     "Schutzfilm benutzt sie wie bisher, gestern zusätzlich noch ein Puder aus dem alten Set.",
+     "subjective"
+    ],
+    [
+     "Befund.",
+     "other",
+     "objective"
+    ],
+    [
+     "Haut auf sechs Uhr flach gerötet, randnah zwei kleine nässende Stellen.",
+     "objective"
+    ],
+    [
+     "Auf der abgenommenen Platte findet sich unten Stuhl unter der Klebefläche.",
+     "objective"
+    ],
+    [
+     "Das Stoma selbst rosig, im Sitzen verläuft unten eine tiefe Hautfalte.",
+     "objective"
+    ],
+    [
+     "Am ehesten irritative Hautschädigung durch Unterlaufen der Platte.",
+     "assessment"
+    ],
+    [
+     "Heute Sitz im Sitzen angepasst und die Versorgung mit einem modellierbaren Ring neu angelegt.",
+     "plan"
+    ],
+    [
+     "Sie hat noch erzählt, das Brennen beginnt meistens, wenn sie länger in der Küche steht.",
+     "subjective"
+    ],
+    [
+     "Das zusätzliche Puder bis zur Kontrolle weglassen und die Haut beim Wechsel zusammen mit der Pflege anschauen.",
+     "plan"
+    ],
+    [
+     "Kontrolle am Donnerstag, bei erneuter Undichtigkeit vorher in der Stomasprechstunde melden.",
+     "plan"
+    ]
+   ]
+  },
+  {
+   "id": "de-referral-1",
+   "form": "referral",
+   "lines": [
+    [
+     "Überweisung von Herrn Delwing in Ihre phlebologische Sprechstunde wegen anhaltender Schwellung am linken Unterschenkel nach Thrombose.",
+     "reason"
+    ],
+    [
+     "Die tiefe Beinvenenthrombose war vor zwei Jahren, die ersten Befunde liegen in Kopie bei.",
+     "history"
+    ],
+    [
+     "Damals kam er mit dem Kniestrumpf gut zurecht, inzwischen rollt ihm der Bund bei der Arbeit ein.",
+     "history"
+    ],
+    [
+     "Er ist in einer Druckerei und verbringt einen großen Teil der Schicht an derselben Maschine im Stehen.",
+     "history"
+    ],
+    [
+     "Abends spannt es mehr, morgens bekommt er den Schuh meist leichter an.",
+     "history"
+    ],
+    [
+     "Bei mir am frühen Nachmittag links eindrückbares Ödem bis etwa Mitte Unterschenkel.",
+     "findings"
+    ],
+    [
+     "Haut am Innenknöchel bräunlich verfärbt, keine offene Stelle.",
+     "findings"
+    ],
+    [
+     "Fußpulse beidseits tastbar.",
+     "findings"
+    ],
+    [
+     "Die letzte Strumpfversorgung ist laut Herrn Delwing noch aus der Zeit vor seinem Stellenwechsel.",
+     "history"
+    ],
+    [
+     "Ich bitte um duplexsonografische Verlaufskontrolle und eine Empfehlung zur weiteren Kompression.",
+     "request"
+    ],
+    [
+     "Falls eine neue Versorgung sinnvoll ist, bitte auch kurz angeben, welche Länge Sie für den Alltag empfehlen.",
+     "request"
+    ],
+    [
+     "Regulärer Termin ist aus meiner Sicht ausreichend, Befundbericht bitte an die Hausarztpraxis.",
+     "request"
+    ]
+   ]
+  },
+  {
+   "id": "de-phone-1",
+   "form": "phone",
+   "lines": [
+    [
+     "Rückruf beim Sohn von Frau Reswin, palliativ zu Hause versorgt.",
+     "concern"
+    ],
+    [
+     "Er fragt wegen des trockenen Mundes, vor allem wenn sie nachmittags länger schläft.",
+     "concern"
+    ],
+    [
+     "Beim Essen lässt sie sich Zeit, sagt er, und beim Trinken hat sie sich heute nicht verschluckt.",
+     "concern"
+    ],
+    [
+     "Er hat von der Pflege Tupfer bekommen und traut sich noch nicht richtig an die Mundpflege ran.",
+     "concern"
+    ],
+    [
+     "Ich habe ihm erklärt, dass er die Lippen und den vorderen Mund vorsichtig befeuchten kann, wenn sie wach ist.",
+     "advice"
+    ],
+    [
+     "Wenn sie den Kopf wegdreht, soll er eine Pause machen.",
+     "advice"
+    ],
+    [
+     "Er wollte vorhin gleich den ganzen Mund auswischen, weil er hinten an der Zunge einen Belag sieht.",
+     "concern"
+    ],
+    [
+     "Den Belag soll er erst mal in Ruhe lassen.",
+     "advice"
+    ],
+    [
+     "Weiteres: Die Pflege schaut sich den Mund heute beim Abendbesuch an und zeigt ihm die Handgriffe.",
+     "followup"
+    ],
+    [
+     "Ich gebe den Hinweis zum Belag mit in die Übergabe.",
+     "followup"
+    ],
+    [
+     "Bei neu auftretenden Schmerzen gleich bei uns melden.",
+     "followup"
+    ],
+    [
+     "Morgen Vormittag melde ich mich noch einmal bei ihm.",
+     "followup"
+    ]
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "id": "de-fix-1",
+   "lines": [
+    "Den Abdruck hat sie am Mittwoch abgeholt, ach Quatsch, am Donnerstag."
+   ],
+   "want": [
+    "Den Abdruck hat sie am Donnerstag abgeholt."
+   ],
+   "must": [
+    "am Donnerstag abgeholt"
+   ],
+   "never": [
+    "Mittwoch",
+    "ach Quatsch"
+   ]
+  },
+  {
+   "id": "de-fix-2",
+   "lines": [
+    "Befund über der linken Schulterblattkante.",
+    "Bitte links durch rechts ersetzen."
+   ],
+   "want": [
+    "Befund über der rechten Schulterblattkante.",
+    ""
+   ],
+   "must": [
+    "rechten Schulterblattkante"
+   ],
+   "never": [
+    "linken",
+    "ersetzen"
+   ]
+  },
+  {
+   "id": "de-fix-3",
+   "lines": [
+    "Die Spedition hat sich ohne jede Entschuldigung auf diesen Punkt berufen."
+   ],
+   "want": [
+    "Die Spedition hat sich ohne jede Entschuldigung auf diesen Punkt berufen."
+   ],
+   "must": [
+    "Entschuldigung",
+    "Punkt"
+   ],
+   "never": []
+  },
+  {
+   "id": "de-fix-4",
+   "lines": [
+    "Die Korrektur der Brille hat beim Lesen nichts geändert."
+   ],
+   "want": [
+    "Die Korrektur der Brille hat beim Lesen nichts geändert."
+   ],
+   "must": [
+    "Korrektur der Brille"
+   ],
+   "never": []
+  },
+  {
+   "id": "de-fix-5",
+   "lines": [
+    "Er ist einverstanden Komma sobald die Bank die neue Anschrift bestätigt hat."
+   ],
+   "want": [
+    "Er ist einverstanden, sobald die Bank die neue Anschrift bestätigt hat."
+   ],
+   "must": [
+    "einverstanden, sobald"
+   ],
+   "never": [
+    "Komma"
+   ]
+  },
+  {
+   "id": "de-fix-6",
+   "lines": [
+    "Noch offen Doppelpunkt die Abholung des zweiten Rollstuhls."
+   ],
+   "want": [
+    "Noch offen: die Abholung des zweiten Rollstuhls."
+   ],
+   "must": [
+    "offen: die"
+   ],
+   "never": [
+    "Doppelpunkt"
+   ]
+  },
+  {
+   "id": "de-fix-7",
+   "lines": [
+    "Die Quittung lautet auf 76 Euro.",
+    "Die Quittung kam gestern per Post.",
+    "Beim Betrag bitte 67 Euro."
+   ],
+   "want": [
+    "Die Quittung lautet auf 67 Euro.",
+    "Die Quittung kam gestern per Post.",
+    ""
+   ],
+   "must": [
+    "auf 67 Euro"
+   ],
+   "never": [
+    "76 Euro",
+    "Beim Betrag"
+   ]
+  },
+  {
+   "id": "de-fix-8",
+   "lines": [
+    "Für den Rückruf Frau Merten, nein, Frau Merzen vormerken."
+   ],
+   "want": [
+    "Für den Rückruf Frau Merzen vormerken."
+   ],
+   "must": [
+    "Frau Merzen"
+   ],
+   "never": [
+    "Merten",
+    "nein"
+   ]
+  },
+  {
+   "id": "de-fix-9",
+   "lines": [
+    "Die Anlage ist noch beim Mandanten.",
+    "Den Satz streichen, die Anlage liegt in der Handakte."
+   ],
+   "want": [
+    "Die Anlage liegt in der Handakte.",
+    ""
+   ],
+   "must": [
+    "liegt in der Handakte"
+   ],
+   "never": [
+    "noch beim Mandanten",
+    "streichen"
+   ]
+  },
+  {
+   "id": "de-fix-10",
+   "lines": [
+    "Sie kam mit der Nachbarin, genauer gesagt mit der Hausmeisterin zur Anprobe."
+   ],
+   "want": [
+    "Sie kam mit der Hausmeisterin zur Anprobe."
+   ],
+   "must": [
+    "mit der Hausmeisterin"
+   ],
+   "never": [
+    "Nachbarin",
+    "genauer gesagt"
+   ]
+  }
+ ]
+}

@@ -22,14 +22,6 @@ pub struct ModelFile {
   pub size_bytes: u64,
 }
 
-#[derive(Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct DiskSpace {
-  pub free_bytes: u64,
-  pub total_bytes: u64,
-  pub dir: String,
-}
-
 pub fn vault_dir(app: &AppHandle) -> Result<PathBuf, String> {
   let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("models");
   std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -51,12 +43,6 @@ pub fn list(app: &AppHandle) -> Result<Vec<ModelFile>, String> {
     .collect();
   files.sort_by(|a, b| a.id.cmp(&b.id));
   Ok(files)
-}
-
-pub fn space(app: &AppHandle) -> Result<DiskSpace, String> {
-  let dir = vault_dir(app)?;
-  let stats = fs4::statvfs(&dir).map_err(|e| e.to_string())?;
-  Ok(DiskSpace { free_bytes: stats.available_space(), total_bytes: stats.total_space(), dir: dir.to_string_lossy().into_owned() })
 }
 
 fn is_gguf(path: &Path) -> bool {
@@ -134,16 +120,6 @@ pub fn import_via_dialog(app: &AppHandle) {
 #[tauri::command]
 pub fn models_list(app: AppHandle) -> Result<Vec<ModelFile>, String> {
   list(&app)
-}
-
-#[tauri::command]
-pub fn models_space(app: AppHandle) -> Result<DiskSpace, String> {
-  space(&app)
-}
-
-#[tauri::command]
-pub async fn models_import(app: AppHandle, source: String) -> Result<ModelFile, String> {
-  tauri::async_runtime::spawn_blocking(move || import(&app, Path::new(&source))).await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

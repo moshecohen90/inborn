@@ -41,8 +41,6 @@ import { readPrefs, writePrefs, type DocumentPrefs } from "./prefs";
 /* The gate owns the reasons, so a new one cannot be reported here and go unhandled there. */
 import type { AttachmentBlock } from "../lib/docsGate";
 
-/** Free tier attaches one file of up to 20 pages (spec §7.3); Pro indexes everything, page by page. */
-export const FREE_PAGE_CAP = 20;
 /* The size every stored index was cut to, so an old and a new file give passages of one length. */
 const WORD_INDEX_CONTEXT = 512;
 /** Attachment keys with this prefix belong to a chat not created yet and are never saved. */
@@ -273,7 +271,7 @@ export class DocumentLibrary {
   // ---- import -------------------------------------------------------------------
 
   /** Copies the file in, sniffs it, records it and queues indexing. Failures are recorded on the document, never thrown. */
-  async importFile(sourceUri: string, name: string, opts: { pageCap?: number } = {}): Promise<DocumentRecord> {
+  async importFile(sourceUri: string, name: string): Promise<DocumentRecord> {
     await this.ready();
     const id = newId();
     const bytes = sizeOf(sourceUri);
@@ -300,7 +298,7 @@ export class DocumentLibrary {
           delete fresh.error;
           delete fresh.reindexFrom;
           this.commit(fresh);
-          this.enqueue(twin.id, { pageCap: opts.pageCap });
+          this.enqueue(twin.id);
           return this.docs.get(twin.id) ?? fresh;
         }
         if (uri !== twin.uri && twinGone) this.commit({ ...twin, uri });
@@ -319,21 +317,17 @@ export class DocumentLibrary {
     this.docs.set(id, doc);
     await this.store!.putDocument(doc);
     this.notify();
-    if (doc.status === "queued") this.enqueue(id, { pageCap: opts.pageCap });
+    if (doc.status === "queued") this.enqueue(id);
     return doc;
   }
 
   // ---- indexing -----------------------------------------------------------------
 
-  private pageCaps = new Map<string, number>();
-
-  private enqueue(id: string, opts: { startOver?: boolean; pageCap?: number } = {}): void {
+  private enqueue(id: string, opts: { startOver?: boolean } = {}): void {
     if (this.jobs.has(id)) return;
     this.jobs.set(id, { abort: new AbortController(), startOver: opts.startOver ?? false });
     const doc = this.docs.get(id);
     if (doc && doc.status !== "queued") this.commit({ ...doc, status: "queued" });
-    if (opts.pageCap) this.pageCaps.set(id, opts.pageCap);
-    else this.pageCaps.delete(id);
     this.queue.push(id);
     void this.pump();
   }
@@ -388,7 +382,6 @@ export class DocumentLibrary {
       store,
       ocr,
       signal: job.abort.signal,
-      maxPages: this.pageCaps.get(id),
       chunk: chunkFor(WORD_INDEX_CONTEXT),
       onProgress: (p) => {
         this.progress.set(id, p);

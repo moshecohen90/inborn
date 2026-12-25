@@ -5,13 +5,13 @@ import { useTheme } from "../../services/theme";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
-import { sellable, type PaywallReason, type ProductId, type Store } from "@inborn/core";
+import type { PaywallPlace, PaywallReason, ProductId, Store } from "@inborn/core";
 import { DEV_AUTOBUY, DEV_RESULT_FILE, devBuild } from "../../licence/devFlags";
 import { useLicenceState } from "../../licence/hooks";
 import { writeLicenceResult } from "../../licence/storage";
 import { LicenceKeySheet } from "./LicenceKeySheet";
 import { TierCard } from "./TierCard";
-import { CompareTable } from "./CompareTable";
+import { ValueLines } from "./ValueLines";
 import { WebStoreBlock } from "./WebStoreBlock";
 import { useType } from "../../services/type";
 
@@ -27,7 +27,7 @@ export interface PaywallScreenProps {
 
 const storeName = (t: (k: string) => string, store: Store | null): string => (store === "app-store" ? t("paywall.store.appStore") : store === "play" ? t("paywall.store.play") : store === "microsoft-store" ? t("paywall.store.microsoft") : t("paywall.store.licenceKey"));
 
-/** S60 Pro paywall (spec §8.7, §12): one line on why paying once is honest, one card, Restore, Family Sharing note, the one-store rule. */
+/** S60: why it opened, what Premium does beside what Free does, one price, Restore, the one-store rule. */
 export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScreenProps) {
   const type = useType();
   const { t, i18n } = useTranslation();
@@ -62,7 +62,8 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
 
   const store = manager.store;
   const tier = state.entitlement.tier;
-  const offers = manager.offers().filter((o) => sellable(o.tier));
+  const offers = manager.offers();
+  const place: PaywallPlace = store === "licence-key" || store === "microsoft-store" ? "computer" : "phone";
   const busyProduct = state.purchase.kind === "purchasing" ? state.purchase.productId : null;
   const owned = tier !== "free";
   const purchase = state.entitlement.purchase;
@@ -103,6 +104,8 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
             {t(`paywall.why.${reason}`)}
           </Text>
         ) : null}
+
+        {store === null ? null : <ValueLines place={place} theme={theme} />}
 
         {owned ? (
           <View testID="owned" style={[styles.owned, { borderColor: theme.sealed, backgroundColor: theme.surface1 }]}>
@@ -150,11 +153,8 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
           </View>
         ) : null}
 
-        <CompareTable theme={theme} owned={owned ? tier : undefined} />
-
         <Text style={[type.bodySmall, styles.footer, { color: theme.text2 }]}>{t("paywall.footer")}</Text>
         {store ? <Text style={[type.bodySmall, styles.footer, { color: theme.text3 }]}>{t("paywall.oneStore", { store: storeName(t, store) })}</Text> : null}
-        {store === "play" ? <Text style={[type.bodySmall, styles.footer, { color: theme.text3 }]}>{t("paywall.play.acknowledge")}</Text> : null}
         <View style={styles.legal}>
           <Pressable accessibilityRole="link" onPress={() => onOpenDoc?.("terms")} style={styles.legalLink}>
             <Text style={[type.mono, styles.mono, { color: theme.text2 }]}>{t("paywall.terms")}</Text>

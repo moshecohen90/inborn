@@ -1,5 +1,5 @@
 import { CJK, sentences } from "./transcript";
-import type { Recording, TranscriptLine } from "./types";
+import type { Recording, RecordingPaper, TranscriptLine } from "./types";
 
 /**
  * A letter or a document kept on its own is an item like a recording: its sentences are the lines notes and answers
@@ -17,6 +17,12 @@ export const isThick = (r: Pick<Recording, "origin" | "durationMs">): boolean =>
 
 /** 1-based. */
 export const pageAt = (ms: number): number => Math.floor(ms / PAGE_MS) + 1;
+
+/** The kept file a page (1-based) was read from, and its place in that file; null where the file has no pages to look at. */
+export function pageSource(papers: readonly RecordingPaper[], page: number): { paper: RecordingPaper; index: number } | null {
+  const paper = papers.find((p) => p.kind !== "file" && page >= p.firstPage && page < p.firstPage + p.pages);
+  return paper ? { paper, index: page - paper.firstPage } : null;
+}
 
 const LIST_LINE = /^\s*(?:[-*•·–]|\d{1,2}[.)]|[a-z][.)])\s/iu;
 const STOPS = /[.!?…:。！？：]["”’)]?$/u;

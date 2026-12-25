@@ -1,0 +1,58 @@
+import { useTranslation } from "react-i18next";
+import { FORMS, type Form, type FormId } from "@inborn/core";
+import { Icon } from "@inborn/ui";
+import { StyleSheet, View } from "react-native";
+import { Sheet, SheetItem } from "../../components/chat/Sheet";
+import { MonoLabel } from "../../components/shell/primitives";
+import { useTheme } from "../../lib/theme";
+
+type T = (key: string) => string;
+
+/** What a form covers, in one line. */
+export const formOutline = (t: T, form: Form): string => form.sections.map((s) => t(`form.${form.id}.${s.id}`)).join(" · ");
+
+interface Props {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  /** The profession whose forms come first. */
+  lead: Form["group"] | null;
+  /** Forms that are there already. */
+  without?: readonly FormId[];
+  /** Set where one of them is the standing choice; "clean" = no form. */
+  chosen?: FormId | "clean" | null;
+  onPick: (form: FormId) => void;
+  onClean?: () => void;
+}
+
+/** The documents a dictation or a conversation can be made into, by profession. */
+export function FormsSheet({ visible, onClose, title, lead, without = [], chosen, onPick, onClean }: Props) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const groups: Form["group"][] = lead === "medicine" ? ["medicine", "law"] : ["law", "medicine"];
+  const mark = (id: FormId | "clean") => (chosen === id ? <Icon name="check" size={20} color={theme.accent} /> : null);
+  return (
+    <Sheet visible={visible} onClose={onClose} title={title} testID="forms-sheet">
+      {onClean ? <SheetItem testID="form-clean" label={t("form.clean")} hint={t("form.cleanHint")} trailing={mark("clean")} onPress={onClean} /> : null}
+      {groups.map((group) => {
+        const own = FORMS.filter((f) => f.group === group && !without.includes(f.id));
+        if (!own.length) return null;
+        return (
+          <View key={group} style={styles.group}>
+            <View style={styles.label}>
+              <MonoLabel>{t(`form.group.${group}`)}</MonoLabel>
+            </View>
+            {own.map((f) => (
+              <SheetItem key={f.id} testID={`pick-${f.id}`} label={t(`form.${f.id}`)} hint={formOutline(t, f)} trailing={mark(f.id)} onPress={() => onPick(f.id)} />
+            ))}
+          </View>
+        );
+      })}
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  group: { paddingTop: 12 },
+  label: { paddingHorizontal: 12 },
+});

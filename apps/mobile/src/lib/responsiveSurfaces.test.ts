@@ -13,11 +13,10 @@ describe("responsive surfaces", () => {
     for (const hook of ["useContentMaxWidth", "useActionMaxWidth"]) expect(shell).toContain(hook);
   });
 
-  it("caps the two screens that build their own root instead of using Screen", () => {
-    for (const file of ["screens/documents/DocumentsScreen.tsx", "screens/vault/VaultScreen.tsx"]) {
-      expect(read(file), file).toContain("useContentMaxWidth");
-      expect(read(file), file).toContain("maxWidth: contentMax");
-    }
+  it("caps the screen that builds its own root instead of using Screen", () => {
+    const documents = read("screens/documents/DocumentsScreen.tsx");
+    expect(documents).toContain("useContentMaxWidth");
+    expect(documents).toContain("maxWidth: contentMax");
   });
 
   it("keeps the composer field one row tall, and grows it on the web where nothing else does (F111)", () => {
@@ -36,7 +35,7 @@ describe("responsive surfaces", () => {
 
   it("routes stacked page actions through the one wrapper that caps them (F110)", () => {
     expect(read("components/shell/primitives.tsx")).toContain("useActionMaxWidth");
-    for (const file of ["screens/Proof/Proof.tsx", "screens/vault/VaultEntry.web.tsx", "screens/documents/DocumentsScreen.tsx"]) {
+    for (const file of ["screens/Proof/Proof.tsx", "screens/documents/DocumentsScreen.tsx"]) {
       expect(read(file), file).toContain("<Actions");
     }
   });

@@ -1,4 +1,4 @@
-import type { MeterState } from "@inborn/core";
+import type { FormId, MeterState } from "@inborn/core";
 import type { ThemeMode } from "@inborn/ui";
 
 export type AutoDeleteDays = 0 | 1 | 7 | 30;
@@ -23,8 +23,8 @@ export interface Prefs {
   clipboardExpirySec: number;
   /** Family-safe mode (§11.1 Guideline 1.2): on by default, adults may turn it off in Settings. */
   contentSafety: boolean;
-  /** Was asked once to tell the people in the room before recording them. */
-  toldAboutRecording: boolean;
+  /** The document a new dictation becomes by itself; null = not chosen yet, "clean" = its text only. */
+  dictationForm: FormId | "clean" | null;
   meter: MeterState;
 }
 
@@ -37,7 +37,7 @@ export const defaultPrefs = (now: number): Prefs => ({
   autoDeleteDays: 0,
   clipboardExpirySec: 0,
   contentSafety: true,
-  toldAboutRecording: false,
+  dictationForm: null,
   meter: { outBytes: 0, inBytes: 0, lastTx: 0, lastRx: 0, since: now },
 });
 

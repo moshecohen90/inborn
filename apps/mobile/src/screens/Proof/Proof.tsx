@@ -4,8 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import Constants from "expo-constants";
 import * as Application from "expo-application";
-import * as Device from "expo-device";
-import { HF_CDN_HOST, HF_HOST, MODELS_HOST, daysSince, formatBytes, formatModelBytes, networkAllowlist } from "@inborn/core";
+import { MODELS_HOST, daysSince, formatBytes, formatModelBytes, networkAllowlist } from "@inborn/core";
 import { Icon, radius } from "@inborn/ui";
 import { useTheme } from "../../services/theme";
 import { useAppServices } from "../../services/AppServices";
@@ -32,9 +31,8 @@ export function Proof() {
   const { meter, networkLog, sealState, delivery } = useAppServices();
   const [logOpen, setLogOpen] = useState(false);
   const webDelivery = useMemo(lastWebDelivery, []);
-  const iosMajor = Platform.OS === "ios" ? parseInt(String(Device.osVersion ?? "0"), 10) || 0 : 0;
   const platform = Platform.OS === "android" ? "android" : Platform.OS === "ios" ? "ios" : "web";
-  const allow = networkAllowlist(platform, iosMajor);
+  const allow = networkAllowlist(platform);
   const sealLabel = sealState === "unsealed" ? t("proof.unsealed") : sealState === "lan" ? t("proof.lan") : t("proof.sealed");
   const sealColor = sealState === "unsealed" ? theme.danger : sealState === "lan" ? theme.accent : theme.sealed;
   const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "0.0.1";
@@ -54,7 +52,7 @@ export function Proof() {
         {allow.length === 0 ? <Line text={t("proof.allowlist.none")} /> : null}
         {Platform.OS === "android" ? <Line text={t("proof.allowlist.play")} /> : null}
         {allow.map((a) => (
-          <Line key={a.host} mono={a.host} text={a.host === HF_HOST ? t("proof.allowlist.hf") : a.host === HF_CDN_HOST ? t("proof.allowlist.hfCdn") : t("proof.allowlist.models")} />
+          <Line key={a.host} mono={a.host} text={t("proof.allowlist.models")} />
         ))}
       </Section>
 

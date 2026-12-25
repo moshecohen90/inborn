@@ -1,19 +1,15 @@
 import { AppState, Platform } from "react-native";
 import { DownloadTask, File, type DownloadPauseState, type DownloadTaskOptions } from "expo-file-system";
-import { ALLOWED_MODEL_HOSTS, HF_HOST, httpsUrl, isNoSpaceError, modelParts, requestBytes, resumePlan, shouldWait, type CatalogModel, type InstallEvent, type ModelPart } from "@inborn/core";
+import { ALLOWED_MODEL_HOSTS, httpsUrl, isNoSpaceError, modelParts, requestBytes, resumePlan, shouldWait, type CatalogModel, type InstallEvent, type ModelPart } from "@inborn/core";
 import type { DeliveryContext, DeliveryPlan, ModelDelivery } from "./delivery";
 import { DEV_MODEL_HOST, devBuild } from "./devFlags";
-import { hfHeaders, hfSearchAvailable } from "./hf";
 import { recordTransfer } from "../proof/transfers";
 import { fileSize, modelFile, partialFile, safeDelete } from "./paths";
 import { CONNECTION_LOST, FETCH_FAILED, NOT_CONNECTED, dropOnSimulatedOffline, simulatedOffline } from "./devOffline";
 
 /* Dev bundles may also talk to the local stand-in (scripts/serve-models.mjs); store bundles never (spec §5.1). */
 export const DEV_MODEL_HOSTS: readonly string[] = devBuild() ? ["127.0.0.1", "localhost", "10.0.2.2", ...(DEV_MODEL_HOST ? [DEV_MODEL_HOST] : [])] : [];
-/* huggingface.co joins the list only where the in-app search exists (§7.2: iOS, desktop); Android stays store-only. */
-export const allowedHosts = (): readonly string[] => [...ALLOWED_MODEL_HOSTS, ...(hfSearchAvailable() ? [HF_HOST] : []), ...DEV_MODEL_HOSTS];
-
-const isHf = (model: CatalogModel): boolean => model.delivery.some((d) => d.kind === "hf");
+export const allowedHosts = (): readonly string[] => [...ALLOWED_MODEL_HOSTS, ...DEV_MODEL_HOSTS];
 
 const hostOf = (url: string): string => new URL(url).hostname;
 
@@ -65,7 +61,7 @@ export class HttpsDelivery implements ModelDelivery {
   plan(model: CatalogModel): DeliveryPlan | null {
     const url = this.url(model);
     if (!url || Platform.OS === "web") return null;
-    return { via: isHf(model) ? "hf" : "https", origin: hostOf(url), host: hostOf(url), bytes: model.bytes };
+    return { via: "https", origin: hostOf(url), host: hostOf(url), bytes: model.bytes };
   }
 
   locate(model: CatalogModel): string | null {
@@ -100,12 +96,9 @@ export class HttpsDelivery implements ModelDelivery {
       return;
     }
     const saved = this.ctx.savedDownload(model.id) as SavedDownload | undefined;
-    /* A gated repository needs the user's token; models.inbornapp.com gets no header at all. */
-    const headers = isHf(model) ? await hfHeaders() : undefined;
     let written = 0;
     const opts: DownloadTaskOptions = {
       sessionType: DOWNLOAD_SESSION,
-      ...(headers && Object.keys(headers).length ? { headers } : {}),
       onProgress: ({ bytesWritten }) => {
         written = bytesWritten;
         progress(bytesWritten);
@@ -264,7 +257,7 @@ export class HttpsDelivery implements ModelDelivery {
   /** Real size from a HEAD before anything is written (spec S30 edge cases). */
   private async head(url: string): Promise<{ total: number; etag?: string; acceptRanges: boolean }> {
     if (simulatedOffline()) throw new TypeError(FETCH_FAILED);
-    const r = await fetch(url, { method: "HEAD", headers: hostOf(url) === HF_HOST ? await hfHeaders() : undefined });
+    const r = await fetch(url, { method: "HEAD" });
     recordTransfer({ host: hostOf(url), bytesOut: requestBytes(url, "HEAD"), bytesIn: 0, purpose: "model" });
     if (!r.ok) throw new Error(`HEAD ${r.status} from ${hostOf(url)}`);
     return { total: Number(r.headers.get("content-length") ?? 0), etag: r.headers.get("etag") ?? undefined, acceptRanges: r.headers.get("accept-ranges") === "bytes" };

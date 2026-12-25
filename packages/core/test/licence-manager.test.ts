@@ -116,7 +116,7 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     await manager.start();
     expect(manager.tier).toBe("pro");
     expect(manager.state).toMatchObject({ phase: "ready", storeReachable: true, familyShareable: true, entitlement: { tier: "pro", fromCache: false } });
-    expect(manager.can("documents")).toBe(true);
+    expect(manager.can("fullRecordings")).toBe(true);
     expect(provider.finished).toEqual(["2000000123456789"]);
     expect(cache.saves).toBe(1);
     expect(manager.priceOf(PRODUCTS.pro)).toMatchObject({ display: "19,99 €", fromStore: true });

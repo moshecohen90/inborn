@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { formatModelBytes } from "@inborn/core";
-import { inventoryBytes, inventoryStatus, opfsInventory, opfsModelBytes, statusFrom, type ModelMeta } from "./opfs";
+import { inventoryBytes, inventoryPaths, inventoryStatus, opfsInventory, opfsModelBytes, statusFrom, type ModelMeta } from "./opfs";
 import { removable, storedLine, storedState } from "./storedModels";
 import { doorBack } from "./doorReturn";
 import { webStoredState, type WebBoot } from "./boot";
@@ -62,15 +62,21 @@ describe("one OPFS walk behind every stored-model line (F445)", () => {
     const fastFiles = FAST + JSON.stringify(meta(FAST)).length;
     expect(total - (await opfsModelBytes(afterRemove))).toBe(fastFiles);
   });
+  it("a removal names every file of that model and no other model's", async () => {
+    const inv = await opfsInventory(both());
+    expect(inventoryPaths(inv, "instant.gguf").sort()).toEqual(["models/instant.gguf", "models/instant.gguf.json", "models/instant.gguf.state.json"]);
+    expect(inventoryPaths(inv, "instant-photo.gguf")).toEqual(["cache/instant-photo.gguf"]);
+    expect(inventoryPaths(inv, "sharp.gguf")).toEqual([]);
+  });
 });
 
 describe("what a row says about a stored model (F445)", () => {
-  it("the model the page runs is in use and stays; another verified one is installed and can be removed", () => {
+  it("the model the page runs is in use, another verified one is installed, and either can be removed", () => {
     const inUse = storedState({ kind: "ready", meta: meta(INSTANT) }, INSTANT, true);
     const installed = storedState({ kind: "ready", meta: meta(FAST) }, FAST, false);
     expect(inUse).toEqual({ kind: "in-use", bytes: INSTANT });
     expect(installed).toEqual({ kind: "installed", bytes: FAST });
-    expect(removable(inUse)).toBe(false);
+    expect(removable(inUse)).toBe(true);
     expect(removable(installed)).toBe(true);
   });
   it("a half-downloaded file takes room, so it can be removed too; a missing one cannot", () => {
@@ -107,13 +113,13 @@ describe("the door's way back (F445)", () => {
     expect(doorBack(r, ["fast"], "instant")).toEqual(r);
     expect(doorBack(r, [], "instant")).toBeNull();
   });
-  it("returns to the vault whatever is installed: the vault needs no model", () => {
-    const r = { to: "/vault", prev: "fast" };
+  it("returns to Storage whatever is installed: Storage needs no model", () => {
+    const r = { to: "/settings/storage", prev: "fast" };
     expect(doorBack(r, [], "instant")).toEqual(r);
   });
   it("no arrow without a record, or on the door for the very model the reader came from", () => {
     expect(doorBack(null, ["fast"], "instant")).toBeNull();
-    expect(doorBack({ to: "/vault", prev: "instant" }, ["fast"], "instant")).toBeNull();
+    expect(doorBack({ to: "/settings/storage", prev: "instant" }, ["fast"], "instant")).toBeNull();
   });
 });
 
@@ -122,14 +128,10 @@ const en = JSON.parse(read("../../../../packages/i18n/locales/en.json")) as Reco
 
 describe("what the screens print (F445)", () => {
   it("no screen claims that choosing another model replaces the stored one", () => {
-    expect(en["vault.web.explain"]).not.toMatch(/replace|one model at a time/i);
-    expect(en["vault.web.explain"]).toMatch(/until you remove/);
+    for (const [key, text] of Object.entries(en)) if (/^(vault|web|storage)\./.test(key)) expect(text, key).not.toMatch(/one model at a time|replaces (it|the)/i);
   });
-  it("the vault's tier card no longer prints the file name", () => {
-    const vault = read("../screens/vault/VaultEntry.web.tsx");
-    expect(vault).not.toContain("boot.source.file");
-    expect(vault).not.toContain("vault.web.size");
-    expect(en["vault.web.size"]).toBeUndefined();
+  it("a model's row names the model, never its file", () => {
+    expect(read("../screens/Settings/BrowserModelFiles.tsx")).not.toMatch(/source\.file\b/);
   });
   it("the offer keeps a back arrow except while bytes move, and the empty chat wires it to the recorded way back", () => {
     expect(read("ModelOffer.tsx")).toContain("<Header back={!busy} onBack={onBack} />");
@@ -140,7 +142,10 @@ describe("what the screens print (F445)", () => {
     expect(empty).toContain('const holdsModel = boot.choices.some((c) => c.installed) || boot.status.kind === "partial";');
     expect(empty).toContain('note={!holdsModel && lastProtection() ? t("web.modelGone") : null}');
   });
-  it("the vault offers Remove on stored models", () => {
-    expect(read("../screens/vault/VaultEntry.web.tsx")).toContain("onRemove={(id) => void removeWebModel(id)}");
+  it("Storage asks before it removes a stored model, and the page stays on Storage", () => {
+    const files = read("../screens/Settings/BrowserModelFiles.tsx");
+    expect(files).toContain('const HERE = "/settings/storage";');
+    expect(files).toMatch(/onRemove\(\{[^\n]*remove: \(\) => void removeWebModel\(source\.id, HERE\)/);
+    expect(files).toContain("<RemoveFileSheet file={removing}");
   });
 });

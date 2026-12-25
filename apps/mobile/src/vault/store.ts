@@ -5,7 +5,6 @@ import {
   DeliveryLanes,
   ENGINE_VERSION,
   NOT_INSTALLED,
-  assessGguf,
   isInstalled,
   loadManifest,
   modelParts,
@@ -19,7 +18,6 @@ import {
   type CatalogManifest,
   type CatalogModel,
   type DeliverySource,
-  type GgufError,
   type InstallEvent,
   type InstallState,
   type NetworkKind,
@@ -30,7 +28,7 @@ import type { DeliveryPlan, ModelDelivery } from "./delivery";
 import { DEV_MODELS_BASE_URL, devBuild } from "./devFlags";
 import { freeDiskBytes, readDevice, type DeviceInfo } from "./device";
 import { networkKind, onNetworkChange } from "./network";
-import { contentHead, contentSize, copyContent, fileGgufHeader, fileSha256, moveFile } from "./hash";
+import { fileSha256 } from "./hash";
 import { DEV_MODEL_HOSTS, HttpsDelivery, NoSpaceError, PausedError, WIFI_POLL_MS } from "./httpsDelivery";
 import { reportStorageFull } from "../services/storageFull";
 import { newestDelivery, type DeliveredInstall, type DeliveryCandidate } from "./lastDelivery";
@@ -44,12 +42,7 @@ import { readRecord, writeRecord, type ImportedModel, type VaultRecord } from ".
 import { downloadAwake } from "./keepAwake";
 import { isUserTap, type UserTap } from "./intent";
 
-type ImportResult = { ok: true; model: CatalogModel } | { ok: false; reason: GgufError["reason"] | "copy-failed" | "no-space" };
-
-/** The four bytes every GGUF starts with ("GGUF"), as the provider head comes back. */
-const GGUF_MAGIC_BASE64 = "R0dVRg==";
-
-/** A .gguf in the vault folder that neither the catalog nor an import registered (copied by hand, a crash mid-import): shown, counted, removable, never loaded. */
+/** A .gguf in the vault folder that neither the catalog nor an earlier import registered: shown, counted, removable, never loaded. */
 export interface StrayFile {
   file: string;
   bytes: number;
@@ -57,8 +50,8 @@ export interface StrayFile {
 }
 export const STRAY_PREFIX = "stray:";
 
-/** `importOnly`: this platform's store never carries the file (sharp-phi has no Play pack), so the card offers import instead of a dead Install. */
-export type VaultEntry = { model: CatalogModel; state: InstallState; plan: DeliveryPlan | null; imported?: ImportedModel; stray?: StrayFile; importOnly?: boolean; hf?: boolean };
+/** `imported` and `hf` are files an earlier version brought in: still listed, usable and removable, never added any more. */
+export type VaultEntry = { model: CatalogModel; state: InstallState; plan: DeliveryPlan | null; imported?: ImportedModel; stray?: StrayFile; hf?: boolean };
 export type ManifestStatus = { ok: true } | { ok: false; problem: string };
 
 export type { DeliveredInstall } from "./lastDelivery";
@@ -414,11 +407,7 @@ export class VaultStore {
   }
 
   entries(): VaultEntry[] {
-    const catalog = this.offered().map((model) => {
-      const plan = this.manifestStatus.ok ? this.delivery.plan(model) : null;
-      const importOnly = !plan && Platform.OS === "android" && !model.delivery.some((d) => d.kind === "play-asset-pack");
-      return { model, state: this.states.get(model.id) ?? NOT_INSTALLED, plan, importOnly };
-    });
+    const catalog = this.offered().map((model) => ({ model, state: this.state(model.id), plan: this.manifestStatus.ok ? this.delivery.plan(model) : null }));
     const hf = Object.values(this.record.hf).map((model) => ({ model, state: this.states.get(model.id) ?? NOT_INSTALLED, plan: this.manifestStatus.ok ? this.delivery.plan(model) : null, hf: true }));
     const imports = Object.values(this.record.imports).map((imp) => ({ model: importedAsModel(imp), state: this.states.get(imp.id) ?? NOT_INSTALLED, plan: null, imported: imp }));
     const strays = this.strays.map((s) => ({ model: strayAsModel(s), state: { kind: "ready", path: s.path, bytes: s.bytes, sha256: "", via: "import" } as InstallState, plan: null, stray: s }));
@@ -458,18 +447,6 @@ export class VaultStore {
     return this.delivery.reachable?.() ?? true;
   }
 
-  /** A file picked in the Hugging Face search joins the vault as a not-installed model; Install then runs the usual HTTPS + hash path. */
-  addHfModel(model: CatalogModel): VaultEntry {
-    if (!this.record.hf[model.id]) {
-      this.record.hf[model.id] = model;
-      this.states.set(model.id, NOT_INSTALLED);
-      this.persist();
-      this.notify();
-    }
-    const stored = this.record.hf[model.id]!;
-    return { model: stored, state: this.state(model.id), plan: this.manifestStatus.ok ? this.delivery.plan(stored) : null, hf: true };
-  }
-
   /** Bytes the vault holds (catalog files + imports), for the header counter (S30). */
   storageUsedBytes(): number {
     let sum = 0;
@@ -504,7 +481,7 @@ export class VaultStore {
     return this.wifiOnlyPref;
   }
 
-  /** Mirrors S52 › Downloads › "Wi-Fi only" (AppServices pushes it): the setting is stored once, in the app prefs. */
+  /** The choice on the download's confirmation, for this run of the app. */
   setWifiOnly(v: boolean): void {
     if (this.wifiOnlyPref === v) return;
     this.wifiOnlyPref = v;
@@ -602,7 +579,7 @@ export class VaultStore {
       }
       const msg = errorText(e);
       if (msg === "canceled") return this.dispatch(id, { type: "cancel" });
-      /* Play cannot serve this build at all (QA F26): the vault says so in its own words and offers import, instead of a raw Play message behind a Try again that can never work. */
+      /* Play cannot serve this build at all (QA F26): the row says so in its own words, instead of a raw Play message behind a Try again that can never work. */
       if (msg === "play-unavailable") return this.dispatch(id, { type: "error", error: "no-delivery", retryable: false });
       return this.dispatch(id, { type: "error", error: msg, retryable: true });
     }
@@ -700,123 +677,6 @@ export class VaultStore {
     if (this.record.defaultModelId === id) delete this.record.defaultModelId;
     this.persist();
     this.dispatch(id, { type: "removed" });
-  }
-
-  /** Import any GGUF the user picked or opened (spec §7.2): header check, copy into the vault, hash, register. */
-  async importFile(sourceUri: string, displayName?: string): Promise<ImportResult> {
-    /* The same file offered twice while it copies (opened again, the picker mid-import) joins the import in flight. */
-    const inFlight = this.importing.get(sourceUri);
-    if (inFlight) return inFlight;
-    const run = this.importOnce(sourceUri, displayName).finally(() => this.importing.delete(sourceUri));
-    this.importing.set(sourceUri, run);
-    return run;
-  }
-
-  private readonly importing = new Map<string, Promise<ImportResult>>();
-
-  private async importOnce(sourceUri: string, displayName?: string): Promise<ImportResult> {
-    /* A provider's content:// item (Android: the picker, a browser download opened with Inborn) is readable only through
-       the resolver, so it is copied in natively first and checked from the copy; a file:// is checked before it is copied. */
-    const fromProvider = sourceUri.startsWith("content:");
-    const source = new File(sourceUri);
-    const name = displayName ?? (fromProvider ? undefined : source.name) ?? "model.gguf";
-    const id = `import:${name.replace(/[^a-zA-Z0-9._-]+/g, "_")}`;
-    const fileName = `${id.slice("import:".length)}`.replace(/\.gguf$/i, "") + ".gguf";
-    const dest = modelFile(fileName);
-    let header;
-    let bytes;
-    if (fromProvider) {
-      let head;
-      let announced;
-      try {
-        head = await contentHead(sourceUri, 4);
-        announced = (await contentSize(sourceUri)) ?? 0;
-      } catch (e: unknown) {
-        /* The grant is gone (the provider's item moved, the app restarted): a read error, not a bad file. */
-        console.warn("[vault] provider read failed", e);
-        return { ok: false, reason: "copy-failed" };
-      }
-      if (head !== GGUF_MAGIC_BASE64) return { ok: false, reason: "not-gguf" };
-      /* The same file again (the download opened twice): the verified copy stays, nothing is copied. */
-      const known = this.record.imports[id];
-      if (known && announced > 0 && known.bytes === announced && dest.exists && fileSize(dest) === announced) {
-        this.set(id, { kind: "ready", path: dest.uri, bytes: announced, sha256: known.sha256, via: "import" });
-        return { ok: true, model: importedAsModel(known) };
-      }
-      if (freeDiskBytes() < requiredFreeBytes(announced)) return { ok: false, reason: "no-space" };
-      /* Into a .part first: the model's own file changes only once the copy is whole and its header verified. */
-      const part = modelFile(`${fileName}.part`);
-      const before = this.states.get(id) ?? NOT_INSTALLED;
-      const giveUp = (reason: "copy-failed" | "no-space" | "truncated" | GgufError["reason"]) => {
-        safeDelete(part);
-        this.set(id, before);
-        return { ok: false as const, reason };
-      };
-      this.set(id, { kind: "verifying", via: "import", bytes: announced });
-      try {
-        safeDelete(part);
-        bytes = await copyContent(sourceUri, part.uri);
-      } catch (e: unknown) {
-        console.warn("[vault] import copy failed", e);
-        if (isNoSpaceError(e)) reportStorageFull();
-        return giveUp(isNoSpaceError(e) ? "no-space" : "copy-failed");
-      }
-      if (bytes <= 0 || (announced > 0 && bytes !== announced)) return giveUp("truncated");
-      try {
-        header = await fileGgufHeader(part);
-      } catch (e: unknown) {
-        return giveUp((e as Partial<GgufError>).reason ?? "not-gguf");
-      }
-      const verdict = assessGguf(header);
-      if (!verdict.ok) return giveUp(verdict.reason);
-      try {
-        moveFile(part.uri, dest.uri);
-      } catch (e: unknown) {
-        console.warn("[vault] import move failed", e);
-        return giveUp("copy-failed");
-      }
-    } else {
-      try {
-        header = await fileGgufHeader(source);
-      } catch (e: unknown) {
-        const reason = (e as Partial<GgufError>).reason ?? "not-gguf";
-        return { ok: false, reason };
-      }
-      const verdict = assessGguf(header);
-      if (!verdict.ok) return { ok: false, reason: verdict.reason };
-      bytes = fileSize(source);
-      if (bytes <= 0) return { ok: false, reason: "truncated" };
-      /* The same file again (the dev auto-import on every vault mount, a second tap): keep the verified copy, which may be the one the engine has mapped. */
-      const known = this.record.imports[id];
-      if (known && known.bytes === bytes && dest.exists && fileSize(dest) === bytes) {
-        this.set(id, { kind: "ready", path: dest.uri, bytes, sha256: known.sha256, via: "import" });
-        return { ok: true, model: importedAsModel(known) };
-      }
-      if (freeDiskBytes() < requiredFreeBytes(bytes)) return { ok: false, reason: "no-space" };
-      try {
-        safeDelete(dest);
-        await source.copy(dest);
-      } catch (e: unknown) {
-        console.warn("[vault] import copy failed", e);
-        return { ok: false, reason: "copy-failed" };
-      }
-    }
-    this.set(id, { kind: "verifying", via: "import", bytes });
-    /* File.copy() returns while Android is still writing (a 508 MB import hashed at 342 MB); hash only once the copy has all the bytes. */
-    for (let i = 0; fileSize(dest) < bytes && i < 600; i++) await new Promise((r) => setTimeout(r, 200));
-    if (fileSize(dest) !== bytes) {
-      safeDelete(dest);
-      delete this.record.imports[id];
-      this.persist();
-      this.set(id, NOT_INSTALLED);
-      return { ok: false, reason: "copy-failed" };
-    }
-    const sha256 = await fileSha256(dest);
-    const imp: ImportedModel = { id, name: header.name ?? name.replace(/\.gguf$/i, ""), file: fileName, bytes, sha256, arch: header.arch, sizeLabel: header.sizeLabel, quant: header.quant, contextLength: header.contextLength, importedAt: Date.now() };
-    this.record.imports[id] = imp;
-    this.persist();
-    this.set(id, { kind: "ready", path: dest.uri, bytes, sha256, via: "import" });
-    return { ok: true, model: importedAsModel(imp) };
   }
 
   vaultPath(): string {

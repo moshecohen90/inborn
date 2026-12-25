@@ -35,6 +35,9 @@ export function safeFilename(title: string, fallback = "chat"): string {
 
 const modelName = (id: string | undefined, o: ExportOptions) => (id ? (o.modelNames?.[id] ?? id.toUpperCase()) : "");
 
+/** IPTC's word for "made by a trained model", which programs read. */
+export const AI_SOURCE = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia";
+
 /** EU AI Act Art. 50(2) marking (docs/legal/ai-act-notes.md): every export says, visibly, that the text is AI-generated. */
 const AI_NOTICE = "Generated with Inborn (on-device AI). Verify before use.";
 
@@ -48,6 +51,7 @@ export function exportChat(chat: Chat, messages: readonly ChatMessage[], options
     `generator: ${options.appName ?? "Inborn"}`,
     `model: ${modelName(chat.modelId, options)}`,
     `generated_at: ${new Date(options.now ?? Date.now()).toISOString()}`,
+    `digital_source_type: ${AI_SOURCE}`,
     "---",
     `# ${chat.title || "Chat"}`,
     "",

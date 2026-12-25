@@ -28,7 +28,18 @@ export interface Recording {
   notesMs: number | null;
   /** To-dos not ticked yet; read and stored like `notesMs`. */
   openTasks: number;
+  /** A dictation with lines nobody has put into clean text yet. */
+  untidy: boolean;
+  /** A form that was asked for and not written, or written from less of the recording than there is now. */
+  formDue: FormId | null;
+  /** The forms it is written in, first one first. */
+  forms: FormId[];
+  /** The client, case or patient it belongs to. */
+  folder: string | null;
 }
+
+/** One person spoke what they want written, so their own words are the document; the examples are dictations too. */
+export const isDictated = (r: Pick<Recording, "origin">): boolean => r.origin === "dictation" || r.origin === "sample";
 
 export interface TranscriptLine {
   /** 1-based and stable: notes cite it. */
@@ -36,6 +47,11 @@ export interface TranscriptLine {
   startMs: number;
   endMs: number;
   text: string;
+  /** In a dictation: the line as it should read on paper, "" when it leaves no trace there. Missing until it was looked at. */
+  clean?: string;
+  /** The speaker corrected themselves here: worth a look before it is filed. */
+  check?: true;
+  /** Put right by hand: `clean` in a dictation, where `text` stays what was heard. */
   edited?: boolean;
 }
 
@@ -67,6 +83,34 @@ export interface RecordingPaper {
   name: string;
   /** File name inside the recordings folder. */
   file: string;
-  text: string;
+  /** Which pages of the item this file holds; the first one is 1. */
+  firstPage: number;
+  pages: number;
   addedAt: number;
+}
+
+export type FormId = "attendance" | "client" | "visit" | "referral" | "phone";
+
+export interface FormItem {
+  id: string;
+  section: string;
+  /** Empty in the store for a dictation: the sentence is its line, read from there. */
+  text: string;
+  /** Lines it was taken from, first one first. */
+  lines: number[];
+  check?: true;
+  edited?: true;
+}
+
+export interface RecordingForm {
+  recordingId: string;
+  form: FormId;
+  items: FormItem[];
+  /** Null until it is written. */
+  modelId: string | null;
+  createdAt: number;
+  /** The transcript length it was written from; 0 while it is only asked for. */
+  coveredMs: number;
+  /** What a conversation has given so far, part by part, so an interruption costs one part. */
+  parts?: Omit<FormItem, "id">[][];
 }

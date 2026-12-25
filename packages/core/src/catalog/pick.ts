@@ -93,27 +93,3 @@ export function pickDefault(models: readonly CatalogModel[], device: DeviceProfi
   const ranked = candidates.filter((m) => tierRank(m.tier) <= wanted).sort((a, b) => tierRank(b.tier) - tierRank(a.tier));
   return ranked.find((m) => fitsRoom(m, room)) ?? ranked[0];
 }
-
-export interface TooBig {
-  model: CatalogModel;
-  reason: "ram" | "engine";
-}
-
-export interface ModelGroups {
-  /** Tiers the device can run, in tier order. */
-  fits: CatalogModel[];
-  /** Greyed rows with the reason; a 4 GB phone sees every tier above Instant here. */
-  tooBig: TooBig[];
-}
-
-export function groupByFit(models: CatalogModel[], device: DeviceProfile, engineVersion: number): ModelGroups {
-  const fits: CatalogModel[] = [];
-  const tooBig: TooBig[] = [];
-  const ceiling = tierRank(maxTier(device));
-  for (const m of chatModels(models).sort((a, b) => tierRank(a.tier) - tierRank(b.tier))) {
-    if (m.minEngine > engineVersion) tooBig.push({ model: m, reason: "engine" });
-    else if (ramFit(m, device.ramGB) === "no" || tierRank(m.tier) > ceiling) tooBig.push({ model: m, reason: "ram" });
-    else fits.push(m);
-  }
-  return { fits, tooBig };
-}

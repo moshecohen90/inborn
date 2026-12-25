@@ -89,29 +89,7 @@ vi.mock("./paths", () => ({
   vaultDir: () => ({ list: () => [] }),
 }));
 vi.mock("./device", () => ({ readDevice: () => ({ os: "android", chip: "mid" }), freeDiskBytes: () => 64 * 1024 ** 3 }));
-/* A provider's content:// item, as the native resolver answers for it (store.importFile's content branch). */
-let ggufHeader: { arch: string; name?: string } | null = null;
-const provider = { head: "R0dVRg==", size: 1000, copies: 0, copyBytes: undefined as number | undefined, fail: null as null | "head" | "copy" };
-vi.mock("./hash", () => ({
-  fileGgufHeader: async () => ggufHeader,
-  fileSha256: async () => sha,
-  contentHead: async () => {
-    if (provider.fail === "head") throw new Error("SecurityException: no persistable permission");
-    return provider.head;
-  },
-  contentSize: async () => provider.size,
-  copyContent: async (_uri: string, dest: string) => {
-    provider.copies++;
-    if (provider.fail === "copy") throw new Error("stream closed");
-    const n = provider.copyBytes ?? provider.size;
-    sizes.set(dest, n);
-    return n;
-  },
-  moveFile: (from: string, to: string) => {
-    sizes.set(to, sizes.get(from) ?? 0);
-    sizes.delete(from);
-  },
-}));
+vi.mock("./hash", () => ({ fileSha256: async () => sha }));
 vi.mock("./devFlags", () => ({ DEV_MODELS_BASE_URL: undefined, devBuild: () => false }));
 vi.mock("./network", () => ({ networkKind: async () => "wifi" }));
 vi.mock("../services/storageFull", () => ({ reportStorageFull: () => undefined }));
@@ -126,8 +104,6 @@ const settled = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   sha = writer.sha256;
   apkInstant = false;
-  ggufHeader = null;
-  Object.assign(provider, { head: "R0dVRg==", size: 1000, copies: 0, copyBytes: undefined, fail: null });
   deleted.length = 0;
   record = emptyRecord();
   sizes.clear();
@@ -347,78 +323,32 @@ describe("VaultStore · a model the install itself brought (Android install-time
   });
 });
 
-describe("VaultStore.importFile · a provider's content:// item (Android: the picker, a download opened with Inborn)", () => {
-  const uri = "content://media/external/downloads/1000050223";
-  const DEST = "file:///vault/model.gguf";
-  const PART = "file:///vault/model.gguf.part";
-  const ID = "import:model.gguf";
+describe("VaultStore · files an earlier version imported or took from Hugging Face", () => {
+  const IMPORTED = "import:tiny.gguf";
+  const imported = { id: IMPORTED, name: "Tiny", file: "tiny.gguf", bytes: 1000, sha256: "ab", arch: "llama", importedAt: 1 };
+  const PATH_HERE = "file:///vault/tiny.gguf";
 
-  beforeEach(() => {
-    ggufHeader = { arch: "llama", name: "Tiny" };
-  });
-
-  it("copies into a .part, verifies, takes the model's name and registers it", async () => {
+  it("are still listed, still the model the app answers with, and removable", async () => {
+    record = { ...emptyRecord(), defaultModelId: IMPORTED, imports: { [IMPORTED]: imported } };
+    sizes.set(PATH_HERE, 1000);
     const vault = new VaultStore();
     await vault.ready();
-    const r = await vault.importFile(uri);
-    expect(r.ok).toBe(true);
-    expect(sizes.get(DEST)).toBe(1000);
-    expect(sizes.has(PART)).toBe(false);
-    expect(record.imports[ID]).toMatchObject({ bytes: 1000, arch: "llama", name: "Tiny" });
-    expect(vault.state(ID)).toMatchObject({ kind: "ready", via: "import", path: DEST });
+    expect(vault.entries().find((e) => e.model.id === IMPORTED)).toMatchObject({ imported, state: { kind: "ready", path: PATH_HERE } });
+    expect(vault.activeModel()).toMatchObject({ model: { id: IMPORTED }, path: PATH_HERE });
+    await vault.remove(IMPORTED);
+    expect(deleted).toEqual([PATH_HERE]);
+    expect(record.imports).toEqual({});
+    expect(record.defaultModelId).toBeUndefined();
   });
 
-  it("the same download opened twice keeps the verified copy and copies nothing", async () => {
+  it("a file from Hugging Face keeps its row and leaves the record when it is removed", async () => {
+    const hf: CatalogModel = { ...instant, id: "hf:someone/tiny", name: "Tiny", file: "tiny.gguf", bytes: 1000 };
+    record = { ...emptyRecord(), hf: { [hf.id]: hf } };
     const vault = new VaultStore();
     await vault.ready();
-    await vault.importFile(uri);
-    const again = await vault.importFile(uri);
-    expect(again.ok).toBe(true);
-    expect(provider.copies).toBe(1);
-  });
-
-  it("the same item offered while it copies joins the import in flight", async () => {
-    const vault = new VaultStore();
-    await vault.ready();
-    const [a, b] = await Promise.all([vault.importFile(uri), vault.importFile(uri)]);
-    expect(a.ok && b.ok).toBe(true);
-    expect(provider.copies).toBe(1);
-  });
-
-  it("a copy that stops short is removed and the model's working file is untouched", async () => {
-    const vault = new VaultStore();
-    await vault.ready();
-    await vault.importFile(uri);
-    /* The provider now announces a different file under the same name, and the copy stops short of it. */
-    provider.size = 1200;
-    provider.copyBytes = 600;
-    const r = await vault.importFile(uri);
-    expect(r).toEqual({ ok: false, reason: "truncated" });
-    expect(deleted).toContain(PART);
-    expect(sizes.get(DEST)).toBe(1000);
-    expect(vault.state(ID).kind).toBe("ready");
-  });
-
-  it("a file that does not start with GGUF is refused before a byte is copied", async () => {
-    provider.head = "UklGRg==";
-    const vault = new VaultStore();
-    await vault.ready();
-    expect(await vault.importFile(uri)).toEqual({ ok: false, reason: "not-gguf" });
-    expect(provider.copies).toBe(0);
-  });
-
-  it("no room for the announced size is no-space, with nothing copied", async () => {
-    provider.size = 100 * 1024 ** 3;
-    const vault = new VaultStore();
-    await vault.ready();
-    expect(await vault.importFile(uri)).toEqual({ ok: false, reason: "no-space" });
-    expect(provider.copies).toBe(0);
-  });
-
-  it("a grant the provider no longer honours is a read failure, not a bad file", async () => {
-    provider.fail = "head";
-    const vault = new VaultStore();
-    await vault.ready();
-    expect(await vault.importFile(uri)).toEqual({ ok: false, reason: "copy-failed" });
+    expect(vault.entries().find((e) => e.model.id === hf.id)).toMatchObject({ hf: true });
+    await vault.remove(hf.id);
+    expect(record.hf).toEqual({});
+    expect(vault.entries().some((e) => e.model.id === hf.id)).toBe(false);
   });
 });

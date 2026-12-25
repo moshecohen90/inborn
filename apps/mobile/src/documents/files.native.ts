@@ -107,12 +107,14 @@ export const whenStored = (_uri: string): Promise<boolean> => Promise.resolve(tr
 
 /** The documents directory is the record of what is held; only the browser has to learn it at start. */
 export async function restoreFiles(_keep: ReadonlySet<string>): Promise<void> {
-  /* Versions with incognito chats promised their files leave nothing behind; a copy orphaned by a crash still goes. */
-  try {
-    const dir = new Directory(Paths.cache, "incognito");
-    if (dir.exists) dir.delete();
-  } catch (e: unknown) {
-    console.warn("[documents] old incognito files", e);
+  /* 1.0.0 left copies here: of incognito chats after a crash, and of every file another app shared in. */
+  for (const name of ["incognito", "shared"]) {
+    try {
+      const dir = new Directory(Paths.cache, name);
+      if (dir.exists) dir.delete();
+    } catch (e: unknown) {
+      console.warn("[documents] old copies", name, e);
+    }
   }
 }
 

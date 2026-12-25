@@ -1,0 +1,473 @@
+{
+ "language": "fr",
+ "dictations": [
+  {
+   "id": "fr-attendance-1",
+   "form": "attendance",
+   "lines": [
+    [
+     "Rendez-vous au cabinet avec les deux associés de la SARL Le Pignon Bleu.",
+     "matter"
+    ],
+    [
+     "Objet, le départ de leur gérant qui détient aussi un quart des parts.",
+     "matter"
+    ],
+    [
+     "Ils m'ont apporté les statuts d'origine et le registre des assemblées.",
+     "facts"
+    ],
+    [
+     "Le gérant a annoncé son départ à l'équipe vendredi en fin de service.",
+     "facts"
+    ],
+    [
+     "Depuis il n'est pas revenu au restaurant, pas de courrier non plus.",
+     "facts"
+    ],
+    [
+     "L'un des associés a la carte bancaire mais personne n'a la main sur les virements.",
+     "facts"
+    ],
+    [
+     "Je leur ai conseillé de prendre contact avec la banque dès aujourd'hui.",
+     "advice"
+    ],
+    [
+     "J'ai bien distingué avec eux la question du mandat et celle du rachat des parts.",
+     "advice"
+    ],
+    [
+     "Pas question pour eux de discuter du prix tant que les comptes ne sont pas arrêtés.",
+     "instructions"
+    ],
+    [
+     "Au passage le comptable a déjà reçu un projet de cession du gérant.",
+     "facts"
+    ],
+    [
+     "Ils me demandent de préparer la convocation pour nommer un remplaçant.",
+     "instructions"
+    ],
+    [
+     "Ils se chargent de récupérer le projet chez le comptable d'ici demain.",
+     "actions"
+    ],
+    [
+     "De mon côté vérifier dans les statuts qui peut convoquer et sous quel délai.",
+     "actions"
+    ],
+    [
+     "Prévoir un point à trois jeudi sur la pause de midi.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "fr-client-1",
+   "form": "client",
+   "lines": [
+    [
+     "Chère Madame,",
+     "other",
+     "background"
+    ],
+    [
+     "Je reviens vers vous au sujet du partage de la succession de votre père.",
+     "background"
+    ],
+    [
+     "Nous avions laissé de côté lors du dernier rendez-vous la question du mobilier de l'atelier.",
+     "background"
+    ],
+    [
+     "Votre frère souhaitait garder les machines mais contestait la valeur retenue dans l'inventaire.",
+     "background"
+    ],
+    [
+     "Je viens de recevoir du notaire une proposition chiffrée de sa part.",
+     "progress"
+    ],
+    [
+     "Il reprendrait l'ensemble pour 8 500 euros, frais d'enlèvement à sa charge.",
+     "progress"
+    ],
+    [
+     "Il accepte également que vous récupériez l'établi de votre grand-père avant le déménagement.",
+     "progress"
+    ],
+    [
+     "Vous trouverez en pièce jointe le détail de ce qu'il propose.",
+     "progress"
+    ],
+    [
+     "Il manque à mon sens une précision sur les outils accrochés au mur du fond.",
+     "progress"
+    ],
+    [
+     "Pouvez-vous m'indiquer ceux que vous tenez à conserver ?",
+     "next"
+    ],
+    [
+     "Le plus simple serait de les entourer sur la photo que je vous avais envoyée.",
+     "next"
+    ],
+    [
+     "J'attends votre retour avant de donner une réponse au notaire.",
+     "next"
+    ],
+    [
+     "Bien à vous.",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "fr-visit-1",
+   "form": "visit",
+   "lines": [
+    [
+     "Bilan kiné à six semaines d'une fracture de cheville gauche traitée par immobilisation.",
+     "subjective"
+    ],
+    [
+     "Botte retirée mardi dernier, marche avec une béquille à l'extérieur.",
+     "subjective"
+    ],
+    [
+     "Ce qui la gêne surtout c'est de descendre les escaliers du métro.",
+     "subjective"
+    ],
+    [
+     "Dit que ça tire devant et qu'elle passe la marche de côté.",
+     "subjective"
+    ],
+    [
+     "Pour la douleur un peu de paracétamol le soir au besoin.",
+     "subjective"
+    ],
+    [
+     "Périmètre de cheville supérieur de deux centimètres à gauche par rapport à droite.",
+     "objective"
+    ],
+    [
+     "Au test genou au mur en charge, trois centimètres à gauche contre neuf à droite.",
+     "objective"
+    ],
+    [
+     "À la marche elle décolle très tôt le talon gauche.",
+     "objective"
+    ],
+    [
+     "Appui sur un pied tenu cinq secondes avec une main sur la barre.",
+     "objective"
+    ],
+    [
+     "La limitation en flexion dorsale me paraît au premier plan.",
+     "assessment"
+    ],
+    [
+     "Il y a aussi une appréhension marquée à la mise en charge.",
+     "assessment"
+    ],
+    [
+     "On part sur deux séances par semaine avec travail de mobilité et reprise progressive de l'appui unipodal.",
+     "plan"
+    ],
+    [
+     "Elle doit reprendre son poste en crèche début mai d'après elle.",
+     "subjective"
+    ],
+    [
+     "Je lui ai montré comment travailler la descente sur la première marche avec la rampe.",
+     "plan"
+    ],
+    [
+     "On refera le test au mur dans quinze jours.",
+     "plan"
+    ]
+   ]
+  },
+  {
+   "id": "fr-referral-1",
+   "form": "referral",
+   "lines": [
+    [
+     "Cher confrère,",
+     "other",
+     "reason"
+    ],
+    [
+     "Merci de recevoir ce jeune homme de 22 ans pour des endormissements en cours malgré des nuits prolongées.",
+     "reason"
+    ],
+    [
+     "Ça a commencé l'an dernier pendant son BTS, bien avant les révisions.",
+     "history"
+    ],
+    [
+     "Il dort facilement dix heures et se recouche après le petit déjeuner le week-end.",
+     "history"
+    ],
+    [
+     "Sa compagne rapporte des ronflements mais n'a pas remarqué de pauses respiratoires.",
+     "history"
+    ],
+    [
+     "Pas de prise de poids récente, pas de traitement habituel.",
+     "history"
+    ],
+    [
+     "Il a eu un accident de scooter à seize ans sans perte de connaissance.",
+     "history"
+    ],
+    [
+     "Score d'Epworth à 17 sur 24 ce jour.",
+     "findings"
+    ],
+    [
+     "Examen ORL au cabinet sans obstacle évident, IMC à 23.",
+     "findings"
+    ],
+    [
+     "Numération et TSH de la semaine dernière normales.",
+     "findings"
+    ],
+    [
+     "Il signale tout de même s'être assoupi une fois à un feu rouge.",
+     "history"
+    ],
+    [
+     "Pourriez-vous le voir rapidement en consultation du sommeil ?",
+     "request"
+    ],
+    [
+     "Je vous laisse juger de l'intérêt d'un enregistrement nocturne et de tests de latence d'endormissement.",
+     "request"
+    ],
+    [
+     "Merci de me tenir au courant de vos conclusions.",
+     "request"
+    ]
+   ]
+  },
+  {
+   "id": "fr-phone-1",
+   "form": "phone",
+   "lines": [
+    [
+     "Appel de la maman de Lison pour l'ordonnance de lunettes faite mercredi.",
+     "concern"
+    ],
+    [
+     "L'opticien lui dit qu'il n'a pas la même correction pour l'œil droit que sur l'ancienne paire.",
+     "concern"
+    ],
+    [
+     "Elle a peur qu'on ait inversé les deux yeux.",
+     "concern"
+    ],
+    [
+     "Sur la nouvelle ordonnance il y a aussi une ligne pour un cache.",
+     "concern"
+    ],
+    [
+     "Elle ne sait plus de quel côté le mettre.",
+     "concern"
+    ],
+    [
+     "Réponse donnée.",
+     "other",
+     "advice"
+    ],
+    [
+     "J'ai repris avec elle les chiffres du dossier, c'est bien à droite qu'on a modifié le verre.",
+     "advice"
+    ],
+    [
+     "Pour le cache je lui ai relu la consigne de l'orthoptiste, sur l'œil gauche.",
+     "advice"
+    ],
+    [
+     "Lui ai conseillé de marquer le côté sur la boîte pour les grands-parents.",
+     "advice"
+    ],
+    [
+     "Je lui adresse un double du compte rendu cet après-midi par messagerie sécurisée.",
+     "followup"
+    ],
+    [
+     "Le contrôle avec l'orthoptiste reste fixé au 12 juin.",
+     "followup"
+    ],
+    [
+     "Elle nous rappelle si Lison ne supporte pas les nouvelles lunettes.",
+     "followup"
+    ]
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "id": "fr-fix-1",
+   "lines": [
+    "Le bail a pris effet en mars, pardon, en mai dernier."
+   ],
+   "want": [
+    "Le bail a pris effet en mai dernier."
+   ],
+   "must": [
+    "en mai dernier"
+   ],
+   "never": [
+    "mars",
+    "pardon"
+   ]
+  },
+  {
+   "id": "fr-fix-2",
+   "lines": [
+    "Il reste un point sensible sous la cicatrice."
+   ],
+   "want": [
+    "Il reste un point sensible sous la cicatrice."
+   ],
+   "must": [
+    "un point sensible"
+   ],
+   "never": []
+  },
+  {
+   "id": "fr-fix-3",
+   "lines": [
+    "La provision est de 700 euros.",
+    "Je rectifie, 900 euros.",
+    "Le solde sera réglé en juin."
+   ],
+   "want": [
+    "La provision est de 900 euros.",
+    "",
+    "Le solde sera réglé en juin."
+   ],
+   "must": [
+    "900 euros",
+    "Le solde"
+   ],
+   "never": [
+    "700",
+    "rectifie"
+   ]
+  },
+  {
+   "id": "fr-fix-4",
+   "lines": [
+    "Elle demande une correction de son nom sur la facture."
+   ],
+   "want": [
+    "Elle demande une correction de son nom sur la facture."
+   ],
+   "must": [
+    "une correction de son nom"
+   ],
+   "never": []
+  },
+  {
+   "id": "fr-fix-5",
+   "lines": [
+    "Douleur de la hanche gauche, enfin je veux dire droite, à la marche."
+   ],
+   "want": [
+    "Douleur de la hanche droite à la marche."
+   ],
+   "must": [
+    "hanche droite à la marche"
+   ],
+   "never": [
+    "gauche",
+    "je veux dire"
+   ]
+  },
+  {
+   "id": "fr-fix-6",
+   "lines": [
+    "Le devis est accepté. Non, on reprend, le devis reste à discuter."
+   ],
+   "want": [
+    "Le devis reste à discuter."
+   ],
+   "must": [
+    "Le devis reste à discuter"
+   ],
+   "never": [
+    "accepté",
+    "on reprend"
+   ]
+  },
+  {
+   "id": "fr-fix-7",
+   "lines": [
+    "À ce jour virgule nous sommes sans nouvelles."
+   ],
+   "want": [
+    "À ce jour, nous sommes sans nouvelles."
+   ],
+   "must": [
+    "jour, nous"
+   ],
+   "never": [
+    "virgule"
+   ]
+  },
+  {
+   "id": "fr-fix-8",
+   "lines": [
+    "À prévoir deux points une radio du poignet."
+   ],
+   "want": [
+    "À prévoir : une radio du poignet."
+   ],
+   "must": [
+    "prévoir : une radio"
+   ],
+   "never": [
+    "deux points"
+   ]
+  },
+  {
+   "id": "fr-fix-9",
+   "lines": [
+    "Copie à maître Blin, non, à maître Bruneau."
+   ],
+   "want": [
+    "Copie à maître Bruneau."
+   ],
+   "must": [
+    "à maître Bruneau"
+   ],
+   "never": [
+    "Blin",
+    "non"
+   ]
+  },
+  {
+   "id": "fr-fix-10",
+   "lines": [
+    "Elle en prend deux le matin et un le soir.",
+    "C'est l'inverse, un le matin et deux le soir."
+   ],
+   "want": [
+    "Elle en prend un le matin et deux le soir.",
+    ""
+   ],
+   "must": [
+    "un le matin",
+    "deux le soir"
+   ],
+   "never": [
+    "deux le matin",
+    "l'inverse"
+   ]
+  }
+ ]
+}

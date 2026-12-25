@@ -27,18 +27,20 @@ ALLOWED=(
 )
 
 case "$f" in
-  *.apk) perms="$("$aapt2" dump permissions "$f")" ;;
+  *.apk) perms="$("$aapt2" dump permissions "$f")"; manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$f")" ;;
   *.xml)
     # Only the post-merge manifest counts: a library's INTERNET is invisible before the merge, and app.config.ts's
     # blockedPermissions are still present there as tools:node="remove" lines. The merger injects <uses-sdk> and drops
     # the tools namespace, which is how the two are told apart — a pre-merge file must fail loudly, never pass quietly.
     grep -q "<uses-sdk" "$f" && ! grep -q "xmlns:tools" "$f" || {
       echo "FAIL: $f is not a merged manifest. Use android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"; exit 2; }
+    manifest="$(cat "$f")"
     perms="$(tr -d '\n' < "$f" | grep -o '<uses-permission[^>]*>' | sed -n "s/.*android:name=\"\([^\"]*\)\".*/uses-permission: name='\1'/p")" ;;
   *.aab)
     bt="${BUNDLETOOL:-}"; [ -n "$bt" ] || { echo "AAB needs bundletool: set BUNDLETOOL=/path/bundletool.jar"; exit 2; }
     tmp="$(mktemp -d)"; java -jar "$bt" build-apks --bundle="$f" --output="$tmp/out.apks" --mode=universal >/dev/null
-    unzip -q -o "$tmp/out.apks" universal.apk -d "$tmp"; perms="$("$aapt2" dump permissions "$tmp/universal.apk")"; rm -rf "$tmp" ;;
+    unzip -q -o "$tmp/out.apks" universal.apk -d "$tmp"; perms="$("$aapt2" dump permissions "$tmp/universal.apk")"
+    manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$tmp/universal.apk")"; rm -rf "$tmp" ;;
   *) echo "unknown file type: $f"; exit 2 ;;
 esac
 echo "$perms"
@@ -53,6 +55,9 @@ done <<< "$declared"
 
 if echo "$declared" | grep -qx "android.permission.INTERNET"; then
   echo "FAIL: android.permission.INTERNET is declared. Release builds must not have it."; exit 1
+fi
+if grep -q "datatransport" <<< "$manifest"; then
+  echo "FAIL: Google's logging library (com.google.android.datatransport) is back in the app. plugins/withoutBillingLog.js leaves it out."; exit 1
 fi
 if [ "${#bad[@]}" -gt 0 ]; then
   printf 'FAIL: permission not in the allowlist: %s\n' "${bad[@]}"

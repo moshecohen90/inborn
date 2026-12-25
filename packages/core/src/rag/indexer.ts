@@ -22,8 +22,6 @@ export interface IndexOptions {
   signal?: AbortSignal;
   /** Chunks embedded per engine call. */
   batchSize?: number;
-  /** Hard cap on pages (the Free tier's 20-page attachment, §7.3). */
-  maxPages?: number;
   chunk?: ChunkOptions;
   now?: () => number;
 }
@@ -65,7 +63,7 @@ export async function indexDocument(o: IndexOptions): Promise<DocumentRecord> {
   const now = o.now ?? Date.now;
   const started = now();
   const batchSize = o.batchSize ?? 8;
-  const total = Math.min(o.opened.pages, o.maxPages ?? Infinity);
+  const total = o.opened.pages;
   const doc: DocumentRecord = { ...o.doc, pages: o.opened.pages, status: "indexing", embedModel: o.embedder ? indexModelOf(o.embedder) : LEXICAL_INDEX_ID, chunking: chunkingOf({ ...DEFAULT_CHUNK, ...o.chunk }) };
   delete doc.vectorPages;
   const report = (phase: IndexProgress["phase"]) => o.onProgress?.({ docId: doc.id, phase, page: doc.indexedPages, pages: total, chunks: doc.chunkCount, elapsedMs: now() - started });
@@ -115,7 +113,7 @@ export async function indexDocument(o: IndexOptions): Promise<DocumentRecord> {
       await o.store.putDocument(doc);
       report("store");
     }
-    /* Pages past a lowered cap, or an old index of a longer file, keep no rows once the rebuild is complete. */
+    /* An old index of a longer file keeps no rows once the rebuild is complete. */
     await o.store.deleteChunksFrom(doc.id, total + 1);
     delete doc.reindexFrom;
     const dominant = [...scripts].sort((a, b) => b[1] - a[1])[0]?.[0];

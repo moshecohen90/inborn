@@ -9,6 +9,7 @@ import {
   exportRecording,
   FREE_WRITTEN_MS,
   isPhantom,
+  leftOut,
   lineAt,
   linesFromSlice,
   mergeItems,
@@ -216,6 +217,13 @@ describe("notes", () => {
     expect(await writeNotes(visit, o)).toBeNull();
     expect(await writeNotes([], o)).toBeNull();
   });
+  it("name the lines whose numbers they passed over, each number once and however it is written", () => {
+    const said = (...items: string[]) => ({ summary: "A visit about blood pressure.", items: items.map((text) => ({ text })) });
+    const lines = talk(["We lower it to 10 mg.", "The test is on 14 January at 9:30.", "Again: the 14 January.", "See you soon."]);
+    expect(leftOut(lines, said("The dose is now 10 mg."))).toEqual([lines[1]]);
+    expect(leftOut(talk(["They offer 4,200 dollars.", "１０ mg a day."]), said("The offer is 4200 dollars.", "10 mg a day."))).toEqual([]);
+    expect(leftOut(talk(["Take 2.5 mg."]), said("Take 25 mg."))).toHaveLength(1);
+  });
 });
 
 const letter = [
@@ -245,8 +253,28 @@ describe("a paper", () => {
     expect(shown[3]!.lines).toHaveLength(3);
   });
 
+  it("is read in parts half as long, and the last request holds however many there are", async () => {
+    const long = talk(Array.from({ length: 1500 }, (_, i) => `Clause ${i}: the tenant pays the repair of the garden wall within thirty days.`));
+    let asked = 0;
+    let last = "";
+    await writeNotes(long, {
+      language: "en",
+      source: "paper",
+      durationMs: 5000,
+      complete: async (m) => {
+        asked++;
+        last = m[1]!.content;
+        return JSON.stringify({ summary: `This part, number ${asked}, is about the repair of the garden wall and who pays for it.`, items: [{ kind: "task", text: "Pay the repair of the garden wall within thirty days.", line: 1 }] });
+      },
+    });
+    const parts = asked - 1;
+    expect(parts).toBeGreaterThan(1.8 * planNotes(long).parts.length);
+    expect(estimateRagTokens(last)).toBeLessThan(3200);
+    expect(last).toContain(`number ${parts},`);
+  });
+
   it("is explained as a letter, not as a talk", () => {
-    const [system, user] = partMessages(paperLines(letter), "en", [], "paper");
+    const [system, user] = partMessages(paperLines(letter), "en", "paper");
     expect(system!.content).toContain("letter or document");
     expect(system!.content).not.toContain("recorded");
     expect(user!.content).toMatch(/^Document:\n1\| /);
@@ -357,6 +385,53 @@ describe("exports", () => {
     expect(text).toContain("Doctor <visit> & tests");
     expect(text).toContain("Book a blood test.");
     expect(text).toContain("once a day, in the morning");
+  });
+
+  const dictated: TranscriptLine[] = [
+    { ...visit[0]!, text: "Um, meeting with Mrs Hart.", clean: "Meeting with Mrs Hart." },
+    { ...visit[1]!, text: "New paragraph.", clean: "" },
+    { ...visit[2]!, text: "She wants to settle." },
+    { ...visit[3]!, text: "Limit is, no, 40,000 euros.", clean: "Limit is 40,000 euros." },
+  ];
+  const note = { ...input, recording: { ...input.recording, title: "Hart", origin: "dictation" as const }, notes: null, lines: dictated };
+
+  it("sends a dictation as the clean text, without a heading, times or a mark", () => {
+    const body = exportRecording(note, "text").body as string;
+    expect(body).toMatch(/^Hart\n[^\n]+\n\nMeeting with Mrs Hart\.\n\nShe wants to settle\. Limit is 40,000 euros\.\n$/);
+    expect(exportRecording(note, "srt").body).toContain("Um, meeting with Mrs Hart.");
+  });
+
+  const form = {
+    name: "Attendance note",
+    sections: [
+      { title: "Matter", items: [] },
+      { title: "Facts", items: [{ text: "Meeting with Mrs Hart.", lines: [1] }, { text: "She wants to settle.", lines: [2, 3] }, { text: "Limit is 40,000 euros.", lines: [9] }] },
+    ],
+  };
+
+  it("sends the document alone: headings that hold something, its sentences as prose", () => {
+    const body = exportRecording({ ...note, form }, "text").body as string;
+    expect(body).toContain("Hart\nAttendance note · ");
+    expect(body).toContain("Facts\nMeeting with Mrs Hart. She wants to settle.\n\nLimit is 40,000 euros.\n");
+    expect(body).not.toContain("Matter");
+    expect(body).not.toContain("Um,");
+    expect(body).not.toContain(words.aiNotice);
+  });
+
+  it("marks what a model wrote for people and for programs, and only that", () => {
+    const parts = (o: Parameters<typeof exportRecording>[0]) => unzipSync(exportRecording(o, "docx").body as Uint8Array);
+    const written = parts({ ...input, form });
+    expect(new TextDecoder().decode(written["docProps/custom.xml"]!)).toContain("trainedAlgorithmicMedia");
+    expect(new TextDecoder().decode(written["[Content_Types].xml"]!)).toContain("/docProps/custom.xml");
+    expect(documentXmlToText(new TextDecoder().decode(written["word/document.xml"]!))).toContain(words.aiNotice);
+    expect(exportRecording(input, "html").body).toContain("digitalsourcetype/trainedAlgorithmicMedia");
+    expect(parts({ ...note, form })["docProps/custom.xml"]).toBeUndefined();
+    expect(exportRecording(note, "html").body).not.toContain("digitalsourcetype");
+  });
+
+  it("joins Japanese sentences without a space", () => {
+    const lines = talk(["本日面談しました。", "期限は五月二日です。"]);
+    expect(exportRecording({ ...note, lines }, "text").body).toContain("本日面談しました。期限は五月二日です。");
   });
 
   it("escapes the printed page and writes subtitles that never overlap", () => {

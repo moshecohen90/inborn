@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, ENGINE_VERSION, offeredOn, USABLE_TOKENS_PER_SEC, chipClassFor, expectedSpeed, groupByFit, rankModels, recommendModel, tooSlowHere, type CatalogModel, type DeviceProfile, type RecommendInput } from "../src/index";
+import { BUNDLED_MANIFEST, offeredOn, USABLE_TOKENS_PER_SEC, chipClassFor, expectedSpeed, rankModels, recommendModel, tooSlowHere, type CatalogModel, type DeviceProfile, type RecommendInput } from "../src/index";
 
 const catalog = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
 const byId = (id: string): CatalogModel => catalog.find((m) => m.id === id)!;
@@ -36,12 +36,6 @@ describe("android-legacy carries the measured Sharp rate (QA F37)", () => {
     /* Hebrew is the case where Sharp used to win on a 6T: the pick falls to what the phone can actually run. */
     expect(recommendModel(input({ languageCode: "he" }))!.model.id).not.toBe("sharp");
     expect(recommendModel(input({ languageCode: "he", device: modernPhone }))!.model.id).toBe("sharp");
-  });
-
-  it("Sharp stays installable on the 6T: the vault lists it under fits, not under Too big", () => {
-    const groups = groupByFit([...catalog], legacyPhone, ENGINE_VERSION);
-    expect(groups.fits.map((m) => m.id)).toContain("sharp");
-    expect(groups.tooBig.map((g) => g.model.id)).not.toContain("sharp");
   });
 });
 

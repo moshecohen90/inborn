@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { isPaper, lineAt, paperText, paragraphs, type Recording, type TranscriptLine } from "@inborn/core";
+import { lineAt, pageAt, type Recording, type TranscriptLine } from "@inborn/core";
+import { SheetItem } from "../../components/chat/Sheet";
 import { RenameField } from "../../components/shell/RenameField";
 import { MonoLabel } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
@@ -11,22 +12,7 @@ import { useContentMaxWidth } from "../../lib/useLayout";
 import type { ItemPlayer } from "../../recordings/player";
 import { useType } from "../../services/type";
 import { placeIn } from "../home/meta";
-
-const PAUSE_MS = 2000;
-const BLOCK_MS = 30_000;
-
-export interface TextBlock {
-  key: string;
-  /** Where it begins; a page is named once. */
-  place: string | null;
-  lines: TranscriptLine[];
-}
-
-/** The text as it is read: a talk in stretches of half a minute, a paper as its paragraphs stand on it. */
-export function textBlocks(row: Recording, lines: readonly TranscriptLine[], place: (ms: number) => string): TextBlock[] {
-  if (!isPaper(row)) return paragraphs(lines, PAUSE_MS, BLOCK_MS).map((p) => ({ key: String(p.lines[0]!.no), place: place(p.startMs), lines: p.lines }));
-  return paperText(lines).map((p, i, all) => ({ key: String(p.lines[0]!.no), place: p.page === all[i - 1]?.page ? null : place(p.lines[0]!.startMs), lines: p.lines }));
-}
+import { textBlocks, type TextBlock } from "./textBlocks";
 
 interface Props {
   row: Recording;
@@ -37,17 +23,30 @@ interface Props {
   top: ReactNode;
   end: ReactNode;
   onLine: (line: TranscriptLine) => void;
-  onCorrect: (no: number, text: string) => void;
+  /** Left out where the text is only to be read. */
+  onCorrect?: (no: number, text: string) => void;
+  /** The clean text of a dictation: no minutes, doubtful sentences underlined, and any sentence can be taken out. */
+  onStrike?: (no: number) => void;
+  /** A paper: which of its pages there is a picture of, and the way to it. */
+  pages?: ItemPages;
 }
 
-/** Every word, in step with the sound: a tap on a sentence plays it, a long press puts it right. */
-export function Transcript({ row, lines, player, marked, top, end, onLine, onCorrect }: Props) {
+export interface ItemPages {
+  shown(page: number): boolean;
+  open(page: number): void;
+}
+
+/** Every word, in step with the sound: a tap on a sentence plays it or shows it on its page, a long press puts it right. */
+export function Transcript({ row, lines, player, marked, top, end, onLine, onCorrect, onStrike, pages }: Props) {
   const { t } = useTranslation();
+  const theme = useTheme();
+  const type = useType();
+  const prose = !!onStrike;
   const maxWidth = useContentMaxWidth();
   const list = useRef<FlatList<TextBlock>>(null);
   const follow = useRef(true);
   const [editing, setEditing] = useState<TranscriptLine | null>(null);
-  const blocks = useMemo(() => textBlocks(row, lines, (ms) => placeIn(t, row, ms)), [row, lines, t]);
+  const blocks = useMemo(() => textBlocks(row, lines, (ms) => placeIn(t, row, ms), prose), [row, lines, t, prose]);
   const playing = useSyncExternalStore(player.subscribe, () => player.getState().playing);
   const heard = useSyncExternalStore(player.subscribe, () => {
     const { playing: on, positionMs } = player.getState();
@@ -70,7 +69,7 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
     },
     [onLine],
   );
-  const renderItem = useCallback(({ item, index }: { item: TextBlock; index: number }) => <Block block={item} active={index === at ? active : null} onLine={play} onEdit={setEditing} />, [at, active, play]);
+  const renderItem = useCallback(({ item, index }: { item: TextBlock; index: number }) => <Block block={item} active={index === at ? active : null} prose={prose} pages={pages} onLine={play} onEdit={onCorrect ? setEditing : undefined} />, [at, active, prose, pages, play, !onCorrect]);
   return (
     <>
       <FlatList
@@ -79,7 +78,13 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
         testID="item-text"
         data={blocks}
         keyExtractor={(b) => b.key}
-        ListHeaderComponent={<View style={styles.top}>{top}</View>}
+        ListHeaderComponent={
+          <View style={styles.top}>
+            {top}
+            {prose && lines.some((l) => l.check) ? <Text style={[type.caption, { color: theme.text2 }]}>{t("item.clean.check")}</Text> : null}
+            {pages && lines.some((l) => pages.shown(pageAt(l.startMs))) ? <Text style={[type.caption, { color: theme.text2 }]}>{t("item.page.tip")}</Text> : null}
+          </View>
+        }
         ListFooterComponent={<View style={styles.end}>{end}</View>}
         renderItem={renderItem}
         onScrollBeginDrag={() => (follow.current = false)}
@@ -98,7 +103,18 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
             value={editing.text}
             onCancel={() => setEditing(null)}
             onSave={(text) => {
-              onCorrect(editing.no, text);
+              onCorrect?.(editing.no, text);
+              setEditing(null);
+            }}
+          />
+        ) : null}
+        {editing && onStrike ? (
+          <SheetItem
+            testID="line-strike"
+            label={t("item.takeOut")}
+            danger
+            onPress={() => {
+              onStrike(editing.no);
               setEditing(null);
             }}
           />
@@ -111,15 +127,35 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
 /* These scripts write no space between sentences. */
 const NO_SPACE = /[぀-ヿ一-鿿]$/u;
 
-const Block = memo(function Block({ block, active, onLine, onEdit }: { block: TextBlock; active: number | null; onLine: (line: TranscriptLine) => void; onEdit: (line: TranscriptLine) => void }) {
+interface BlockProps {
+  block: TextBlock;
+  active: number | null;
+  prose: boolean;
+  pages?: ItemPages;
+  onLine: (line: TranscriptLine) => void;
+  onEdit?: (line: TranscriptLine) => void;
+}
+
+const Block = memo(function Block({ block, active, prose, pages, onLine, onEdit }: BlockProps) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const type = useType();
+  const page = pageAt(block.lines[0]!.startMs);
   return (
     <View style={styles.block}>
-      {block.place ? <MonoLabel>{block.place}</MonoLabel> : null}
+      {block.place ? (
+        <View style={styles.place}>
+          <MonoLabel>{block.place}</MonoLabel>
+          {pages?.shown(page) ? (
+            <Pressable testID={`show-page-${page}`} accessibilityRole="button" hitSlop={12} onPress={() => pages.open(page)}>
+              <Text style={[type.caption, { color: theme.accent }]}>{t("item.page.show")}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       <Text style={[type.body, { color: theme.text }]}>
         {block.lines.map((l) => (
-          <Text key={l.no} testID={`line-${l.no}`} onPress={() => onLine(l)} onLongPress={() => onEdit(l)} style={l.no === active ? { backgroundColor: theme.surface2, color: theme.accent } : null}>
+          <Text key={l.no} testID={`line-${l.no}`} onPress={() => onLine(l)} onLongPress={onEdit && (() => onEdit(l))} style={[prose && l.check ? styles.check : null, l.no === active ? { backgroundColor: theme.surface2, color: theme.accent } : null]}>
             {NO_SPACE.test(l.text) || /[。！？]$/u.test(l.text) ? l.text : `${l.text} `}
           </Text>
         ))}
@@ -133,4 +169,6 @@ const styles = StyleSheet.create({
   top: { gap: 24, paddingBottom: 24 },
   end: { gap: 16 },
   block: { gap: 4, paddingBottom: 18 },
+  place: { flexDirection: "row", alignItems: "center", gap: 12 },
+  check: { textDecorationLine: "underline" },
 });

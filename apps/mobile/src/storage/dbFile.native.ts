@@ -39,7 +39,7 @@ export function quarantineDatabase(name: string, at: number = Date.now()): strin
   for (const [i, file] of partsOf(name).entries()) {
     try {
       if (file.exists) {
-        file.move(new File(dir, `${kept}${PARTS[i]}`));
+        file.moveSync(new File(dir, `${kept}${PARTS[i]}`));
         moved = true;
       }
     } catch {
@@ -56,7 +56,7 @@ export function promoteDatabase(from: string, to: string): void {
   const dir = sqliteDir();
   for (const [i, file] of partsOf(from).entries()) {
     try {
-      if (file.exists) file.move(new File(dir, `${to}${PARTS[i]}`));
+      if (file.exists) file.moveSync(new File(dir, `${to}${PARTS[i]}`));
     } catch {
       /* the main file is what matters; a missing -wal only costs the checkpointed tail */
     }

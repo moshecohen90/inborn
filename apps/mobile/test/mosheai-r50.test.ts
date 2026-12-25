@@ -8,16 +8,6 @@ const read = (rel: string) => readFileSync(join(__dirname, "../src", rel), "utf8
  * Round 50 answers the MosheAI review of 24.9.2026. Each finding here is a shape a screen had, so each guard reads the
  * screen's source: reverting the fix puts the old shape back and fails the guard.
  */
-describe("item 5 · the comparison table keeps its column headers", () => {
-  const src = read("screens/paywall/CompareTable.tsx");
-  it("the header row is sticky where the platform has sticky, and carries its own background so rows do not show through", () => {
-    expect(src).toContain('Platform.OS === "web"');
-    expect(src).toContain('position: "sticky"');
-    expect(src).toContain('testID="compare-head"');
-    expect(src).toMatch(/testID="compare-head"[^>]*STICKY_HEAD[^>]*backgroundColor: theme\.surface1/);
-  });
-});
-
 describe("item 6 · one line before the first word, not five", () => {
   const src = read("web/WebShell.tsx");
   const detail = src.slice(src.indexOf('{open ? ('), src.indexOf('testID="get-app"'));

@@ -61,7 +61,7 @@ export function unloop(text: string): string {
 export function sentences(text: string): string[] {
   const parts: string[] = [];
   const limit = CJK.test(text) ? LINE_CHARS / 2 : LINE_CHARS;
-  for (const s of text.split(/(?<=[^\s.]{2}[.!?…])\s+(?=[\p{Lu}\p{Lo}\p{N}"“¿¡])|(?<=[。！？])\s*|\n+/u)) {
+  for (const s of text.split(/(?<=[^\s.]{2}[.!?…])(?<!(?:^|[\s(])(?:Dra?|Mrs?|Ms|Prof|Sra?|Srta|Sig|Avv|Avda?|Hr|Fr|St|Ing|Exm[oa]|bzw|inkl|zzgl|ca)\.)(?<!(?:^|[\s(])(?:\p{L}*[Ss]tr|N[ro]|[Aa]rt|Abs|Tel|Ref|[Pp][aá]gs?|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|O[ck]t|Nov|De[cz]|Dic)\.(?=\s+\p{N}))(?<!\s\p{N}{2}\.(?=\s+(?:Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)))\s+(?=[\p{Lu}\p{Lo}\p{N}"“¿¡])|(?<=[。！？])\s*|\n+/u)) {
     let rest = s.trim();
     while (rest.length > limit) {
       const window = rest.slice(0, limit);
@@ -113,6 +113,11 @@ export function linesFromSlice(segments: readonly HeardSegment[], sliceStartMs: 
 
 const ENDS = /[.!?…。！？]["”’)]?$/u;
 
+const CLOSED = /[ぁ-ヿ一-鿿、。，！？」』）]/u;
+
+/** Two pieces of text as one: Japanese and Chinese put no space between sentences, Korean does. */
+export const joinText = (a: string, b: string): string => (!a || !b ? a + b : `${a}${CLOSED.test(a.slice(-1)) && CLOSED.test(b[0]!) ? "" : " "}${b}`);
+
 /** Whisper breaks mid-sentence; a line that did not end joins the next one while both stay short. */
 function joinShort(lines: readonly HeardLine[]): HeardLine[] {
   const out: HeardLine[] = [];
@@ -120,7 +125,7 @@ function joinShort(lines: readonly HeardLine[]): HeardLine[] {
     const last = out[out.length - 1];
     const fits = last && !ENDS.test(last.text) && line.startMs - last.endMs < 1200 && last.text.length + line.text.length < LINE_CHARS && line.endMs - last.startMs < LINE_MS;
     if (last && fits) {
-      last.text = `${last.text}${CJK.test(last.text.slice(-1)) && CJK.test(line.text[0] ?? "") ? "" : " "}${line.text}`;
+      last.text = joinText(last.text, line.text);
       last.endMs = line.endMs;
     } else out.push({ ...line });
   }

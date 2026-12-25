@@ -22,16 +22,6 @@ describe("F446 · Documents says what search does today", () => {
     expect(docs).toContain('t("documents.onDevice")');
     expect(docs).not.toContain("store: state.storeKind");
   });
-
-  it("the Free limit is said before the Pro tag is met, from the licence's own numbers", async () => {
-    const { freeDocumentLimit } = await import("../src/documents/freeLimit");
-    expect(freeDocumentLimit("free", 20)).toEqual({ count: 1, pages: 20 });
-    expect(freeDocumentLimit("pro", 20)).toBeNull();
-    expect(en["documents.freeLimit"]).toBe("Free: {count, plural, one {# document} other {# documents}} of up to {pages} pages · Pro: no limit");
-    const docs = read("screens/documents/DocumentsScreen.tsx");
-    expect(docs).toContain("freeDocumentLimit(tier, FREE_PAGE_CAP)");
-    expect(docs).toContain('testID="documents-free-limit"');
-  });
 });
 
 describe("F446 · a sent photo is shown whole", () => {

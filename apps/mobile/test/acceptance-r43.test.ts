@@ -34,7 +34,7 @@ describe("F160 · a document's row says what its state really is", () => {
 
 describe("F162 · every 'pick a file' door works in the browser, not only the chat's", () => {
   it("no screen calls expo-file-system's picker, which resolves to nothing on the web", () => {
-    for (const p of ["screens/documents/DocumentsScreen.tsx", "screens/vault/VaultScreen.tsx", "documents/importPicker.ts"]) {
+    for (const p of ["screens/documents/DocumentsScreen.tsx", "documents/importPicker.ts"]) {
       expect(source(p), p).not.toContain("File.pickFileAsync");
       expect(source(p), p).toContain("chooseFile");
     }

@@ -2,8 +2,8 @@ import { languageNameOf } from "../chat/detectLanguage";
 import type { Message } from "../llm/types";
 import { evidenceTerms, sourceShare } from "../rag/citations";
 import { around, planNotes, readJson, sourceLines, tidy, titleOf } from "./notes";
-import type { CleanLine } from "./tidy";
-import type { TranscriptLine } from "./types";
+import { plainTidy, type CleanLine } from "./tidy";
+import type { FormId, FormItem, RecordingForm, TranscriptLine } from "./types";
 
 /** A document a dictation or a conversation is put into. Its name and the names of its sections are the app's, in its language. */
 export interface Form {
@@ -17,8 +17,6 @@ export interface FormSection {
   /** What belongs here, for the model. */
   brief: string;
 }
-
-export type FormId = "attendance" | "client" | "visit" | "referral" | "phone";
 
 const CLINICAL = "exactly as stated; never an assessment, a finding or a treatment that was not stated";
 
@@ -78,16 +76,6 @@ export const formOf = (id: string): Form | null => FORMS.find((f) => f.id === id
 
 /** Where a sentence stands that fits no section: shown last, so nothing that was dictated is ever lost. */
 export const UNPLACED = "other";
-
-export interface FormItem {
-  id: string;
-  section: string;
-  text: string;
-  /** Lines it was taken from, first one first. */
-  lines: number[];
-  check?: true;
-  edited?: true;
-}
 
 export interface FilledForm {
   title: string;
@@ -150,10 +138,12 @@ export async function placeDictation(form: Form, lines: readonly TranscriptLine[
   const known = new Set(form.sections.map((s) => s.id));
   let title = "";
   let last: string | null = null;
+  let answered = false;
   for (const part of planNotes(kept, PLACE_TOKENS).parts.flatMap((p) => slices(p, PLACE_LINES))) {
     if (o.signal?.aborted) return null;
     const json = readJson(await o.complete(placeMessages(part, form, o.language, last), placeSchema(part, form, last === null), 60 + part.length * 12));
     if (o.signal?.aborted) return null;
+    answered ||= json !== null;
     if (last === null) title = titleOf(tidy(json?.title));
     for (const line of part) {
       const said = json?.[String(line.no)];
@@ -163,7 +153,7 @@ export async function placeDictation(form: Form, lines: readonly TranscriptLine[
     }
     last ??= form.sections[0]!.id;
   }
-  if (![...placed.values()].some((s) => s !== UNPLACED)) return null;
+  if (!answered) return null;
   const order = [...form.sections.map((s) => s.id), UNPLACED];
   const items = kept
     .filter((l) => placed.get(l.no) !== UNPLACED || !idle(l.text))
@@ -216,7 +206,14 @@ export function talkFormMessages(part: readonly TranscriptLine[], form: Form, la
 
 const NUMBERS = /\d+(?:[.,:/]\d+)*/g;
 
-export function readTalkForm(reply: string, part: readonly TranscriptLine[], form: Form): Omit<FormItem, "id">[] {
+const QUOTES: Record<string, readonly [string, string]> = { de: ["„", "“"], fr: ["«\u00a0", "\u00a0»"], ja: ["「", "」"], zh: ["「", "」"] };
+
+function quoted(text: string, language: string | null): string {
+  const [open, close] = QUOTES[language?.split("-")[0] ?? ""] ?? ["“", "”"];
+  return `${open}${text}${close}`;
+}
+
+export function readTalkForm(reply: string, part: readonly TranscriptLine[], form: Form, language: string | null): Omit<FormItem, "id">[] {
   const json = readJson(reply);
   const out: Omit<FormItem, "id">[] = [];
   for (const raw of Array.isArray(json?.items) ? json.items : []) {
@@ -225,10 +222,15 @@ export function readTalkForm(reply: string, part: readonly TranscriptLine[], for
     const said = tidy(text);
     if (said.length < 3 || !/\p{L}/u.test(said) || !form.sections.some((s) => s.id === section)) continue;
     const lines = sourceLines(said, Number(line), part);
-    if (!lines.length) continue;
-    const heard = around(part, lines[0]!).flatMap((l) => l.text.match(NUMBERS) ?? []);
-    const unheard = (said.match(NUMBERS) ?? []).some((n) => !heard.includes(n));
-    out.push({ section: String(section), text: said, lines, ...(unheard ? { check: true as const } : {}) });
+    const heard = lines.length ? around(part, lines[0]!).flatMap((l) => l.text.match(NUMBERS) ?? []) : [];
+    if (lines.length && (said.match(NUMBERS) ?? []).every((n) => heard.includes(n))) {
+      out.push({ section: String(section), text: said, lines });
+      continue;
+    }
+    /* A dose or a sum nobody said there: the speaker's own words stand in place of the model's. */
+    const at = lines.length ? lines : sourceLines(said.replace(NUMBERS, " "), Number(line), part);
+    const words = plainTidy(part.find((l) => l.no === at[0])?.text ?? "", language);
+    if (words) out.push({ section: String(section), text: quoted(words, language), lines: at, check: true });
   }
   return out;
 }
@@ -245,7 +247,7 @@ function twice(a: Said, b: Said): boolean {
   return sourceShare(y, [a.text]) >= 0.8 && sourceShare(x, [b.text]) >= 0.6;
 }
 
-/** A conversation in a form: written by the model, every sentence tied to the line it was said in. */
+/** A conversation in a form: written by the model, every sentence tied to the line it was said in. No items when nothing in it belongs there. */
 export async function writeTalkForm(
   form: Form,
   lines: readonly TranscriptLine[],
@@ -258,7 +260,7 @@ export async function writeTalkForm(
     if (o.signal?.aborted) return null;
     const reply = await o.complete(talkFormMessages(part, form, o.language), talkFormSchema(part, form), PART_ANSWER);
     if (o.signal?.aborted) return null;
-    written.push(readTalkForm(reply, part, form));
+    written.push(readTalkForm(reply, part, form, o.language));
     await o.onPart?.(written, parts.length);
   }
   const items: Omit<FormItem, "id">[] = [];
@@ -268,7 +270,18 @@ export async function writeTalkForm(
     else if (same.check && !item.check) items[items.indexOf(same)] = { ...item, lines: [...item.lines] };
     else if (!item.check) same.lines = [...new Set([...same.lines, ...item.lines])];
   }
-  if (!items.length) return null;
   const order = form.sections.map((s) => s.id);
   return { title: "", items: items.sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section) || a.lines[0]! - b.lines[0]!) };
+}
+
+/** A form as it is read: a dictated sentence is its line as it stands now, so correcting the line corrects every document. */
+export function readForm(form: RecordingForm, lines: readonly TranscriptLine[]): RecordingForm {
+  const at = new Map(lines.map((l) => [l.no, l]));
+  const items = form.items.flatMap((i): FormItem[] => {
+    if (i.text) return [i];
+    const line = at.get(i.lines[0] ?? 0);
+    const text = line && (line.clean ?? line.text);
+    return text ? [{ ...i, text, ...(line.check ? { check: true as const } : {}), ...(line.edited ? { edited: true as const } : {}) }] : [];
+  });
+  return { ...form, items };
 }

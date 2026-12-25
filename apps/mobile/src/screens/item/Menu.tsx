@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { TRANSLATION_LANGUAGES, isPaper, reportText, type ChatMessage, type Recording, type ReportInput } from "@inborn/core";
+import { TRANSLATION_LANGUAGES, isDictated, isPaper, reportText, type ChatMessage, type Recording, type RecordingForm, type ReportInput } from "@inborn/core";
 import { ReportSheet } from "../../components/chat/ReportSheet";
 import { Sheet, SheetItem } from "../../components/chat/Sheet";
 import { Button } from "../../components/shell/primitives";
@@ -19,22 +19,26 @@ interface Props {
   service: RecordingsService;
   row: Recording;
   written: Written | null;
-  /** Whether this phone can write notes now. */
+  /** The document on screen: writing again and reporting are about it. */
+  form: RecordingForm | null;
+  /** Whether this phone can write now. */
   writes: boolean;
+  /** A paper takes one more page; nothing else does. */
+  onAddPage?: () => void;
 }
 
 type Stage = "menu" | "rename" | "language" | "delete";
 
 /** The rest of what can be done with an item, one sheet that changes what it asks. */
-export function ItemMenu({ visible, onClose, service, row, written, writes }: Props) {
+export function ItemMenu({ visible, onClose, service, row, written, form, writes, onAddPage }: Props) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
   const { store } = useAppServices();
   const [stage, setStage] = useState<Stage>("menu");
   const [reported, setReported] = useState<ChatMessage | null>(null);
-  const notes = written?.notes ?? null;
   const { id, title } = row;
+  const made = form ? { ...form, summary: "" } : isDictated(row) ? null : (written?.notes ?? null);
   const paper = isPaper(row);
   const close = () => {
     onClose();
@@ -45,10 +49,11 @@ export function ItemMenu({ visible, onClose, service, row, written, writes }: Pr
     void run().catch((e: unknown) => console.warn("[item]", e));
   };
   const report = () => {
-    if (!notes) return;
+    if (!made?.modelId) return;
     close();
-    const content = [notes.summary, ...notes.items.map((i) => `- ${i.text}`)].filter(Boolean).join("\n");
-    afterSheetClose(() => setReported({ id, chatId: id, role: "assistant", content, modelId: notes.modelId, createdAt: notes.createdAt }));
+    const { modelId, createdAt } = made;
+    const content = [made.summary, ...made.items.map((i) => `- ${i.text}`)].filter(Boolean).join("\n");
+    afterSheetClose(() => setReported({ id, chatId: id, role: "assistant", content, modelId, createdAt }));
   };
   const saveReport = async (r: ReportInput) => void (await store.library.saveReport(r));
   const emailReport = async (r: ReportInput) => {
@@ -63,10 +68,27 @@ export function ItemMenu({ visible, onClose, service, row, written, writes }: Pr
       <Sheet visible={visible} onClose={close} title={heading[stage]} testID="item-menu">
         {stage === "menu" ? (
           <>
+            {onAddPage ? (
+              <SheetItem
+                testID="item-add-page"
+                label={t("item.menu.addPage")}
+                onPress={() => {
+                  close();
+                  afterSheetClose(onAddPage);
+                }}
+              />
+            ) : null}
             <SheetItem testID="item-rename" label={t("chats.rename")} onPress={() => setStage("rename")} />
-            {writes && written?.lines.length ? <SheetItem testID="item-renew" label={t("item.menu.renew")} onPress={act(() => service.renewNotes(id))} /> : null}
+            {form ? (
+              <>
+                {writes && form.coveredMs > 0 ? <SheetItem testID="form-renew" label={t("item.menu.renewForm")} onPress={act(() => service.askForm(id, form.form))} /> : null}
+                <SheetItem testID="form-drop" label={t("item.menu.dropForm")} onPress={act(() => service.dropForm(id, form.form))} />
+              </>
+            ) : writes && !isDictated(row) && written?.lines.length ? (
+              <SheetItem testID="item-renew" label={t("item.menu.renew")} onPress={act(() => service.renewNotes(id))} />
+            ) : null}
             {row.audio ? <SheetItem testID="item-language" label={t("item.menu.language")} onPress={() => setStage("language")} /> : null}
-            {notes ? <SheetItem testID="item-report" label={t("item.menu.report")} onPress={report} /> : null}
+            {made?.modelId ? <SheetItem testID="item-report" label={t("item.menu.report")} onPress={report} /> : null}
             <SheetItem testID="item-delete" label={t("chats.delete")} danger onPress={() => setStage("delete")} />
           </>
         ) : null}

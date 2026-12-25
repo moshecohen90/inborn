@@ -1,22 +1,17 @@
-import { FEATURE_LIST, UNBUILT_FEATURES, can, limits, type Feature } from "./gates";
+import { FEATURE_LIST, can, type Feature } from "./gates";
 import type { LicenceTier } from "./types";
 
 /**
- * The §12.3 value moments: the exact taps where a Free user meets Pro. Each answers "does this tap open the
- * paywall instead of doing the thing?" so every screen asks the same question the same way.
+ * The exact taps where a Free user meets Premium. Each answers "does this tap open the paywall instead of doing the
+ * thing?" so every screen asks the same question the same way.
  */
 export type ValueMoment =
-  /** Adding one more document to the library (`existing` = documents already there); Free has 1. */
-  | { kind: "document"; existing: number }
   /** Installing a catalog model flagged `proOnly` (Sharp). */
   | { kind: "model"; proOnly: boolean }
-  /** Any feature from the §7.5–§7.9 table. */
   | { kind: "feature"; feature: Feature };
 
 export function paywallFor(tier: LicenceTier, moment: ValueMoment): boolean {
   switch (moment.kind) {
-    case "document":
-      return !can(tier, "documents") && moment.existing >= limits(tier).filesPerChat;
     case "model":
       return moment.proOnly && !can(tier, "proModels");
     case "feature":
@@ -41,4 +36,4 @@ export function reasonOf(moment: ValueMoment): PaywallReason {
 }
 
 /** Every reason a screen can open the paywall with. */
-export const PAYWALL_REASONS: readonly PaywallReason[] = ["document", "model", ...FEATURE_LIST.filter((f) => !UNBUILT_FEATURES.includes(f) && !(f in FEATURE_ALIAS))];
+export const PAYWALL_REASONS: readonly PaywallReason[] = ["model", ...FEATURE_LIST.filter((f) => !(f in FEATURE_ALIAS))];

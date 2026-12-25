@@ -67,6 +67,7 @@ describe("exportChat", () => {
     expect(md.body).toContain("_Stopped_");
     expect(md.body).not.toContain("think");
     expect(md.body.startsWith("---\nai_generated: true\ngenerator: Inborn\nmodel: Fast\ngenerated_at: ")).toBe(true);
+    expect(md.body).toContain("\ndigital_source_type: http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia\n---\n");
     expect(md.body).toContain("Generated with Inborn (on-device AI). Verify before use.");
     expect(exportChat(chat, messages, { reasoning: true }).body).toContain("<details><summary>Reasoning</summary>");
   });

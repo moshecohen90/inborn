@@ -120,13 +120,6 @@ describe("indexDocument", () => {
     expect(failed.error).toBe("xref table missing");
     expect((await store.getDocument("f1"))?.status).toBe("failed");
   });
-
-  it("honours the Free-tier page cap", async () => {
-    const store = new MemoryEmbeddingStore();
-    const doc = await indexDocument({ doc: record("cap", "big.pdf"), opened: pagesDoc(Array.from({ length: 30 }, (_, i) => filler(`p${i}`, 3))), embedder: hashEmbedder(), store, maxPages: 20 });
-    expect(doc.indexedPages).toBe(20);
-    expect(doc.pages).toBe(30);
-  });
 });
 
 describe("Retriever + prompt", () => {

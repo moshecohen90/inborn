@@ -15,6 +15,8 @@ import { openPaywall, useEntitlement, useLicenceState } from "../../licence";
 import { Row, Section, Segmented } from "../../components/shell/primitives";
 import { PasscodeSheet } from "../../lock/PasscodeSheet";
 import { WipeSheet } from "./WipeSheet";
+import { WordsSheet } from "./WordsSheet";
+import { useRecordings } from "../../recordings/current";
 import { securityRows } from "./securityRows";
 import { reportProblem } from "../../lib/problemReport";
 import { lockCopy, timeoutLabel } from "../../lock/lockCopy";
@@ -36,6 +38,9 @@ export function Settings() {
   const { manager, state: licence } = useLicenceState();
   const [passcodeOpen, setPasscodeOpen] = useState(false);
   const [wipeOpen, setWipeOpen] = useState(false);
+  const [wordsOpen, setWordsOpen] = useState(false);
+  const { service, state: recordings } = useRecordings();
+  const words = recordings?.learned ?? [];
   const [exported, setExported] = useState<string | null>(null);
   const [preview, setPreview] = useState<(typeof PREVIEWS)[number]>("none");
   const label = biometricLabel(t, lock.kind);
@@ -100,6 +105,7 @@ export function Settings() {
           onChange={(m) => updatePrefs({ themeMode: m })}
         />
         <Row testID="row-language" label={t("settings.language.ui")} value={languageName(i18n.language)} onPress={() => router.push("/settings/language")} chevron />
+        {words.length ? <Row testID="row-words" label={t("settings.words")} value={String(words.length)} onPress={() => setWordsOpen(true)} chevron /> : null}
       </Section>
 
       <Section title={t("settings.security")}>
@@ -217,6 +223,7 @@ export function Settings() {
         }}
       />
       <WipeSheet visible={wipeOpen} onClose={() => setWipeOpen(false)} />
+      {service ? <WordsSheet visible={wordsOpen && words.length > 0} onClose={() => setWordsOpen(false)} words={words} onForget={(w) => void service.forget(w)} /> : null}
     </Screen>
   );
 }

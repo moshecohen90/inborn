@@ -107,11 +107,8 @@ describe("F241 · the empty chat is not pinned to the composer", () => {
 });
 
 describe("F247 · the sealed green means the seal and nothing else (§9.9)", () => {
-  it("selection and 'in use' are told by ink weight in the vault", () => {
-    const card = source("screens/vault/ModelCard.tsx");
-    /* F346: the card an "install X" link opened the vault for is marked in accent, still never in the sealed green. */
-    expect(card).toContain("borderColor: highlighted ? theme.accent : active ? theme.text : theme.border");
-    expect(card).not.toMatch(/inUse.*theme\.sealed/);
+  it("a model in use is never told in the seal's green", () => {
+    for (const f of ["ModelFileRow", "ModelFiles", "BrowserModelFiles", "DesktopModelFiles"]) expect(source(`screens/Settings/${f}.tsx`), f).not.toContain("theme.sealed");
   });
 
   it("stopping your own answer is not a breach, so the stop button is not the danger fill", () => {
@@ -141,14 +138,10 @@ describe("F245, F252, F253, F254 · the rest of the review", () => {
     expect(docs).toMatch(/<View pointerEvents="none" style=\{styles\.titleWrap\}>/);
   });
 
-  it("the browser vault leads with the action, not with Close", () => {
-    const entry = source("screens/vault/VaultEntry.web.tsx");
-    /* F410: the action is the two store badges now; Close is still the aside after them. */
-    expect(entry).toMatch(/<StoreBadges testID="vault-get-app" \/>\s*<Button variant="link"/);
-  });
-
-  it("the web paywall's bullets carry the same mark as the native card's", () => {
-    expect(source("screens/paywall/WebStoreBlock.tsx")).toMatch(/<Icon name="check"/);
+  it("the web paywall and the native card draw their lines from one component", () => {
+    expect(source("screens/paywall/WebStoreBlock.tsx")).toContain("<ValueLines");
+    expect(source("screens/paywall/PaywallScreen.tsx")).toContain("<ValueLines");
+    expect(source("screens/paywall/ValueLines.tsx")).toMatch(/<Icon name="check"/);
   });
 
   it("the proof screen draws its mark instead of a character no shipped face has", () => {

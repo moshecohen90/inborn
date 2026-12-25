@@ -4,8 +4,6 @@ import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import type { AskedLine, Recording, RecordingHit } from "@inborn/core";
-import { Icon } from "@inborn/ui";
-import { PremiumTag } from "../../components/shell/PremiumTag";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Header } from "../../components/shell/Screen";
@@ -13,10 +11,10 @@ import { listClipping } from "../../lib/listClipping";
 import { afterSheetClose } from "../../lib/sheetHandover";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
-import { openPaywall, useEntitlement } from "../../licence";
 import { useRecordings } from "../../recordings";
 import type { RecordingsService, RecordingsState } from "../../recordings/service";
 import { useType } from "../../services/type";
+import { AskRow } from "../ask/AskRow";
 import { AskSheet } from "../ask/AskSheet";
 import { Quote } from "../item/Quote";
 import { placeIn, rowMeta } from "./meta";
@@ -35,7 +33,6 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
   const maxWidth = useContentMaxWidth();
   const router = useRouter();
   const { t, i18n } = useTranslation();
-  const { can } = useEntitlement();
   const [query, setQuery] = useState("");
   const [asking, setAsking] = useState(false);
   const hits = useHits(service, query, state.revision);
@@ -43,8 +40,6 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
   const byId = useMemo(() => new Map(recordings.map((r) => [r.id, r])), [recordings]);
   const ids = useMemo(() => recordings.filter((r) => r.id !== live?.id).map((r) => r.id), [recordings, live?.id]);
   const open = (id: string, line: number | null) => router.push({ pathname: "/item/[id]", params: { id, ...(line === null ? {} : { line: String(line) }) } });
-  const all = can("askEverything");
-  const askAll = () => (all ? setAsking(true) : openPaywall("askEverything"));
   const place = (l: AskedLine) => {
     const r = byId.get(l.recordingId);
     return r ? placeIn(t, r, l.startMs) : "";
@@ -68,11 +63,7 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
           autoCorrect={false}
           style={[shape.field, type.body, { backgroundColor: theme.well, borderColor: theme.border, color: theme.text }]}
         />
-        <Pressable testID="ask-all" accessibilityRole="button" onPress={askAll} style={({ pressed }) => [styles.ask, { backgroundColor: pressed ? theme.surface1 : theme.bg, borderBottomColor: theme.border }]}>
-          <Icon name="message" size={20} color={theme.text2} />
-          <Text style={[type.body, styles.flex, { color: theme.text }]}>{t("search.ask")}</Text>
-          {all ? <Icon name="chevronRight" size={18} color={theme.text3} /> : <PremiumTag />}
-        </Pressable>
+        <AskRow testID="ask-all" label={t("search.ask")} onAsk={() => setAsking(true)} />
       </View>
       <FlatList
         {...listClipping}
@@ -140,7 +131,6 @@ function TitleHit({ row, meta, onPress }: { row: Recording; meta: string; onPres
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   top: { paddingHorizontal: 16, paddingTop: 8, gap: 4 },
-  ask: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth },
   list: { paddingHorizontal: 16, paddingTop: 16, gap: 14 },
   title: { gap: 2, minHeight: 48, justifyContent: "center" },
   empty: { paddingVertical: 8 },

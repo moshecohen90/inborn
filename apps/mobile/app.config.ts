@@ -32,22 +32,10 @@ if (!dev) {
   if (leaked.length) throw new Error(`store build refused: dev switch set in the environment: ${leaked.join(", ")} — unset it or build with APP_VARIANT=development (scripts/check-store-env.sh)`);
 }
 
-/* Inborn is the handler for .gguf so a browser download opens straight in the vault (spec §7.2, §5.4). */
-const GGUF_UTI = "app.inborn.gguf";
-const ggufIntentFilter = {
-  action: "VIEW",
-  category: ["DEFAULT", "BROWSABLE"],
-  data: [
-    { scheme: "content", mimeType: "application/octet-stream", pathPattern: ".*\\.gguf" },
-    { scheme: "file", mimeType: "application/octet-stream", pathPattern: ".*\\.gguf" },
-    { scheme: "content", mimeType: "*/*", pathPattern: ".*\\.gguf" },
-    { scheme: "file", mimeType: "*/*", pathPattern: ".*\\.gguf" },
-  ],
-};
-/* Share target (spec §7.7): text and the document types the app imports arrive through ACTION_SEND; "Ask Inborn" (PROCESS_TEXT) lives in modules/share-target. No permission is involved. */
+/* Share target (spec §7.7): text, and everything that can become an item (a voice message, a film, a photo, a document), arrive through ACTION_SEND; "Ask Inborn" (PROCESS_TEXT) lives in modules/share-target. No permission is involved. */
 const shareIntentFilters = [
   { action: "SEND", category: ["DEFAULT"], data: [{ mimeType: "text/plain" }] },
-  { action: "SEND", category: ["DEFAULT"], data: PICK_TYPES.map((mimeType) => ({ mimeType })) },
+  { action: "SEND", category: ["DEFAULT"], data: ["audio/*", "application/ogg", "video/*", "image/*", ...PICK_TYPES].map((mimeType) => ({ mimeType })) },
 ];
 /* iOS share sheet (S43): expo-share-intent's extension hands the item to the app through the App Group. INBORN_IOS_SHARE_EXT=0 skips the
    extension target for builds signed with the wildcard development profile only (the App ID needs the App Groups capability). */
@@ -80,12 +68,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     /* Icon Composer bundle: Xcode 26 renders Liquid Glass + the iOS 18 light/dark/tinted fallbacks from its layers. */
     icon: "../../design/icon/Inborn.icon",
     infoPlist: {
-      CFBundleDocumentTypes: [{ CFBundleTypeName: "GGUF model", LSHandlerRank: "Owner", LSItemContentTypes: [GGUF_UTI], CFBundleTypeRole: "Viewer" }],
-      UTExportedTypeDeclarations: [
-        { UTTypeIdentifier: GGUF_UTI, UTTypeDescription: "GGUF model", UTTypeConformsTo: ["public.data"], UTTypeTagSpecification: { "public.filename-extension": ["gguf"], "public.mime-type": ["application/octet-stream"] } },
-      ],
-      /* The file is copied into the vault, never edited in place. */
-      LSSupportsOpeningDocumentsInPlace: false,
       /* Only HTTPS via the OS for the model download: exempt, so TestFlight never blocks on export compliance. */
       ITSAppUsesNonExemptEncryption: false,
       ...USAGE,
@@ -105,7 +87,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: "./assets/android-icon-monochrome.png",
       backgroundColor: "#0D1115",
     },
-    intentFilters: [ggufIntentFilter, ...shareIntentFilters],
+    intentFilters: shareIntentFilters,
     /* Chats, keys and models never leave the device through Google's backup either (spec §10.6 #42). */
     allowBackup: false,
     /* The release manifest is exactly the allowlist in scripts/check-android-permissions.sh; everything a library adds beyond it is removed here (docs/legal/app-privacy-details.md §4.2). */
@@ -141,7 +123,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             {
               disableAndroid: true,
               iosShareExtensionName: "Ask Inborn",
-              iosActivationRules: { NSExtensionActivationSupportsText: true, NSExtensionActivationSupportsWebURLWithMaxCount: 1, NSExtensionActivationSupportsFileWithMaxCount: 1, NSExtensionActivationSupportsImageWithMaxCount: 1 },
+              iosActivationRules: { NSExtensionActivationSupportsText: true, NSExtensionActivationSupportsWebURLWithMaxCount: 1, NSExtensionActivationSupportsFileWithMaxCount: 1, NSExtensionActivationSupportsImageWithMaxCount: 1, NSExtensionActivationSupportsMovieWithMaxCount: 1 },
             },
           ] as [string, Record<string, unknown>],
         ]
@@ -165,6 +147,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "./plugins/withUploadSigning",
     /* R8, resource shrinking and the native builds no phone loads (plugins/withReleaseSize.js). */
     "./plugins/withReleaseSize",
+    "./plugins/withoutBillingLog",
     /* Spec floor is Android 8.0 (docs/qa/release-checklist.md T30). */
     ["./plugins/withMinSdk", { minSdkVersion: 26 }],
     /* The stored theme decides the night mode before the first paint; the dark ground is the FARADAY bg token (packages/ui tokens.ts). */

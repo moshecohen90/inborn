@@ -5,9 +5,9 @@ import { i18next, initI18n } from "@inborn/i18n";
 import { deviceNoun } from "../lib/deviceNoun";
 import { forgetPausedChat } from "../lib/pausedTurn";
 import { resetLibrary, retireLibrary } from "../documents/library";
-import { closeRecordings, openRecordings } from "../recordings";
+import { closeRecordings, getRecordings, openRecordings } from "../recordings";
 import { setClipboardExpiry } from "../lib/clipboard";
-import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharePayload } from "@inborn/core";
+import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload } from "@inborn/core";
 import { prepareEngine, type Engine } from "../adapters";
 import { getEngine, hasSessionOverride, isGenerating, resetEngine, subscribeActivity, subscribeEngineState } from "../engine";
 import { getVault } from "../vault/store";
@@ -34,7 +34,7 @@ import { createBootGate } from "./bootGate";
 export interface ActiveChat {
   id: string | null;
   key: number;
-  /** Text or files another app shared in (§7.7); the chat screen consumes it once it is ready and clears it. */
+  /** What another app shared in (§7.7); the chat screen consumes it once it is ready and clears it. */
   seed?: SharePayload;
 }
 
@@ -78,9 +78,12 @@ export interface AppServices {
   chatDeleted(id: string): void;
   /** Bumped when chats vanish outside the drawer (auto-delete): a mounted drawer refreshes its list. */
   chatsVersion: number;
-  /** A share-sheet / "Ask Inborn" item: a fresh chat carrying it (§7.7, S43). */
-  openShared(payload: SharePayload): void;
+  /** A share-sheet / "Ask Inborn" item (§7.7, S43): text starts a fresh chat; true for files, which become items of the list on the first screen. */
+  openShared(payload: SharePayload): boolean;
   seedConsumed(): void;
+  /** Files shared in that the first screen has not taken yet. */
+  arrivals: readonly SharedFile[];
+  arrivalsTaken(): void;
   /** The vault changed the default model (or one just arrived): pick the engine up again; callers remount the chat. */
   modelChanged(): void;
   /** The §7.8 advice card switched the default model: the same chat remounts and loads it. */
@@ -139,6 +142,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
   const [booted, setBooted] = useState<Booted | null>(null);
   const [generation, setGeneration] = useState(0);
   const [active, setActive] = useState<ActiveChat>({ id: null, key: 0 });
+  const [arrivals, setArrivals] = useState<readonly SharedFile[]>([]);
   const [sealState, setSealState] = useState<SealState>("sealed");
   const [delivery, setDelivery] = useState<DeliveryState | null>(null);
   const [captured, setCaptured] = useState(false);
@@ -295,7 +299,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
 
   useEffect(() => networkLog.subscribe(() => setLogTick((n) => n + 1)), [networkLog]);
 
-  // The vault's own requests (model bytes, Hugging Face search) reach the S50 log through the transfer bus.
+  // The vault's own requests (model bytes) reach the S50 log through the transfer bus.
   useEffect(() => {
     for (const r of drainTransfers()) networkLog.record(r);
     return subscribeTransfers((r) => networkLog.record(r));
@@ -381,7 +385,14 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
         /* A chats list that stays mounted beside the chat (the §8.9 sidebar) has to see the new row; the pushed drawer reloads on mount anyway. */
         setChatsVersion((v) => v + 1);
       },
-      openShared: (payload) => setActive((a) => ({ id: null, key: a.key + 1, seed: payload })),
+      openShared: (payload) => {
+        const items = payload.kind === "files" && !!getRecordings();
+        if (items) setArrivals((q) => [...q, ...payload.files]);
+        else setActive((a) => ({ id: null, key: a.key + 1, seed: payload }));
+        return items;
+      },
+      arrivals,
+      arrivalsTaken: () => setArrivals([]),
       seedConsumed: () => setActive((a) => (a.seed ? { ...a, seed: undefined } : a)),
       chatDeleted: (id) => {
         forgetPausedChat(id);
@@ -398,7 +409,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       continueGeneration: () => getDeviceGuard().continueGeneration(),
       wipeAll,
     };
-  }, [booted, prefs, updatePrefs, lock, captured, sealState, networkLog, meter, active, delivery, wipeAll, chatsVersion]);
+  }, [booted, prefs, updatePrefs, lock, captured, sealState, networkLog, meter, active, arrivals, delivery, wipeAll, chatsVersion]);
 
   if (!value) return <>{fallback}</>;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

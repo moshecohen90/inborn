@@ -1,4 +1,5 @@
 export * from "./llm/types";
+export { compactGrammar } from "./llm/grammar";
 export { NullLM } from "./llm/null-lm";
 export * from "./llm/inferenceQueue";
 export * from "./llm/sampling";

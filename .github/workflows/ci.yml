@@ -9,8 +9,13 @@ on:
         description: "Also build the QA APK (arm64, no models inside)"
         type: boolean
         default: false
+      quality:
+        description: "Only score the phone's writer on the test dictations, for example: --set dev --place now,plain --fix now"
+        type: string
+        default: ""
 jobs:
   checks:
+    if: ${{ !inputs.quality }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +35,7 @@ jobs:
   # app stores and in the privacy policy. The merged release manifest is all the gate needs, so this job builds no APK,
   # holds no signing key and downloads no models.
   android-permission-gate:
+    if: ${{ !inputs.quality }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,3 +76,53 @@ jobs:
           name: inborn-qa-apk
           path: apps/mobile/android/app/build/outputs/apk/release/*.apk
           retention-days: 3
+
+  # The model and the engine the app ships, on the runner's processor: what it writes is the same, only the speed differs.
+  writer-quality:
+    if: ${{ inputs.quality }}
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, de, es, fr, pt, ja, ko, zh]
+    env:
+      ENGINE: b13679
+      MODEL: Ternary-Bonsai-2-4B-Q2_0.gguf
+      MODEL_SHA256: 64a5183b44921bdb5ac4a6f5f92007821d6ebe5c66997d3c147fd214ab9433d4
+      ENGINE_SHA256: 1a9c91079c10384b5ad18241e50f1cb27e546dd3f5f351cce790170c9bf27801
+      QUALITY: ${{ inputs.quality }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --filter @inborn/core...
+      - uses: actions/cache@v4
+        with: { path: writer, key: "writer-${{ env.ENGINE }}-64a5183b" }
+      - run: |
+          mkdir -p writer && cd writer
+          [ -f engine.tgz ] || curl -fsSL --retry 5 -o engine.tgz "https://github.com/ggml-org/llama.cpp/releases/download/$ENGINE/llama-$ENGINE-bin-ubuntu-arm64.tar.gz"
+          [ -f "$MODEL" ] || curl -fsSL --retry 5 -o "$MODEL" "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf/resolve/main/$MODEL"
+          echo "$ENGINE_SHA256  engine.tgz" | sha256sum -c
+          echo "$MODEL_SHA256  $MODEL" | sha256sum -c
+          mkdir -p ../engine && tar -xzf engine.tgz -C ../engine --strip-components=1
+      - run: |
+          nproc; grep -m1 Features /proc/cpuinfo
+          ./engine/llama-server -m "writer/$MODEL" -c 4096 -np 1 --jinja --host 127.0.0.1 --port 8080 > server.log 2>&1 &
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:8080/health && break; sleep 2; done
+          pnpm dlx tsx@4.20.6 packages/core/quality/run.ts --langs ${{ matrix.lang }} $QUALITY --out results-${{ matrix.lang }}.jsonl
+      # The same processor with and without the dot-product instruction, which phones have from about 2019 on.
+      - if: ${{ matrix.lang == 'en' }}
+        run: |
+          pkill llama-server || true
+          cp -r engine plain && ls plain/*cpu*
+          find plain -name 'libggml-cpu-arm*' ! -name 'libggml-cpu-armv8.0*' -delete
+          for e in engine plain; do echo "== $e"; ./$e/llama-bench -m "writer/$MODEL" -t 4 -p 128 -n 32 -r 2; done
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: writer-quality-${{ matrix.lang }}
+          path: |
+            results-*.jsonl
+            server.log
+          retention-days: 7

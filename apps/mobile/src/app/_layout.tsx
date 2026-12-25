@@ -89,11 +89,11 @@ function Shell() {
     setPalette(false);
     closeSidePanel();
   }, [wide]);
-  /* Shared text / files (§7.7) land in a fresh chat; whatever screen was up gives way to it. The lock, if on, stays in front. */
+  /* Whatever screen was up gives way to what another app shared in (§7.7). The lock, if on, stays in front. */
   useShareTarget((payload) => {
     closeOpenSheets();
-    openShared(payload);
-    openChatRoute(router);
+    if (!openShared(payload)) openChatRoute(router);
+    else if (router.canGoBack()) router.dismissTo("/");
   });
   /* §8.9: a file dropped anywhere on the desktop window is a document; the library screen takes it from here. */
   useDocumentDrop(

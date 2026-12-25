@@ -68,27 +68,33 @@ const SPEECH: Record<string, Speech> = {
   ja: {
     fillers: /(?:え[ーえ]+っ?と?|えっと|あの[ーう]+|う[ーう]+ん)[、,]?\s*/gu,
     corrects: /訂正|すみません|失礼しました|じゃなくて|ではなくて|間違え/u,
-    marks: /改行|句点|読点|かぎ括弧/u,
+    marks: /改行|句点|読点|かぎ括弧/gu,
     layout: /^(?:改行|段落|句点)$/u,
     negates: /な[いくし]|ません|無し/gu,
   },
   ko: {
     fillers: /(?<![\p{L}\p{N}])(?:음+|어+|으음+)(?![\p{L}\p{N}])[,.…]?\s*/gu,
     corrects: /정정|아니,|아니요,|아니 아니|죄송|잘못 말/u,
-    marks: /쉼표|마침표|줄 ?바꿈|새 문단|따옴표/u,
+    marks: /쉼표|마침표|줄 ?바꿈|새 문단|따옴표/gu,
     layout: /^(?:줄 ?바꿈|새 문단|마침표)$/u,
     negates: /안 |않|없|못 ?하|아니(?!,)/gu,
   },
   zh: {
     fillers: /(?:嗯+|呃+)[，,、]?\s*/gu,
     corrects: /更正|不對|不对|抱歉|對不起|对不起|說錯|说错/u,
-    marks: /逗號|逗号|句號|句号|換行|换行|冒號|冒号|新段落/u,
+    marks: /逗號|逗号|句號|句号|換行|换行|冒號|冒号|新段落/gu,
     layout: /^(?:換行|换行|句號|句号|新段落)$/u,
     negates: /[不沒没無无未]/gu,
   },
 };
 
 const speechOf = (language: string | null): Speech | null => SPEECH[(language ?? "").toLowerCase().split("-")[0]!] ?? null;
+
+/** Whether a "not", "without" or "never" is among the words; in any language while it is not known which one is spoken. */
+export const turnsRound = (text: string, language: string | null): boolean => {
+  const speech = speechOf(language);
+  return (speech ? [speech] : Object.values(SPEECH)).some((s) => has(s.negates, text));
+};
 
 const bare = (text: string) => text.replace(/^[\s.,;:!?…。！？、，]+|[\s.,;:!?…。！？、，]+$/gu, "");
 /* A global regex keeps its place between calls to test(). */
@@ -173,13 +179,28 @@ export function keepsFacts(before: string, after: string, corrected: boolean, la
   const kept = numbersIn(after);
   if (kept.some((n) => !spoken.includes(n))) return false;
   if (!corrected && [...spoken].sort().join(" ") !== [...kept].sort().join(" ")) return false;
-  const negates = speechOf(language)?.negates;
+  const speech = speechOf(language);
+  const negates = speech?.negates;
   const turns = (text: string) => (negates ? (text.match(negates)?.length ?? 0) : 0);
   if (corrected ? turns(after) > turns(before) : turns(after) !== turns(before)) return false;
-  const said = [...evidenceTerms(before)];
+  /* A spoken "comma" that became a comma is not a word that went missing. */
+  const said = [...evidenceTerms(speech ? before.replace(speech.marks, " ") : before)];
   const written = [...evidenceTerms(after)];
   if (written.length && sourceShare(written, [before]) < 0.9) return false;
   return !said.length || sourceShare(said, [after]) >= (corrected ? 0.4 : 0.75);
+}
+
+const TITLE_CHARS = 56;
+
+/** A dictation nobody named is called by how it begins. */
+export function titleFrom(clean: readonly CleanLine[]): string {
+  const first = clean.find((c) => evidenceTerms(c.text).size > 1)?.text ?? clean.find((c) => c.text)?.text ?? "";
+  const sentence = bare(/^.+?[.!?。！？](?=\s|$|\p{L})/u.exec(first)?.[0] ?? first);
+  const most = CJK.test(sentence) ? TITLE_CHARS / 2 : TITLE_CHARS;
+  if (sentence.length <= most) return sentence;
+  const cut = sentence.slice(0, most);
+  const space = cut.lastIndexOf(" ");
+  return `${bare(space > most / 2 ? cut.slice(0, space) : cut)}…`;
 }
 
 export interface TidyOptions {
@@ -192,7 +213,7 @@ const TIDY_TOKENS = 700;
 
 /** The dictation line by line as it should be filed; null when aborted. A line the model got wrong keeps the speaker's own words. */
 export async function tidyLines(lines: readonly TranscriptLine[], o: TidyOptions): Promise<CleanLine[] | null> {
-  const clean = new Map<number, CleanLine>(lines.map((l) => [l.no, { no: l.no, text: l.edited ? l.text : plainTidy(l.text, o.language) }]));
+  const clean = new Map<number, CleanLine>(lines.map((l) => [l.no, { no: l.no, text: l.edited ? (l.clean ?? l.text) : plainTidy(l.text, o.language) }]));
   const speech = speechOf(o.language);
   for (const group of tidyGroups(lines, o.language)) {
     if (o.signal?.aborted) return null;

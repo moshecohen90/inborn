@@ -10,7 +10,6 @@ import { closeSidePanel, useSidePanel } from "../../lib/sidePanel";
 import { ChatsPane } from "./ChatsPane";
 import { PassagePanel } from "../../documents/Citations";
 import { DocumentsScreen } from "../../screens/documents";
-import { openPaywall } from "../../licence";
 
 /**
  * The sidebar shell of §8.9: a permanent 280 px sidebar (chats, projects, vault, proof, settings), the screen stack as the
@@ -50,7 +49,7 @@ function SidePanelView({ panel }: { panel: NonNullable<ReturnType<typeof useSide
           <PassagePanel citation={panel.citation} />
         </>
       ) : (
-        <DocumentsScreen onClose={closeSidePanel} onUnlock={openPaywall} />
+        <DocumentsScreen onClose={closeSidePanel} />
       )}
     </View>
   );

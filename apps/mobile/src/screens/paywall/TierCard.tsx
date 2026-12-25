@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { Icon, radius, type Theme } from "@inborn/ui";
-import { PAYWALL_BULLETS, type Offer, type Price } from "@inborn/core";
+import { radius, type Theme } from "@inborn/ui";
+import type { Offer, Price } from "@inborn/core";
 import { useType } from "../../services/type";
 
 export interface TierCardProps {
@@ -15,7 +15,7 @@ export interface TierCardProps {
   onBuy: () => void;
 }
 
-/** One S60 card (spec §8.7): tier, "{price} · one-time purchase", six value lines, one button. */
+/** One S60 card: the name, "{price} · one-time purchase", one button. */
 export function TierCard({ offer, price, theme, primary, busy, disabled, onBuy }: TierCardProps) {
   const type = useType();
   const { t } = useTranslation();
@@ -30,14 +30,6 @@ export function TierCard({ offer, price, theme, primary, busy, disabled, onBuy }
         {t("paywall.priceLine", { price: price.display })}
       </Text>
       {price.fromStore ? null : <Text style={[type.mono, { color: theme.text3 }]}>{t("paywall.web.priceNote")}</Text>}
-      <View style={styles.bullets}>
-        {PAYWALL_BULLETS[offer.tier].map((b) => (
-          <View key={b} style={styles.bulletRow}>
-            <Icon name="check" size={14} color={theme.text2} style={styles.bulletIcon} />
-            <Text style={[type.bodySmall, { color: theme.text }]}>{t(`paywall.${offer.tier}.${b}`)}</Text>
-          </View>
-        ))}
-      </View>
       <Pressable
         testID={`buy-${offer.productId}`}
         accessibilityRole="button"
@@ -57,9 +49,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   tier: { letterSpacing: 1.5 },
   chip: { borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: 6, paddingVertical: 1 },
-  bullets: { gap: 4, marginTop: 2 },
-  bulletRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  bulletIcon: { marginTop: 3 },
   btn: { minHeight: 46, borderRadius: radius.control, alignItems: "center", justifyContent: "center", marginTop: 6, paddingHorizontal: 14 },
   dim: { opacity: 0.6 },
 });

@@ -1,4 +1,4 @@
-import { DocxExtractor, ExtractError, HtmlExtractor, TextFileExtractor, XlsxExtractor, type DocKind, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
+import { DocxExtractor, ExtractError, HtmlExtractor, joinRows, TextFileExtractor, XlsxExtractor, type DocKind, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
 import { getLocales } from "expo-localization";
 import { closePdf, hasDocExtract, ocrEngine, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
 import { uprightPhoto } from "../images/pick";
@@ -31,9 +31,10 @@ export class NativePdfExtractor implements TextExtractor {
       pages: opened.pages,
       page: async (index) => {
         const r = await pageText(id, index);
-        return { page: index + 1, text: r.text, needsOcr: r.needsOcr };
+        return { page: index + 1, text: joinRows(r.pieces ?? [], r.text), needsOcr: r.needsOcr };
       },
-      render: (index) => renderPage(id, index, 2),
+      /* Tesseract misreads small print that Vision still reads. */
+      render: (index) => renderPage(id, index, ocrEngine() === "tesseract" ? 4 : 2),
       close: () => closePdf(id),
     };
   }
@@ -60,7 +61,8 @@ export const readsPhotos = (): boolean => hasDocExtract();
 /** Every picture handed over is a temporary copy of one page, so it goes once it has been read. */
 const readAndDelete: Ocr["recognize"] = async (uri, languages) => {
   try {
-    return await readInItsLanguage((asked) => recognizeText(uri, asked), languages, await ocrLanguages());
+    const read = await readInItsLanguage((asked) => recognizeText(uri, asked), languages, await ocrLanguages());
+    return { ...read, text: joinRows(read.pieces ?? [], read.text) };
   } finally {
     deleteFile(uri);
   }

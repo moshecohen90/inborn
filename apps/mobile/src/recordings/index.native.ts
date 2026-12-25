@@ -4,6 +4,7 @@ import { SqlRecordingStore } from "@inborn/core";
 import { onRecorder, recorder } from "../../modules/recorder";
 import { setMakeWay, subscribeActivity } from "../engine";
 import { DEV_TIER } from "../licence/devFlags";
+import { clearOutgoing } from "../lib/share";
 import { getLicence, licenceIfStarted } from "../licence/licence";
 import { openKeyedDb } from "../storage/keyedDb";
 import { getVault } from "../vault/store";
@@ -42,6 +43,7 @@ export async function openRecordings(): Promise<void> {
 }
 
 async function start(mic: NonNullable<typeof recorder>): Promise<() => Promise<void>> {
+  clearOutgoing();
   const db = await openKeyedDb();
   let service: RecordingsService;
   try {
@@ -49,7 +51,7 @@ async function start(mic: NonNullable<typeof recorder>): Promise<() => Promise<v
       store: await SqlRecordingStore.open(db.driver),
       mic,
       onMic: (l) => {
-        const off = [onRecorder("onState", l.state), onRecorder("onLevel", (e) => l.level(e.durationMs)), onRecorder("onImport", (e) => l.imported(e.share))];
+        const off = [onRecorder("onState", l.state), onRecorder("onLevel", (e) => l.level(e.durationMs)), onRecorder("onImport", (e) => l.imported(e.share)), onRecorder("onStopWork", l.stopWork)];
         return () => off.forEach((f) => f());
       },
       ears: getEars(),

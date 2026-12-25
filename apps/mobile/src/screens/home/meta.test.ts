@@ -3,7 +3,7 @@ import { PAGE_MS, type Recording } from "@inborn/core";
 import { liveState, pageMeta, placeIn, rowMeta } from "./meta";
 
 const t = (key: string, o?: Record<string, unknown>) => (o && "defaultValue" in o ? (key === "language.en" ? "English" : "") : o ? `${key}(${Object.values(o).join()})` : key);
-const row = (over: Partial<Recording> = {}): Recording => ({ id: "a", title: "Meeting", origin: "mic", createdAt: new Date(2026, 5, 1, 9).getTime(), durationMs: 125_000, audio: "a.m4a", stage: "ready", language: "en", transcribedMs: 125_000, notesMs: null, openTasks: 0, ...over }) as Recording;
+const row = (over: Partial<Recording> = {}): Recording => ({ id: "a", title: "Meeting", origin: "mic", createdAt: new Date(2026, 5, 1, 9).getTime(), durationMs: 125_000, audio: "a.m4a", stage: "ready", language: "en", transcribedMs: 125_000, notesMs: null, openTasks: 0, forms: [], ...over }) as Recording;
 const idle = { live: null, work: null };
 
 describe("the line under a title", () => {
@@ -11,6 +11,12 @@ describe("the line under a title", () => {
     expect(rowMeta(t, "en", row({ openTasks: 3 }), idle)).toMatch(/ · 2:05 · home\.meta\.tasks\(3\)$/);
     expect(rowMeta(t, "en", row({ openTasks: 3 }), { live: null, work: { id: "a", step: "notes", share: 0 } })).toMatch(/home\.meta\.notes$/);
     expect(rowMeta(t, "en", row(), idle)).toMatch(/ · 2:05$/);
+  });
+  it("names the documents that came of a dictation, and the one being written", () => {
+    const said = row({ origin: "dictation", forms: ["visit", "referral"] });
+    expect(rowMeta(t, "en", said, idle)).toMatch(/ · 2:05 · form\.visit · form\.referral$/);
+    expect(liveState(t, said, { live: null, work: { id: "a", step: "form", form: "referral", share: 0.4 } })).toBe("item.status.form(form.referral,40)");
+    expect(liveState(t, said, { live: null, work: { id: "a", step: "tidy", share: 0.4 } })).toBe("home.meta.tidying");
   });
   it("a running recording has no length yet", () => {
     expect(rowMeta(t, "en", row({ stage: "recording" }), { live: { id: "a", paused: false, silenced: false }, work: null })).toMatch(/ · recorder\.recording$/);

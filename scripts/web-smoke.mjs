@@ -58,7 +58,7 @@ const LAYOUT_SCREENS = [
   { id: "settings", path: "/settings", ready: "row-proof" },
   { id: "paywall", path: "/paywall?reason=document", ready: "web-price-pro" },
   { id: "proof", path: "/proof", ready: null },
-  { id: "vault", path: "/vault", ready: "vault-web-door" },
+  { id: "storage", path: "/settings/storage", ready: "storage-delete-all" },
   { id: "documents", path: "/documents", ready: null },
 ];
 /** Apple HIG / Android: the smallest a control may be on a touch screen. `MIN_TOUCH` in @inborn/ui is the same number. */
@@ -193,12 +193,11 @@ async function waitForConsole(lines, re, timeoutMs) {
 }
 
 /** The ids the door's option list offers, in its own order. */
-const chooseIds = (page) =>
-  page.locator('[data-testid^="web-model-choose-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid").replace("web-model-choose-", "")));
+const chooseIds = (page, prefix = "web-model-choose-") => page.locator(`[data-testid^="${prefix}"]`).evaluateAll((els, p) => els.map((e) => e.getAttribute("data-testid").replace(p, "")), prefix);
 
 /** Which model the door is offering: the one catalog id the option list does not repeat. */
 async function offeredId(page, catalogIds) {
-  /* The door folds the list away; the vault opens it. Only open what is closed, or the toggle closes it again. */
+  /* The door folds the list away. Only open what is closed, or the toggle closes it again. */
   if ((await chooseIds(page)).length === 0 && (await page.getByTestId("web-model-options-toggle").count()) > 0) await page.getByTestId("web-model-options-toggle").click();
   const others = new Set(await chooseIds(page));
   const offered = catalogIds.filter((id) => !others.has(id));
@@ -546,12 +545,14 @@ try {
     });
     out.screenshot = path.join(outDir, "web-smoke.png");
     await page.screenshot({ path: out.screenshot, fullPage: true });
-    /* S30 on the web is a door, not a vault: it must render without an on-device engine (design review 6.9.2026). */
+    /* The model just downloaded has its row in Storage, and the old /vault address lands there. */
     await page.goto(new URL("/vault", server.url).href);
-    await page.getByTestId("vault-web-door").waitFor({ timeout: 30_000 });
-    out.vaultDoor = ((await page.getByTestId("vault-web-status").textContent()) ?? "").trim();
-    out.vaultScreenshot = path.join(outDir, "web-smoke-vault.png");
-    await page.screenshot({ path: out.vaultScreenshot });
+    const storedRow = page.getByTestId(`model-status-${out.doorOptionIds[0]}`);
+    await storedRow.waitFor({ timeout: 30_000 });
+    out.storageRow = ((await storedRow.textContent()) ?? "").trim();
+    if (!/^In use/.test(out.storageRow)) throw new Error(`Storage says "${out.storageRow}" about the model the page runs`);
+    out.storageScreenshot = path.join(outDir, "web-smoke-storage.png");
+    await page.screenshot({ path: out.storageScreenshot });
     /* F303/F322: every width, on every screen, in both themes, with a model in OPFS — the browser-first rule as a gate. */
     result.layout = {};
     for (const theme of REQUIRED_THEMES) {
@@ -718,7 +719,7 @@ try {
     result.returning = { skipped: "no sw.js in the served dist" };
   }
 
-  /* 2b. F312: the reader takes another model. The vault lists what the door listed, the pick lands in the door, and
+  /* 2b. F312: the reader takes another model. Storage lists what the door listed, the pick lands in the door, and
      the chat comes up on the model that was chosen — the second half of "default = recommended, choose a different one". */
   {
     const page = await context.newPage();
@@ -727,13 +728,13 @@ try {
     lastConsole = consoleLines;
     const out = (result.switched = {});
     const t0 = Date.now();
-    await page.goto(new URL("/vault", server.url).href);
-    await page.getByTestId("vault-web-door").waitFor({ timeout: 60_000 });
-    out.vaultOtherIds = await chooseIds(page);
-    if (out.vaultOtherIds.join() !== result.first.doorOtherIds.join()) throw new Error(`the vault offers ${out.vaultOtherIds.join(", ")} and the door offered ${result.first.doorOtherIds.join(", ")}`);
-    out.chosen = out.vaultOtherIds[0];
-    await page.screenshot({ path: path.join(outDir, "web-smoke-vault-options.png"), fullPage: true });
-    await page.getByTestId(`web-model-choose-${out.chosen}`).click();
+    await page.goto(new URL("/settings/storage", server.url).href);
+    await page.getByTestId(`remove-${result.first.doorOptionIds[0]}`).waitFor({ timeout: 60_000 });
+    out.storageOtherIds = await chooseIds(page, "use-");
+    if (out.storageOtherIds.join() !== result.first.doorOtherIds.join()) throw new Error(`Storage offers ${out.storageOtherIds.join(", ")} and the door offered ${result.first.doorOtherIds.join(", ")}`);
+    out.chosen = out.storageOtherIds[0];
+    await page.screenshot({ path: path.join(outDir, "web-smoke-storage-options.png"), fullPage: true });
+    await page.getByTestId(`use-${out.chosen}`).click();
     await page.getByTestId("download-door").waitFor({ timeout: 60_000 });
     out.door = (await page.getByTestId("download-door").textContent()) ?? "";
     out.doorOffers = await offeredId(page, result.first.catalog.models);
@@ -977,7 +978,7 @@ if (result.returning.ok) {
 }
 console.log(`PASS: chats kept, the model gone: the offer is back with "${result.paywallWithoutModel.modelGone}"`);
 console.log(`PASS: deep links without a model: ${Object.entries(result.deepLinks).map(([k, v]) => `${k} -> ${v}`).join(", ")}`);
-console.log(`PASS: vault door "${f.vaultDoor}"`);
+console.log(`PASS: Storage row "${f.storageRow}"`);
 console.log(`PASS: phone door "${result.phone.door}"`);
 console.log(`PASS: no-space door "${result.noSpace.text}"`);
 console.log(`PASS: 900 MB free leads with the model that fits: "${result.roomForInstant.note}" · button "${result.roomForInstant.buttonText}"`);

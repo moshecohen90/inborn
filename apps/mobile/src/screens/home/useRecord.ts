@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { PermissionsAndroid, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import type { RecordingOrigin } from "@inborn/core";
 import { useAppServices } from "../../services/AppServices";
@@ -26,19 +27,26 @@ export interface RecordFlow {
   retry(): void;
   /** Takes the sound out of an audio or video file; the new item's id, or null with the reason in `stage`. */
   importAudio(file: { uri: string; name: string }): Promise<string | null>;
-  /** The person said the others agreed. */
+  /** The person said the others agreed; asked before every conversation, each has other people in it. */
   told(): void;
   anyway(): void;
   close(): void;
 }
 
-export function useRecord(): RecordFlow {
+/* The recorder and the writing after it are seen in a notification; Android shows the question twice at most and then answers by itself. */
+const allowNotification = async () => {
+  if (Platform.OS === "android" && Number(Platform.Version) >= 33) await PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS");
+};
+
+/** `folder`: where what is recorded goes. */
+export function useRecord(folder: string | null): RecordFlow {
   const { service } = useRecordings();
-  const { prefs, updatePrefs } = useAppServices();
+  const { prefs } = useAppServices();
   const router = useRouter();
   const [stage, setStage] = useState<RecordStage | null>(null);
   const starting = useRef(false);
   const kind = useRef<RecordKind>("dictation");
+  const form = prefs.dictationForm;
 
   const start = async (tightIsFine: boolean) => {
     if (!service || starting.current) return;
@@ -48,7 +56,8 @@ export function useRecord(): RecordFlow {
       if (!(await requestMicPermission())) return setStage({ kind: "denied" });
       const minutes = recordingMinutesLeft(freeDiskBytes());
       if (!tightIsFine && minutes > 0 && minutes < TIGHT_MINUTES) return setStage({ kind: "space", minutes });
-      await service.start(kind.current);
+      await allowNotification();
+      await service.start(kind.current, kind.current === "dictation" && form !== "clean" ? form : null, folder);
       router.push("/recording");
     } catch (e: unknown) {
       const code = (e as { code?: string }).code;
@@ -62,7 +71,8 @@ export function useRecord(): RecordFlow {
   const importAudio = async (file: { uri: string; name: string }) => {
     if (!service) return null;
     try {
-      return await service.importAudio(file.uri, file.name);
+      await allowNotification();
+      return await service.importAudio(file.uri, file.name, folder);
     } catch (e: unknown) {
       const code = (e as { code?: string }).code;
       if (code !== "ERR_BUSY" && code !== "ERR_CANCELLED") setStage({ kind: code === "ERR_SPACE" ? "full" : code === "ERR_NO_AUDIO" ? "noSound" : "unreadable" });
@@ -75,14 +85,11 @@ export function useRecord(): RecordFlow {
     importAudio,
     begin: (next) => {
       kind.current = next;
-      if (next === "mic" && !prefs.toldAboutRecording) setStage({ kind: "consent" });
+      if (next === "mic") setStage({ kind: "consent" });
       else void start(false);
     },
     retry: () => void start(false),
-    told: () => {
-      updatePrefs({ toldAboutRecording: true });
-      void start(false);
-    },
+    told: () => void start(false),
     anyway: () => void start(true),
     close: () => setStage(null),
   };

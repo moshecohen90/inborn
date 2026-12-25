@@ -1,0 +1,788 @@
+{
+ "language": "en",
+ "dictations": [
+  {
+   "id": "en-attendance-1",
+   "form": "attendance",
+   "lines": [
+    [
+     "Monday morning, half an hour on the phone with Nell Porter.",
+     "matter"
+    ],
+    [
+     "This is the shop lease, the unit under the railway arch.",
+     "matter"
+    ],
+    [
+     "Her brother was on speaker for the first ten minutes.",
+     "matter"
+    ],
+    [
+     "Rain coming in through the light fitting again on Saturday.",
+     "facts"
+    ],
+    [
+     "Lost most of the stock on the top shelf, all the paper patterns.",
+     "facts"
+    ],
+    [
+     "Landlord sent a roofer round who took pictures from the pavement and left.",
+     "facts"
+    ],
+    [
+     "She's been putting the rent in a separate account since March.",
+     "facts"
+    ],
+    [
+     "Explained why I'd be very wary of withholding another month's rent.",
+     "advice"
+    ],
+    [
+     "Suggested we get someone up there ourselves to establish where the water's getting in.",
+     "advice"
+    ],
+    [
+     "Wants to give the landlord one more go at it first.",
+     "instructions"
+    ],
+    [
+     "There was a repair in November actually, she's got the invoice for that.",
+     "facts"
+    ],
+    [
+     "Happy for us to write but doesn't want the lease brought to an end.",
+     "instructions"
+    ],
+    [
+     "Nell to send over the invoice and the Saturday photos tonight.",
+     "actions"
+    ],
+    [
+     "I'll get a draft out to her by close of play tomorrow.",
+     "actions"
+    ],
+    [
+     "Put a week in the diary to chase.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "en-attendance-2",
+   "form": "attendance",
+   "lines": [
+    [
+     "File note, R v Bell, conference at chambers before the plea hearing.",
+     "matter"
+    ],
+    [
+     "With counsel and the defendant, 9.20 to ten past ten.",
+     "matter"
+    ],
+    [
+     "Instructions.",
+     "other",
+     "instructions"
+    ],
+    [
+     "Still a not guilty plea on both counts.",
+     "instructions"
+    ],
+    [
+     "Does want us to approach the taxi driver now.",
+     "instructions"
+    ],
+    [
+     "Says he got out at the lights and walked back to the cashpoint.",
+     "facts"
+    ],
+    [
+     "By the time he got there the man in the grey top was on the ground.",
+     "facts"
+    ],
+    [
+     "Shown the second clip twice, couldn't pick himself out in it.",
+     "facts"
+    ],
+    [
+     "Counsel went through what the Crown would have to establish on each count.",
+     "advice"
+    ],
+    [
+     "Also explained the risk of the jury seeing the whole recording if we rely on that short bit.",
+     "advice"
+    ],
+    [
+     "His sister apparently paid for the cab on her phone.",
+     "facts"
+    ],
+    [
+     "Doesn't want her called as a witness if we can get the receipt another way.",
+     "instructions"
+    ],
+    [
+     "I'll contact the cab firm this afternoon and ask them to preserve the booking details.",
+     "actions"
+    ],
+    [
+     "Clerk to confirm who's covering Thursday's hearing.",
+     "actions"
+    ],
+    [
+     "Record 50 minutes attendance and a further 12 on the footage.",
+     "actions"
+    ],
+    [
+     "End of note.",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "en-client-1",
+   "form": "client",
+   "lines": [
+    [
+     "Dear Jo,",
+     "other",
+     "background"
+    ],
+    [
+     "I'm writing about the sale of your late aunt's bungalow.",
+     "background"
+    ],
+    [
+     "You'll remember the buyers queried the strip of garden beyond the old coal shed.",
+     "background"
+    ],
+    [
+     "It wasn't coloured in on the plan we sent them in July.",
+     "background"
+    ],
+    [
+     "We've now tracked down a second transfer in the bundle from the building society.",
+     "progress"
+    ],
+    [
+     "That covers the strip right up to the lane.",
+     "progress"
+    ],
+    [
+     "The buyers' solicitor has accepted our explanation this morning.",
+     "progress"
+    ],
+    [
+     "They've suggested the 19th for completion, a Friday.",
+     "progress"
+    ],
+    [
+     "When we last spoke you were still waiting for a date from the house clearance people.",
+     "background"
+    ],
+    [
+     "Could you check they can leave the place empty by midday on the 19th?",
+     "next"
+    ],
+    [
+     "Please ring before you commit to any extra charge for moving the date.",
+     "next"
+    ],
+    [
+     "I'll hold off exchanging contracts until I've heard from you.",
+     "next"
+    ],
+    [
+     "Best wishes,",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "en-client-2",
+   "form": "client",
+   "lines": [
+    [
+     "Message for Dan about the collision on Mill Hill.",
+     "background"
+    ],
+    [
+     "We sent the insurer your garage estimate and the taxi receipts last month.",
+     "background"
+    ],
+    [
+     "Their position then was that you were pulling away from the kerb.",
+     "background"
+    ],
+    [
+     "I've just had a call from their claims handler.",
+     "progress"
+    ],
+    [
+     "They've seen the bus camera footage and they're accepting liability in full.",
+     "progress"
+    ],
+    [
+     "That still leaves the amount to sort out.",
+     "next"
+    ],
+    [
+     "On the car itself they're offering £3,200 less the salvage value if you keep it.",
+     "progress"
+    ],
+    [
+     "Nothing in there yet for the journeys to work.",
+     "progress"
+    ],
+    [
+     "Please forward the receipt for the very last week as a separate attachment.",
+     "next"
+    ],
+    [
+     "The photo in your original email cuts off just above the total.",
+     "background"
+    ],
+    [
+     "I'd also like two or three adverts for cars of a similar age and mileage.",
+     "next"
+    ],
+    [
+     "Don't worry about matching the colour.",
+     "next"
+    ],
+    [
+     "Once I have those I'll go back to them on the valuation.",
+     "next"
+    ],
+    [
+     "You should hear from me again early next week.",
+     "next"
+    ]
+   ]
+  },
+  {
+   "id": "en-visit-1",
+   "form": "visit",
+   "lines": [
+    [
+     "Home visit to Mrs Vale, daughter let me in.",
+     "subjective"
+    ],
+    [
+     "Main thing today is she's getting lightheaded on the way to the bathroom.",
+     "subjective"
+    ],
+    [
+     "Twice since Sunday, both times just after getting out of bed.",
+     "subjective"
+    ],
+    [
+     "No blackout and no fall.",
+     "subjective"
+    ],
+    [
+     "Still taking the water tablet first thing even though she's hardly drinking.",
+     "subjective"
+    ],
+    [
+     "Examination.",
+     "other",
+     "objective"
+    ],
+    [
+     "Sitting up in the chair chatting, mouth looks dry.",
+     "objective"
+    ],
+    [
+     "Pressure 132 over 76 seated, down to 104 over 64 standing with symptoms.",
+     "objective"
+    ],
+    [
+     "Pulse regular at 78, chest clear, no ankle swelling.",
+     "objective"
+    ],
+    [
+     "Likely postural drop with reduced fluid intake contributing.",
+     "assessment"
+    ],
+    [
+     "Plan is to hold the bendroflumethiazide pending review.",
+     "plan"
+    ],
+    [
+     "She did have a couple of loose stools yesterday as well.",
+     "subjective"
+    ],
+    [
+     "Daughter will stay tonight and help her up to the loo.",
+     "plan"
+    ],
+    [
+     "Arrange bloods at home tomorrow, renal profile and full count.",
+     "plan"
+    ],
+    [
+     "I've asked the duty GP to ring with the results and review the tablets.",
+     "plan"
+    ],
+    [
+     "Urgent help if she faints or can't manage fluids.",
+     "plan"
+    ]
+   ]
+  },
+  {
+   "id": "en-visit-2",
+   "form": "visit",
+   "lines": [
+    [
+     "Back for the lower right molar we dressed just before Christmas.",
+     "subjective"
+    ],
+    [
+     "Fine for a fortnight then started waking him at about four in the morning.",
+     "subjective"
+    ],
+    [
+     "Cold water helps for a minute or so.",
+     "subjective"
+    ],
+    [
+     "Been alternating paracetamol and ibuprofen with very little relief.",
+     "subjective"
+    ],
+    [
+     "Temporary filling intact on the lower right six.",
+     "objective"
+    ],
+    [
+     "Very slight tenderness to percussion, no swelling buccally.",
+     "objective"
+    ],
+    [
+     "Long response to cold compared with the five and the seven.",
+     "objective"
+    ],
+    [
+     "Periapical film shows the restoration very close to the pulp.",
+     "objective"
+    ],
+    [
+     "I can't see any definite change around the root tips.",
+     "objective"
+    ],
+    [
+     "Fits with symptomatic irreversible pulpitis.",
+     "assessment"
+    ],
+    [
+     "Talked him through root treatment and extraction including likely costs for each.",
+     "plan"
+    ],
+    [
+     "Keen to save it so booked a longer slot with me tomorrow morning.",
+     "plan"
+    ],
+    [
+     "Gave him the out of hours number for tonight.",
+     "plan"
+    ]
+   ]
+  },
+  {
+   "id": "en-referral-1",
+   "form": "referral",
+   "lines": [
+    [
+     "Dear colleagues,",
+     "other",
+     "reason"
+    ],
+    [
+     "I'd appreciate a cardiology opinion on this 34 year old swimming instructor with recurrent racing heart.",
+     "reason"
+    ],
+    [
+     "Three quite distinct episodes over the past two months.",
+     "history"
+    ],
+    [
+     "Starts like a switch going on, usually sitting in the staff room after a class.",
+     "history"
+    ],
+    [
+     "On the last occasion she felt as though she might pass out.",
+     "history"
+    ],
+    [
+     "No loss of consciousness and nothing while she's actually in the pool.",
+     "history"
+    ],
+    [
+     "Resting ECG here today shows sinus rhythm with a rate of 62.",
+     "findings"
+    ],
+    [
+     "No murmur, blood pressure 118 over 70.",
+     "findings"
+    ],
+    [
+     "Thyroid function and haemoglobin both normal last week.",
+     "findings"
+    ],
+    [
+     "Her mother had an ablation in her forties, we don't know for what rhythm.",
+     "history"
+    ],
+    [
+     "Only regular medication is the combined pill.",
+     "history"
+    ],
+    [
+     "Could you see her promptly given the near faint and the nature of her work?",
+     "request"
+    ],
+    [
+     "I'd value your advice on longer term rhythm monitoring and on returning to pool duties.",
+     "request"
+    ],
+    [
+     "Many thanks for seeing her.",
+     "request",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "en-referral-2",
+   "form": "referral",
+   "lines": [
+    [
+     "For the children's hearing service, little boy of four referred after two incomplete preschool screens.",
+     "reason"
+    ],
+    [
+     "Mum wonders whether he's lip reading when she asks him to do things.",
+     "history"
+    ],
+    [
+     "Nursery have noticed he watches the other children before following an instruction.",
+     "history"
+    ],
+    [
+     "Speech coming on in short phrases, clearer over the summer.",
+     "history"
+    ],
+    [
+     "Passed the newborn screen according to his red book.",
+     "history"
+    ],
+    [
+     "Several ear infections in his first winter but none recently.",
+     "history"
+    ],
+    [
+     "No concerns about balance or about his play generally.",
+     "history"
+    ],
+    [
+     "He was born at term and went straight home.",
+     "history"
+    ],
+    [
+     "Please arrange an age appropriate hearing assessment including middle ear testing if he'll tolerate it.",
+     "request"
+    ],
+    [
+     "Early appointment would help as his school placement meeting is in March.",
+     "request"
+    ],
+    [
+     "Could you copy the report to his speech therapist as well?",
+     "request"
+    ],
+    [
+     "Thank you for your help with this family.",
+     "request"
+    ]
+   ]
+  },
+  {
+   "id": "en-phone-1",
+   "form": "phone",
+   "lines": [
+    [
+     "Telephone encounter, dad calling about the rash under Evie's plaster.",
+     "concern"
+    ],
+    [
+     "Broke her wrist on the trampoline last Thursday.",
+     "concern"
+    ],
+    [
+     "Itchy round the thumb since yesterday, red dots just visible at the edge.",
+     "concern"
+    ],
+    [
+     "Dad says the fingers are pink and warm and she's moving them all.",
+     "concern"
+    ],
+    [
+     "He wanted to know if he could slip a cotton bud in with some cream.",
+     "concern"
+    ],
+    [
+     "Advised against putting anything down inside the cast.",
+     "advice"
+    ],
+    [
+     "Keep it dry and leave the padding where it is.",
+     "advice"
+    ],
+    [
+     "Apparently the edge has gone a bit soft since her bath.",
+     "concern"
+    ],
+    [
+     "Explained we'll need to see how the plaster is sitting on the skin.",
+     "advice"
+    ],
+    [
+     "Plaster room can fit her in at half past two today.",
+     "followup"
+    ],
+    [
+     "Dad will collect her from school and bring her straight over.",
+     "followup"
+    ],
+    [
+     "Straight to emergency if the fingers change colour, go numb or the pain suddenly increases.",
+     "followup",
+     "advice"
+    ]
+   ]
+  },
+  {
+   "id": "en-phone-2",
+   "form": "phone",
+   "lines": [
+    [
+     "Start dictation.",
+     "other"
+    ],
+    [
+     "Call back to Martin about running out of sertraline over the bank holiday.",
+     "concern"
+    ],
+    [
+     "Thought he had a spare box in his weekend bag but it's empty.",
+     "concern"
+    ],
+    [
+     "Took the last one this morning, usual dose 50 milligrams.",
+     "concern"
+    ],
+    [
+     "Mood steady, denies any thoughts of harming himself.",
+     "concern"
+    ],
+    [
+     "Advice.",
+     "other",
+     "advice"
+    ],
+    [
+     "Explained that the repeat went to his old pharmacy on Wednesday.",
+     "advice"
+    ],
+    [
+     "Asked him to check with them before setting off as they shut early today.",
+     "advice"
+    ],
+    [
+     "He moved across town last month and can't get there on the bus any more.",
+     "concern"
+    ],
+    [
+     "We've agreed his partner will try to collect it at lunchtime.",
+     "followup"
+    ],
+    [
+     "If there's a problem he'll ring reception by one and ask for me by name.",
+     "followup"
+    ],
+    [
+     "I'll check the collection went through before I leave.",
+     "followup"
+    ],
+    [
+     "Reception to update the nominated pharmacy for next time.",
+     "followup"
+    ]
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "id": "en-fix-1",
+   "lines": [
+    "Tender over the left, sorry, the right heel."
+   ],
+   "want": [
+    "Tender over the right heel."
+   ],
+   "must": [
+    "right heel"
+   ],
+   "never": [
+    "left",
+    "sorry"
+   ]
+  },
+  {
+   "id": "en-fix-2",
+   "lines": [
+    "Lease runs to 30 June.",
+    "Correction, that's 31 July.",
+    "Rent stays the same."
+   ],
+   "want": [
+    "Lease runs to 31 July.",
+    "",
+    "Rent stays the same."
+   ],
+   "must": [
+    "31 July",
+    "Rent stays"
+   ],
+   "never": [
+    "30 June",
+    "Correction"
+   ]
+  },
+  {
+   "id": "en-fix-3",
+   "lines": [
+    "She said she was sorry and offered to pay for the gate."
+   ],
+   "want": [
+    "She said she was sorry and offered to pay for the gate."
+   ],
+   "must": [
+    "was sorry",
+    "offered to pay"
+   ],
+   "never": []
+  },
+  {
+   "id": "en-fix-4",
+   "lines": [
+    "On balance comma I would settle."
+   ],
+   "want": [
+    "On balance, I would settle."
+   ],
+   "must": [
+    "balance, I"
+   ],
+   "never": [
+    "comma"
+   ]
+  },
+  {
+   "id": "en-fix-5",
+   "lines": [
+    "Copy that to Dr Mayes, no, Dr Hayes at the surgery."
+   ],
+   "want": [
+    "Copy that to Dr Hayes at the surgery."
+   ],
+   "must": [
+    "Dr Hayes"
+   ],
+   "never": [
+    "Mayes",
+    "no,"
+   ]
+  },
+  {
+   "id": "en-fix-6",
+   "lines": [
+    "He has signed the release. Scratch that, he's still considering it."
+   ],
+   "want": [
+    "He's still considering it."
+   ],
+   "must": [
+    "still considering it"
+   ],
+   "never": [
+    "signed",
+    "Scratch"
+   ]
+  },
+  {
+   "id": "en-fix-7",
+   "lines": [
+    "The notice period ends at the point when the keys are returned."
+   ],
+   "want": [
+    "The notice period ends at the point when the keys are returned."
+   ],
+   "must": [
+    "notice period",
+    "the point"
+   ],
+   "never": []
+  },
+  {
+   "id": "en-fix-8",
+   "lines": [
+    "Current medication colon metformin and ramipril."
+   ],
+   "want": [
+    "Current medication: metformin and ramipril."
+   ],
+   "must": [
+    "medication: metformin"
+   ],
+   "never": [
+    "colon"
+   ]
+  },
+  {
+   "id": "en-fix-9",
+   "lines": [
+    "She takes fifteen, make that fifty milligrams at night."
+   ],
+   "want": [
+    "She takes fifty milligrams at night."
+   ],
+   "must": [
+    "fifty milligrams"
+   ],
+   "never": [
+    "fifteen",
+    "make that"
+   ]
+  },
+  {
+   "id": "en-fix-10",
+   "lines": [
+    "Invoice came to £860 including parts.",
+    "Sorry, I meant £680."
+   ],
+   "want": [
+    "Invoice came to £680 including parts.",
+    ""
+   ],
+   "must": [
+    "£680 including parts"
+   ],
+   "never": [
+    "£860",
+    "Sorry"
+   ]
+  }
+ ]
+}

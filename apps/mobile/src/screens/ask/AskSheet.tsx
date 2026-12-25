@@ -15,14 +15,17 @@ import { Quote } from "../item/Quote";
 import { WriterCard } from "../item/WriterCard";
 import { useAsk, type Asked } from "./useAsk";
 
-/** What the questions are about: one recording, one paper, or everything that was kept. */
-export type AskScope = "talk" | "paper" | "all";
+/** What the questions are about: one recording, one paper, one folder, or everything that was kept. */
+export type AskScope = "talk" | "paper" | "folder" | "all";
 
 const EXAMPLES: Record<AskScope, readonly string[]> = {
   talk: ["ask.example.decided", "ask.example.mine", "ask.example.dates"],
   paper: ["ask.example.want", "ask.example.when", "ask.example.cost"],
+  folder: ["ask.example.decided", "ask.example.mine", "ask.example.dates"],
   all: ["ask.example.decided", "ask.example.mine", "ask.example.dates"],
 };
+
+const TITLES: Record<AskScope, string> = { talk: "ask.title", paper: "ask.title", folder: "folder.ask", all: "ask.all.title" };
 
 interface Props {
   visible: boolean;
@@ -50,7 +53,7 @@ export function AskSheet({ visible, onClose, service, ids, scope, place, from, o
     ask(question.trim());
   };
   return (
-    <Sheet visible={visible} onClose={onClose} title={t(scope === "all" ? "ask.all.title" : "ask.title")} testID="ask-sheet">
+    <Sheet visible={visible} onClose={onClose} title={t(TITLES[scope])} testID="ask-sheet">
       {writer.kind !== "ready" ? (
         <View style={styles.body}>
           <WriterCard view={writer} title={t("ask.writer")} arriving={t("ask.arriving")} />
@@ -115,6 +118,11 @@ function Answer({ entry, scope, place, from, onSource, onRetry }: AnswerProps) {
       {sources.map((l) => (
         <Quote key={`${l.recordingId}-${l.no}`} testID={`source-${l.no}`} text={l.text} place={place(l)} from={from?.(l)} onPress={() => onSource(l)} />
       ))}
+      {state === "done" && !sources.length ? (
+        <Text testID="ask-no-source" style={[type.bodySmall, { color: theme.text2 }]}>
+          {t("ask.noSource")}
+        </Text>
+      ) : null}
       {state === "failed" ? <Button testID="ask-retry" variant="secondary" title={t("vault.retry")} onPress={onRetry} /> : null}
     </View>
   );

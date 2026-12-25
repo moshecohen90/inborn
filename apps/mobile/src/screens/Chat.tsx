@@ -37,7 +37,6 @@ import {
   LOOP_RETRY,
   languageHint,
   detectUse,
-  fileIntake,
   findModel,
   BUNDLED_MANIFEST,
   markdownToText,
@@ -49,7 +48,6 @@ import {
   type ChatMessage,
   type ChatStore,
   type Citation,
-  type PaywallReason,
   type CrisisResource,
   type Message,
   type QuickActionId,
@@ -117,8 +115,7 @@ import { useKeyboardLift } from "../lib/keyboard";
 import { composerInset, scrollListToEnd } from "../lib/listEnd";
 import { useFontScale, useTheme } from "../lib/theme";
 import { afterSheetClose } from "../lib/sheetHandover";
-import { useEntitlement } from "../licence";
-import { FREE_PAGE_CAP as FREE_PAGE_CAP_SHARE, RAM_ATTACH_PREFIX, sharedName, useDocumentContext, useDocuments } from "../documents";
+import { RAM_ATTACH_PREFIX, sharedName, useDocumentContext, useDocuments } from "../documents";
 import { deviceNoun } from "../lib/deviceNoun";
 import { useAppServices } from "../services/AppServices";
 import { useUpdateHold } from "../web/updateHold";
@@ -151,10 +148,8 @@ export interface ChatProps {
   onChatCreated: (chatId: string) => void;
   /** Desktop menu / hardware keyboard (§14.4): ⌘N lands here when this screen is the one in front. */
   onNewChat?: () => void;
-  /** Value moments (§12.3): the PRO tags. Carries why the tap was refused. */
-  onOpenPaywall?: (reason?: PaywallReason) => void;
-  /** The vault; `focus` is the catalog id of the card an "install X" entry point is about, scrolled to and marked. */
-  onOpenVault?: (focus?: string) => void;
+  /** Settings › Storage, where a phone or a computer with no model gets one. */
+  onOpenStorage?: () => void;
   /** §7.8 advice card "Switch": the vault's default changes and this chat remounts on the new model. */
   onSwitchModel?: (id: string) => void;
   /** The shell's seal state ("loading" while the first model pack is still arriving, §8.8). */
@@ -181,7 +176,7 @@ const photoName = (label: string, at = new Date()): string => `${label} ${at.get
 
 const CONTINUE_PROMPT = CONTINUE_INSTRUCTION;
 
-export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewChat, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
+export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewChat, onOpenStorage, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
   const type = useType();
   const fontScale = useFontScale();
   const { t, i18n } = useTranslation();
@@ -190,7 +185,6 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   const lift = useKeyboardLift();
   /* §11.1 Guideline 1.2 / §11.2 AI-content: family-safe mode, on by default, switched in Settings → Chat. */
   const familySafe = useAppServices().prefs.contentSafety;
-  const { tier } = useEntitlement();
   const { engine, model } = getEngine();
   const inputRef = useRef<TextInput | null>(null);
   const focused = useRef(true);
@@ -256,12 +250,6 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   const flash = (message: string) => {
     setToast(message);
     setTimeout(() => setToast(null), 1400);
-  };
-
-  /* One refusal for every file door: the line that says what happened now, the paywall once the sheet is out of the way. */
-  const refuseFile = () => {
-    flash(t("quick.filePro"));
-    afterSheetClose(() => onOpenPaywall?.("document"));
   };
 
   useEffect(() => {
@@ -839,8 +827,6 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   /* The file driver's interval is created once per busy/status change; without this it would send through the render's stale `docs` and miss an attachment made after it. */
   const docsRef = useRef(docs);
   docsRef.current = docs;
-  const tierRef = useRef(tier);
-  tierRef.current = tier;
   const dictationRef = useRef(dictation);
   dictationRef.current = dictation;
 
@@ -911,7 +897,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
       if (picked) {
         const name = picked.slice("file:".length).trim();
         const uri = new File(Paths.document, name).uri;
-        void pickIntoLibrary(library, tierRef.current, docsRef.current.documents.length, async () => ({ uri, name, text: async () => "" })).then((r) => onPickedRef.current(r));
+        void pickIntoLibrary(library, async () => ({ uri, name, text: async () => "" })).then((r) => onPickedRef.current(r));
         return;
       }
       /* The document half of the same file driver: `attach: <name in Documents>`. */
@@ -919,13 +905,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
       if (attach.length) {
         void (async () => {
           for (const name of attach) {
-            /* Through the same door a picked or shared file uses, so the driver cannot walk past the Free file cap. */
-            const verdict = fileIntake(tierRef.current, docsRef.current.documents.length);
-            if (verdict.kind === "paywall") {
-              flash(t("quick.filePro"));
-              continue;
-            }
-            const doc = await library.importFile(new File(Paths.document, name).uri, name, {});
+            const doc = await library.importFile(new File(Paths.document, name).uri, name);
             docsRef.current.attach(doc.id);
           }
         })();
@@ -945,16 +925,9 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
     if (seed.kind === "files") {
       void (async () => {
         let attached = 0;
-        let blocked = false;
         for (const f of seed.files) {
-          /* The share sheet is a door into the library like any other: same tier gate (QA F72). */
           const name = sharedName(f.uri, f.name, f.mimeType);
-          const verdict = fileIntake(tier, docs.documents.length + attached);
-          if (verdict.kind === "paywall") {
-            blocked = true;
-            continue;
-          }
-          const doc = await library.importFile(f.uri, name, { pageCap: tier === "free" ? FREE_PAGE_CAP_SHARE : undefined });
+          const doc = await library.importFile(f.uri, name);
           if (doc.status === "failed" || doc.status === "empty") flash(t("quick.fileFailed", { name: isolateName(name) }));
           else {
             docs.attach(doc.id);
@@ -963,7 +936,6 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
         }
         if (attached) flash(t("quick.filesAttached", { count: attached }));
         if (seed.text) setDraft(seed.text);
-        if (blocked) refuseFile();
       })();
       return;
     }
@@ -1022,11 +994,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   const sealLabel = sealOverride === "loading" ? t("chat.delivering") : t("chat.sealed");
   const attachedNames = docs.documents.map((d) => d.name);
   const onPicked = (r: PickOutcome) => {
-    /* Already inside the sheet hand-over, so the paywall opens now rather than after a second wait. */
-    if (r.kind === "paywall") {
-      flash(t("quick.filePro"));
-      onOpenPaywall?.(r.moment);
-    } else if (r.kind === "error") flash(t(`documents.error.${r.error}`, { defaultValue: r.error }));
+    if (r.kind === "error") flash(t(`documents.error.${r.error}`, { defaultValue: r.error }));
     else if (r.kind === "imported") docs.attach(r.id);
   };
   const onPickedRef = useRef(onPicked);
@@ -1034,7 +1002,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   const importFile = () => {
     setAttachOpen(false);
     afterSheetClose(() => {
-      void pickIntoLibrary(library, tier, docs.documents.length).then(onPicked, (e: unknown) => flash(errorText(e)));
+      void pickIntoLibrary(library).then(onPicked, (e: unknown) => flash(errorText(e)));
     });
   };
   const onMic = () => {
@@ -1067,7 +1035,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
         return;
       }
       const name = photoName(t("chat.attach.photo"));
-      const doc = await library.importFile(photo.uri, name, {}).finally(() => deleteFile(photo.uri));
+      const doc = await library.importFile(photo.uri, name).finally(() => deleteFile(photo.uri));
       if (doc.status === "failed" || doc.status === "empty") flash(t("quick.fileFailed", { name: isolateName(name) }));
       else docsRef.current.attach(doc.id);
     } catch (e: unknown) {
@@ -1079,7 +1047,6 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   };
   const addPhoto = (source: "library" | "camera") => {
     setAttachOpen(false);
-    if (fileIntake(tier, docs.documents.length).kind === "paywall") return refuseFile();
     /* iOS refuses to present the picker while the sheet's modal is still dismissing. */
     afterSheetClose(() => void attachPhoto(source));
   };
@@ -1286,7 +1253,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
               {t("onboarding.headline", { device: deviceNoun() })}
             </Text>
-            {noModel && sealOverride !== "loading" ? <EmptyModel onGet={() => onOpenVault?.(getVault().recommendedId())} /> : null}
+            {noModel && sealOverride !== "loading" ? <EmptyModel onGet={() => onOpenStorage?.()} /> : null}
           </View>
         }
         renderItem={({ item }) =>

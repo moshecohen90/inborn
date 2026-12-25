@@ -45,20 +45,6 @@ describe("F145 · every paywall door carries its reason", () => {
   });
 });
 
-/**
- * F146. The attach sheet ticked a second document straight into the chat: `onAttach` went to the library with no
- * tier question at all, while the picker and the share target both asked `fileIntake`. Free carries one file (§7.3).
- */
-describe("F146 · the second file in the attach sheet is a gate, not a free tick", () => {
-  const chat = read("screens/Chat.tsx");
-  it("every door counts the attached files before it adds one", () => {
-    expect(chat.match(/fileIntake\(/g)!.length).toBeGreaterThanOrEqual(3);
-    /* One refusal for every file door (round 47): the line first, the paywall once the sheet is out of the way. */
-    expect(chat).toContain('if (fileIntake(tier, docs.documents.length).kind === "paywall") return refuseFile();');
-    expect(chat).toContain('flash(t("quick.filePro"))');
-  });
-});
-
 /** F147. Nothing in the app said Pro existed until something was refused. */
 describe("F147 · Pro has a visible front door", () => {
   it("Settings has the Inborn Pro row: tier badge, sub-line per tier, and the way in", () => {
@@ -74,17 +60,15 @@ describe("F147 · Pro has a visible front door", () => {
   });
 });
 
-/** F148. The paywall priced two tiers and never said what separates them. */
-describe("F148 · the paywall shows the Free / Pro / Work table", () => {
-  const table = read("screens/paywall/CompareTable.tsx");
-  it("every cell is computed by the gates, never written out by hand", () => {
-    expect(table).toContain("compareCell(row, tier)");
-    expect(table).toContain("COMPARE_ROWS.map");
-    expect(table).toContain("COMPARE_TIERS.map");
-  });
-  it("the screen shows it and marks the column the person is on", () => {
-    const screen = read("screens/paywall/PaywallScreen.tsx");
-    expect(screen).toContain("<CompareTable theme={theme} owned={owned ? tier : undefined} />");
+/** The paywall once priced a tier without saying what it adds to the free app. */
+describe("the paywall says what Premium does beside what Free does", () => {
+  it("on the phone, on the computer and in the browser, from the one list the gates use", () => {
+    const lines = read("screens/paywall/ValueLines.tsx");
+    expect(lines).toContain("PAYWALL_BULLETS[place].map");
+    expect(lines).toContain("t(`paywall.pro.${feature}`)");
+    expect(lines).toContain("t(`paywall.pro.${feature}.sub`)");
+    expect(read("screens/paywall/PaywallScreen.tsx")).toContain("<ValueLines place={place} theme={theme} />");
+    expect(read("screens/paywall/WebStoreBlock.tsx")).toContain('<ValueLines place="phone" theme={theme} />');
   });
 });
 
@@ -98,7 +82,7 @@ describe("F149 · the browser paywall names the price and the way to buy", () =>
     const screen = read("screens/paywall/PaywallScreen.tsx");
     expect(screen).toContain("{store === null ? (\n          <WebStoreBlock theme={theme} />");
   });
-  it("prices both tiers from the catalogue, never from a literal in the page", () => {
+  it("takes the price from the catalogue, never from a literal in the page", () => {
     expect(block).toContain("offersFor(\"free\", Date.now(), null)");
     expect(block).toContain("fallbackPrice(offer.productId).display");
     expect(block).not.toMatch(/\$\s?\d/);
@@ -118,11 +102,6 @@ describe("F149 · the browser paywall names the price and the way to buy", () =>
   it("keeps the promise that the browser stays free", () => {
     expect(block).toContain('testID="web-stays-free"');
     expect(block).toContain('t("paywall.noStore")');
-  });
-  /* F386: the browser shows PRO/WORK marks that no browser can buy, so "nothing here is behind a payment" was false. */
-  it("says what the browser's locks are instead of denying them", () => {
-    expect(block).toContain('t("paywall.web.locks")');
-    expect(block).not.toContain("paywall.web.free");
   });
   it("every store link is a real https URL on our own origin until a listing is live", () => {
     const links = read("web/links.ts");

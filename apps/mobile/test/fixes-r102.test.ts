@@ -21,7 +21,7 @@ describe("F401 · every modal closes on Esc from its first frame", () => {
     expect(direct.map((f) => f.rel)).toEqual([]);
   });
 
-  it("the nine plain modals and both sheets go through AppModal", () => {
+  it("every plain modal and both sheets go through AppModal", () => {
     const users = files.filter((f) => /<AppModal\b/.test(f.text)).map((f) => f.rel).sort();
     expect(users).toEqual(
       [
@@ -34,9 +34,6 @@ describe("F401 · every modal closes on Esc from its first frame", () => {
         "screens/documents/AskDocuments.tsx",
         "screens/documents/DocumentDetails.tsx",
         "screens/paywall/LicenceKeySheet.tsx",
-        "screens/vault/HfSearch.tsx",
-        "screens/vault/ModelDetails.tsx",
-        "screens/vault/VaultScreen.tsx",
       ].sort(),
     );
   });

@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { paywallFor } from "../src/index";
 
-describe("value moments (§12.3)", () => {
-  it("gates the 2nd document in the library on Free", () => {
-    expect(paywallFor("free", { kind: "document", existing: 0 })).toBe(false);
-    expect(paywallFor("free", { kind: "document", existing: 1 })).toBe(true);
-    expect(paywallFor("pro", { kind: "document", existing: 9 })).toBe(false);
-  });
+describe("value moments", () => {
   it("gates Pro-only models and leaves the rest alone", () => {
     expect(paywallFor("free", { kind: "model", proOnly: true })).toBe(true);
     expect(paywallFor("free", { kind: "model", proOnly: false })).toBe(false);

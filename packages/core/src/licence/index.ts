@@ -2,8 +2,6 @@ export * from "./types";
 export * from "./entitlement";
 export * from "./gates";
 export * from "./moments";
-export * from "./intake";
-export * from "./compare";
 export { licenceText, hasLicenceText, COPYRIGHT_PLACEHOLDER, type BundledLicenceId } from "./licenceTexts";
 export * from "./cache";
 export * from "./manager";
