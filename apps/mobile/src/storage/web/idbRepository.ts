@@ -2,7 +2,6 @@ import {
   SEARCH_LIMIT,
   matchesTerms,
   newId,
-  searchExclusions,
   searchTerms,
   snippetAround,
   sortChats,
@@ -14,7 +13,6 @@ import {
   type NewChat,
   type NewMessage,
   type SearchHit,
-  type SearchOptions,
 } from "@inborn/core";
 
 export const IDB_NAME = "inborn";
@@ -63,16 +61,15 @@ export function openIdb(name = IDB_NAME, factory: IDBFactory = indexedDB): Promi
 const chatRange = (chatId: string, fromSeq = -Infinity) => IDBKeyRange.bound([chatId, fromSeq], [chatId, Infinity]);
 const bySeq = (a: MessageRow, b: MessageRow) => a.createdAt - b.createdAt || (a.seq ?? 0) - (b.seq ?? 0);
 
-const OPTIONAL_CHAT = ["personaId", "pinned", "archived", "folderId", "systemPrompt", "thinking", "summary", "summaryUpTo", "adviceSnoozed"] as const;
+const OPTIONAL_CHAT = ["pinned", "summary", "summaryUpTo", "adviceSnoozed"] as const;
 const OPTIONAL_MESSAGE = ["reasoning", "reasoningMs", "modelId", "stopped", "stoppedBy", "usage", "citations", "images"] as const;
 
 /** Rows come back without `undefined` keys or stale flags, matching the SQL repositories' `toChat`. */
 function toChat(row: Chat): Chat {
-  const chat: Chat = { id: row.id, title: row.title, createdAt: row.createdAt, updatedAt: row.updatedAt, modelId: row.modelId, incognito: false };
+  const chat: Chat = { id: row.id, title: row.title, createdAt: row.createdAt, updatedAt: row.updatedAt, modelId: row.modelId };
   for (const key of OPTIONAL_CHAT) {
     const v = row[key];
-    // `thinking` is tri-state (undefined = engine default), so false stays; the two flags read as absent when off.
-    if (v === undefined || v === null || v === "" || (v === false && key !== "thinking") || (Array.isArray(v) && !v.length)) continue;
+    if (v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && !v.length)) continue;
     Object.assign(chat, { [key]: Array.isArray(v) ? [...v] : v });
   }
   return chat;
@@ -92,10 +89,8 @@ function applyChatPatch(chat: Chat, patch: ChatPatch): Chat {
   const next: Chat = { ...chat };
   if (patch.title !== undefined) next.title = patch.title.trim();
   if (patch.pinned !== undefined) next.pinned = patch.pinned;
-  if (patch.archived !== undefined) next.archived = patch.archived;
   if (patch.modelId !== undefined) next.modelId = patch.modelId;
-  if (patch.thinking !== undefined) next.thinking = patch.thinking;
-  for (const key of ["folderId", "personaId", "systemPrompt", "summary", "summaryUpTo"] as const) {
+  for (const key of ["summary", "summaryUpTo"] as const) {
     const v = patch[key];
     if (v === undefined) continue;
     if (v === null) delete next[key];
@@ -105,7 +100,7 @@ function applyChatPatch(chat: Chat, patch: ChatPatch): Chat {
     if (patch.adviceSnoozed?.length) next.adviceSnoozed = [...patch.adviceSnoozed];
     else delete next.adviceSnoozed;
   }
-  return toChat(next);
+  return next;
 }
 
 export interface IdbOptions {
@@ -116,7 +111,6 @@ export interface IdbOptions {
 /**
  * Web chats in IndexedDB (spec §5.3 "OPFS/IndexedDB on web"). No SQLCipher here: the rows sit in the browser
  * profile in clear, guarded only by the profile itself; the `webStorageNotice` string says so to the user.
- * Never stores an incognito chat.
  */
 export class IdbChatRepository implements ChatRepository {
   private readonly now: () => number;
@@ -150,7 +144,6 @@ export class IdbChatRepository implements ChatRepository {
   }
 
   async createChat(input: NewChat): Promise<Chat> {
-    if (input.incognito) throw new Error("incognito chats are RAM-only and never written to disk");
     const t = this.now();
     const chat = toChat({
       id: this.id(),
@@ -158,12 +151,7 @@ export class IdbChatRepository implements ChatRepository {
       createdAt: t,
       updatedAt: t,
       modelId: input.modelId,
-      incognito: false,
-      ...(input.personaId ? { personaId: input.personaId } : {}),
       ...(input.pinned ? { pinned: true } : {}),
-      ...(input.folderId ? { folderId: input.folderId } : {}),
-      ...(input.systemPrompt ? { systemPrompt: input.systemPrompt } : {}),
-      ...(input.thinking !== undefined ? { thinking: input.thinking } : {}),
     });
     const tx = this.db.transaction(CHATS, "readwrite");
     tx.objectStore(CHATS).add(chat);
@@ -286,16 +274,14 @@ export class IdbChatRepository implements ChatRepository {
     return keys.length;
   }
 
-  async search(query: string, options?: SearchOptions): Promise<SearchHit[]> {
+  async search(query: string): Promise<SearchHit[]> {
     const terms = searchTerms(query);
     if (!terms.length) return [];
     const hits: SearchHit[] = [];
     const chats = await this.listChats();
-    const excluded = searchExclusions(chats, options?.hiddenFolderIds);
     const tx = this.db.transaction(MESSAGES, "readonly");
     const index = tx.objectStore(MESSAGES).index(BY_CHAT_SEQ);
     for (const chat of chats) {
-      if (excluded.has(chat.id)) continue;
       if (matchesTerms(chat.title, terms)) hits.push({ chatId: chat.id, title: chat.title, snippet: chat.title });
       const rows = (await request(index.getAll(chatRange(chat.id)) as IDBRequest<MessageRow[]>)).sort(bySeq);
       for (const m of rows) {

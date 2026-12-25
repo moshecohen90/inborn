@@ -7,7 +7,7 @@ import { Icon, MIN_TOUCH, radius, type Theme } from "@inborn/ui";
 import { font } from "../services/type";
 import { deviceNoun } from "../lib/deviceNoun";
 import { modelCopy } from "../lib/models";
-import { languagesLine } from "../screens/Onboarding/modelStep";
+import { languagesLine } from "../lib/languagesLine";
 import type { WebModelChoice } from "./modelChoice";
 import { removable, storedLine, type StoredState } from "./storedModels";
 
@@ -23,13 +23,13 @@ export interface ModelOptionsProps {
   disabled?: boolean;
   /** Each row's line from the OPFS walk (`webStoredState`): installed, half-downloaded or not here, with its size once. */
   stateOf: (id: string) => StoredState;
-  /** The vault frees an installed model here; the door and onboarding do not offer it. */
+  /** The vault frees an installed model here; the offer in the empty chat does not. */
   onRemove?: (id: string) => void;
 }
 
 /**
  * The other models this browser can run (Moshe, 24.9: recommend the best one for the device, and offer the rest
- * below it). One list for the download door, the browser vault and the onboarding step, so the three cannot
+ * below it). One list for the download offer and the browser vault, so the two cannot
  * disagree about what is on offer here. Every number comes from the catalog: size, measured speed, languages.
  */
 export function ModelOptions({ choices, currentId, onChoose, theme, open: initialOpen = false, disabled, stateOf, onRemove }: ModelOptionsProps) {

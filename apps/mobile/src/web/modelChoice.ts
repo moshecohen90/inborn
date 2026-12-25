@@ -71,12 +71,12 @@ function webRecommendInput({ sources, gate, languageCode = null, use = "chat", c
   return { use, languageCode, device: webDeviceProfile(gate), installed: [], room, catalog: eligible.map((s) => byId.get(s.id)).filter((m): m is CatalogModel => !!m) };
 }
 
-/** "Fast needs 1.55 GB; you have 944 MB, so Instant is recommended": the door, the vault, onboarding and the sheet print this one note. */
+/** "Fast needs 1.55 GB; you have 944 MB, so Instant is recommended": the offer, the vault and the sheet print this one note. */
 export const webRoomNote = (input: WebChoicesInput): RoomNote | null => recommendationRoomNote(webRecommendInput(input));
 
 /**
  * Every model this browser can install, best first (§7.8 through `rankModels`, §14.3 through the gate). The door,
- * the vault and the onboarding step read this one list, so they cannot disagree about what is on offer or which one
+ * the vault and the empty chat read this one list, so they cannot disagree about what is on offer or which one
  * is recommended here.
  */
 export function webModelChoices(input: WebChoicesInput): WebModelChoice[] {

@@ -54,7 +54,8 @@ describe("F243 · §9.4's 44 pt touch target holds in the primitives every scree
       ["screens/Chat.tsx", ["chipTarget", "noticeBtn", "suggestion"]],
       ["screens/paywall/PaywallScreen.tsx", ["headerBtn", "legalLink"]],
       /* detailsBtn arrived with the browser strip (F239, fix-mosheai) at 28; the strip is 44 tall anyway. */
-      ["web/WebShell.tsx", ["getApp", "cta", "detailsBtn"]],
+      ["web/WebShell.tsx", ["getApp", "detailsBtn"]],
+      ["components/chat/EmptyModel.web.tsx", ["cta"]],
       ["web/ModelOffer.tsx", ["cta", "textBtn"]],
     ] as const) {
       const found = styleHeights(source(file));
@@ -103,12 +104,6 @@ describe("F241 · the empty chat is not pinned to the composer", () => {
     expect(chat).toContain('listEmpty: { justifyContent: "center" }');
     expect(chat).toMatch(/contentContainerStyle=\{\[styles\.list, rows\.length \? null : styles\.listEmpty/);
   });
-
-  it("an onboarding step centres its card on a phone too, not only on a wide window", () => {
-    const screen = source("components/shell/Screen.tsx");
-    expect(screen).toMatch(/contentContainerStyle=\{\[card \? styles\.centred : null/);
-    expect(screen).toContain('centred: { flexGrow: 1, justifyContent: "center" }');
-  });
 });
 
 describe("F247 · the sealed green means the seal and nothing else (§9.9)", () => {
@@ -135,39 +130,13 @@ describe("F247 · the sealed green means the seal and nothing else (§9.9)", () 
 });
 
 describe("F244, F248 · a browser reader is not offered what the browser cannot do", () => {
-  it("a step that renders one card does not call itself a choice", () => {
-    expect(source("screens/Onboarding/ModelChoice.tsx")).toContain('t(step.options.length > 1 ? "onboarding.model.title" : "onboarding.model.titleOne")');
-  });
-
-  /* Round 103: the browser tier's step is the model offer itself, so the card list runs on the phones and the desktop
-     shell only, and the desktop shell has no vault screen of its own to promise. */
-  it("the step promises a vault only where one exists", () => {
-    expect(source("screens/Onboarding/ModelChoice.tsx")).toMatch(/PLATFORM === "web" \? null : <Text[^>]*>\{t\("onboarding\.model\.laterInVault"\)\}/);
-    expect(source("screens/Onboarding/ModelChoice.tsx")).toContain("return web ? <WebModelStep /> : <VaultModelChoice />;");
-  });
-
-  it("every locale carries the single-model title", () => {
-    const dir = join(__dirname, "../../../packages/i18n/locales");
-    for (const f of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
-      const json = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, string>;
-      expect(json["onboarding.model.titleOne"], f).toBeTruthy();
-    }
-  });
-
   it("a model this tier cannot install is dimmed like one it cannot run", () => {
     /* F345: a model the browser does offer is a choice, not a dimmed row; only what it cannot take stays dim. */
     expect(source("components/chat/ModelSheet.tsx")).toContain("const dim = !!choice.blocked || (managed && !choice.current && !onChoose);");
   });
 });
 
-describe("F249, F250 · no header over a list that cannot exist, no second empty state", () => {
-  /* F235 (fix-mosheai, round 50) reached this one first and the merge took its form; the guard holds the behaviour. */
-  it("the audit picker appears only once there is a vault to pick", () => {
-    const audit = source("screens/Work/AuditLog.tsx");
-    expect(audit).toMatch(/\{!picked \? \(\s*vaults\.length \? \(/);
-    expect(audit).toMatch(/<\/Section>\s*\) : null/);
-  });
-
+describe("F250 · no second empty state", () => {
   it("the documents readout gives way to the screen's own empty state", () => {
     const docs = source("screens/documents/DocumentsScreen.tsx");
     expect(docs).toMatch(/\{state\.documents\.length \? <Text[^>]*>\{t\("documents\.storage"/);

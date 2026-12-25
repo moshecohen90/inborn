@@ -3,22 +3,19 @@ export interface DocumentPrefs {
   version: 1;
   strict: boolean;
   attachments: Record<string, string[]>;
-  /** The user's own list for the redaction sheet (people, companies, matters); the mapping itself is never written. */
-  redactNames: string[];
-  redactDates: boolean;
 }
 
 const KEY = "inborn.documents.prefs";
-const EMPTY: DocumentPrefs = { version: 1, strict: false, attachments: {}, redactNames: [], redactDates: false };
+const EMPTY: DocumentPrefs = { version: 1, strict: false, attachments: {} };
 
 export function readPrefs(): DocumentPrefs {
   try {
     const raw = typeof localStorage !== "undefined" ? localStorage.getItem(KEY) : null;
-    if (!raw) return { ...EMPTY, attachments: {}, redactNames: [] };
+    if (!raw) return { ...EMPTY, attachments: {} };
     const parsed = JSON.parse(raw) as Partial<DocumentPrefs>;
-    return { ...EMPTY, ...parsed, attachments: parsed.attachments ?? {}, redactNames: parsed.redactNames ?? [] };
+    return { ...EMPTY, ...parsed, attachments: parsed.attachments ?? {} };
   } catch {
-    return { ...EMPTY, attachments: {}, redactNames: [] };
+    return { ...EMPTY, attachments: {} };
   }
 }
 

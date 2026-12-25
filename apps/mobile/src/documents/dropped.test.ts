@@ -37,12 +37,9 @@ describe("desktop document drop (§8.9, F64)", () => {
     ]);
   });
 
-  it("a spreadsheet or a web page dropped by a Pro user is the Work moment, not an import", () => {
-    const pro = planDrop(drop("/a/budget.xlsx", "/a/page.html"), "pro");
-    expect(pro.accept).toEqual([]);
-    expect(pro.rejected.map((r) => r.reason)).toEqual(["work-only", "work-only"]);
-    const work = planDrop(drop("/a/budget.xlsx", "/a/page.html"), "work");
-    expect(names(work.accept)).toEqual(["budget.xlsx", "page.html"]);
+  it("a spreadsheet or a web page is a document like any other", () => {
+    expect(names(planDrop(drop("/a/budget.xlsx", "/a/page.html"), "pro").accept)).toEqual(["budget.xlsx", "page.html"]);
+    expect(names(planDrop(drop("/a/budget.xlsx"), "free").accept)).toEqual(["budget.xlsx"]);
   });
 
   it("Free keeps its one attachment: the first file lands, the rest are named, not imported", () => {

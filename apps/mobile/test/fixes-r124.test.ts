@@ -82,10 +82,10 @@ describe("F452 · the build stamp is always HEAD", () => {
     expect(execFileSync("git", ["check-ignore", buildInfo.BUILD_INFO_FILE], { cwd: MOBILE }).toString().trim()).toBe(buildInfo.BUILD_INFO_FILE);
   });
 
-  it("About, Proof and the records read the generated file, and the config no longer carries the stamp", () => {
+  it("About and Proof read the generated file, and the config no longer carries the stamp", () => {
     const src = (rel: string) => readFileSync(join(MOBILE, rel), "utf8");
-    expect(src("src/work/appInfo.ts")).toContain('import BUILD from "./buildInfo.generated.json";');
-    for (const rel of ["src/screens/About/About.tsx", "src/screens/Proof/Proof.tsx", "src/work/appInfo.ts"]) {
+    expect(src("src/lib/appInfo.ts")).toContain('import BUILD from "./buildInfo.generated.json";');
+    for (const rel of ["src/screens/About/About.tsx", "src/screens/Proof/Proof.tsx", "src/lib/appInfo.ts"]) {
       expect(src(rel), rel).not.toMatch(/extra\??\.(commit|builtAt)|expoConfig\?\.extra \?\? \{\}/);
     }
     expect(src("src/screens/About/About.tsx")).toContain("buildHash()");

@@ -4,7 +4,7 @@ import { SHARE_TEXT_MAX_CHARS, type SharePayload } from "@inborn/core";
 /**
  * Web: there is no OS share target (spec §7.7 is a phone feature). What the browser does have is the marketing
  * site's composer, which hands the first message over in `?q=` (spec §13.4). It arrives as the same seed a shared
- * text would, so it survives onboarding and lands in the first chat.
+ * text would, so it survives a cold start and lands in the first chat.
  */
 export function useShareTarget(onShare: (payload: SharePayload) => void): void {
   /* The caller passes a fresh closure every render; the URL is read once per load, not once per render. */

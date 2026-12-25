@@ -88,7 +88,7 @@ export const recommendModel = (input: RecommendInput): ModelRecommendation | nul
 /**
  * The one RECOMMENDED every surface names (Moshe 23.9, decision 6: the best model for this device first): §7.8 on
  * use, language and device, with what is already installed left out, so a bundled Instant never outranks the tier
- * the device is meant to run. Onboarding, the vault, the chat's Model sheet and the browser door all call this.
+ * the device is meant to run. The vault, the chat's Model sheet and the browser offer all call this.
  */
 export const deviceRecommendation = (input: RecommendInput): ModelRecommendation | null => rankModels({ ...input, installed: [] })[0] ?? null;
 
@@ -194,9 +194,6 @@ export function modelShortfall(current: CatalogModel | null | undefined, use: Us
 
 export interface UseSignals {
   text: string;
-  personaId?: string | null;
-  /** Custom personas carry no known id; their icon still says what they are for. */
-  personaIcon?: string | null;
   hasDocuments?: boolean;
   quickAction?: QuickActionId | null;
   dictated?: boolean;
@@ -221,10 +218,8 @@ export const looksLikeCode = (text: string): boolean => /```/.test(text) || CODE
 export const looksLikeMath = (text: string): boolean => MATH_MARKS.some((re) => re.test(text));
 
 const QUICK_USE: Record<QuickActionId, UseCase> = { summarize: "summarize", rephrase: "writing", fixGrammar: "writing", translate: "translate", explain: "chat", extractTasks: "summarize" };
-const PERSONA_USE: Record<string, UseCase> = { "builtin:writer": "writing", "builtin:translator": "translate" };
-const ICON_USE: Record<string, UseCase> = { pen: "writing", globe: "translate", code: "code", flask: "math" };
 
-/** What the user decided to do, from the strongest signal down: attached documents, a quick action, code or math in the text, dictation, the persona, else chat. */
+/** What the user decided to do, from the strongest signal down: attached documents, a quick action, code or math in the text, dictation, else chat. */
 export function detectUse(s: UseSignals): UseCase {
   /* "thank you" or "And now" with a file attached is not a documents question, so it never earns the documents model advice. */
   if (s.hasDocuments && !isPlainChatTurn(s.text)) return "documents";
@@ -233,8 +228,6 @@ export function detectUse(s: UseSignals): UseCase {
   if (looksLikeMath(s.text)) return "math";
   if (s.dictated) return "voice";
   if (isRewriteAsk(s.text)) return "writing";
-  if (s.personaId && PERSONA_USE[s.personaId]) return PERSONA_USE[s.personaId]!;
-  if (s.personaIcon && ICON_USE[s.personaIcon]) return ICON_USE[s.personaIcon]!;
   return "chat";
 }
 

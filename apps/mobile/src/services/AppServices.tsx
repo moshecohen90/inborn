@@ -4,7 +4,7 @@ import { getLocales } from "expo-localization";
 import { i18next, initI18n } from "@inborn/i18n";
 import { deviceNoun } from "../lib/deviceNoun";
 import { forgetPausedChat } from "../lib/pausedTurn";
-import { getLibrary, resetLibrary, retireLibrary } from "../documents/library";
+import { resetLibrary, retireLibrary } from "../documents/library";
 import { closeRecordings, openRecordings } from "../recordings";
 import { setClipboardExpiry } from "../lib/clipboard";
 import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharePayload } from "@inborn/core";
@@ -30,15 +30,11 @@ import { deletePrefs, readPrefsRaw, writePrefsRaw } from "./prefsStore";
 import { applyTextScale, applyThemeMode } from "./theme";
 import { RETENTION_TICK_MS, runRetention } from "./retention";
 import { createBootGate } from "./bootGate";
-import { getWork } from "../work/store";
 
 /** `key` remounts the chat screen whenever a different conversation is opened. */
 export interface ActiveChat {
   id: string | null;
-  incognito: boolean;
   key: number;
-  /** Persona chosen in the new-chat sheet for a chat that does not exist yet. */
-  personaId?: string;
   /** Text or files another app shared in (§7.7); the chat screen consumes it once it is ready and clears it. */
   seed?: SharePayload;
 }
@@ -78,7 +74,7 @@ export interface AppServices {
   meter: Meter;
   active: ActiveChat;
   openChat(chat: Chat): void;
-  newChat(incognito: boolean, personaId?: string): void;
+  newChat(): void;
   chatCreated(id: string): void;
   chatDeleted(id: string): void;
   /** Bumped when chats vanish outside the drawer (auto-delete): a mounted drawer refreshes its list. */
@@ -96,7 +92,7 @@ export interface AppServices {
   switchToInstant(): void;
   switchBack(): void;
   continueGeneration(): void;
-  /** Emergency wipe, then a fresh boot (new key, new database, onboarding again). */
+  /** Emergency wipe, then a fresh boot (new key, new database). */
   wipeAll(opts: WipeOptions): Promise<void>;
 }
 
@@ -143,7 +139,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
   const [prefs, setPrefs] = useState<Prefs>(() => mergePrefs(readPrefsRaw(), Date.now()));
   const [booted, setBooted] = useState<Booted | null>(null);
   const [generation, setGeneration] = useState(0);
-  const [active, setActive] = useState<ActiveChat>({ id: null, incognito: false, key: 0 });
+  const [active, setActive] = useState<ActiveChat>({ id: null, key: 0 });
   const [sealState, setSealState] = useState<SealState>("sealed");
   const [delivery, setDelivery] = useState<DeliveryState | null>(null);
   const [captured, setCaptured] = useState(false);
@@ -357,14 +353,13 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     forgetExtensions();
     await resetEngine();
     resetLibrary();
-    getWork().reset();
     bootGate.next();
     await lockRef.current?.refresh();
     deletePrefs();
     const fresh = defaultPrefs(Date.now());
     writePrefsRaw(fresh);
     setPrefs(fresh);
-    setActive({ id: null, incognito: false, key: 0 });
+    setActive({ id: null, key: 0 });
     setBooted(null);
     setGeneration((g) => g + 1);
   }, []);
@@ -381,17 +376,6 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     // logTick re-runs this when the session log grows.
   }, [prefs.meter, prefs.installedAt, networkLog, logTick]);
 
-  const closeActive = useCallback(
-    (store: ChatStore, a: ActiveChat) => {
-      // Leaving an incognito chat ends the session (spec §5.7), not just closing the app: the chat, the RAM
-      // repository behind it and every document that session held go together, here and nowhere else.
-      if (!a.incognito) return;
-      store.endSession();
-      getLibrary().endSession();
-    },
-    [],
-  );
-
   const value = useMemo<AppServices | null>(() => {
     if (!booted) return null;
     return {
@@ -406,34 +390,18 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       networkLog,
       meter,
       active,
-      openChat: (chat) => {
-        setActive((a) => {
-          if (chat.id !== a.id) closeActive(booted.store, a);
-          return { id: chat.id, incognito: chat.incognito, key: a.key + 1 };
-        });
-      },
-      newChat: (incognito, personaId) => {
-        setActive((a) => {
-          closeActive(booted.store, a);
-          return { id: null, incognito, key: a.key + 1, ...(personaId ? { personaId } : {}) };
-        });
-      },
+      openChat: (chat) => setActive((a) => ({ id: chat.id, key: a.key + 1 })),
+      newChat: () => setActive((a) => ({ id: null, key: a.key + 1 })),
       chatCreated: (id) => {
         setActive((a) => ({ ...a, id }));
         /* A chats list that stays mounted beside the chat (the §8.9 sidebar) has to see the new row; the pushed drawer reloads on mount anyway. */
         setChatsVersion((v) => v + 1);
       },
-      openShared: (payload) => {
-        setActive((a) => {
-          closeActive(booted.store, a);
-          /* Shared text arriving during an incognito session stays in it (§5.7); it does not quietly start saving. */
-          return { id: null, incognito: a.incognito, key: a.key + 1, seed: payload };
-        });
-      },
+      openShared: (payload) => setActive((a) => ({ id: null, key: a.key + 1, seed: payload })),
       seedConsumed: () => setActive((a) => (a.seed ? { ...a, seed: undefined } : a)),
       chatDeleted: (id) => {
         forgetPausedChat(id);
-        setActive((a) => (a.id === id ? { id: null, incognito: false, key: a.key + 1 } : a));
+        setActive((a) => (a.id === id ? { id: null, key: a.key + 1 } : a));
       },
       chatsVersion,
       modelChanged: () => setBooted((b) => (b ? { ...b, engine: getEngine() } : b)),
@@ -446,7 +414,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       continueGeneration: () => getDeviceGuard().continueGeneration(),
       wipeAll,
     };
-  }, [booted, prefs, updatePrefs, lock, captured, sealState, networkLog, meter, active, delivery, wipeAll, closeActive, chatsVersion]);
+  }, [booted, prefs, updatePrefs, lock, captured, sealState, networkLog, meter, active, delivery, wipeAll, chatsVersion]);
 
   if (!value) return <>{fallback}</>;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

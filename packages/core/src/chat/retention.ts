@@ -6,8 +6,8 @@ export const DAY_MS = 86_400_000;
 export const AUTO_DELETE_DAYS = [0, 1, 7, 30] as const;
 export type AutoDeleteDays = (typeof AUTO_DELETE_DAYS)[number];
 
-/** Pinned is the user's explicit "keep" (the rule is explicit and user-controlled, §7.5); incognito never reaches storage anyway. */
-export const retentionExempt = (chat: Chat): boolean => !!chat.pinned || chat.incognito;
+/** A chat pinned before pinning went away stays exempt: the user asked to keep it. */
+export const retentionExempt = (chat: Chat): boolean => !!chat.pinned;
 
 /** Epoch ms at which the rule removes this chat, or null when the rule is off or the chat is exempt. Age counts from the last change. */
 export function deletesAt(chat: Chat, days: number, dayMs = DAY_MS): number | null {

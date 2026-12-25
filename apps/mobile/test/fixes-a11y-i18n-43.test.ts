@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PERSONA_ICONS } from "@inborn/core";
 import { LAUNCH_LOCALES } from "@inborn/i18n";
 import { permissionRows } from "../src/proof/permissions";
 
@@ -75,11 +74,6 @@ describe("F467 · every accessibility label is translated", () => {
         if (l !== "en") expect(d[k], `${l}:${k}`).not.toBe(en[k]);
       }
     }
-  });
-
-  it("each persona icon has a spoken name in every launch locale", () => {
-    for (const l of LAUNCH_LOCALES) for (const icon of PERSONA_ICONS) expect(locale(l)[`personas.icon.${icon}`], `${l}:${icon}`).toBeTruthy();
-    expect(readFileSync(join(SRC, "screens/chat/PersonasSheet.tsx"), "utf8")).toContain("accessibilityLabel={t(`personas.icon.${icon}`)}");
   });
 });
 

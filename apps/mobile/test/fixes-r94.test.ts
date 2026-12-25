@@ -30,7 +30,7 @@ describe("F380 · web copy tells the truth", () => {
   it("the screens pick the web lines on web", () => {
     const src = (p: string) => readFileSync(join(__dirname, "../src", p), "utf8");
     expect(src("lock/LockScreen.tsx")).toMatch(/Platform\.OS === "web" && storageKind !== "sqlcipher" \? "\.web"/);
-    expect(src("screens/Onboarding/LockOffer.tsx")).toMatch(/lock\.explain\.passcode\$\{web\}/);
+    expect(src("lock/lockCopy.ts")).toMatch(/lock\.explain\.passcode\$\{web\}/);
     /* Round 123 (F446): the app-switcher row is left out on the web instead of greyed with a web line. */
     expect(src("screens/Settings/Settings.tsx")).toContain("securityRows(Platform.OS, prefs.lock.enabled)");
     expect(src("screens/Settings/Storage.tsx")).toMatch(/storage\.chats\.browser/);

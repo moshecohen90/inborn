@@ -195,12 +195,8 @@ describe("detectUse", () => {
     expect(detectUse({ text: "def f(x):\n  return x;" })).toBe("code");
     expect(detectUse({ text: "prove the theorem" })).toBe("math");
   });
-  it("dictation, then the persona, then chat", () => {
+  it("dictation, then chat", () => {
     expect(detectUse({ text: "hello", dictated: true })).toBe("voice");
-    expect(detectUse({ text: "hello", personaId: "builtin:writer" })).toBe("writing");
-    expect(detectUse({ text: "hello", personaId: "builtin:translator" })).toBe("translate");
-    expect(detectUse({ text: "hello", personaId: "custom:1", personaIcon: "code" })).toBe("code");
-    expect(detectUse({ text: "hello", personaId: "builtin:tutor" })).toBe("chat");
     expect(detectUse({ text: "hello" })).toBe("chat");
   });
 });

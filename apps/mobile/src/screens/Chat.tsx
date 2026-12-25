@@ -6,8 +6,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getLocales } from "expo-localization";
 import { Icon, MIN_TOUCH, compactChrome, radius } from "@inborn/ui";
 import {
-  BUILT_IN_PERSONAS,
-  DEFAULT_PERSONA_ID,
   isNotFoundReply,
   fileAsk,
   isPlainChatTurn,
@@ -20,8 +18,6 @@ import {
   systemOf,
   withoutStrayMarkers,
   type RetrievalHit,
-  PASTE_OFFER_CHARS,
-  PRODUCTS,
   buildPrompt,
   followUpWindow,
   reworkedAnswer,
@@ -41,7 +37,6 @@ import {
   guardLoops,
   CONTINUE_INSTRUCTION,
   LOOP_RETRY,
-  findPersona,
   languageHint,
   languageCodeOf,
   LANGUAGE_NAME_BY_CODE,
@@ -65,7 +60,6 @@ import {
   modelShortfall,
   limits,
   markdownToText,
-  fallbackPrice,
   paywallFor,
   planAnswerLength,
   planSummary,
@@ -80,7 +74,6 @@ import {
   type PaywallReason,
   type CrisisResource,
   type Message,
-  type Persona,
   type QuickActionId,
   type ReportInput,
   type SafetyMark,
@@ -116,13 +109,11 @@ import { UserMessage } from "../components/chat/UserMessage";
 import { Composer } from "../components/chat/Composer";
 import { chatBlockedByStorage, reportStorageFull } from "../services/storageFull";
 import { AttachSheet } from "../components/chat/AttachSheet";
-import { TemplatesSheet } from "../work";
-import { RedactBar, RedactSheet, fileRefusalKey, moveRedaction, pickIntoLibrary, planLibraryAttach, useRedaction, type PickOutcome } from "../documents";
+import { pickIntoLibrary, planLibraryAttach, type PickOutcome } from "../documents";
 import { ContextMeter } from "../components/chat/ContextMeter";
 import { ChromeBar, FloatingToolbar, liquidGlass } from "../components/shell/NativeChrome";
 import { BannerSpacer } from "../components/shell/bannerInset";
 import { ChipGlyph } from "../components/shell/ChipGlyph";
-import { ChatSettingsSheet, type ChatSettings } from "../components/chat/ChatSettingsSheet";
 import { ModelAdviceCard } from "../components/chat/ModelAdvice";
 import { ChatModelSheet } from "../components/chat/ChatModelSheet";
 import { browserModels, reopenModelSheet } from "../components/chat/browserModels";
@@ -135,6 +126,7 @@ import { PartialAnswerSaver } from "../lib/partialAnswer";
 import { gatePhotoSend, planVisionTurn } from "../lib/visionGate";
 import { useDeviceState } from "../device/useDeviceState";
 import { memorySwitchShowing } from "../device/mapState";
+import { EmptyModel } from "../components/chat/EmptyModel";
 import { ExtensionHoldCard } from "../components/chat/ExtensionHoldCard";
 import { PhotoHoldCard } from "../components/chat/PhotoHoldCard";
 import { seerOf, type HeldPhoto } from "../extensions/photoCard";
@@ -153,15 +145,14 @@ import { resolveDocUri } from "../documents/files";
 import { canCiteMarkers } from "../documents/library";
 import { ReportSheet } from "../components/chat/ReportSheet";
 import { SafetyCard } from "../components/chat/SafetyCard";
-import { ProTag, Sheet, SheetItem } from "../components/chat/Sheet";
+import { Sheet, SheetItem } from "../components/chat/Sheet";
 import { QuickActionsSheet } from "../components/chat/QuickActionsSheet";
 import { finishProcessText } from "../share";
 import { shape } from "../components/chat/styles";
 import { useType } from "../services/type";
 import { copyText } from "../lib/clipboard";
 import { shareFile } from "../lib/share";
-import { useEntitlements } from "../lib/entitlements";
-import { chipLabel, modelLabel, describeLoad } from "../lib/models";
+import { NULL_MODEL_ID, chipLabel, modelLabel, describeLoad } from "../lib/models";
 import { getVault } from "../vault/store";
 import { GET_APP_URL } from "../web/links";
 import { useShortcut } from "../lib/shortcuts";
@@ -172,7 +163,7 @@ import { useKeyboardLift } from "../lib/keyboard";
 import { composerInset, scrollListToEnd } from "../lib/listEnd";
 import { useFontScale, useTheme } from "../lib/theme";
 import { afterSheetClose } from "../lib/sheetHandover";
-import { useEntitlement, useLicence } from "../licence";
+import { useEntitlement } from "../licence";
 import { FREE_PAGE_CAP as FREE_PAGE_CAP_SHARE, RAM_ATTACH_PREFIX, sharedName, sniffPicked, useDocumentContext, useDocuments } from "../documents";
 import { deviceNoun } from "../lib/deviceNoun";
 import { useAppServices } from "../services/AppServices";
@@ -203,16 +194,13 @@ export interface ChatProps {
   store: ChatStore;
   /** Null until the first message creates the chat. */
   chatId: string | null;
-  incognito: boolean;
   onOpenChats: () => void;
   onChatCreated: (chatId: string) => void;
-  /** Persona for a chat that does not exist yet (chosen in the new-chat sheet). */
-  personaId?: string;
-  /** Desktop menu / hardware keyboard (§14.4): ⌘N / ⇧⌘I land here when this screen is the one in front. */
-  onNewChat?: (incognito: boolean, personaId?: string) => void;
+  /** Desktop menu / hardware keyboard (§14.4): ⌘N lands here when this screen is the one in front. */
+  onNewChat?: () => void;
   /** "Manage documents" in the attach sheet → S40. */
   onOpenDocuments?: () => void;
-  /** Value moments (§12.3): the mic, "remember this", the PRO tags. Carries why the tap was refused. */
+  /** Value moments (§12.3): the PRO tags. Carries why the tap was refused. */
   onOpenPaywall?: (reason?: PaywallReason) => void;
   /** The vault; `focus` is the catalog id of the card an "install X" entry point is about, scrolled to and marked. */
   onOpenVault?: (focus?: string) => void;
@@ -225,8 +213,6 @@ export interface ChatProps {
   seed?: SharePayload;
   onSeedConsumed?: () => void;
 }
-
-export { afterSheetClose };
 
 const subscribeVault = (listener: () => void) => getVault().subscribe(listener);
 const missingSnapshot = () => getVault().missingModel();
@@ -243,19 +229,16 @@ const NO_SNOOZE: readonly string[] = [];
 
 const CONTINUE_PROMPT = CONTINUE_INSTRUCTION;
 
-export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, personaId, onNewChat, onOpenDocuments, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
+export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onOpenDocuments, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
   const type = useType();
   const fontScale = useFontScale();
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const lift = useKeyboardLift();
-  const ent = useEntitlements();
   /* §11.1 Guideline 1.2 / §11.2 AI-content: family-safe mode, on by default, switched in Settings → Chat. */
   const familySafe = useAppServices().prefs.contentSafety;
-  const { tier, can } = useEntitlement();
-  const licence = useLicence();
-  const workPrice = (licence?.priceOf(PRODUCTS.work) ?? fallbackPrice(PRODUCTS.work)).display;
+  const { tier } = useEntitlement();
   const { engine, model } = getEngine();
   const inputRef = useRef<TextInput | null>(null);
   /* F27: the empty chat's TAB order was whatever Android's geometric focus search produced. It is declared here
@@ -285,8 +268,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [rows, setRowsState] = useState<Row[]>([]);
   const [chat, setChat] = useState<ChatRecord | null>(null);
-  const [settings, setSettings] = useState<ChatSettings>({ personaId: personaId ?? DEFAULT_PERSONA_ID, systemPrompt: "", thinking: false });
-  const [customPersonas, setCustomPersonas] = useState<Persona[]>([]);
   const [draft, setDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -296,7 +277,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   const [summarizing, setSummarizing] = useState(false);
   const [actionRow, setActionRow] = useState<Row | null>(null);
   const [reportRow, setReportRow] = useState<ChatMessage | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [modelSheetOpen, setModelSheetOpen] = useState(reopenModelSheet);
   const [safety, setSafety] = useState<CrisisResource[] | null>(null);
   const [notice, setNotice] = useState(false);
@@ -332,9 +312,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   /* "Remove the photo" on a held page: the next Send goes without the picture, the model told it cannot see the page. */
   const pageDeclined = useRef(false);
   const photoGating = useRef(false);
-  const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [redactOpen, setRedactOpen] = useState(false);
-  const [pasteOffer, setPasteOffer] = useState(false);
   const [pendingImages, setPendingImages] = useState<PickedImage[]>([]);
   const [preparingPhotos, setPreparingPhotos] = useState(0);
   const pendingImagesRef = useRef(pendingImages);
@@ -351,20 +328,17 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   }, []);
   const [lastDictated, setLastDictated] = useState(false);
   const dictation = useDictation({ draft, setDraft, locale: i18n.language, onFinal: onDictated });
-  /* Attachments key by chat id; a chat that does not exist yet, and every incognito chat, attach under a RAM-only key (§5.7). */
+  /* Attachments key by chat id; a chat that does not exist yet attaches under a RAM-only key (§5.7). */
   const draftKey = useRef(`${RAM_ATTACH_PREFIX}draft-${Date.now().toString(36)}`).current;
-  const [docKey, setDocKey] = useState<string>(chatId ? (incognito ? `${RAM_ATTACH_PREFIX}${chatId}` : chatId) : draftKey);
+  const [docKey, setDocKey] = useState<string>(chatId ?? draftKey);
   const docs = useDocumentContext(docKey);
-  const redaction = useRedaction(docKey);
   const { library, state: libraryState } = useDocuments();
   const reindexLine = reindexNotice(reindexing, libraryState.documents);
   const nCtx = session.current?.nCtx ?? 4096;
-  const thinkingAvailable = model.id !== "instant";
   const setRows = useCallback((update: Row[] | ((r: Row[]) => Row[])) => {
     rowsRef.current = typeof update === "function" ? update(rowsRef.current) : update;
     setRowsState(rowsRef.current);
   }, []);
-  const persona = useMemo(() => findPersona(settings.personaId, customPersonas) ?? BUILT_IN_PERSONAS[0]!, [settings.personaId, customPersonas]);
   const quant = useMemo(() => {
     const info = "devInfo" in engine ? (engine.devInfo as { desc?: string }) : undefined;
     const m = /Q\d[A-Z0-9_]*|F16|BF16|IQ\d[A-Z0-9_]*/i.exec(info?.desc ?? "");
@@ -380,9 +354,9 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   };
 
   /* One refusal for every file door: the line that says what happened now, the paywall once the sheet is out of the way. */
-  const refuseFile = (moment: "document" | "office") => {
-    flash(t(fileRefusalKey(moment)));
-    afterSheetClose(() => onOpenPaywall?.(moment));
+  const refuseFile = () => {
+    flash(t("quick.filePro"));
+    afterSheetClose(() => onOpenPaywall?.("document"));
   };
 
   useEffect(() => {
@@ -432,17 +406,13 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     let alive = true;
     const id = chatRef.current;
     (async () => {
-      const [custom, dismissed] = await Promise.all([store.library.listPersonas(), store.library.getSetting(NOTICE_KEY)]);
+      const dismissed = await store.library.getSetting(NOTICE_KEY);
       if (!alive) return;
-      setCustomPersonas(custom);
       setNotice(dismissed !== "1");
       if (!id) return;
       const [record, messages] = await Promise.all([store.getChat(id), store.listMessages(id)]);
       if (!alive) return;
-      if (record) {
-        setChat(record);
-        setSettings({ personaId: record.personaId ?? DEFAULT_PERSONA_ID, systemPrompt: record.systemPrompt ?? "", thinking: !!record.thinking });
-      }
+      if (record) setChat(record);
       setRows(messages);
     })().catch((e: unknown) => console.warn("load chat", e));
     return () => {
@@ -483,35 +453,25 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     const last = [...rowsRef.current].reverse().find((r) => r.role === "assistant");
     if (last?.stopped && !last.streaming && !last.loop && last.stoppedBy !== "loop") void continueRow(last);
   });
-  useShortcut("new-chat", () => focused.current && onNewChat?.(false));
-  useShortcut("toggle-incognito", () => focused.current && onNewChat?.(!incognito));
+  useShortcut("new-chat", () => focused.current && onNewChat?.());
   useShortcut("focus-composer", () => focused.current && inputRef.current?.focus());
 
   const modelTier = findModel(BUNDLED_MANIFEST, model.id)?.tier;
   const budget = useMemo(() => {
-    const system = turnSystemPrompt({ familySafe, tier: modelTier, photos: rows.some((r) => r.images?.length), persona, chatPrompt: settings.systemPrompt });
+    const system = turnSystemPrompt({ familySafe, tier: modelTier, photos: rows.some((r) => r.images?.length) });
     return buildPrompt({ system, summary: chat?.summary, summaryUpTo: chat?.summaryUpTo, messages: wire(rows), nCtx, scale: tokenScale, reserve: 0 });
-  }, [rows, chat?.summary, chat?.summaryUpTo, persona, settings.systemPrompt, nCtx, tokenScale, familySafe, modelTier]);
+  }, [rows, chat?.summary, chat?.summaryUpTo, nCtx, tokenScale, familySafe, modelTier]);
   const level = contextLevel(budget.fullness);
 
   const ensureChat = async (firstText: string): Promise<string> => {
     let id = chatRef.current;
     if (id) return id;
-    const created = await store.createChat({
-      modelId: model.id,
-      incognito,
-      title: titleFromFirstMessage(firstText),
-      personaId: settings.personaId,
-      ...(settings.systemPrompt ? { systemPrompt: settings.systemPrompt } : {}),
-      thinking: settings.thinking,
-    });
+    const created = await store.createChat({ modelId: model.id, title: titleFromFirstMessage(firstText) });
     id = created.id;
     chatRef.current = id;
     setChat(created);
-    const key = incognito ? `${RAM_ATTACH_PREFIX}${id}` : id;
-    library.moveAttachments(draftKey, key);
-    moveRedaction(draftKey, key);
-    setDocKey(key);
+    library.moveAttachments(draftKey, id);
+    setDocKey(id);
     onChatCreated(id);
     return id;
   };
@@ -554,7 +514,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     session.current = s;
     const model = s.model;
     const nCtx = s.nCtx;
-    const thinkingAvailable = model.id !== "instant";
     const modelTier = findModel(BUNDLED_MANIFEST, model.id)?.tier;
     let reply = "";
     /* F390: Continue joins the rest to the words on screen with the separator the script uses, decided once on the first text;
@@ -628,8 +587,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       }
     };
     try {
-      /* Memory is Pro (§7.6): a lapsed licence stops the model seeing the facts, it does not delete them. */
-      const facts = can("memory") ? await store.memoryFor(chatIdNow, persona.id) : [];
       const lastUserAt = history.map((m) => m.role).lastIndexOf("user");
       const lastUser = lastUserAt >= 0 ? history[lastUserAt]!.content : "";
       /* F389: what the user asked for, so repetition they requested is not cut as a loop; Continue's own instruction is not the ask. */
@@ -641,7 +598,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       if (!existingMessageId) setWordsOnly(false);
       if (!existingMessageId) setPhotoAdvice(null);
       /* The first message moves the attachments off the draft key, so the gate reads the key this chat has now, not the one this render captured. */
-      const attachKey = incognito ? `${RAM_ATTACH_PREFIX}${chatIdNow}` : chatIdNow;
+      const attachKey = chatIdNow;
       /* Round 133B: "thank you" or "And now" after an answer about a file is chat, not a question for the file. */
       const plainChat = !existingMessageId && !history[lastUserAt]?.images?.length && !photoDocIds.length ? plainChatKind(lastUser) : null;
       const smallTalk = plainChat !== null;
@@ -694,15 +651,15 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       /* F38: how long this answer should be, as one line in the prompt and a cap for this turn. "Continue" asks for the rest, so it gets the ceiling. */
       const length = planAnswerLength({
         text: lastUser,
-        use: summary ? "summarize" : detectUse({ text: lastUser, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0, dictated: lastDictated }),
+        use: summary ? "summarize" : detectUse({ text: lastUser, hasDocuments: docs.documents.length > 0, dictated: lastDictated }),
         continuing: !!existingMessageId,
         plainChat,
       });
       /* F443: a resumed turn keeps the stopped turn's system prompt, so the model goes on under the same instructions and the engine's cache still matches. */
-      const lengthLine = continueFrom ? planAnswerLength({ text: lastUser, use: detectUse({ text: lastUser, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0, dictated: lastDictated }), continuing: false }).instruction : length.instruction;
+      const lengthLine = continueFrom ? planAnswerLength({ text: lastUser, use: detectUse({ text: lastUser, hasDocuments: docs.documents.length > 0, dictated: lastDictated }), continuing: false }).instruction : length.instruction;
       const sees = modelHasVision(model.id) && resolveVision(model.id) !== null;
       const picture = sees && history.some((m) => m.images?.length) ? (carriesPage(history, docs.context.docIds) ? "page" : "photo") : undefined;
-      const system = turnSystemPrompt({ familySafe, tier: modelTier, photos: history.some((m) => m.images?.length), picture, persona, chatPrompt: settings.systemPrompt, memory: facts, languageHint: languageHint(lastUser), length: lengthLine, plainChat });
+      const system = turnSystemPrompt({ familySafe, tier: modelTier, photos: history.some((m) => m.images?.length), picture, languageHint: languageHint(lastUser), length: lengthLine, plainChat });
       /* Round 134G: "shorter" after "Thanks" reworks the summary, not the "You're welcome" that came after it. */
       const turns = plainChat === "follow-up" ? followUpWindow(history) : history;
       /* Round 134I: the reworked answer's sources, kept on its row; `history` is the wire copy without them. */
@@ -766,7 +723,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
           console.warn("[documents] photo text", errorText(e));
         }
       }
-      let opts: GenOpts = { reasoning: thinkingAvailable && settings.thinking, maxTokens: length.maxTokens, ...(persona.temperature !== undefined ? { temperature: persona.temperature } : {}) };
+      let opts: GenOpts = { reasoning: false, maxTokens: length.maxTokens };
       /* Photos in the prompt (§7.1): a projector fits one model's embedding width (QA F36), so a model without its own
          pack would answer as if the picture were not there. Never drop a picture without saying so. */
       if (messages.some((m) => m.images?.length)) {
@@ -814,7 +771,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       }
       /* Round 131: a fresh answer about a picture is checked against what the app knows about its turn before it is shown. */
       const checksPicture = !existingMessageId && messages.some((m) => m.images?.length);
-      if (checksPicture && persona.temperature === undefined) opts = { ...opts, ...PICTURE_SAMPLING };
+      if (checksPicture) opts = { ...opts, ...PICTURE_SAMPLING };
       if (!existingMessageId && !continueFrom && !messages.some((m) => m.images?.length)) ruleNet = { instructions: systemOf(messages), question: lastUser, files: !!sources || plainChat === "follow-up" };
       const turnFacts: TurnFacts = { pictureSent: true, sources: (citations ?? []).map((c) => citationLabel(c)), instructions: messages[0]?.role === "system" ? messages[0].content : "", question: lastUser };
       /* F369/F415: one guard for every engine. A second copy never reaches the screen: the guard stops that generation
@@ -947,7 +904,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
           .entries()
           .filter((e) => e.model.role === "chat" && !e.stray && e.state.kind === "ready")
           .map((e) => e.model.id);
-        const turnUse = detectUse({ text: lastUser, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0 });
+        const turnUse = detectUse({ text: lastUser, hasDocuments: docs.documents.length > 0 });
         setPhotoAdvice(advisePhotoModel({ current: vault.model(model.id), use: turnUse, languageCode: detectLanguage(lastUser), device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.offered(), sees: modelHasVision }));
       }
       if (citations && isNotFoundReply(reply)) {
@@ -1117,7 +1074,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     setLastDictated(dictated);
     dictatedDraft.current = null;
     /* No screen names the voice use on its own: every model in the catalog is good at it, so the advice card never has a reason to. */
-    if (DEV_RESULTS) writeDevResult({ send: { dictated, use: detectUse({ text, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0, dictated }) } });
+    if (DEV_RESULTS) writeDevResult({ send: { dictated, use: detectUse({ text, hasDocuments: docs.documents.length > 0, dictated }) } });
     noSpace.current = false;
     let userId: string | null = null;
     const editing = editingId;
@@ -1241,14 +1198,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     }
   };
 
-  const saveSettings = async (next: ChatSettings) => {
-    setSettings(next);
-    const id = chatRef.current;
-    if (!id) return;
-    await store.updateChat(id, { personaId: next.personaId ?? null, systemPrompt: next.systemPrompt || null, thinking: next.thinking });
-    setChat((c) => (c ? { ...c, personaId: next.personaId, systemPrompt: next.systemPrompt || undefined, thinking: next.thinking } : c));
-  };
-
   const dismissNotice = () => {
     setNotice(false);
     void store.library.setSetting(NOTICE_KEY, "1");
@@ -1291,7 +1240,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       if (picked) {
         const name = picked.slice("file:".length).trim();
         const uri = new File(Paths.document, name).uri;
-        void pickIntoLibrary(library, tierRef.current, docsRef.current.documents.length, incognito, async () => ({ uri, name, text: async () => "" })).then((r) => onPickedRef.current(r));
+        void pickIntoLibrary(library, tierRef.current, docsRef.current.documents.length, async () => ({ uri, name, text: async () => "" })).then((r) => onPickedRef.current(r));
         return;
       }
       /* The document half of the same file driver: `attach: <name in Documents>` and `strict: on|off`, so the attach sheet's two decisions can be driven over USB. */
@@ -1301,13 +1250,13 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       if (attach.length) {
         void (async () => {
           for (const name of attach) {
-            /* Through the same door a picked or shared file uses, so the driver cannot walk past the Free file cap or the Work formats. */
-            const verdict = fileIntake(tierRef.current, sniffPicked(new File(Paths.document, name).uri, name), docsRef.current.documents.length);
+            /* Through the same door a picked or shared file uses, so the driver cannot walk past the Free file cap. */
+            const verdict = fileIntake(tierRef.current, docsRef.current.documents.length);
             if (verdict.kind === "paywall") {
-              flash(t(fileRefusalKey(verdict.moment)));
+              flash(t("quick.filePro"));
               continue;
             }
-            const doc = await library.importFile(new File(Paths.document, name).uri, name, { incognito });
+            const doc = await library.importFile(new File(Paths.document, name).uri, name, {});
             docsRef.current.attach(doc.id);
           }
         })();
@@ -1328,22 +1277,22 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     if (seed.kind === "files") {
       void (async () => {
         let attached = 0;
-        let blocked: "document" | "office" | null = null;
+        let blocked = false;
         const photos: string[] = [];
         for (const f of seed.files) {
-          /* The share sheet is a door into the library like any other: same tier gate, same format gate (QA F72). */
+          /* The share sheet is a door into the library like any other: same tier gate (QA F72). */
           const name = sharedName(f.uri, f.name, f.mimeType);
           const kind = sniffPicked(f.uri, name);
           if (kind === "image") {
             photos.push(f.uri);
             continue;
           }
-          const verdict = fileIntake(tier, kind, docs.documents.length + attached);
+          const verdict = fileIntake(tier, docs.documents.length + attached);
           if (verdict.kind === "paywall") {
-            blocked ??= verdict.moment;
+            blocked = true;
             continue;
           }
-          const doc = await library.importFile(f.uri, name, { pageCap: tier === "free" ? FREE_PAGE_CAP_SHARE : undefined, incognito });
+          const doc = await library.importFile(f.uri, name, { pageCap: tier === "free" ? FREE_PAGE_CAP_SHARE : undefined });
           if (doc.status === "failed" || doc.status === "empty") flash(t("quick.fileFailed", { name: isolateName(name) }));
           else {
             docs.attach(doc.id);
@@ -1353,7 +1302,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
         if (attached) flash(t("quick.filesAttached", { count: attached }));
         if (photos.length) await addPhotoFiles(photos);
         if (seed.text) setDraft(seed.text);
-        if (blocked) refuseFile(blocked);
+        if (blocked) refuseFile();
       })();
       return;
     }
@@ -1411,7 +1360,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   const languageName = languageCode ? t(`language.${languageCode}`, { defaultValue: LANGUAGE_NAME_BY_CODE[languageCode] ?? languageCode }) : "";
   /* §7.8 recommendation by use + language + device: the fit map decides, the vault knows what is installed and what fits. */
   const adviceLanguage = lastUserText ? detectLanguage(lastUserText) : null;
-  const use = detectUse({ text: lastUserText, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0, dictated: lastDictated });
+  const use = detectUse({ text: lastUserText, hasDocuments: docs.documents.length > 0, dictated: lastDictated });
   /* The card offers Switch and Install, which only a phone or desktop vault can carry out; the browser tier holds the single model boot picked (screens/vault/VaultEntry.web.tsx). */
   const advice = useMemo(() => {
     if (Platform.OS === "web" || !lastUserText) return null;
@@ -1476,9 +1425,9 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       .map((e) => e.model.id);
     return betterForLanguage({ current: vault.model(model.id), use, languageCode: adviceLanguage, device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.offered() });
   }, [adviceLanguage, model.id, use, browserPick, tier]);
-  const personaName = persona.builtIn ? t(`persona.${persona.id.replace("builtin:", "")}`) : persona.name;
 
-  const statusLine = status.kind === "loading" ? t("chat.loading", { model: chipLabel(t, model.id) }) : status.kind === "error" ? (status.missing ? t("chat.modelMissing", { model: chipLabel(t, model.id) }) : t("chat.loadFailed", { model: chipLabel(t, model.id), error: status.error })) : null;
+  const noModel = model.id === NULL_MODEL_ID;
+  const statusLine = noModel ? (rows.length ? t("onboarding.model.none") : null) : status.kind === "loading" ? t("chat.loading", { model: chipLabel(t, model.id) }) : status.kind === "error" ? (status.missing ? t("chat.modelMissing", { model: chipLabel(t, model.id) }) : t("chat.loadFailed", { model: chipLabel(t, model.id), error: status.error })) : null;
   const sealOverride = sealState && sealState !== "sealed" && sealState !== "generating" ? sealState : undefined;
   const sealLabel = sealOverride === "loading" ? t("chat.delivering") : t("chat.sealed");
   const attachedNames = docs.documents.map((d) => d.name);
@@ -1486,7 +1435,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   const onPicked = (r: PickOutcome) => {
     /* Already inside the sheet hand-over, so the paywall opens now rather than after a second wait. */
     if (r.kind === "paywall") {
-      flash(t(fileRefusalKey(r.moment)));
+      flash(t("quick.filePro"));
       onOpenPaywall?.(r.moment);
     } else if (r.kind === "error") flash(t(`documents.error.${r.error}`, { defaultValue: r.error }));
     else if (r.kind === "imported") docs.attach(r.id);
@@ -1497,10 +1446,9 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   const importFile = () => {
     setAttachOpen(false);
     afterSheetClose(() => {
-      void pickIntoLibrary(library, tier, docs.documents.length, incognito).then(onPicked, (e: unknown) => flash(errorText(e)));
+      void pickIntoLibrary(library, tier, docs.documents.length).then(onPicked, (e: unknown) => flash(errorText(e)));
     });
   };
-  /* The count is the sheet's to render; the tap also has to answer for the Work formats already in the library (QA F129). */
   const attachFromLibrary = (id: string) => {
     const picture = imageDocuments(libraryState.documents.filter((d) => d.id === id));
     if (picture.length) {
@@ -1510,7 +1458,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     const verdict = planLibraryAttach(tier, libraryState.documents, id, docs.documents.length);
     if (verdict.kind === "ok") return docs.attach(id);
     setAttachOpen(false);
-    refuseFile(verdict.moment);
+    refuseFile();
   };
   const onMic = () => {
     if (readingId) void stopSpeaking().then(() => setReadingId(null));
@@ -1716,7 +1664,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     requestAnimationFrame(once);
   };
   const following = () => follow.current || nearBottom.current;
-  /* An attached file, the Redact row or a hold card grows the floating composer; the end it now covers comes back into view once the padding lands. */
+  /* An attached file or a hold card grows the floating composer; the end it now covers comes back into view once the padding lands. */
   useEffect(() => {
     if (!liquidGlass || !bottomH || !following()) return;
     settleUntil.current = Date.now() + SETTLE_MS;
@@ -1759,7 +1707,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
         {/* The pill stays 28 pt tall by design; the press target around it is the 44 pt one (QA F243). */}
         <Pressable testID="model-chip" accessibilityRole="button" accessibilityLabel={t("modelSheet.title")} onPress={() => setModelSheetOpen(true)} style={styles.chipTarget}>
           <View style={[shape.chip, styles.modelChip, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
-            {incognito ? <Icon name="incognito" size={14} color={theme.text2} /> : <ChipGlyph size={12} color={theme.text2} />}
+            <ChipGlyph size={12} color={theme.text2} />
             <Text numberOfLines={1} style={[type.monoLabel, styles.modelChipText, { color: theme.text2 }]}>
               {chipLabel(t, model.id)}
             </Text>
@@ -1767,11 +1715,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
         </Pressable>
       </FloatingToolbar>
       <BannerSpacer />
-      {incognito ? (
-        <Text testID="incognito-badge" style={[type.monoLabel, styles.centered, { color: theme.text2 }]}>
-          {t("chat.incognito.badge")}
-        </Text>
-      ) : null}
       {statusLine ? (
         <Text testID="status-line" style={[type.mono, styles.centered, { color: status.kind === "error" ? theme.danger : theme.text3 }]}>
           {statusLine}
@@ -1819,12 +1762,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
             <Text style={[type.caption, { color: theme.accent }]}>{t("safety.dismiss")}</Text>
           </Pressable>
         </View>
-      ) : null}
-      {persona.disclaimer || settings.personaId !== DEFAULT_PERSONA_ID ? (
-        <Text testID="persona-line" style={[type.caption, styles.centered, { color: theme.text3 }]}>
-          {personaName}
-          {persona.disclaimer ? ` · ${persona.disclaimer}` : ""}
-        </Text>
       ) : null}
       {cardAdvice ? (
         <ModelAdviceCard
@@ -1967,7 +1904,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
           {docs.strict ? <Text style={[type.monoLabel, styles.strictTag, { color: theme.text3 }]}>{t("chat.attach.strict")}</Text> : null}
         </View>
       ) : null}
-      <RedactBar hasDraft={!!draft.trim()} pasteOffer={pasteOffer} active={redaction.active} reveal={redaction.reveal} onOpen={() => setRedactOpen(true)} onToggleReveal={() => redaction.setReveal(!redaction.reveal)} />
       <ContextMeter fullness={budget.fullness} />
       <Composer
         inputRef={inputRef}
@@ -1976,12 +1912,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
         onMic={onMic}
         mic={micPhase}
         value={draft}
-        onChange={(text) => {
-          /* A paste longer than PASTE_OFFER_CHARS (§7.3 Work) turns the Redact chip amber; typing never does. */
-          if (text.length - draft.length > PASTE_OFFER_CHARS) setPasteOffer(true);
-          else if (!text.trim()) setPasteOffer(false);
-          setDraft(text);
-        }}
+        onChange={setDraft}
         onSend={send}
         preparing={preparingPhotos}
         onStop={() => {
@@ -1989,7 +1920,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
           abort.current?.abort();
         }}
         busy={busy || summarizing}
-        disabled={status.kind === "error"}
+        disabled={status.kind === "error" || noModel}
         waiting={status.kind === "loading" ? t(queued ? "chat.queued" : "chat.loading", { model: chipLabel(t, model.id) }) : null}
         editing={editingId !== null}
         onCancelEdit={() => {
@@ -1997,7 +1928,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
           setDraft("");
         }}
         placeholder={t("chat.placeholder")}
-        incognito={incognito}
       />
     </>
   );
@@ -2005,7 +1935,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   const bottomBlock = wide ? <View style={styles.column}>{bottom}</View> : bottom;
 
   return (
-    <View style={[styles.root, { backgroundColor: incognito ? theme.well : theme.bg, paddingTop: liquidGlass ? 0 : insets.top + 8, paddingBottom: lift || insets.bottom }]}>
+    <View style={[styles.root, { backgroundColor: theme.bg, paddingTop: liquidGlass ? 0 : insets.top + 8, paddingBottom: lift || insets.bottom }]}>
       {/* Glass only reads as glass with content moving under it (§9.7): on iOS 26 both bars float over the list, which pads itself by their measured heights. */}
       {liquidGlass ? null : top}
       <FlatList
@@ -2038,8 +1968,9 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
             <Seal size={72} color={theme.sealed} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={false} label={sealLabel} />
             <Text style={[type.monoLabel, { color: theme.text3 }]}>{chipLabel(t, model.id)}</Text>
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
-              {incognito ? t("chat.incognito.headline") : t("onboarding.headline", { device: deviceNoun() })}
+              {t("onboarding.headline", { device: deviceNoun() })}
             </Text>
+            {noModel && sealOverride !== "loading" ? <EmptyModel onGet={() => onOpenVault?.()} /> : null}
             <View style={styles.suggestions}>
               {SUGGESTIONS.map((s, i) => (
                 <Pressable
@@ -2061,9 +1992,9 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
         }
         renderItem={({ item }) =>
           item.role === "user" ? (
-            <UserMessage message={redaction.display(item)} onLongPress={() => setActionRow(item)} />
+            <UserMessage message={item} onLongPress={() => setActionRow(item)} />
           ) : (
-            <AssistantMessage row={redaction.display(item)} nCtx={nCtx} quant={quant} onLongPress={() => setActionRow(item)} onContinue={item.id === lastAssistant?.id ? () => void continueRow(item) : undefined} onRegenerate={item.id === lastAssistant?.id ? () => void regenerate(item) : undefined} onUnlock={() => onOpenPaywall?.("detailedStats")} />
+            <AssistantMessage row={item} nCtx={nCtx} quant={quant} onLongPress={() => setActionRow(item)} onContinue={item.id === lastAssistant?.id ? () => void continueRow(item) : undefined} onRegenerate={item.id === lastAssistant?.id ? () => void regenerate(item) : undefined} onUnlock={() => onOpenPaywall?.("detailedStats")} />
           )
         }
       />
@@ -2150,28 +2081,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
               />
             ) : null}
             {actionRow.role === "assistant" ? <SheetItem testID="action-read" label={readingId === actionRow.id ? t("chat.readAloud.stop") : t("chat.readAloud")} onPress={() => readAloud(actionRow)} /> : null}
-            {!incognito ? (
-              <SheetItem
-                testID="action-remember"
-                label={t("chat.remember")}
-                hint={t("chat.rememberHint")}
-                trailing={ent.pro ? undefined : <ProTag onPress={() => {
-                  setActionRow(null);
-                  afterSheetClose(() => onOpenPaywall?.("memory"));
-                }} />}
-                onPress={() => {
-                  const id = chatRef.current;
-                  const row = actionRow;
-                  setActionRow(null);
-                  if (!ent.pro) {
-                    afterSheetClose(() => onOpenPaywall?.("memory"));
-                    return;
-                  }
-                  if (!id) return;
-                  void store.remember(id, row.role === "user" ? row.content : markdownToText(row.content).slice(0, 300), persona.id).then(() => flash(t("chat.remembered")));
-                }}
-              />
-            ) : null}
             {actionRow.role === "assistant" ? (
               <SheetItem
                 testID="action-report"
@@ -2221,10 +2130,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
           afterSheetClose(() => onOpenDocuments?.());
         }}
         onPhoto={addPhoto}
-        onTemplates={() => {
-          setAttachOpen(false);
-          afterSheetClose(() => setTemplatesOpen(true));
-        }}
         photoDisabled={webPhotos ? !modelSees : !visionReady || !modelSees}
         onInstallVision={!webPhotos && modelSees && !visionReady && ownPack ? () => {
           setAttachOpen(false);
@@ -2234,23 +2139,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
         photoNote={webPhotos && !modelSees && !seer ? t("chat.attach.photoWeb") : webPhotos && modelSees && !visionReady ? t("chat.attach.photoWebPack", { size: visionSize }) : !modelSees ? (seer ? t("chat.attach.noVision", { model: chipLabel(t, model.id), seer: seerLabel }) : t("chat.attach.noVisionHere", { model: chipLabel(t, model.id) })) : !visionReady ? t("chat.attach.visionMissing", { model: chipLabel(t, model.id), size: visionSize }) : tier === "free" ? t("chat.attach.photoFree") : undefined}
         {...(seer ? { onUseVisionModel: useSeer, visionModel: seerLabel } : {})}
         {...(webPhotos && !modelSees && !seer ? { onGetApp: getTheApp } : {})}
-      />
-      <TemplatesSheet visible={templatesOpen} onClose={() => setTemplatesOpen(false)} onInsert={(text) => setDraft((d) => (d.trim() ? `${d}\n\n${text}` : text))} />
-      <RedactSheet
-        visible={redactOpen}
-        onClose={() => setRedactOpen(false)}
-        text={draft}
-        chatKey={docKey}
-        locked={!can("redaction")}
-        price={workPrice}
-        onUnlock={() => {
-          setRedactOpen(false);
-          afterSheetClose(() => onOpenPaywall?.("redaction"));
-        }}
-        onApply={(text) => {
-          setDraft(text);
-          setPasteOffer(false);
-        }}
       />
       <Sheet visible={dictation.problem !== null} onClose={dictation.clearProblem} testID="mic-problem" scroll={false}>
         {dictation.problem?.kind === "permission" ? (
@@ -2282,9 +2170,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
         onSwitchModel={onSwitchModel}
         onOpenVault={onOpenVault}
         onOpenPaywall={onOpenPaywall}
-        onChatSettings={() => setSettingsOpen(true)}
       />
-      <ChatSettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} value={settings} onSave={(next) => void saveSettings(next)} customPersonas={customPersonas} modelId={model.id} thinkingAvailable={thinkingAvailable} />
     </View>
   );
 }

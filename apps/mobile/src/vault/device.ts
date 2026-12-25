@@ -10,7 +10,7 @@ export interface DeviceInfo extends DeviceProfile {
   os: "ios" | "android" | "web" | "macos" | "windows";
 }
 
-/** The one RAM reading every screen shares (onboarding S01, vault S30): physical bytes, or the dev override, or null on the web. */
+/** The one RAM reading every screen shares (chat, vault S30): physical bytes, or the dev override, or null on the web. */
 export function ramBytes(): number | null {
   /* A QA build on a simulator would otherwise report the Mac's RAM as the phone's (store screenshots, design/store). */
   const override = devBuild() || process.env.EXPO_PUBLIC_QA === "1" ? DEV_RAM_GB : NaN;

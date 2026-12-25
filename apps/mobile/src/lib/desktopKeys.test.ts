@@ -25,8 +25,8 @@ describe("desktop key map", () => {
     expect(cmd("K")).toBe("palette");
   });
 
-  it("keeps Shift+Cmd+N for the incognito chat and leaves the other shifted pairs to the browser", () => {
-    expect(cmd("n", { shiftKey: true })).toBe("new-incognito");
+  it("leaves the shifted pairs to the browser", () => {
+    expect(cmd("n", { shiftKey: true })).toBeNull();
     expect(cmd("f", { shiftKey: true })).toBeNull();
     expect(cmd("m", { shiftKey: true })).toBeNull();
   });
@@ -55,7 +55,6 @@ describe("what the webview keeps when a menu owns the accelerators (F49)", () =>
     expect(key({ key: "f", ctrlKey: true })).toEqual(["search", null]);
     expect(key({ key: "m", metaKey: true })).toEqual(["model-picker", null]);
     expect(key({ key: "\\", metaKey: true })).toEqual(["toggle-sidebar", null]);
-    expect(key({ key: "n", metaKey: true, shiftKey: true })).toEqual(["new-incognito", null]);
   });
 
   it("still says nothing about a key that is not in the map at all", () => {

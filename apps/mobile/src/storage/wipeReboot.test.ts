@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
- * F419: Delete everything, then onboarding under "Chats could not be opened. Inborn started over and kept the old file".
+ * F419: Delete everything, then the empty app under "Chats could not be opened. Inborn started over and kept the old file".
  * Traced on the simulator (docs/qa/ios-fix-109/raw/sim-wipe-trace-before.txt): the route change after the wipe remounts
  * the root layout, so two boots open the new database at once. Each found the Keychain empty and made its own key; the
  * first created the file with its key, the second could not read it and moved it aside as unreadable.

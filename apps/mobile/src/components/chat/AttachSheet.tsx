@@ -8,7 +8,7 @@ import { useType } from "../../services/type";
 import { Icon } from "@inborn/ui";
 import { Toggle } from "../shell/primitives";
 import { documentState } from "../../documents/stateText";
-import { attachRowLock, fileRefusalKey } from "../../documents/libraryAttach";
+import { attachRowLock } from "../../documents/libraryAttach";
 import { deviceNoun } from "../../lib/deviceNoun";
 import { nameLine } from "../../lib/fileNames";
 
@@ -44,19 +44,16 @@ interface Props {
   visionSize?: string;
   /** Browser build: photos are an app feature there, so the photo section ends with the way to the app (F385). */
   onGetApp?: () => void;
-  /** Opens the profession-pack templates library (§7.6, Work); the Work stream gates it inside. */
-  onTemplates?: () => void;
 }
 
 /** The [+] sheet (§7.3, S12): pick documents for this chat, the strict switch, and the way to the library. */
-export function AttachSheet({ visible, onClose, documents, attachedIds, tier, attachedCount, strict, onSetStrict, strictLocked, onUnlock, onAttach, onDetach, onManage, onPhoto, photoNote, photoDisabled, onUseVisionModel, visionModel, onInstallVision, visionSize, onGetApp, onImport, onTemplates }: Props) {
+export function AttachSheet({ visible, onClose, documents, attachedIds, tier, attachedCount, strict, onSetStrict, strictLocked, onUnlock, onAttach, onDetach, onManage, onPhoto, photoNote, photoDisabled, onUseVisionModel, visionModel, onInstallVision, visionSize, onGetApp, onImport }: Props) {
   const type = useType();
   const theme = useTheme();
   const { t } = useTranslation();
   const indexed = isSearchable;
   return (
     <Sheet visible={visible} onClose={onClose} title={t("chat.attach.title")} testID="attach-sheet">
-      {onTemplates ? <SheetItem testID="attach-templates" label={t("templates.title")} hint={t("templates.hint")} onPress={onTemplates} trailing={<Icon name="chevronRight" size={18} color={theme.text2} />} /> : null}
       {onPhoto ? (
         <View style={[styles.photos, { borderColor: theme.border }]}>
           <Text style={[type.monoLabel, styles.sectionLabel, { color: theme.text3 }]}>{t("chat.attach.photos")}</Text>
@@ -73,20 +70,19 @@ export function AttachSheet({ visible, onClose, documents, attachedIds, tier, at
           const on = attachedIds.includes(d.id);
           /* A picture goes to the composer as a photo, with or without OCR text. */
           const ready = indexed(d) || d.kind === "image";
-          const { locked, moment } = attachRowLock(tier, documents, d.id, attachedCount, on);
-          const why: PaywallReason = moment === "office" ? "office" : "document";
+          const { locked } = attachRowLock(tier, documents, d.id, attachedCount, on);
           return (
             <SheetItem
               key={d.id}
               testID={`attach-${d.id}`}
               label={d.name}
               labelStyle={nameLine(d.name)}
-              hint={locked && moment ? t(fileRefusalKey(moment)) : documentState(d, t, deviceNoun()).text}
+              hint={locked ? t("quick.filePro") : documentState(d, t, deviceNoun()).text}
               disabled={!ready && !on && !locked}
-              onPress={() => (locked ? onUnlock?.(why) : on ? onDetach(d.id) : onAttach(d.id))}
+              onPress={() => (locked ? onUnlock?.("document") : on ? onDetach(d.id) : onAttach(d.id))}
               trailing={
                 locked ? (
-                  <ProTag onPress={() => onUnlock?.(why)} />
+                  <ProTag onPress={() => onUnlock?.("document")} />
                 ) : (
                   <View testID={on ? `attached-${d.id}` : undefined} style={[styles.tick, { borderColor: on ? theme.accent : theme.border, backgroundColor: on ? theme.accent : "transparent" }]}>
                     {on ? <Icon name="check" size={14} color={theme.bg} strokeWidth={3} /> : null}

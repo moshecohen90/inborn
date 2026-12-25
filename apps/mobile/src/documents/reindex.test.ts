@@ -40,7 +40,6 @@ vi.mock("./files", () => ({
     return stored;
   },
   missingSource: (uri: string) => gone.has(uri),
-  sweepIncognitoFiles: () => 0,
   deleteFile: (uri: string | undefined) => void (uri && files.delete(uri)),
   readHead: () => new TextEncoder().encode("plain text"),
   resolveDocUri: (uri: string) => uri,
@@ -48,7 +47,7 @@ vi.mock("./files", () => ({
   sizeOf: (uri: string) => (files.get(uri) ?? "").length || 1,
   storedDocPath: (uri: string) => uri,
 }));
-let prefs = { strict: true, attachments: {} as Record<string, string[]>, redactNames: [] as string[], redactDates: false };
+let prefs = { strict: true, attachments: {} as Record<string, string[]> };
 vi.mock("./prefs", () => ({ readPrefs: () => prefs, writePrefs: (p: typeof prefs) => void (prefs = p) }));
 
 const { DocumentLibrary } = await import("./library");
@@ -82,7 +81,7 @@ beforeEach(async () => {
   gone.clear();
   embedderMissing = false;
   holdText = null;
-  prefs = { strict: true, attachments: {}, redactNames: [], redactDates: false };
+  prefs = { strict: true, attachments: {} };
 });
 
 describe("F336 · a document indexed by the old embedder is rebuilt on the first open after the update", () => {

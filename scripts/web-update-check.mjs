@@ -84,7 +84,7 @@ async function pass({ chromium, executablePath, dist, outDir, name, busy }) {
   const context = await chromium.launchPersistentContext(path.join(root, "profile"), { executablePath, headless: true, viewport: { width: 1440, height: 900 } });
   const out = { name };
   try {
-    const page = await controlledPage(context, `${proxy.url}${busy ? "/onboarding/model" : "/"}`, busy ? "download-model" : "onboarding-welcome");
+    const page = await controlledPage(context, `${proxy.url}/`, "download-model");
     out.loads = 0;
     page.on("load", () => out.loads++);
     out.before = await buildOf(page);

@@ -70,37 +70,13 @@ export function missingSource(uri: string): boolean {
   }
 }
 
-/** Incognito attachments (spec §5.7): a cache directory the OS may reclaim, outside the document library and outside any backup. */
-export function incognitoDir(): Directory {
-  const dir = new Directory(Paths.cache, "incognito");
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  return dir;
-}
-
-/**
- * Copies the picked file as `<id>.<ext>` and returns where it went: the stored (root-relative) location in the
- * library, or, for an incognito import, the absolute cache path, which `endSession` deletes and `sweepIncognitoFiles`
- * clears if the app died first.
- */
-export function copyIntoLibrary(sourceUri: string, id: string, name: string, opts: { incognito?: boolean } = {}): string {
+/** Copies the picked file into the library as `<id>.<ext>` and returns its stored (root-relative) location. */
+export function copyIntoLibrary(sourceUri: string, id: string, name: string): string {
   const ext = name.includes(".") ? name.slice(name.lastIndexOf(".")).toLowerCase() : "";
-  const dest = new File(opts.incognito ? incognitoDir() : documentsDir(), `${id}${ext}`);
+  const dest = new File(documentsDir(), `${id}${ext}`);
   if (dest.exists) dest.delete();
   fileOf(sourceUri).copy(dest);
-  return opts.incognito ? dest.uri : storedDocPath(dest.uri);
-}
-
-/** A crash inside an incognito session leaves its copy behind; the next launch deletes it before the library opens. */
-export function sweepIncognitoFiles(): number {
-  try {
-    const dir = incognitoDir();
-    const orphans = dir.list();
-    for (const entry of orphans) entry.delete();
-    return orphans.length;
-  } catch (e: unknown) {
-    console.warn("[documents] incognito sweep", e);
-    return 0;
-  }
+  return storedDocPath(dest.uri);
 }
 
 export const sha256Of = (uri: string): Promise<string> => fileSha256(fileOf(uri));
@@ -122,6 +98,14 @@ export const devFileUri = (name: string): string => new File(Paths.document, nam
 export const whenStored = (_uri: string): Promise<boolean> => Promise.resolve(true);
 
 /** The documents directory is the record of what is held; only the browser has to learn it at start. */
-export const restoreFiles = (_keep: ReadonlySet<string>): Promise<void> => Promise.resolve();
+export async function restoreFiles(_keep: ReadonlySet<string>): Promise<void> {
+  /* Versions with incognito chats promised their files leave nothing behind; a copy orphaned by a crash still goes. */
+  try {
+    const dir = new Directory(Paths.cache, "incognito");
+    if (dir.exists) dir.delete();
+  } catch (e: unknown) {
+    console.warn("[documents] old incognito files", e);
+  }
+}
 
 export const forgetFiles = (): void => undefined;

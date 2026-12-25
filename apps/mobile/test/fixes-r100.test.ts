@@ -65,14 +65,6 @@ describe("F396 · Esc closes a sheet from its first frame", () => {
   });
 });
 
-describe("F395 · the Chats footer", () => {
-  const chats = readFileSync(join(__dirname, "../src/screens/Chats.tsx"), "utf8");
-  it("PRO is a badge inside Folders, not a second Tab stop", () => {
-    expect(chats).not.toContain('<ProTag onPress={() => unlock("folders")} />\n        </View>');
-    expect(chats).toMatch(/testID="open-folders"[\s\S]{0,400}testID="pro-tag"/);
-  });
-});
-
 describe("F397 · the lock seal answers the keyboard", () => {
   const lock = readFileSync(join(__dirname, "../src/lock/LockScreen.tsx"), "utf8");
   it("Enter/Space on web and the screen reader's activate on native open the wipe confirm", () => {
@@ -83,9 +75,8 @@ describe("F397 · the lock seal answers the keyboard", () => {
 });
 
 describe("F398 · a browser export confirms itself", () => {
-  const sheet = readFileSync(join(__dirname, "../src/screens/chat/ExportSheet.tsx"), "utf8");
-  it("every export goes through one delivery that reports the download", () => {
-    expect(sheet).not.toContain("afterSheetClose(() => void shareFile(");
-    expect(sheet).toContain('onExported?.(t("export.downloaded", { file: file.filename }))');
+  const settings = readFileSync(join(__dirname, "../src/screens/Settings/Settings.tsx"), "utf8");
+  it("Export everything says the file name once the browser has it", () => {
+    expect(settings).toContain('Platform.OS === "web") setExported(t("export.downloaded", { file: file.filename }));');
   });
 });

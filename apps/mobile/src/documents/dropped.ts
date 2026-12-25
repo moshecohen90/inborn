@@ -12,7 +12,7 @@ export interface DroppedFile {
   kind: DocKind;
 }
 
-export type DropRejection = "unsupported" | "work-only" | "over-free-limit" | "photo";
+export type DropRejection = "unsupported" | "over-free-limit" | "photo";
 
 export interface DropPlan {
   /** Files to import, in the order they were dropped. */
@@ -26,7 +26,7 @@ export const nameOfPath = (path: string): string => path.split(/[\\/]/).pop() ??
 /**
  * Decides a drop before a byte is copied: unsupported files are named rather than silently dropped, and the licence
  * answer comes from `fileIntake`, so Free keeps its single attachment instead of importing ten and refusing them one
- * by one, and Excel and HTML stay Work (§7.3 row 8).
+ * by one.
  */
 export function planDrop(entries: readonly DroppedEntry[], tier: LicenceTier, attachedCount = 0): DropPlan {
   const plan: DropPlan = { accept: [], rejected: [] };
@@ -44,8 +44,8 @@ export function planDrop(entries: readonly DroppedEntry[], tier: LicenceTier, at
       continue;
     }
     /* One intake authority for every door (licence/intake.ts); a drop that decided for itself would be the fourth. */
-    const verdict = fileIntake(tier, kind, attachedCount + plan.accept.length);
-    if (verdict.kind === "paywall") plan.rejected.push({ name, reason: verdict.moment === "office" ? "work-only" : "over-free-limit" });
+    const verdict = fileIntake(tier, attachedCount + plan.accept.length);
+    if (verdict.kind === "paywall") plan.rejected.push({ name, reason: "over-free-limit" });
     else plan.accept.push({ path, name, kind });
   }
   return plan;

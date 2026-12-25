@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
  * Headless proof of the browser tier (spec §4.4, §14.3), against the deployable build when apps/web/dist exists:
- *   1. first visit: onboarding S01 Welcome → S02 Model, which is the browser's model offer, and the download into OPFS
- *      runs inside it (cancel + Range resume on the way) → S04 Sealed → S05 Lock (round 103: the first screen used to
- *      be the download door; F40: the model step used to crash the page) → wllama loads from OPFS → one prompt;
+ *   1. first visit: the empty chat carries the browser's model offer, the download into OPFS runs inside it (cancel +
+ *      Range resume on the way) → wllama loads from OPFS → one prompt;
  *   2. second visit with the network cut (Playwright setOffline): the service worker boots the page, the model comes from OPFS, chat works;
  *   3. a phone viewport shows the "get the app" door;
  *   4. a browser reporting almost no quota gets the "not enough space" state with the download disabled; one with
@@ -13,7 +12,7 @@
  *   2c. F404: a deploy while a tab is open: one reload shows the new build (scripts/web-update-check.mjs), and a
  *       running download gets the "new version is ready" line instead of a reload.
  *   2d. F411/F412: persistent profile: the persist request after the download, then a browser restart, the page clock
- *       8 days ahead and a deploy each reach the chat with no GGUF request and no Model step (scripts/web-return-check.mjs).
+ *       8 days ahead and a deploy each reach the chat with no GGUF request and no model offer (scripts/web-return-check.mjs).
  *   1b. <html lang> in every locale (F384), and the passcode lock walked by keyboard and accessibility tree (F381);
  *   7. the development export (apps/mobile/web-build/dev, made by web:build) walks the same first run with zero React
  *      warnings: React only reports props it cannot put on an element in development builds (F371).
@@ -66,7 +65,6 @@ const LAYOUT_SCREENS = [
   { id: "chat", path: "/", ready: "composer-input" },
   { id: "settings", path: "/settings", ready: "row-proof" },
   { id: "paywall", path: "/paywall?reason=strictDocuments", ready: "web-price-pro" },
-  { id: "onboarding", path: "/onboarding", ready: "onboarding-welcome" },
   { id: "proof", path: "/proof", ready: null },
   { id: "vault", path: "/vault", ready: "vault-web-door" },
   { id: "documents", path: "/documents", ready: null },
@@ -78,8 +76,8 @@ const LOCALES = ["en", "de", "fr", "es", "pt-BR", "ja", "ko", "zh-Hant", "pseudo
 /** What `<html lang>` must say per UI locale (F384): screen readers pick their voice from it. */
 const HTML_LANG = { en: "en", de: "de", fr: "fr", es: "es", "pt-BR": "pt-BR", ja: "ja", ko: "ko", "zh-Hant": "zh-Hant", pseudo: "en-XA" };
 const LOCK_PASSCODE = "2468";
-/** The two sidebar buttons that share one row: the narrowest place a translated label has to fit (QA F103, F304). */
-const LABEL_BUTTONS = ["new-chat", "new-incognito"];
+/** The narrowest place a translated label has to fit (QA F103, F304). */
+const LABEL_BUTTONS = ["new-chat"];
 /* React DOM's development warnings about what it was handed (F371). Production builds print none of them. */
 const REACT_WARNING_RE = /React does not recognize the|for a non-boolean attribute|Invalid DOM property|Invalid value for prop|Unknown event handler property|is using incorrect casing|unique "key" prop|Cannot update a component|cannot be a child of|cannot contain a nested|React Components must start with an uppercase/;
 /* React Native prop names that mean nothing to a browser: on the DOM they are junk, and what they asked for is not done. */
@@ -171,16 +169,13 @@ function noPageErrors(pageErrors, step) {
 
 /** Polls the captured console for the first line matching `re` (the line may already be there when the wait starts). */
 
-/* The door contexts (phone, no-space) never get past the door, so they arrive onboarded; the first visit walks S01-S05 itself. */
-/**
- * An onboarded browser. `keep` also leaves one chat in IndexedDB, the returning visitor whose data a lost model must not
- * cost the short path (F405); without it, nothing is kept and onboarding starts over.
- */
-const skipOnboarding = (ctx, { keep = true } = {}) =>
-  ctx.addInitScript((withChat) => {
-    if (!localStorage.getItem("inborn.prefs")) localStorage.setItem("inborn.prefs", JSON.stringify({ onboarded: true }));
-    if (!withChat || localStorage.getItem("inborn.smoke.kept")) return;
+/** A returning browser: one chat already in IndexedDB and a download on record, so a lost model is met by somebody with something to come back to. */
+const withKeptChat = (ctx) =>
+  ctx.addInitScript(() => {
+    if (localStorage.getItem("inborn.smoke.kept")) return;
     localStorage.setItem("inborn.smoke.kept", "1");
+    /* What a finished download records (web/durable.ts): this browser held a model once. */
+    localStorage.setItem("inborn.storage.persist", JSON.stringify({ granted: false, reason: "download", at: 1 }));
     /* The app's schema (storage/web/idbRepository.ts, v3); this open is queued ahead of the app's own. */
     const r = globalThis.indexedDB.open("inborn", 3);
     r.onupgradeneeded = () => {
@@ -193,10 +188,10 @@ const skipOnboarding = (ctx, { keep = true } = {}) =>
     };
     r.onsuccess = () => {
       const tx = r.result.transaction("chats", "readwrite");
-      tx.objectStore("chats").put({ id: "smoke-kept", title: "Kept chat", createdAt: 1, updatedAt: 1, modelId: "instant", incognito: false });
+      tx.objectStore("chats").put({ id: "smoke-kept", title: "Kept chat", createdAt: 1, updatedAt: 1, modelId: "instant" });
       tx.oncomplete = () => r.result.close();
     };
-  }, keep);
+  });
 
 async function waitForConsole(lines, re, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
@@ -206,30 +201,6 @@ async function waitForConsole(lines, re, timeoutMs) {
     await new Promise((r) => setTimeout(r, 100));
   }
   throw new Error(`console never matched ${re}`);
-}
-
-/**
- * S04 sealed -> S05 lock -> chat (spec §8.1), after the Model step's download reloaded the page onto Sealed. Round 36
- * took the airplane test out of the onboarding chain: it lives on S50 Proof, which is the screen that proves things (F122).
- * F40 (22.9.2026) died on the very first click of onboarding; the old smoke set `onboarded` and never opened these screens.
- */
-async function finishOnboarding(page, steps, pageErrors) {
-  const step = async (screen, action) => {
-    await page.getByTestId(screen).waitFor({ timeout: LOAD_TIMEOUT_MS });
-    noPageErrors(pageErrors, screen);
-    steps.push(screen);
-    await action();
-    noPageErrors(pageErrors, `${screen} (after the click)`);
-  };
-  await step("onboarding-sealed", async () => {
-    const start = page.getByTestId("sealed-start");
-    await start.waitFor({ timeout: 30_000 });
-    /* The ring animates before the button enables; the seal is the screen's whole point, so it is waited for, not forced. */
-    for (let i = 0; i < 100 && (await start.isDisabled()); i++) await new Promise((r) => setTimeout(r, 100));
-    await start.click();
-  });
-  await step("onboarding-lock", () => page.getByTestId("lock-start").click());
-  return steps;
 }
 
 /** The ids the door's option list offers, in its own order. */
@@ -253,63 +224,6 @@ async function waitForEngine(page, out, consoleLines, t0) {
   if (engine !== "wllama") throw new Error(`engine "${engine}" loaded instead of wllama`);
   out.readyMs = Date.now() - t0;
   out.sessionLoadMs = Number(loadMs);
-}
-
-/** Widths the Chats footer is checked at: the phone, and the 280 px sidebar at the narrowest and a middle window (F395). */
-const FOOTER_WIDTHS = [390, 768, 1180];
-
-/**
- * The Chats footer at the current width (F395): Personas, Memory and Folders inside the footer's own box and not
- * covered at their centres, PRO inside Folders and visible to its last pixel, one row, no ellipsized text, and the
- * three buttons the only Tab stops.
- */
-async function checkFooter(page, where) {
-  const f = await page.evaluate(() => {
-    const el = (id) => document.querySelector(`[data-testid="${id}"]`);
-    const box = (e) => {
-      if (!e) return null;
-      const r = e.getBoundingClientRect();
-      return { x: Math.round(r.x), right: Math.round(r.right), cy: Math.round(r.y + r.height / 2) };
-    };
-    const hits = (e, x, y) => {
-      const hit = document.elementFromPoint(x, y);
-      return !!hit && (hit === e || e.contains(hit));
-    };
-    const footer = el("chats-footer");
-    const ids = ["open-personas", "open-memory", "open-folders"];
-    const out = { footer: box(footer), buttons: {}, covered: [], clientWidth: document.scrollingElement.clientWidth };
-    for (const id of ids) {
-      const e = el(id);
-      out.buttons[id] = box(e);
-      if (!e) continue;
-      const r = e.getBoundingClientRect();
-      if (!hits(e, r.x + r.width / 2, r.y + r.height / 2)) out.covered.push(id);
-      out.buttons[id].name = e.getAttribute("aria-label") ?? "";
-    }
-    const pro = el("pro-tag");
-    out.pro = box(pro);
-    if (pro) {
-      const r = pro.getBoundingClientRect();
-      out.proInsideFolders = el("open-folders")?.contains(pro) ?? false;
-      if (!hits(pro, r.right - 2, r.y + r.height / 2)) out.covered.push("pro-tag");
-    }
-    const leaves = footer ? [...footer.querySelectorAll("*")].filter((x) => !x.children.length && x.textContent.trim()) : [];
-    out.ellipsized = leaves.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.trim());
-    out.tabStops = footer ? [...footer.querySelectorAll("*")].filter((x) => x.tabIndex >= 0).map((x) => x.getAttribute("data-testid") ?? x.tagName) : [];
-    return out;
-  });
-  const b = f.buttons;
-  const missing = ["open-personas", "open-memory", "open-folders"].filter((id) => !b[id]);
-  if (!f.footer || missing.length || !f.pro) throw new Error(`${where}: the Chats footer is missing ${[...missing, f.pro ? null : "pro-tag", f.footer ? null : "chats-footer"].filter(Boolean).join(", ")}`);
-  const outside = [...Object.entries(b), ["pro-tag", f.pro]].filter(([, x]) => x.x < f.footer.x - 1 || x.right > f.footer.right + 1).map(([id]) => id);
-  if (outside.length) throw new Error(`${where}: ${outside.join(", ")} past the footer's edge ${JSON.stringify(f)}`);
-  if (f.covered.length) throw new Error(`${where}: ${f.covered.join(", ")} clipped or covered ${JSON.stringify(f)}`);
-  if (!f.proInsideFolders) throw new Error(`${where}: PRO is not part of the Folders button ${JSON.stringify(f)}`);
-  if (Object.values(b).some((x) => Math.abs(x.cy - b["open-folders"].cy) > 2)) throw new Error(`${where}: the Chats footer wrapped onto two rows ${JSON.stringify(f)}`);
-  if (f.ellipsized.length) throw new Error(`${where}: the footer ellipsizes ${f.ellipsized.join(", ")}`);
-  if (f.tabStops.join() !== "open-personas,open-memory,open-folders") throw new Error(`${where}: the footer's Tab stops are ${f.tabStops.join(", ")}`);
-  if (Object.values(b).some((x) => !x.name.trim())) throw new Error(`${where}: a footer button has no name ${JSON.stringify(f)}`);
-  return f;
 }
 
 /** Init script: the page's clock reads `hour`:00 today, so the Auto clock rule is tested at a known side of 18:00. */
@@ -627,7 +541,7 @@ try {
   browser = await playwright.chromium.launch({ headless: true, executablePath });
   const context = await browser.newContext({ viewport: { width: 1180, height: 800 } });
 
-  /* 1. First visit: Welcome → Model (the offer, the download into OPFS) → Sealed → Lock → wllama → chat. */
+  /* 1. First visit: the empty chat with the model offer in it → the download into OPFS → wllama → chat. */
   {
     const page = await context.newPage();
     const { consoleLines, pageErrors, hosts, requests } = observe(page);
@@ -640,19 +554,10 @@ try {
     out.catalog = { status: manifest.status(), type: manifest.headers()["content-type"] ?? "", models: (await manifest.json()).models.map((m) => m.id) };
     if (!/\bjson\b/i.test(out.catalog.type) || out.catalog.models.length === 0) throw new Error(`the origin does not serve a model catalog: ${JSON.stringify(out.catalog)}`);
     await page.goto(server.url);
-    /* Round 103 (Moshe, 26.9): a fresh browser opens on the app's own first run, not on a download. */
-    const steps = [];
-    await page.getByTestId("onboarding-welcome").waitFor({ timeout: 60_000 });
-    if (await page.getByTestId("download-door").count()) throw new Error("the first visit shows the download offer before Welcome");
-    noPageErrors(pageErrors, "onboarding-welcome");
-    steps.push("onboarding-welcome");
-    await page.screenshot({ path: path.join(outDir, "web-smoke-welcome.png") });
-    await page.getByTestId("onboarding-continue").click();
-    await page.getByTestId("onboarding-model").waitFor({ timeout: 60_000 });
-    noPageErrors(pageErrors, "onboarding-model");
-    steps.push("onboarding-model");
-    /* F312: the step is the model offer itself, so it cannot list anything the vault or the Model sheet would not. */
-    if ((await page.getByTestId("onboarding-model").getByTestId("download-door").count()) !== 1) throw new Error("the Model step does not carry the browser's model offer");
+    await page.getByTestId("download-door").waitFor({ timeout: 60_000 });
+    noPageErrors(pageErrors, "first visit");
+    if (!(await page.getByTestId("send").isDisabled())) throw new Error("a browser with no model lets a message be sent");
+    await page.screenshot({ path: path.join(outDir, "web-smoke-first.png") });
     out.gateText = (await page.getByTestId("web-strip").textContent()) ?? "";
     /* F311: what the door offers first is the recommendation for THIS browser, and the others are one tap below it. */
     if ((await page.getByTestId("web-download-why").count()) === 0) throw new Error("the door offered a model without saying it is the recommended one");
@@ -660,11 +565,11 @@ try {
     out.doorSpeed = (await page.getByTestId("web-download-speed").textContent()) ?? "";
     await page.getByTestId("web-model-options-toggle").click();
     out.doorOtherIds = await chooseIds(page);
-    /* The door's own list, in its order: the offered model first, then the rest — what the onboarding step must repeat. */
+    /* The door's own list, in its order: the offered model first, then the rest. */
     out.doorOptionIds = [await offeredId(page, out.catalog.models), ...out.doorOtherIds];
     if (out.doorOtherIds.length !== out.catalog.models.length - 1) throw new Error(`the door listed ${out.doorOtherIds.length} other models of ${out.catalog.models.length - 1} in the catalog`);
     await page.screenshot({ path: path.join(outDir, "web-smoke-door.png"), fullPage: true });
-    /* §14.9: the Model step with its option list open, at every width, before a byte moves. */
+    /* §14.9: the offer with its option list open, at every width, before a byte moves. */
     out.doorLayout = {};
     for (const width of REQUIRED_WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
@@ -672,7 +577,7 @@ try {
       await page.screenshot({ path: shot, fullPage: true });
       const m = await measureLayout(page);
       out.doorLayout[width] = { scrollWidth: m.scrollWidth, clientWidth: m.clientWidth, screenshot: shot };
-      if (m.scrollWidth > m.clientWidth + 1) throw new Error(`the Model step at ${width}: the page is ${m.scrollWidth}px wide in a ${m.clientWidth}px window`);
+      if (m.scrollWidth > m.clientWidth + 1) throw new Error(`the model offer at ${width}: the page is ${m.scrollWidth}px wide in a ${m.clientWidth}px window`);
     }
     await page.setViewportSize({ width: 1180, height: 800 });
     out.storageBefore = await page.evaluate(() => navigator.storage.estimate().then((e) => e.usage ?? null));
@@ -690,8 +595,7 @@ try {
         await resume.click();
       }
     }
-    /* The step reloads the page onto Sealed once the file is in OPFS: the engine is picked once per page load. */
-    out.onboarding = await finishOnboarding(page, steps, pageErrors);
+    /* The page reloads once the file is in OPFS: the engine is picked once per page load. */
     await waitForEngine(page, out, consoleLines, t0);
     out.downloadedFile = `/models/${out.doorOptionIds[0]}.gguf`;
     out.downloadRequests = requests.filter((r) => r.includes(out.downloadedFile));
@@ -776,23 +680,20 @@ try {
     for (const locale of LOCALES) {
       await page.evaluate((lng) => {
         const prefs = JSON.parse(localStorage.getItem("inborn.prefs") ?? "{}");
-        localStorage.setItem("inborn.prefs", JSON.stringify({ ...prefs, onboarded: true, locale: lng }));
+        localStorage.setItem("inborn.prefs", JSON.stringify({ ...prefs, locale: lng }));
       }, locale);
       await page.goto(new URL("/chats", server.url).href);
-      await page.getByTestId("new-incognito").waitFor({ timeout: 60_000 });
+      await page.getByTestId("new-chat").waitFor({ timeout: 60_000 });
       const clipped = await truncatedLabels(page, LABEL_BUTTONS);
       const html = await page.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir }));
       if (html.lang !== HTML_LANG[locale] || html.dir !== "ltr") throw new Error(`${locale}: <html lang="${html.lang}" dir="${html.dir}">, expected lang="${HTML_LANG[locale]}" dir="ltr"`);
       result.labels[locale] = {
         html,
         newChat: ((await page.getByTestId("new-chat").textContent()) ?? "").trim(),
-        incognito: ((await page.getByTestId("new-incognito").textContent()) ?? "").trim(),
         clipped,
       };
       if (locale === "fr") await page.screenshot({ path: path.join(outDir, "web-smoke-labels-fr-390.png") });
       if (clipped.length) throw new Error(`${locale} at 390: ${clipped.map((c) => `${c.id} "${c.text}" needs ${c.scrollWidth}px in ${c.clientWidth}px`).join("; ")}`);
-      /* W8/F393, F395: the footer fits, with PRO inside Folders, at the phone width here and in the sidebar below. */
-      result.labels[locale].footer = { 390: await checkFooter(page, `${locale} at 390`) };
       await page.screenshot({ path: path.join(outDir, `web-smoke-chats-${locale}-390.png`) });
       /* W2/F392: the pseudo-locale is the longest any string may get; every screen must still fit the narrowest window. */
       if (locale === "pseudo") {
@@ -811,14 +712,6 @@ try {
         const missed = LAYOUT_SCREENS.filter((sc) => !result.pseudoLayout[sc.id]);
         if (missed.length) throw new Error(`pseudo sweep skipped ${missed.map((sc) => sc.id).join(", ")}`);
       }
-      for (const width of FOOTER_WIDTHS.filter((w) => w !== 390)) {
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto(new URL("/", server.url).href);
-        await page.getByTestId("open-folders").waitFor({ timeout: 60_000 });
-        result.labels[locale].footer[width] = await checkFooter(page, `${locale} at ${width}`);
-        if (locale === "pseudo" || locale === "de") await page.screenshot({ path: path.join(outDir, `web-smoke-chats-${locale}-${width}.png`) });
-      }
-      await page.setViewportSize({ width: 390, height: 900 });
     }
     const sweptLocales = Object.keys(result.labels);
     if (sweptLocales.length !== LOCALES.length) throw new Error(`label sweep covered ${sweptLocales.length} of ${LOCALES.length} locales`);
@@ -932,9 +825,9 @@ try {
     out.door = (await page.getByTestId("download-door").textContent()) ?? "";
     out.doorOffers = await offeredId(page, result.first.catalog.models);
     if (out.doorOffers !== out.chosen) throw new Error(`chose ${out.chosen} and the door offered ${out.doorOffers}`);
-    /* One list (F312): the offer a returning reader meets holds exactly what the onboarding step held. */
+    /* One list (F312): the offer a returning reader meets holds exactly what the first visit held. */
     out.doorIds = [out.doorOffers, ...(await chooseIds(page))].sort();
-    if (out.doorIds.join() !== [...result.first.doorOptionIds].sort().join()) throw new Error(`the offer lists ${out.doorIds.join(", ")} and the Model step listed ${result.first.doorOptionIds.join(", ")}`);
+    if (out.doorIds.join() !== [...result.first.doorOptionIds].sort().join()) throw new Error(`the offer lists ${out.doorIds.join(", ")} and the first visit listed ${result.first.doorOptionIds.join(", ")}`);
     if (await page.getByTestId("model-gone-why").count()) throw new Error("a model the reader chose is described as cleared by the browser");
     await page.getByTestId("download-model").click();
     await waitForEngine(page, out, consoleLines, t0);
@@ -1044,7 +937,7 @@ try {
   {
     /* A browser that has never had the index model: its own context, so pass 8's install and library are not in it. */
     const fresh = await browser.newContext({ viewport: { width: 1180, height: 800 } });
-    await skipOnboarding(fresh);
+    await withKeptChat(fresh);
     const page = await fresh.newPage();
     const { consoleLines, pageErrors } = observe(page);
     lastPage = page;
@@ -1095,7 +988,7 @@ try {
   /* 3. A phone: the gate says Instant only + get the app (spec §8.9). */
   {
     const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: IPHONE_UA, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-    await skipOnboarding(phone);
+    await withKeptChat(phone);
     const page = await phone.newPage();
     const out = result.phone;
     await page.goto(server.url);
@@ -1111,7 +1004,7 @@ try {
   /* 4. Not enough space: the estimate says 100 MB free, so the door refuses before a byte moves (spec §10 row 5). */
   {
     const tight = await browser.newContext({ viewport: { width: 1180, height: 800 } });
-    await skipOnboarding(tight);
+    await withKeptChat(tight);
     await tight.addInitScript(() => {
       navigator.storage.estimate = async () => ({ usage: 0, quota: 100 * 1024 * 1024 });
     });
@@ -1129,7 +1022,7 @@ try {
   /* 4b. Room for Instant only (F13): the door leads with the model that fits, says why Fast is not the pick, and can download. */
   {
     const fits = await browser.newContext({ viewport: { width: 1180, height: 800 } });
-    await skipOnboarding(fits);
+    await withKeptChat(fits);
     await fits.addInitScript(() => {
       navigator.storage.estimate = async () => ({ usage: 0, quota: 900 * 1024 * 1024 });
     });
@@ -1165,68 +1058,45 @@ try {
     await page.screenshot({ path: out.screenshot });
     if (!out.retry) throw new Error("the catalog door offers no retry");
     if (/No model (on|for) this/i.test(out.text)) throw new Error(`the catalog door blames the browser: ${out.text}`);
-    if (await page.getByTestId("composer-input").count()) throw new Error("a browser with no catalog walked into a chat it cannot answer in");
+    if (!(await page.getByTestId("send").isDisabled())) throw new Error("a browser with no catalog lets a message be sent that nothing can answer");
     await broken.close();
   }
   /* 6. F293: a browser with no model at all still reaches the price list; only a chat needs the download door. */
   {
     const fresh = await browser.newContext({ viewport: { width: 1180, height: 800 } });
-    await skipOnboarding(fresh);
+    await withKeptChat(fresh);
     const page = await fresh.newPage();
     lastPage = page;
     const out = (result.paywallWithoutModel = {});
     await page.goto(new URL("/paywall?reason=strictDocuments", server.url).href);
     await page.getByTestId("web-price-pro").waitFor({ timeout: 60_000 });
     out.pro = ((await page.getByTestId("web-price-pro").textContent()) ?? "").trim();
-    out.work = ((await page.getByTestId("web-price-work").textContent()) ?? "").trim();
     out.why = ((await page.getByTestId("paywall-why").textContent({ timeout: 5_000 }).catch(() => "")) ?? "").trim();
     out.door = await page.getByTestId("download-door").count();
     out.screenshot = path.join(outDir, "web-smoke-paywall-no-model.png");
     await page.screenshot({ path: out.screenshot, fullPage: true });
     if (out.door) throw new Error("the download door stands in front of the price list");
-    for (const [tier, text] of [["pro", out.pro], ["work", out.work]]) {
-      if (!/\d/.test(text)) throw new Error(`the ${tier} price is not on the page without a model: "${text}"`);
-    }
-    /* The chat is the screen that needs the model: the same browser, onboarded, meets the Model step alone there,
-       with the one line saying why it is back (round 103), and not the whole onboarding again. */
+    if (!/\d/.test(out.pro)) throw new Error(`the price is not on the page without a model: "${out.pro}"`);
+    /* The chat is the screen that needs the model: the offer is there, with the one line saying why it is back (round 103). */
     await page.goto(server.url);
     await page.getByTestId("download-door").waitFor({ timeout: 60_000 });
     out.modelGone = ((await page.getByTestId("model-gone-why").textContent({ timeout: 5_000 }).catch(() => "")) ?? "").trim();
-    if (!out.modelGone) throw new Error("an onboarded browser without its model is not told why the download is back");
-    if (await page.getByTestId("onboarding-welcome").count()) throw new Error("an onboarded browser without its model is sent through the whole onboarding");
+    if (!out.modelGone) throw new Error("a returning browser without its model is not told why the download is back");
     await page.screenshot({ path: path.join(outDir, "web-smoke-model-gone.png"), fullPage: true });
     await fresh.close();
-    /* F405: onboarded weeks ago, the model gone and nothing kept: the whole onboarding again, from Welcome. */
-    const empty = await browser.newContext({ viewport: { width: 1180, height: 800 } });
-    await skipOnboarding(empty, { keep: false });
-    const emptyPage = await empty.newPage();
-    lastPage = emptyPage;
-    await emptyPage.goto(server.url);
-    await emptyPage.getByTestId("onboarding-welcome").waitFor({ timeout: 60_000 });
-    out.nothingKept = { onboarded: await emptyPage.evaluate(() => JSON.parse(localStorage.getItem("inborn.prefs") ?? "{}").onboarded) };
-    if (out.nothingKept.onboarded !== false) throw new Error("a browser with nothing kept restarted onboarding without clearing the flag");
-    await emptyPage.getByTestId("onboarding-continue").click();
-    await emptyPage.getByTestId("download-model").waitFor({ timeout: 60_000 });
-    out.nothingKept.next = new URL(emptyPage.url()).pathname;
-    if (out.nothingKept.next !== "/onboarding/model") throw new Error(`Welcome led to ${out.nothingKept.next}, not the onboarding Model step`);
-    await emptyPage.screenshot({ path: path.join(outDir, "web-smoke-nothing-kept.png") });
-    await empty.close();
   }
-  /* 6b. Round 103: deep links wait for onboarding; the price list does not (F293). */
+  /* 6b. Every screen opens in a browser that has no model; only an answer needs one. */
   {
     const first = await browser.newContext({ viewport: { width: 1180, height: 800 } });
     const page = await first.newPage();
     lastPage = page;
     const out = (result.deepLinks = {});
-    for (const p of ["/documents", "/settings"]) {
+    for (const [p, ready] of [["/settings", "row-proof"], ["/paywall", "web-price-pro"]]) {
       await page.goto(new URL(p, server.url).href);
-      await page.getByTestId("onboarding-welcome").waitFor({ timeout: 60_000 });
+      await page.getByTestId(ready).waitFor({ timeout: 60_000 });
       out[p] = new URL(page.url()).pathname;
-      if (out[p] !== "/onboarding") throw new Error(`${p} before onboarding landed on ${out[p]}`);
+      if (out[p] !== p) throw new Error(`${p} without a model landed on ${out[p]}`);
     }
-    await page.goto(new URL("/paywall", server.url).href);
-    await page.getByTestId("web-price-pro").waitFor({ timeout: 60_000 });
-    out["/paywall"] = new URL(page.url()).pathname;
     await first.close();
   }
   /* 7. F371: the development export. React names the props it cannot put on an element only here, and LogBox turns
@@ -1249,14 +1119,7 @@ try {
       const out = (result.dev = { dist: DEV_DIST });
       const t0 = Date.now();
       await page.goto(devServer.url);
-      await page.getByTestId("onboarding-welcome").waitFor({ timeout: 60_000 });
-      await page.getByTestId("onboarding-continue").click();
       await page.getByTestId("download-model").click();
-      const start = page.getByTestId("sealed-start");
-      await start.waitFor({ timeout: LOAD_TIMEOUT_MS });
-      for (let i = 0; i < 100 && (await start.isDisabled()); i++) await new Promise((r) => setTimeout(r, 100));
-      await start.click();
-      await page.getByTestId("lock-start").click();
       await waitForEngine(page, out, consoleLines, t0);
       await chat(page, out, PROMPT, consoleLines);
       noPageErrors(pageErrors, "development export");
@@ -1307,12 +1170,10 @@ if (result.update.ok) console.log(`PASS: one reload after a deploy shows the new
 console.log(`PASS: the finished download asked the browser to keep the model: "${f.persistAsk}" (F411)`);
 if (result.returning.ok) {
   const r = result.returning;
-  console.log(`PASS: returning visits keep the model, no GGUF request, no Model step: restart ${r.restart.ms} ms, clock +8 days ${r.eightDays.ms} ms, after a deploy ${r.update.ms} ms; granted -> Settings "${r.granted.settings}" (F411/F412, ${r.ms} ms)`);
+  console.log(`PASS: returning visits keep the model, no GGUF request, no model offer: restart ${r.restart.ms} ms, clock +8 days ${r.eightDays.ms} ms, after a deploy ${r.update.ms} ms; granted -> Settings "${r.granted.settings}" (F411/F412, ${r.ms} ms)`);
 }
-console.log(`PASS: onboarding walked ${f.onboarding.join(" -> ")} -> chat`);
-console.log(`PASS: onboarded without the model, chats kept: the Model step alone: "${result.paywallWithoutModel.modelGone}"`);
-console.log(`PASS: onboarded without the model, nothing kept: Welcome -> ${result.paywallWithoutModel.nothingKept.next} (F405)`);
-console.log(`PASS: deep links before onboarding: ${Object.entries(result.deepLinks).map(([k, v]) => `${k} -> ${v}`).join(", ")}`);
+console.log(`PASS: chats kept, the model gone: the offer is back with "${result.paywallWithoutModel.modelGone}"`);
+console.log(`PASS: deep links without a model: ${Object.entries(result.deepLinks).map(([k, v]) => `${k} -> ${v}`).join(", ")}`);
 console.log(`PASS: vault door "${f.vaultDoor}"`);
 console.log(`PASS: phone door "${result.phone.door}"`);
 console.log(`PASS: no-space door "${result.noSpace.text}"`);
@@ -1320,7 +1181,7 @@ console.log(`PASS: 900 MB free leads with the model that fits: "${result.roomFor
 console.log(`PASS: catalog ${result.first.catalog.type} · models ${result.first.catalog.models.join(", ")}`);
 console.log(`PASS: no React Native prop on the DOM, composer icons aria-hidden (${f.a11yProps.icons.map((i) => i.id).join(", ")})`);
 if (result.dev.skipped) console.log(`SKIP: development export pass (${result.dev.skipped})`);
-else console.log(`PASS: development export walked onboarding (download in the Model step) -> chat with 0 React warnings, 0 LogBox reports (${result.dev.failedRequests.length} failed requests: ${result.dev.failedRequests.join(", ") || "none"})`);
+else console.log(`PASS: development export walked the first visit (download in the empty chat) -> chat with 0 React warnings, 0 LogBox reports (${result.dev.failedRequests.length} failed requests: ${result.dev.failedRequests.join(", ") || "none"})`);
 console.log(`PASS: broken catalog door "${result.brokenCatalog.text}"`);
 console.log(`PASS: attached .txt answered on the word search with SOURCES "${result.attach.txt.sources}"; .pdf answered ${result.attach.indexModelServed ? "after installing the index model from this host" : "on the word search (no index model served)"} with SOURCES "${result.attach.pdf.sources}"; in the next page load the .txt row reads "${result.attach.txtRowNextVisit}" and answers again with SOURCES "${result.attach.txtAgain.sources}"${result.attach.txtAgain.wordsOnly ? " (words only)" : " by meaning"}`);
 if (result.photo.served) console.log(`PASS: a photo held on the photo-pack card, the pack downloaded from this host, and Instant answered naming ${result.photo.names.join(", ")}: "${result.photo.answer.slice(0, 120)}" (${result.photo.photoTurn ?? "no timing line"})`);
@@ -1336,10 +1197,10 @@ for (const screen of LAYOUT_SCREENS) {
     }
   }
 }
-console.log(`PASS: pseudo-locale at 390 on ${LAYOUT_SCREENS.map((s) => s.id).join(", ")} — no horizontal scroll; the PRO chip stays on the Folders row in ${LOCALES.length} locales`);
+console.log(`PASS: pseudo-locale at 390 on ${LAYOUT_SCREENS.map((s) => s.id).join(", ")} — no horizontal scroll`);
 console.log(`PASS: Auto follows a live OS change at 12:00 (dark → light → dark) and stays dark at 20:00 under a light OS`);
 console.log(`PASS: layout swept ${LAYOUT_SCREENS.map((s) => s.id).join(", ")} at ${REQUIRED_WIDTHS.join(" / ")} in ${REQUIRED_THEMES.join(" + ")} — no horizontal scroll, composer row aligned, every control >= ${MIN_TOUCH_PX}px`);
 console.log(`PASS: <html lang> follows the UI language in ${Object.keys(result.labels).length} locales (ja = "${result.labels.ja.html.lang}", pseudo = "${result.labels.pseudo.html.lang}")`);
 console.log(`PASS: locked, Tab reaches only ${result.lock.stops.join(", ")}; no chat title in the accessibility tree, no palette, no answer in the DOM; unlocked cleanly`);
-console.log(`PASS: ${Object.keys(result.labels).length} locales at 390, no clipped sidebar label (fr incognito = "${result.labels.fr.incognito}")`);
-console.log(`PASS: no model, the price list still reads ${result.paywallWithoutModel.pro.replace(/\n/g, " · ")} / ${result.paywallWithoutModel.work.replace(/\n/g, " · ")}`);
+console.log(`PASS: ${Object.keys(result.labels).length} locales at 390, no clipped sidebar label (fr = "${result.labels.fr.newChat}")`);
+console.log(`PASS: no model, the price list still reads ${result.paywallWithoutModel.pro.replace(/\n/g, " · ")}`);

@@ -23,10 +23,12 @@ const purchase = (over: Partial<VerifiedPurchase> = {}): VerifiedPurchase => ({
 });
 
 describe("tier resolution (spec §12.1, D5)", () => {
-  it("the highest granting tier wins; revoked purchases grant nothing; Work implies Pro", () => {
+  it("any product grants Premium, the two Work ones included; revoked purchases grant nothing", () => {
     expect(tierOf([]).tier).toBe("free");
     expect(tierOf([purchase()]).tier).toBe("pro");
-    expect(tierOf([purchase(), purchase({ productId: PRODUCTS.workUpgrade, tier: "work", transactionId: "t2" })]).tier).toBe("work");
+    for (const productId of [PRODUCTS.pro, PRODUCTS.proLaunch, PRODUCTS.work, PRODUCTS.workUpgrade]) expect(tierOf([purchase({ productId })]).tier, productId).toBe("pro");
+    /* Sealed by a build that still had a Work tier. */
+    expect(tierOf([purchase({ productId: PRODUCTS.work, tier: "work" as never })]).tier).toBe("pro");
     expect(tierOf([purchase({ revokedAt: NOW - DAY })]).tier).toBe("free");
     expect(tierOf([purchase({ revokedAt: NOW - DAY }), purchase({ transactionId: "t3" })]).purchase?.transactionId).toBe("t3");
   });
@@ -86,21 +88,19 @@ describe("grace and cache (spec §12.4: last known entitlement kept 30 days)", (
 });
 
 describe("offers and prices (spec §12.1, §8.7, §10.7 #50)", () => {
-  it("Free sees Pro then Work; the launch SKU replaces Pro inside the 30-day window only", () => {
-    expect(offersFor("free", NOW, null).map((o) => o.productId)).toEqual([PRODUCTS.pro, PRODUCTS.work]);
+  it("Free sees Pro; the launch SKU replaces Pro inside the 30-day window only", () => {
+    expect(offersFor("free", NOW, null).map((o) => o.productId)).toEqual([PRODUCTS.pro]);
     const launch = NOW - 10 * DAY;
     expect(offersFor("free", NOW, launch)[0]).toEqual({ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch" });
     expect(offersFor("free", launch + 30 * DAY, launch)[0]?.productId).toBe(PRODUCTS.pro);
     expect(offersFor("free", launch - 1, launch)[0]?.productId).toBe(PRODUCTS.pro);
     expect(launchPriceActive(NOW, undefined)).toBe(false);
     /* The store does not list the launch SKU → the regular one. */
-    expect(offersFor("free", NOW, launch, new Set([PRODUCTS.pro, PRODUCTS.work]))[0]?.productId).toBe(PRODUCTS.pro);
+    expect(offersFor("free", NOW, launch, new Set([PRODUCTS.pro]))[0]?.productId).toBe(PRODUCTS.pro);
   });
 
-  it("Pro owners see only the Work upgrade; Work owners see nothing to buy", () => {
-    expect(offersFor("pro", NOW, null)).toEqual([{ productId: PRODUCTS.workUpgrade, tier: "work", variant: "upgrade" }]);
-    expect(offersFor("pro", NOW, null, new Set([PRODUCTS.pro]))).toEqual([]);
-    expect(offersFor("work", NOW, null)).toEqual([]);
+  it("Pro owners see nothing to buy", () => {
+    expect(offersFor("pro", NOW, null)).toEqual([]);
   });
 
   it("fallback prices are the US list prices from §12.1 and are marked as not from the store", () => {
@@ -110,24 +110,20 @@ describe("offers and prices (spec §12.1, §8.7, §10.7 #50)", () => {
 });
 
 describe("feature gates (spec §7.5–§7.9, §12.3)", () => {
-  it("Pro unlocks Pro features, Work unlocks everything, Free unlocks none of the gated ones", () => {
+  it("Pro unlocks every gated feature, Free unlocks none of them", () => {
     for (const f of FEATURE_LIST) {
       expect(can("free", f), f).toBe(false);
-      expect(can("work", f), f).toBe(true);
-      expect(can("pro", f), f).toBe(FEATURES[f] === "pro");
+      expect(can("pro", f), f).toBe(true);
     }
     expect(requiredTier("documents")).toBe("pro");
-    expect(requiredTier("clientVaults")).toBe("work");
   });
 
   it("nothing from the never-paid list is a gate, and the Free limits are the spec's numbers", () => {
-    for (const never of ["appLock", "encryptedDb", "incognito", "autoDelete", "panicWipe", "screenshotBlock", "proof", "accessibility", "languages", "report", "unlimitedChat"]) expect(never in FEATURES).toBe(false);
-    expect(limits("free")).toEqual({ personas: 3, filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 });
-    expect(limits("pro")).toEqual({ personas: Infinity, filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity });
-    /* S60 copy is bounded by the gates (§2.3): every Pro line names a pro-tier capability, and Work has none to name yet. */
-    const backing: Record<string, Feature> = { documents: "documents", personas: "unlimitedPersonas", folders: "folders", models: "proModels" };
+    for (const never of ["appLock", "encryptedDb", "autoDelete", "panicWipe", "screenshotBlock", "proof", "accessibility", "languages", "report", "unlimitedChat"]) expect(never in FEATURES).toBe(false);
+    expect(limits("free")).toEqual({ filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 });
+    expect(limits("pro")).toEqual({ filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity });
+    /* S60 copy is bounded by the gates (§2.3): every Pro line names a pro-tier capability. */
+    const backing: Record<string, Feature> = { documents: "documents", models: "proModels" };
     for (const b of PAYWALL_BULLETS.pro) expect(requiredTier(backing[b]!), b).toBe("pro");
-    const workBacking: Record<string, Feature> = { vaults: "clientVaults", audit: "auditLog", signed: "signedExport", packs: "templates", statement: "architectureStatement" };
-    for (const b of PAYWALL_BULLETS.work) expect(requiredTier(workBacking[b]!), b).toBe("work");
   });
 });

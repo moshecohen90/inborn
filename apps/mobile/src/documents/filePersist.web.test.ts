@@ -86,15 +86,6 @@ describe("F399 · a file added on the web is still there in the next visit", () 
     expect(last.missingSource(uri)).toBe(true);
   });
 
-  it("an incognito import is never written anywhere (§5.7)", async () => {
-    const files = await visit();
-    const picked = await pick(files, HARBOR, "secret.txt");
-    expect(files.copyIntoLibrary(picked, "doc4", "secret.txt", { incognito: true })).toBe(picked);
-    const next = await visit();
-    await next.restoreFiles(new Set([picked]));
-    expect(next.missingSource(picked)).toBe(true);
-  });
-
   it("Delete everything takes the stored bytes with the database", async () => {
     const files = await visit();
     const uri = files.copyIntoLibrary(await pick(files, HARBOR, "wiped.txt"), "doc5", "wiped.txt");
@@ -123,7 +114,7 @@ vi.mock("./extract", async () => {
   });
   return { nativeOcr: () => null, createExtractors: () => [text] };
 });
-let prefs = { strict: false, attachments: {} as Record<string, string[]>, redactNames: [] as string[], redactDates: false };
+let prefs = { strict: false, attachments: {} as Record<string, string[]> };
 vi.mock("./prefs", () => ({ readPrefs: () => prefs, writePrefs: (p: typeof prefs) => void (prefs = p) }));
 
 async function settle(library: { state(): { documents: DocumentRecord[] } }): Promise<void> {

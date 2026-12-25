@@ -40,7 +40,7 @@ const modelName = (id: string | undefined, o: ExportOptions) => (id ? (o.modelNa
 /** EU AI Act Art. 50(2) marking (docs/legal/ai-act-notes.md): every export says, visibly, that the text is AI-generated. */
 const AI_NOTICE = "Generated with Inborn (on-device AI). Verify before use.";
 
-/** One chat as a file (§7.1: single-chat export is free). Incognito chats are never passed here by the UI. */
+/** One chat as a file (§7.1: single-chat export is free). */
 export function exportChat(chat: Chat, messages: readonly ChatMessage[], format: ExportFormat, options: ExportOptions = {}): ExportFile {
   const stem = safeFilename(chat.title);
   const turns = messages.filter((m) => m.role === "user" || m.role === "assistant");
@@ -50,7 +50,7 @@ export function exportChat(chat: Chat, messages: readonly ChatMessage[], format:
       aiGenerated: true,
       generator: `${options.appName ?? "Inborn"} (on-device AI)`,
       exportedAt: new Date(options.now ?? Date.now()).toISOString(),
-      chat: { id: chat.id, title: chat.title, createdAt: chat.createdAt, updatedAt: chat.updatedAt, modelId: chat.modelId, ...(chat.systemPrompt ? { systemPrompt: chat.systemPrompt } : {}) },
+      chat: { id: chat.id, title: chat.title, createdAt: chat.createdAt, updatedAt: chat.updatedAt, modelId: chat.modelId },
       messages: turns.map((m) => ({
         role: m.role,
         content: m.content,
@@ -85,7 +85,6 @@ export function exportChat(chat: Chat, messages: readonly ChatMessage[], format:
     `_${AI_NOTICE}_`,
     "",
   ];
-  if (chat.systemPrompt) md.push("> **System prompt:** " + chat.systemPrompt.replace(/\n/g, "\n> "), "");
   for (const m of turns) {
     md.push(`## ${m.role === "user" ? "You" : modelName(m.modelId ?? chat.modelId, options) || "Assistant"}`, "");
     if (options.reasoning && m.reasoning) md.push("<details><summary>Reasoning</summary>", "", m.reasoning.trim(), "", "</details>", "");

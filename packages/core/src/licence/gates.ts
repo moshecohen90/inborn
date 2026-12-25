@@ -6,14 +6,9 @@ import type { LicenceTier } from "./types";
  * accessibility, languages, reporting (§12.3) — they do not appear here on purpose.
  */
 export const FEATURES = {
-  /* Pro (§7.9) */
   documents: "pro",
   ocr: "pro",
   strictDocuments: "pro",
-  unlimitedPersonas: "pro",
-  memory: "pro",
-  folders: "pro",
-  exportAll: "pro",
   neuralVoices: "pro",
   customQuickActions: "pro",
   advancedShortcuts: "pro",
@@ -24,17 +19,6 @@ export const FEATURES = {
   detailedStats: "pro",
   /** Catalog entries flagged `proOnly` (Sharp). */
   proModels: "pro",
-  /* Work (§7.9) */
-  templates: "work",
-  clientVaults: "work",
-  redaction: "work",
-  officeIngest: "work",
-  recordsDictation: "work",
-  auditLog: "work",
-  signedExport: "work",
-  largeModels: "work",
-  teamLicence: "work",
-  architectureStatement: "work",
 } as const satisfies Record<string, Exclude<LicenceTier, "free">>;
 
 /**
@@ -51,9 +35,6 @@ export const UNBUILT_FEATURES: readonly Feature[] = [
   "customContextLength",
   "calendarContacts",
   "iconPacks",
-  "recordsDictation",
-  "largeModels",
-  "teamLicence",
 ];
 
 /** The Free receipt §7.1 names row by row: model, quantisation, context, ms/token. The rest is `detailedStats` (§7.8). */
@@ -69,7 +50,6 @@ export const can = (tier: LicenceTier, feature: Feature): boolean => tierAtLeast
 
 /** Free limits that Pro lifts (§7.6, §7.8, §7.9). `Infinity` = unlimited. */
 export interface Limits {
-  personas: number;
   filesPerChat: number;
   quickActions: number;
   /** Photos per message (§7.1 "Free one image · Pro several"). */
@@ -77,19 +57,16 @@ export interface Limits {
 }
 
 export function limits(tier: LicenceTier): Limits {
-  return tier === "free" ? { personas: 3, filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 } : { personas: Infinity, filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity };
+  return tier === "free" ? { filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 } : { filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity };
 }
 
 /**
  * The value lines on each S60 card, in spec order. Only capabilities that ship in this build may appear (§2.3 "proof, not
  * promise"; §12.3): a line here must be backed by a gate above and by code on main. Keys into @inborn/i18n `paywall.pro.*`.
- * Work lines are backed by packages/core/src/work (client vaults, audit log + signed export, profession packs — whose
- * gate is `templates`, the key the sheet actually asks — and the architecture statement).
  */
-export const PAYWALL_BULLETS: Record<"pro" | "work", readonly string[]> = {
-  pro: ["documents", "personas", "folders", "models"],
-  work: ["vaults", "audit", "signed", "packs", "statement"],
+export const PAYWALL_BULLETS: Record<"pro", readonly string[]> = {
+  pro: ["documents", "models"],
 };
 
 /** A tier is offered on the paywall only when it has at least one shipped capability to show for the price. */
-export const sellable = (tier: "pro" | "work"): boolean => PAYWALL_BULLETS[tier].length > 0;
+export const sellable = (tier: "pro"): boolean => PAYWALL_BULLETS[tier].length > 0;

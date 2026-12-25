@@ -14,7 +14,6 @@ export interface LockPrefs {
 }
 
 export interface Prefs {
-  onboarded: boolean;
   installedAt: number;
   themeMode: ThemeMode;
   textScale: number;
@@ -36,7 +35,6 @@ export interface Prefs {
 }
 
 export const defaultPrefs = (now: number): Prefs => ({
-  onboarded: false,
   installedAt: now,
   themeMode: "auto",
   textScale: 1,
@@ -55,17 +53,17 @@ export const defaultPrefs = (now: number): Prefs => ({
   meter: { outBytes: 0, inBytes: 0, lastTx: 0, lastRx: 0, since: now },
 });
 
-/** Unknown or missing fields fall back to defaults so an older prefs file never breaks boot. */
-/** A stored value the app can trust as prefs: an object carrying the onboarding flag (partial files and "null" are not). */
-export const isPrefsLike = (raw: unknown): raw is Partial<Prefs> & { onboarded: boolean } => typeof raw === "object" && raw !== null && typeof (raw as { onboarded?: unknown }).onboarded === "boolean";
+/** A stored value the app can trust as prefs: an object carrying its install date (partial files and "null" are not). */
+export const isPrefsLike = (raw: unknown): raw is Partial<Prefs> & { installedAt: number } => typeof raw === "object" && raw !== null && typeof (raw as { installedAt?: unknown }).installedAt === "number";
 
-/** The primary file when it is usable, else the last good copy: a write cut short by the OS never sends the user back to onboarding (QA F12). */
+/** The primary file when it is usable, else the last good copy: a write cut short by the OS never resets the lock or the theme (QA F12). */
 export function recoverPrefs(primary: unknown, backup: unknown): unknown {
   if (isPrefsLike(primary)) return primary;
   if (isPrefsLike(backup)) return backup;
   return primary ?? backup ?? null;
 }
 
+/** Unknown or missing fields fall back to defaults so an older prefs file never breaks boot. */
 export function mergePrefs(raw: unknown, now: number): Prefs {
   const d = defaultPrefs(now);
   if (!raw || typeof raw !== "object") return d;

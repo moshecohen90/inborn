@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * F411 + F412: a reader who downloaded the model once never meets the Model step or a second download again.
+ * F411 + F412: a reader who downloaded the model once never meets the model offer or a second download again.
  *
- *   first:    a fresh persistent profile downloads the offered model in the Model step; the page asks navigator.storage.persist()
+ *   first:    a fresh persistent profile downloads the offered model from the empty chat; the page asks navigator.storage.persist()
  *             after the download completes and records the answer (Settings -> Privacy & storage shows it).
  *   granted:  the durable-storage permission granted through CDP (what Chrome grants a bookmarked / installed / engaged
  *             site); the next load's request comes back granted and Settings says the storage is protected.
  *   restart:  the browser is closed and relaunched on the same profile.
  *   8 days:   the page's clock is pinned 8 days ahead (past Safari's 7-day line, which Chromium does not apply).
  *   update:   a new build is deployed and the service worker hands over (round 104 path).
- *   Each of the last three must reach the chat on wllama with no GGUF request and no Model step on screen.
+ *   Each of the last three must reach the chat on wllama with no GGUF request and no model offer on screen.
  *
  *   node scripts/web-return-check.mjs            (standalone; web-smoke.mjs runs it too)
  */
@@ -21,14 +21,14 @@ import { defaults, startServer } from "./serve-web.mjs";
 import { buildOf, stamp, waitForBuild } from "./web-update-check.mjs";
 
 const ENGINE_RE = /\[inborn\] (\w+) loaded .* in (\d+) ms/;
-const PERSIST_RE = /\[storage\] persist after (download|onboarded): (granted|refused)/;
+const PERSIST_RE = /\[storage\] persist after (download|visit): (granted|refused)/;
 const DAY_MS = 86_400_000;
 const LOAD_TIMEOUT_MS = 3 * 60_000;
 
-/** Flags any Model step that shows at all on a page. */
+/** Flags any model offer that shows at all on a page. */
 function watchModelStep() {
   const seen = () => {
-    if (document.querySelector('[data-testid="download-door"], [data-testid="onboarding-model"], [data-testid="download-model"]')) globalThis.__inbornSawModelStep = true;
+    if (document.querySelector('[data-testid="download-door"], [data-testid="download-model"]')) globalThis.__inbornSawModelStep = true;
   };
   new globalThis.MutationObserver(seen).observe(document, { childList: true, subtree: true });
 }
@@ -69,7 +69,7 @@ async function waitFor(lines, re, ms) {
   }
 }
 
-/** A returning visit: the chat on wllama, the model read from OPFS, and no Model step at any point. */
+/** A returning visit: the chat on wllama, the model read from OPFS, and no model offer at any point. */
 async function returning(page, w, url, name, outDir) {
   const t0 = Date.now();
   await page.goto(url);
@@ -113,7 +113,7 @@ export async function returnCheck({ chromium, executablePath, dist = defaults.di
     await context.addInitScript(watchModelStep);
     let page = context.pages()[0] ?? (await context.newPage());
     let w = watch(page);
-    await page.goto(`${url}/onboarding/model`);
+    await page.goto(`${url}/`);
     await page.getByTestId("download-model").waitFor({ timeout: 60_000 });
     /* Instant, the smallest model, keeps this under the smoke's budget; which model is offered is not what this checks. */
     if (await page.getByTestId("web-model-choose-instant").count() === 0) await page.getByTestId("web-model-options-toggle").click();
@@ -123,11 +123,10 @@ export async function returnCheck({ chromium, executablePath, dist = defaults.di
     }
     const atClick = w.lines.length;
     await page.getByTestId("download-model").click();
-    /* The step reloads onto Sealed once the file is in OPFS; the rest of onboarding is not what this checks. */
-    await page.getByTestId("onboarding-sealed").waitFor({ timeout: LOAD_TIMEOUT_MS });
+    /* The page reloads itself once the file is in OPFS, and the engine comes up on it. */
+    await waitFor(w.lines, ENGINE_RE, LOAD_TIMEOUT_MS);
     const downloadRecord = await page.evaluate(() => localStorage.getItem("inborn.storage.persist"));
     out.downloadMs = Date.now() - out.t0;
-    await page.evaluate(() => localStorage.setItem("inborn.prefs", JSON.stringify({ ...JSON.parse(localStorage.getItem("inborn.prefs") ?? "{}"), onboarded: true })));
     await page.goto(`${url}/`);
     await page.getByTestId("composer-input").waitFor({ timeout: LOAD_TIMEOUT_MS });
     await waitFor(w.lines, ENGINE_RE, LOAD_TIMEOUT_MS);
@@ -141,13 +140,13 @@ export async function returnCheck({ chromium, executablePath, dist = defaults.di
     out.first.settings = await durableRow(page, url, outDir, "first");
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 60_000 });
 
-    /* granted: Chrome's own grant, then the app's onboarded request records it and Settings says so */
+    /* granted: Chrome's own grant, then the next visit's request records it and Settings says so */
     const cdp = await context.newCDPSession(page);
     await cdp.send("Browser.grantPermissions", { origin: url, permissions: ["durableStorage"] });
     w = watch(page);
     await page.goto(`${url}/`);
     await page.getByTestId("composer-input").waitFor({ timeout: LOAD_TIMEOUT_MS });
-    const [line] = await waitFor(w.lines, /\[storage\] persist after onboarded: \w+/, 30_000);
+    const [line] = await waitFor(w.lines, /\[storage\] persist after visit: \w+/, 30_000);
     out.granted = { line, persisted: await page.evaluate(() => navigator.storage.persisted()) };
     out.granted.settings = await durableRow(page, url, outDir, "granted");
     await context.close();

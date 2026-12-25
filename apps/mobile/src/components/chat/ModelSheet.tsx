@@ -40,7 +40,6 @@ export interface ModelSheetProps {
   tier?: LicenceTier;
   onSeePro?: () => void;
   onManage: () => void;
-  onChatSettings: () => void;
   /** §14.3 browser tier: the page holds one model, so the rows are read-only and the app is the way to the rest. */
   managed?: boolean;
   /** Browser tier: the models the door offers are chosen here as at the door; set, it replaces the read-only rows. */
@@ -55,7 +54,7 @@ export interface ModelSheetProps {
  * §7.8 model switching where the user is: the chat header's chip opens this. Installed models first (one tap switches),
  * then what this device can still download, each with what it is good at, how it rates this chat's language, and its size.
  */
-export function ModelSheet({ visible, onClose, choices, recommendedFor, theme, deviceRamGB, stateOf, originOf, wifiOnly, onWifiOnly, lockedFor, onSwitch, onDownload, onUnlock, onManage, onChatSettings, managed, onChoose, inTheApp, storedOf, tier, onSeePro }: ModelSheetProps) {
+export function ModelSheet({ visible, onClose, choices, recommendedFor, theme, deviceRamGB, stateOf, originOf, wifiOnly, onWifiOnly, lockedFor, onSwitch, onDownload, onUnlock, onManage, managed, onChoose, inTheApp, storedOf, tier, onSeePro }: ModelSheetProps) {
   const type = useType();
   const { t, i18n } = useTranslation();
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -158,9 +157,6 @@ export function ModelSheet({ visible, onClose, choices, recommendedFor, theme, d
         <View style={styles.footer}>
           <Pressable testID="model-sheet-manage" accessibilityRole="button" onPress={onManage} style={[styles.footerBtn, { borderColor: theme.border }]}>
             <Text style={[type.body, { color: theme.text }]}>{t("vault.title")}</Text>
-          </Pressable>
-          <Pressable testID="model-sheet-chat-settings" accessibilityRole="button" onPress={onChatSettings} style={[styles.footerBtn, { borderColor: theme.border }]}>
-            <Text style={[type.body, { color: theme.text }]}>{t("chatSettings.title")}</Text>
           </Pressable>
           <Pressable testID="model-sheet-close" accessibilityRole="button" onPress={onClose} style={[styles.footerBtn, { borderColor: theme.border }]}>
             <Text style={[type.body, { color: theme.text2 }]}>{t("vault.close")}</Text>

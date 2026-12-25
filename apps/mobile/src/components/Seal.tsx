@@ -5,7 +5,7 @@ import { glow as glowTokens, motion, sealMark } from "@inborn/ui";
 import { useTheme } from "../services/theme";
 import { haptic } from "../services/haptics";
 
-/** §9.5 states plus "open" (the onboarding ring before it seals) and "lan" (S50: LAN mode shows orange). */
+/** §9.5 states plus "open" (the ring before it seals) and "lan" (S50: LAN mode shows orange). */
 export type SealState = "open" | "loading" | "sealing" | "sealed" | "generating" | "unsealed" | "lan";
 
 interface SealProps {

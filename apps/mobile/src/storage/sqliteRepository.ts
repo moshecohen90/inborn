@@ -4,7 +4,6 @@ import * as Crypto from "expo-crypto";
 import {
   SEARCH_LIMIT,
   matchesTerms,
-  searchExclusions,
   searchTerms,
   snippetAround,
   type Chat,
@@ -12,22 +11,15 @@ import {
   type Citation,
   type ChatPatch,
   type ChatRepository,
-  type Folder,
   type LibraryRepository,
-  type MemoryFact,
-  type MemoryFactInput,
-  type MemoryFactPatch,
   type MessagePatch,
   type NewChat,
   type NewMessage,
-  type Persona,
-  type PersonaIcon,
-  type PersonaInput,
   type Report,
   type ReportInput,
   type ReportReason,
+  type SavedNotes,
   type SearchHit,
-  type SearchOptions,
   type StoppedBy,
   type RepairOutcome,
   type Usage,
@@ -54,12 +46,7 @@ type ChatRow = {
   created_at: number;
   updated_at: number;
   model_id: string;
-  persona_id: string | null;
   pinned: number;
-  folder_id: string | null;
-  archived: number;
-  system_prompt: string | null;
-  thinking: number | null;
   summary: string | null;
   summary_up_to: string | null;
   advice_snoozed: string | null;
@@ -82,9 +69,6 @@ type MessageRow = {
 };
 
 type SearchRow = { chat_id: string; id: string; content: string };
-type FolderRow = { id: string; name: string; created_at: number };
-type PersonaRow = { id: string; name: string; icon: PersonaIcon; system_prompt: string; default_model_id: string | null; temperature: number | null; disclaimer: string | null; created_at: number; updated_at: number };
-type MemoryRow = { id: string; content: string; source_chat_id: string | null; persona_id: string | null; enabled: number; created_at: number };
 type ReportRow = { id: string; reason: ReportReason; note: string; chat_id: string | null; message_id: string | null; message_text: string | null; model_id: string | null; created_at: number };
 
 let creating: Promise<string> | null = null;
@@ -153,13 +137,7 @@ const toChat = (r: ChatRow): Chat => ({
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   modelId: r.model_id,
-  incognito: false,
-  ...(r.persona_id ? { personaId: r.persona_id } : {}),
   ...(r.pinned ? { pinned: true } : {}),
-  ...(r.archived ? { archived: true } : {}),
-  ...(r.folder_id ? { folderId: r.folder_id } : {}),
-  ...(r.system_prompt ? { systemPrompt: r.system_prompt } : {}),
-  ...(r.thinking !== null && r.thinking !== undefined ? { thinking: !!r.thinking } : {}),
   ...(r.summary ? { summary: r.summary } : {}),
   ...(r.summary_up_to ? { summaryUpTo: r.summary_up_to } : {}),
   ...(r.advice_snoozed ? { adviceSnoozed: JSON.parse(r.advice_snoozed) as string[] } : {}),
@@ -179,30 +157,6 @@ const toMessage = (r: MessageRow): ChatMessage => ({
   ...(r.usage_json ? { usage: JSON.parse(r.usage_json) as Usage } : {}),
   ...(r.citations_json ? { citations: JSON.parse(r.citations_json) as Citation[] } : {}),
   ...(r.images_json ? { images: JSON.parse(r.images_json) as string[] } : {}),
-});
-
-const toFolder = (r: FolderRow): Folder => ({ id: r.id, name: r.name, createdAt: r.created_at });
-
-const toPersona = (r: PersonaRow): Persona => ({
-  id: r.id,
-  name: r.name,
-  icon: r.icon,
-  systemPrompt: r.system_prompt,
-  builtIn: false,
-  createdAt: r.created_at,
-  updatedAt: r.updated_at,
-  ...(r.default_model_id ? { defaultModelId: r.default_model_id } : {}),
-  ...(r.temperature !== null ? { temperature: r.temperature } : {}),
-  ...(r.disclaimer ? { disclaimer: r.disclaimer } : {}),
-});
-
-const toMemory = (r: MemoryRow): MemoryFact => ({
-  id: r.id,
-  content: r.content,
-  enabled: !!r.enabled,
-  createdAt: r.created_at,
-  ...(r.source_chat_id ? { sourceChatId: r.source_chat_id } : {}),
-  ...(r.persona_id ? { personaId: r.persona_id } : {}),
 });
 
 const toReport = (r: ReportRow): Report => ({
@@ -255,7 +209,7 @@ async function rebuild(damaged: SQLite.SQLiteDatabase, key: string, damage: stri
   return { db, version: await migrate(db), outcome: { kind: "rebuilt", copied: report.copied, lost: report.lost, quarantined } };
 }
 
-/** SQLCipher-encrypted chats + library (expo-sqlite with `useSQLCipher`). Refuses incognito rows outright. */
+/** SQLCipher-encrypted chats + library (expo-sqlite with `useSQLCipher`). */
 export class SqliteChatRepository implements ChatRepository, LibraryRepository {
   private constructor(
     private readonly db: ReopeningDatabase,
@@ -338,7 +292,6 @@ export class SqliteChatRepository implements ChatRepository, LibraryRepository {
   }
 
   async createChat(input: NewChat): Promise<Chat> {
-    if (input.incognito) throw new Error("incognito chats are RAM-only and never written to disk");
     const now = Date.now();
     const chat: Chat = {
       id: Crypto.randomUUID(),
@@ -346,12 +299,7 @@ export class SqliteChatRepository implements ChatRepository, LibraryRepository {
       createdAt: now,
       updatedAt: now,
       modelId: input.modelId,
-      incognito: false,
-      ...(input.personaId ? { personaId: input.personaId } : {}),
       ...(input.pinned ? { pinned: true } : {}),
-      ...(input.folderId ? { folderId: input.folderId } : {}),
-      ...(input.systemPrompt ? { systemPrompt: input.systemPrompt } : {}),
-      ...(input.thinking !== undefined ? { thinking: input.thinking } : {}),
     };
     await this.db.runAsync(
       SQL.insertChat,
@@ -360,11 +308,7 @@ export class SqliteChatRepository implements ChatRepository, LibraryRepository {
       now,
       now,
       chat.modelId,
-      input.personaId ?? null,
       input.pinned ? 1 : 0,
-      input.folderId ?? null,
-      input.systemPrompt ?? null,
-      input.thinking === undefined ? null : input.thinking ? 1 : 0,
     );
     return chat;
   }
@@ -377,12 +321,7 @@ export class SqliteChatRepository implements ChatRepository, LibraryRepository {
     const columns: [string, SQLite.SQLiteBindValue][] = [];
     if (patch.title !== undefined) columns.push(["title", patch.title.trim()]);
     if (patch.pinned !== undefined) columns.push(["pinned", patch.pinned ? 1 : 0]);
-    if (patch.archived !== undefined) columns.push(["archived", patch.archived ? 1 : 0]);
     if (patch.modelId !== undefined) columns.push(["model_id", patch.modelId]);
-    if (patch.thinking !== undefined) columns.push(["thinking", patch.thinking ? 1 : 0]);
-    if (patch.folderId !== undefined) columns.push(["folder_id", patch.folderId]);
-    if (patch.personaId !== undefined) columns.push(["persona_id", patch.personaId]);
-    if (patch.systemPrompt !== undefined) columns.push(["system_prompt", patch.systemPrompt]);
     if (patch.summary !== undefined) columns.push(["summary", patch.summary]);
     if (patch.summaryUpTo !== undefined) columns.push(["summary_up_to", patch.summaryUpTo]);
     if (patch.adviceSnoozed !== undefined) columns.push(["advice_snoozed", patch.adviceSnoozed?.length ? JSON.stringify(patch.adviceSnoozed) : null]);
@@ -475,108 +414,26 @@ export class SqliteChatRepository implements ChatRepository, LibraryRepository {
     return removed;
   }
 
-  async search(query: string, options?: SearchOptions): Promise<SearchHit[]> {
+  async search(query: string): Promise<SearchHit[]> {
     const terms = searchTerms(query);
     const first = terms[0];
     if (!first) return [];
     const chats = await this.listChats();
-    const excluded = searchExclusions(chats, options?.hiddenFolderIds);
     const titles = new Map(chats.map((c) => [c.id, c.title]));
-    const hits: SearchHit[] = chats.filter((c) => !excluded.has(c.id) && matchesTerms(c.title, terms)).map((c) => ({ chatId: c.id, title: c.title, snippet: c.title }));
+    const hits: SearchHit[] = chats.filter((c) => matchesTerms(c.title, terms)).map((c) => ({ chatId: c.id, title: c.title, snippet: c.title }));
     const rows = this.fts
-      ? await this.db.getAllAsync<SearchRow>(SQL.searchFts, ftsQuery(terms), SEARCH_LIMIT + excluded.size)
+      ? await this.db.getAllAsync<SearchRow>(SQL.searchFts, ftsQuery(terms), SEARCH_LIMIT)
       : (await this.db.getAllAsync<SearchRow>(SQL.searchLike, `%${first}%`, SEARCH_LIMIT * 4)).filter((r) => matchesTerms(r.content, terms));
-    for (const r of rows) if (!excluded.has(r.chat_id)) hits.push({ chatId: r.chat_id, title: titles.get(r.chat_id) ?? "", messageId: r.id, snippet: snippetAround(r.content, terms) });
+    for (const r of rows) hits.push({ chatId: r.chat_id, title: titles.get(r.chat_id) ?? "", messageId: r.id, snippet: snippetAround(r.content, terms) });
     return hits.slice(0, SEARCH_LIMIT);
   }
 
   // Library
 
-  async listFolders(): Promise<Folder[]> {
-    return (await this.db.getAllAsync<FolderRow>(SQL.listFolders)).map(toFolder);
-  }
-
-  async createFolder(name: string): Promise<Folder> {
-    const folder: Folder = { id: Crypto.randomUUID(), name: name.trim(), createdAt: Date.now() };
-    await this.db.runAsync(SQL.insertFolder, folder.id, folder.name, folder.createdAt);
-    return folder;
-  }
-
-  async renameFolder(id: string, name: string): Promise<void> {
-    await this.db.runAsync(SQL.renameFolder, name.trim(), id);
-  }
-
-  async deleteFolder(id: string): Promise<void> {
-    await this.db.withTransactionAsync(async (db) => {
-      await db.runAsync(SQL.unfolderChats, id);
-      await db.runAsync(SQL.deleteFolder, id);
-    });
-  }
-
-  async listPersonas(): Promise<Persona[]> {
-    return (await this.db.getAllAsync<PersonaRow>(SQL.listPersonas)).map(toPersona);
-  }
-
-  async savePersona(input: PersonaInput): Promise<Persona> {
-    const now = Date.now();
-    const existing = input.id ? await this.db.getFirstAsync<PersonaRow>(SQL.getPersona, input.id) : null;
-    const persona: Persona = {
-      id: existing?.id ?? input.id ?? Crypto.randomUUID(),
-      name: input.name.trim(),
-      icon: input.icon,
-      systemPrompt: input.systemPrompt,
-      builtIn: false,
-      createdAt: existing?.created_at ?? now,
-      updatedAt: now,
-      ...(input.defaultModelId ? { defaultModelId: input.defaultModelId } : {}),
-      ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
-      ...(input.disclaimer ? { disclaimer: input.disclaimer } : {}),
-    };
-    await this.db.runAsync(SQL.upsertPersona, persona.id, persona.name, persona.icon, persona.systemPrompt, persona.defaultModelId ?? null, persona.temperature ?? null, persona.disclaimer ?? null, persona.createdAt, persona.updatedAt);
-    return persona;
-  }
-
-  async deletePersona(id: string): Promise<void> {
-    await this.db.withTransactionAsync(async (db) => {
-      await db.runAsync(SQL.unpersonaChats, id);
-      await db.runAsync(SQL.unpersonaMemory, id);
-      await db.runAsync(SQL.deletePersona, id);
-    });
-  }
-
-  async listMemory(): Promise<MemoryFact[]> {
-    return (await this.db.getAllAsync<MemoryRow>(SQL.listMemory)).map(toMemory);
-  }
-
-  async addMemory(input: MemoryFactInput): Promise<MemoryFact> {
-    const fact: MemoryFact = {
-      id: Crypto.randomUUID(),
-      content: input.content.trim(),
-      enabled: input.enabled ?? true,
-      createdAt: Date.now(),
-      ...(input.sourceChatId ? { sourceChatId: input.sourceChatId } : {}),
-      ...(input.personaId ? { personaId: input.personaId } : {}),
-    };
-    await this.db.runAsync(SQL.insertMemory, fact.id, fact.content, fact.sourceChatId ?? null, fact.personaId ?? null, fact.enabled ? 1 : 0, fact.createdAt);
-    return fact;
-  }
-
-  async updateMemory(id: string, patch: MemoryFactPatch): Promise<void> {
-    const columns: [string, SQLite.SQLiteBindValue][] = [];
-    if (patch.content !== undefined) columns.push(["content", patch.content.trim()]);
-    if (patch.enabled !== undefined) columns.push(["enabled", patch.enabled ? 1 : 0]);
-    if (patch.personaId !== undefined) columns.push(["persona_id", patch.personaId || null]);
-    if (!columns.length) return;
-    const sets = columns.map(([name]) => `${name} = ?`).join(", ");
-    await this.db.runAsync(`UPDATE memory SET ${sets} WHERE id = ?`, [...columns.map(([, v]) => v), id]);
-  }
-
-  async deleteMemory(id: string): Promise<void> {
-    await this.db.runAsync(SQL.deleteMemory, id);
-  }
-
-  async clearMemory(): Promise<void> {
-    await this.db.runAsync(SQL.clearMemory);
+  async savedNotes(): Promise<SavedNotes> {
+    const facts = await this.db.getAllAsync<{ content: string }>(SQL.listMemory);
+    const personas = await this.db.getAllAsync<{ name: string; system_prompt: string }>(SQL.listPersonas);
+    return { facts: facts.map((f) => f.content), personas: personas.map((p) => ({ name: p.name, prompt: p.system_prompt })) };
   }
 
   async getSetting(key: string): Promise<string | undefined> {

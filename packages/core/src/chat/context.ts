@@ -1,9 +1,9 @@
 import type { Tier } from "../catalog/types";
 import type { Message } from "../llm/types";
 import { familySafeLine } from "./contentSafety";
-import { PLAIN_SAFETY_BASELINE, SAFETY_BASELINE } from "./personas";
+import { ASSISTANT_LINE, PLAIN_SAFETY_BASELINE, SAFETY_BASELINE } from "./personas";
 import { isAcknowledgement, type PlainChatKind } from "./smallTalk";
-import type { ChatMessage, MemoryFact, Persona } from "./types";
+import type { ChatMessage } from "./types";
 
 /** Tokens kept free for the reply; generation stops there anyway (§10.5 #39: max tokens with "continue"). */
 export const REPLY_RESERVE_TOKENS = 512;
@@ -39,10 +39,6 @@ export function estimateTokens(text: string, scale = 1): number {
 }
 
 export interface SystemPromptParts {
-  persona?: Pick<Persona, "systemPrompt" | "disclaimer"> | undefined;
-  /** The chat's own system prompt (§7.6), under the persona's. */
-  chatPrompt?: string | undefined;
-  memory?: readonly MemoryFact[] | undefined;
   /** "Answer in Hebrew" style hint (§10.5 #40). */
   languageHint?: string | undefined;
   baseline?: string | undefined;
@@ -50,17 +46,9 @@ export interface SystemPromptParts {
   length?: string | undefined;
 }
 
-/** Layers: safety baseline → persona → chat prompt → memory facts → language hint → answer length. Empty parts vanish. */
+/** Layers: safety baseline → what it is → language hint → answer length. Empty parts vanish. */
 export function composeSystemPrompt(parts: SystemPromptParts): string {
-  const blocks: string[] = [];
-  if (parts.baseline) blocks.push(parts.baseline);
-  if (parts.persona?.systemPrompt) blocks.push(parts.persona.systemPrompt);
-  if (parts.chatPrompt?.trim()) blocks.push(parts.chatPrompt.trim());
-  const facts = (parts.memory ?? []).filter((f) => f.enabled && f.content.trim());
-  if (facts.length) blocks.push(`Facts about the user (they can edit these in Memory):\n${facts.map((f) => `- ${f.content.trim()}`).join("\n")}`);
-  if (parts.languageHint) blocks.push(parts.languageHint);
-  if (parts.length?.trim()) blocks.push(parts.length.trim());
-  return blocks.join("\n\n");
+  return [parts.baseline, ASSISTANT_LINE, parts.languageHint, parts.length?.trim()].filter(Boolean).join("\n\n");
 }
 
 export interface TurnPromptParts extends SystemPromptParts {

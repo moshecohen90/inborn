@@ -117,7 +117,6 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     expect(manager.tier).toBe("pro");
     expect(manager.state).toMatchObject({ phase: "ready", storeReachable: true, familyShareable: true, entitlement: { tier: "pro", fromCache: false } });
     expect(manager.can("documents")).toBe(true);
-    expect(manager.can("clientVaults")).toBe(false);
     expect(provider.finished).toEqual(["2000000123456789"]);
     expect(cache.saves).toBe(1);
     expect(manager.priceOf(PRODUCTS.pro)).toMatchObject({ display: "19,99 €", fromStore: true });
@@ -144,7 +143,7 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     const late = build(provider, cache, () => NOW + 31 * DAY);
     await late.manager.start();
     expect(late.manager.state.entitlement).toMatchObject({ tier: "free", fromCache: true, graceEndsAt: NOW + 30 * DAY });
-    expect(late.manager.offers().map((o) => o.productId)).toEqual([PRODUCTS.pro, PRODUCTS.work]);
+    expect(late.manager.offers().map((o) => o.productId)).toEqual([PRODUCTS.pro]);
 
     /* The store answers again: fresh tier, contact time renewed. */
     provider.reachable = true;
@@ -180,7 +179,7 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     expect(manager.state.purchase).toEqual({ kind: "done", productId: PRODUCTS.pro });
     expect(manager.tier).toBe("pro");
     expect(provider.finished).toEqual(["2000000123456789"]);
-    expect(manager.offers()).toEqual([{ productId: PRODUCTS.workUpgrade, tier: "work", variant: "upgrade" }]);
+    expect(manager.offers()).toEqual([]);
     manager.acknowledgePurchaseUi();
     expect(manager.state.purchase.kind).toBe("idle");
 
@@ -283,7 +282,7 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     const key = signLicenceKey({ v: 1, id: "ORDER-7", sku: "inborn.work", seats: 1, issuedAt: NOW - DAY }, PRIV);
     const good = await manager.redeem(key);
     expect(good.ok).toBe(true);
-    expect(manager.tier).toBe("work");
+    expect(manager.tier).toBe("pro");
     expect(manager.state.purchase).toEqual({ kind: "done", productId: PRODUCTS.work });
     expect(manager.offers()).toEqual([]);
     const noStore = build(new FakeProvider(null));

@@ -4,7 +4,7 @@ import type { Citation } from "../rag/types";
 /** Who ended a generation early: the user tapped Stop, the system (memory, heat, background) cut it (§8.8, §10.3), or the repetition guard cut a loop (F369). */
 export type StoppedBy = "user" | "system" | "loop";
 
-/** A conversation (spec §5.3). `incognito` chats live in RAM only and never reach a persistent repository (§5.7). */
+/** A conversation (spec §5.3). */
 export interface Chat {
   id: string;
   title: string;
@@ -12,15 +12,8 @@ export interface Chat {
   createdAt: number;
   updatedAt: number;
   modelId: string;
-  personaId?: string;
-  incognito: boolean;
+  /** Set by an older version; still exempts the chat from auto-delete. */
   pinned?: boolean;
-  archived?: boolean;
-  folderId?: string;
-  /** Per-chat system prompt (§7.6); layered under the persona's prompt. */
-  systemPrompt?: string;
-  /** Reasoning on/off for models that support it; always off for Instant. */
-  thinking?: boolean;
   /** "Summarize and continue" (§8.2 S11): the summary replaces every message up to and including `summaryUpTo`. */
   summary?: string;
   summaryUpTo?: string;
@@ -57,12 +50,7 @@ export type SafetyMark = "family-safe";
 export interface NewChat {
   modelId: string;
   title?: string;
-  personaId?: string;
-  incognito?: boolean;
   pinned?: boolean;
-  folderId?: string;
-  systemPrompt?: string;
-  thinking?: boolean;
 }
 
 export interface NewMessage {
@@ -85,16 +73,11 @@ export type MessagePatch = Partial<Pick<ChatMessage, "content" | "reasoning" | "
   stoppedBy?: StoppedBy | null;
 };
 
-/** `null` clears an optional field (folder, persona, summary…); `undefined` leaves it alone. */
+/** `null` clears an optional field; `undefined` leaves it alone. */
 export type ChatPatch = {
   title?: string;
   pinned?: boolean;
-  archived?: boolean;
-  folderId?: string | null;
-  personaId?: string | null;
   modelId?: string;
-  systemPrompt?: string | null;
-  thinking?: boolean;
   summary?: string | null;
   summaryUpTo?: string | null;
   /** Full list replaces; null or [] clears. */
@@ -109,46 +92,11 @@ export interface SearchHit {
   snippet: string;
 }
 
-/** Folders group chats (§8.3 S20). Pro-gated in the UI; the storage does not care. */
-export interface Folder {
-  id: string;
-  name: string;
-  createdAt: number;
+/** What the memory and persona screens of older versions stored; read only by "Export everything". */
+export interface SavedNotes {
+  facts: string[];
+  personas: { name: string; prompt: string }[];
 }
-
-/** Icon ids come from a fixed glyph library (§8.5 S41: "SVG library, not emoji"). */
-export type PersonaIcon = "spark" | "pen" | "book" | "globe" | "code" | "scale" | "heart" | "briefcase" | "flask" | "compass";
-
-export interface Persona {
-  id: string;
-  name: string;
-  icon: PersonaIcon;
-  systemPrompt: string;
-  defaultModelId?: string;
-  /** 0–2; undefined = engine default. */
-  temperature?: number;
-  /** Shown as a fixed line under the persona's name (§10.5 #37: medical / legal / money). */
-  disclaimer?: string;
-  builtIn: boolean;
-  createdAt: number;
-  updatedAt: number;
-}
-
-export type PersonaInput = Pick<Persona, "name" | "icon" | "systemPrompt"> & Partial<Pick<Persona, "id" | "defaultModelId" | "temperature" | "disclaimer">>;
-
-/** One "fact about me" (§8.5 S42). `personaId` undefined = applies to every persona. */
-export interface MemoryFact {
-  id: string;
-  content: string;
-  /** The chat it was learned from, when it came from a chat and that chat still exists. */
-  sourceChatId?: string;
-  personaId?: string;
-  enabled: boolean;
-  createdAt: number;
-}
-
-export type MemoryFactInput = Pick<MemoryFact, "content"> & Partial<Pick<MemoryFact, "sourceChatId" | "personaId" | "enabled">>;
-export type MemoryFactPatch = Partial<Pick<MemoryFact, "content" | "personaId" | "enabled">>;
 
 export type ReportReason = "offensive" | "dangerous" | "wrong" | "other";
 

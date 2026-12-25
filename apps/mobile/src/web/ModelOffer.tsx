@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { MIN_TOUCH, radius, type Theme } from "@inborn/ui";
 import { downloadPercent, formatModelBytes } from "@inborn/core";
@@ -7,7 +7,7 @@ import { joinList } from "@inborn/i18n";
 import { chooseWebModel, delivery, settleModelStatus, webStoredState, type WebBoot } from "./boot";
 import { ModelOptions } from "./ModelOptions";
 import { deviceNoun } from "../lib/deviceNoun";
-import { languagesLine } from "../screens/Onboarding/modelStep";
+import { languagesLine } from "../lib/languagesLine";
 import type { DeliveryEvent } from "./modelDelivery";
 import { roomNoteParams } from "../lib/modelSheetLines";
 import { requestPersist, spaceCheck, storageEstimate, type StorageEstimate } from "./opfs";
@@ -32,22 +32,18 @@ export interface ModelOfferProps {
   theme: Theme;
   /** The file is verified in OPFS, or the reader took a model this browser already holds. */
   onReady: () => void;
-  /** Its own card on an empty page (the model is gone after onboarding); inside the onboarding step the step is the card. */
-  framed: boolean;
   /** One line above the offer saying why it is back. */
   note?: string | null;
-  /** The engine already runs without a file (Chrome's built-in model): the step may go on without a download. */
-  onContinue?: () => void;
-  /** The framed door opened from the Model sheet or the vault: the arrow back there, as the onboarding step has. */
+  /** The offer was opened from a list of models: the arrow back there. */
   onBack?: () => void;
 }
 
 /**
  * The browser's model offer (spec §14.3): the recommendation and why, speed, languages, free space, the download with
- * its progress and errors, and the other models folded below. Onboarding's model step on the web renders it, and so
- * does the page a returning reader meets when the model has left this browser: one list, `WebBoot.choices` (F312).
+ * its progress and errors, and the other models folded below. The empty chat renders it whenever no model is in this
+ * browser, on a first visit and after the browser cleared the file: one list, `WebBoot.choices` (F312).
  */
-export function ModelOffer({ boot, theme, onReady, framed, note, onContinue, onBack }: ModelOfferProps) {
+export function ModelOffer({ boot, theme, onReady, note, onBack }: ModelOfferProps) {
   const { t, i18n } = useTranslation();
   /* The pick drives the render; chooseWebModel() keeps the boot and the saved preference on the same model. */
   const [chosenId, setChosenId] = useState<string | null>(boot.source?.id ?? null);
@@ -67,7 +63,6 @@ export function ModelOffer({ boot, theme, onReady, framed, note, onContinue, onB
   const choice = boot.choices.find((c) => c.source.id === chosenId);
   const source = choice?.source ?? boot.source;
   if (!source) return null;
-  /* The same four-names-plus-a-count line the onboarding card uses; Fast is good at nine and the list is not the point. */
   const languageNames = languagesLine((choice?.languages ?? []).map((c) => t(`language.${c}`, { defaultValue: c })));
   const speed = choice?.speed;
   const choose = async (id: string) => {
@@ -108,8 +103,10 @@ export function ModelOffer({ boot, theme, onReady, framed, note, onContinue, onB
   useUpdateHold(busy);
   const stored = phase.kind === "idle" && boot.status.kind === "ready";
   const percent = phase.kind === "downloading" ? downloadPercent(phase.have, phase.total ?? source.bytes) : phase.kind === "verifying" ? 100 : 0;
-  const body = (
-    <>
+  return (
+    <View testID="download-door" style={styles.door}>
+      {/* While bytes move the way out is Cancel; the header keeps its height so the offer does not jump. */}
+      {onBack ? <Header back={!busy} onBack={onBack} /> : null}
       {note ? (
         <Text testID="model-gone-why" style={[styles.body, { color: theme.text }]}>
           {note}
@@ -206,31 +203,13 @@ export function ModelOffer({ boot, theme, onReady, framed, note, onContinue, onB
       <Text testID="web-extensions-later" style={[styles.caption, { color: theme.text3 }]}>
         {t("web.download.extensionsLater")}
       </Text>
-      {onContinue && !busy ? (
-        <Pressable testID="start-chatting" accessibilityRole="button" onPress={onContinue} style={styles.textBtn}>
-          <Text style={[styles.body, { color: theme.text2 }]}>{t("onboarding.model.start")}</Text>
-        </Pressable>
-      ) : null}
       <ModelOptions choices={boot.choices} currentId={source.id} onChoose={(id) => void choose(id)} theme={theme} disabled={busy} stateOf={(id) => webStoredState(boot, id)} />
-    </>
-  );
-  if (!framed) return <View testID="download-door" style={styles.inStep}>{body}</View>;
-  return (
-    <>
-      {/* While bytes move the way out is Cancel; the header keeps its height so the card does not jump. */}
-      {onBack ? <Header back={!busy} onBack={onBack} /> : null}
-      {/* The card grows when the option list opens; at 390 that is taller than the viewport, so the page scrolls. */}
-      <ScrollView testID="download-door" contentContainerStyle={styles.doorScroll}>
-        <View style={[styles.card, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>{body}</View>
-      </ScrollView>
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  doorScroll: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: 16 },
-  card: { width: "100%", maxWidth: 440, padding: 20, gap: 12, borderWidth: 1, borderRadius: radius.card },
-  inStep: { gap: 12 },
+  door: { width: "100%", maxWidth: 440, gap: 12 },
   headline: { ...font("sans", "600"), fontSize: 22, letterSpacing: -0.2 },
   body: { ...font("sans"), fontSize: 16, lineHeight: 22 },
   caption: { ...font("sans"), fontSize: 12, lineHeight: 16 },

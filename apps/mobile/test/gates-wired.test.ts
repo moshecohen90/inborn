@@ -14,7 +14,7 @@ function* walk(dir: string): Generator<string> {
 }
 
 const sources = [...walk(root)].map((p) => ({ path: p.slice(root.length + 1), src: readFileSync(p, "utf8") }));
-/* `unlimitedPersonas`, `proModels` and `documents` are asked by name inside the value moments, on a screen's behalf. */
+/* `proModels` and `documents` are asked by name inside the value moments, on a screen's behalf. */
 const moments = ["moments.ts", "intake.ts"].map((f) => readFileSync(join(__dirname, "../../../packages/core/src/licence", f), "utf8")).join("\n");
 const all = [...sources.map((s) => s.src), moments].join("\n");
 
@@ -33,13 +33,13 @@ describe("every gate key is asked by a screen", () => {
 
   it("the moments the keys hide behind are themselves reached from a screen", () => {
     const screens = sources.map((s) => s.src).join("\n");
-    for (const moment of ["persona", "model", "document", "feature"]) expect(screens, moment).toContain(`kind: "${moment}"`);
+    for (const moment of ["model", "document", "feature"]) expect(screens, moment).toContain(`kind: "${moment}"`);
   });
 });
 
 /**
  * Every door into the document library asks the same question. The share target used to call `importFile` directly and
- * walked past both the Free file cap and the Work formats (QA F72).
+ * walked past the Free file cap (QA F72).
  */
 describe("the document intake doors", () => {
   const doors = ["documents/importPicker.ts", "documents/pickPlan.ts", "screens/Chat.tsx", "screens/documents/DocumentsScreen.tsx"];
@@ -54,8 +54,8 @@ describe("the document intake doors", () => {
   });
 
   it("no other module calls library.importFile behind the gate's back", () => {
-    /* A test drives the library directly on purpose (documents/incognito.test.ts); a door is production code. */
-    /* The vault's own importFile (a model file, not a document) is a different door: screens/vault and the onboarding model step call it. */
+    /* A test drives the library directly on purpose; a door is production code. */
+    /* The vault's own importFile (a model file, not a document) is a different door: screens/vault calls it. */
     const callers = sources.filter((s) => !/\.test\.tsx?$/.test(s.path) && !/^vault\//.test(s.path) && /\.importFile\(/.test(s.src) && !/\bDEV_|devFileUri/.test(s.src)).map((s) => s.path);
     for (const c of callers) expect(doors, `${c} calls importFile`).toContain(c);
   });

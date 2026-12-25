@@ -22,7 +22,6 @@ const { ModelCard } = await import("../screens/vault/ModelCard");
 const { fromInstallState } = await import("../extensions/installState");
 const { holdView, vaultRowState } = await import("../extensions/card");
 const { photoHoldView } = await import("../extensions/photoCard");
-const { modelStep } = await import("../screens/Onboarding/modelStep");
 const { bannerRows } = await import("../components/shell/bannerRows");
 const { keepOpenNote } = await import("./keepOpen");
 const serverRenderer: string = "react-dom/server";
@@ -85,32 +84,6 @@ describe("door 4 · the photo pack card", () => {
     expect(v.secondary?.key).toBe("chat.vision.switchTo");
     expect(v.primary).toBe(null);
     expect(v.cancel.key).toBe("extensions.vision.cancel");
-  });
-});
-
-describe("door 1 · onboarding", () => {
-  const instant = byId("instant");
-  const fast = byId("fast");
-  const entries = (fastState: InstallState) => [
-    { model: instant, state: { kind: "ready", path: "x", bytes: 1, sha256: "", via: "bundled" } as InstallState, plan: null },
-    { model: fast, state: fastState, plan: { via: "https" as const, host: "models.inbornapp.com", bytes: fast.bytes } },
-  ];
-  const step = (s: InstallState) => modelStep({ platform: "ios", entries: entries(s), recommendedId: "fast", freeBytes: 64e9, ramGB: 8, languageCode: "en", pro: false });
-  it("Download Fast tapped offline is queued, says why, and leaves Instant usable now", () => {
-    const s = step(waiting());
-    expect(s.options.find((o) => o.id === "fast")!.state).toMatchObject({ kind: "arriving", waiting: "network" });
-    expect(s.usableNow).toBe(true);
-    expect(s.initialSelection).toBe("fast");
-  });
-  it("the Wi-Fi wait is told apart, and bytes moving carry no wait at all", () => {
-    expect(step(wifiWait).options.find((o) => o.id === "fast")!.state).toMatchObject({ waiting: "wifi" });
-    expect(step({ kind: "delivering", via: "https", bytes: 5, total: 10, paused: false, waitingForWifi: false, needsConfirmation: false, waitingForNetwork: false }).options.find((o) => o.id === "fast")!.state).not.toHaveProperty("waiting");
-  });
-  it("the screen offers 'Start now with Instant' while Fast waits, and keeps Cancel (source)", () => {
-    const src = readFileSync(join(__dirname, "../screens/Onboarding/ModelChoice.tsx"), "utf8");
-    expect(src).toMatch(/waitingOn \? t\("onboarding\.model\.startNowWith"/);
-    expect(src).toContain('testID="cancel-download"');
-    expect(src).toContain('offlineKey("vault.state.noInternet")');
   });
 });
 

@@ -121,7 +121,7 @@ describe("F103 · the chats actions never wrap a button label onto two lines", (
   });
 
   it("both labels are single-line, so no locale can two-line a button", () => {
-    for (const key of ["chats.new", "chats.incognito"]) {
+    for (const key of ["chats.new"]) {
       const line = chats.split("\n").find((l) => l.includes(`t("${key}")`) && l.includes("<Text"));
       expect(line, key).toBeDefined();
       expect(line, `${key} must be numberOfLines={1}`).toContain("numberOfLines={1}");

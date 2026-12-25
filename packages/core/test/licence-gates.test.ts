@@ -5,15 +5,14 @@ import { FEATURES, FEATURE_LIST, FREE_LEDGER_ROWS, PAYWALL_BULLETS, UNBUILT_FEAT
 
 const en = JSON.parse(readFileSync(join(__dirname, "../../i18n/locales/en.json"), "utf8")) as Record<string, string>;
 
-/** The paywall may only promise what this build ships (§2.3, §12.3): every line has a string, and Work is hidden while it has none. */
+/** The paywall may only promise what this build ships (§2.3, §12.3): every line has a string. */
 describe("paywall bullets", () => {
   it("every bullet has an en.json string for its tier", () => {
-    for (const tier of ["pro", "work"] as const) for (const b of PAYWALL_BULLETS[tier]) expect(`paywall.${tier}.${b}` in en, `paywall.${tier}.${b}`).toBe(true);
+    for (const b of PAYWALL_BULLETS.pro) expect(`paywall.pro.${b}` in en, `paywall.pro.${b}`).toBe(true);
   });
-  it("Pro and Work are both sellable: each has shipped capabilities behind its lines", () => {
+  it("Pro is sellable, and it is the only tier a gate names", () => {
     expect(sellable("pro")).toBe(true);
-    expect(sellable("work")).toBe(true);
-    expect(Object.values(FEATURES)).toContain("work");
+    expect(new Set(Object.values(FEATURES))).toEqual(new Set(["pro"]));
   });
 });
 
@@ -26,23 +25,15 @@ describe("the gate table carries no declared cuts", () => {
     for (const cut of ["encryptedBackup", "deviceTransfer", "keyboardExtension", "lanConnection", "advancedControls", "gpuTuning", "speculativeDecoding", "multiModel", "compareModels", "localServer", "personaWidgets"]) expect(cut in FEATURES, cut).toBe(false);
   });
 
-  it("one shipped capability has one gate key: profession packs are `templates`, and the dead duplicate is gone", () => {
-    expect("professionPacks" in FEATURES).toBe(false);
-    expect(UNBUILT_FEATURES).not.toContain("professionPacks" as never);
-    expect(FEATURES.templates).toBe("work");
-    expect(PAYWALL_BULLETS.work).toContain("packs");
-  });
-
   it("every unbuilt key is a real key, and the built ones are not hidden in that list", () => {
     for (const f of UNBUILT_FEATURES) expect(FEATURE_LIST, f).toContain(f);
-    for (const wired of ["documents", "ocr", "strictDocuments", "memory", "detailedStats", "officeIngest", "folders", "exportAll", "unlimitedPersonas", "proModels", "clientVaults", "auditLog", "signedExport", "templates", "redaction", "architectureStatement"]) expect(UNBUILT_FEATURES, wired).not.toContain(wired);
+    for (const wired of ["documents", "ocr", "strictDocuments", "detailedStats", "proModels"]) expect(UNBUILT_FEATURES, wired).not.toContain(wired);
   });
 
   it("the §7.3 document rows and the §7.8 statistics row are Pro, and the Free receipt is the four rows §7.1 names", () => {
     expect(FEATURES.ocr).toBe("pro");
     expect(FEATURES.strictDocuments).toBe("pro");
     expect(FEATURES.detailedStats).toBe("pro");
-    expect(FEATURES.officeIngest).toBe("work");
     expect(FREE_LEDGER_ROWS).toEqual(["model", "quant", "context", "msPerToken"]);
     for (const detail of ["tokPerSec", "ttft", "tokens", "time"]) expect(FREE_LEDGER_ROWS, detail).not.toContain(detail);
   });

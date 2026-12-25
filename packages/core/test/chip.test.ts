@@ -14,7 +14,7 @@ describe("runs-on line (S01)", () => {
     expect(ramLabel(5.6e9)).toBe("6 GB");
     expect(ramLabel(7818096 * 1024)).toBe("8 GB");
     expect(ramLabel(6 * 2 ** 30 - 400e6)).toBe("6 GB");
-    // OnePlus 6T: ActivityManager reports 7.4 GiB; onboarding and the vault must both say 8 GB.
+    // OnePlus 6T: ActivityManager reports 7.4 GiB; every screen must say 8 GB.
     expect(ramLabel(7.4 * 2 ** 30)).toBe("8 GB");
     expect(marketingRamGB(7.4 * 2 ** 30)).toBe(8);
     expect(marketingRamGB(3.7 * 2 ** 30)).toBe(4);

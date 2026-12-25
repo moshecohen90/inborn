@@ -15,7 +15,7 @@ export default function VaultRoute() {
       onClose={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       onModelChanged={() => {
         s.modelChanged();
-        s.newChat(false);
+        s.newChat();
         router.dismissTo("/");
       }}
       onUnlock={openPaywall}

@@ -136,14 +136,14 @@ describe("what the screens print (F445)", () => {
     expect(en["extensions.downloadNow"]).not.toMatch(/\{size\}/);
     expect(en["web.models.choose"]).not.toMatch(/\{size\}/);
   });
-  it("the framed door keeps a back arrow except while bytes move, and the shell wires it to the recorded way back", () => {
+  it("the offer keeps a back arrow except while bytes move, and the empty chat wires it to the recorded way back", () => {
     expect(read("ModelOffer.tsx")).toContain("<Header back={!busy} onBack={onBack} />");
-    expect(read("WebShell.tsx")).toContain("onBack={back ? () => leaveDoor(back) : undefined}");
+    expect(read("../components/chat/EmptyModel.web.tsx")).toContain("onBack={back ? () => leaveDoor(back) : undefined}");
   });
-  it("a browser that still holds a model is not a wiped one: choosing another does not restart onboarding", () => {
-    const shell = read("WebShell.tsx");
-    expect(shell).toContain('const holdsModel = boot.choices.some((c) => c.installed) || boot.status.kind === "partial";');
-    expect(shell).toContain("useState<boolean | null>(holdsModel ? true : null)");
+  it("a browser that still holds a model is not told its model was cleared", () => {
+    const empty = read("../components/chat/EmptyModel.web.tsx");
+    expect(empty).toContain('const holdsModel = boot.choices.some((c) => c.installed) || boot.status.kind === "partial";');
+    expect(empty).toContain('note={!holdsModel && lastProtection() ? t("web.modelGone") : null}');
   });
   it("the vault offers Remove on stored models and the sheet prints the same state", () => {
     expect(read("../screens/vault/VaultEntry.web.tsx")).toContain("onRemove={(id) => void removeWebModel(id)}");

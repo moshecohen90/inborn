@@ -65,7 +65,7 @@ describe("item 7 · the weak-language verdict is said once, not shouted on every
     expect(src).toContain("snoozeAdvice(key);");
   });
   it("is dismissible and no longer a mono all-caps banner", () => {
-    const block = src.slice(src.indexOf('{noBetterHere && status.kind === "ready" ?'), src.indexOf('testID="persona-line"'));
+    const block = src.slice(src.indexOf('{noBetterHere && status.kind === "ready" ?'), src.indexOf('{cardAdvice ? ('));
     expect(block).toContain('testID="model-none-dismiss"');
     expect(block).toContain('t("safety.dismiss")');
     expect(block).toContain("type.caption");
@@ -94,11 +94,5 @@ describe("item 17 · desktop height is not phone rhythm on the low-traffic scree
     const src = read("screens/Chat.tsx");
     expect(src).toContain("rows.length ? null : styles.listEmpty");
     expect(src).toContain('listEmpty: { justifyContent: "center" }');
-  });
-  it("the audit log uses the centred card while it is only a chooser, and shows no chooser with nothing to choose", () => {
-    const src = read("screens/Work/AuditLog.tsx");
-    expect(src).toContain("card={!picked}");
-    expect(src).toContain("vaults.length ? (");
-    expect(src).not.toContain("{!picked ? (\n        <Section");
   });
 });

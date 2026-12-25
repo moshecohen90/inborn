@@ -77,8 +77,8 @@ describe("F411 · the model is kept, and Settings says so", () => {
     expect(done.indexOf('await protectStorage("download")')).toBeLessThan(done.indexOf("onReady()"));
   });
 
-  it("asks again once onboarding is done", () => {
-    expect(read("web/WebShell.tsx")).toContain('protectStorage("onboarded")');
+  it("asks again on a visit that finds a model here", () => {
+    expect(read("web/WebShell.tsx")).toContain('protectStorage("visit")');
   });
 
   it("Privacy & storage shows whether the browser keeps it, and Safari's install hint where it applies", () => {

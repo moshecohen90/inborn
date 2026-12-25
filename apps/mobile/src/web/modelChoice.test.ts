@@ -155,7 +155,7 @@ describe("F346 · the browser chat's language notice names a model this browser 
   });
 });
 
-describe("F13 · the door, the vault, onboarding and the sheet lead with the model that fits the free space", () => {
+describe("F13 · the offer, the vault and the sheet lead with the model that fits the free space", () => {
   const MB = 1024 ** 2;
   const missing: ModelStatus[] = SOURCES.map(() => ({ kind: "missing" }));
   const quota = (free: number) => ({ quota: 10_000 * MB, usage: 10_000 * MB - free, persisted: null });

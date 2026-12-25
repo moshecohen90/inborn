@@ -4,7 +4,7 @@
  * qa-drive.mjs): press / type / wait / value / shot, one JSON line per step, one result per step.
  */
 
-export type Tier = "free" | "pro" | "work";
+export type Tier = "free" | "pro";
 
 export type Step =
   | { op: "press"; testID: string }

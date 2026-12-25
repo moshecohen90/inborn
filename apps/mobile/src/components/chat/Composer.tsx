@@ -23,7 +23,6 @@ interface ComposerProps {
   editing?: boolean;
   onCancelEdit?: () => void;
   placeholder: string;
-  incognito: boolean;
   /** Opens the attach-documents sheet (§7.3); absent = the [+] stays disabled. */
   onAttach?: () => void;
   attachedCount?: number;
@@ -48,7 +47,7 @@ const MIN_FIELD = 45;
 const webInput = web ? ({ outlineStyle: "none" } as object) : null;
 
 /** Anchored composer (§9.6): well field, amber focus border, grows to six lines, 44 pt targets; attach and mic sit in text-2, dimmed while they wait for M5. */
-export function Composer({ value, onChange, onSend, onStop, busy, disabled, editing, onCancelEdit, placeholder, incognito, onAttach, attachedCount = 0, onMic, mic = "idle", inputRef, preparing = 0, waiting = null }: ComposerProps) {
+export function Composer({ value, onChange, onSend, onStop, busy, disabled, editing, onCancelEdit, placeholder, onAttach, attachedCount = 0, onMic, mic = "idle", inputRef, preparing = 0, waiting = null }: ComposerProps) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
@@ -101,7 +100,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, edit
           <Text style={[type.monoLabel, styles.preparing, { color: theme.accent }]}>{t("chat.image.preparing", { count: preparing })}</Text>
         </View>
       ) : null}
-      <View testID={listening ? "composer-listening" : undefined} style={[styles.box, { backgroundColor: incognito ? theme.bg : theme.well, borderColor: listening ? theme.accent : focused ? `${theme.accent}99` : theme.border }]}>
+      <View testID={listening ? "composer-listening" : undefined} style={[styles.box, { backgroundColor: theme.well, borderColor: listening ? theme.accent : focused ? `${theme.accent}99` : theme.border }]}>
         <Pressable
           testID="attach"
           accessibilityRole="button"

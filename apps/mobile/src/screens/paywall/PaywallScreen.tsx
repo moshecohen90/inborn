@@ -21,23 +21,20 @@ export interface PaywallScreenProps {
   reason?: PaywallReason | null;
   /** Opens the in-app legal documents (docs/legal); the host decides how they are shown. */
   onOpenDoc?: (doc: "terms" | "privacy") => void;
-  /** Overrides the platform default (Pro first on phones, Work first on desktop / web). */
-  workFirst?: boolean;
   /** Presented as a sheet over another screen: iOS already keeps it clear of the status bar. */
   modal?: boolean;
 }
 
 const storeName = (t: (k: string) => string, store: Store | null): string => (store === "app-store" ? t("paywall.store.appStore") : store === "play" ? t("paywall.store.play") : store === "microsoft-store" ? t("paywall.store.microsoft") : t("paywall.store.licenceKey"));
 
-/** S60 Pro paywall (spec §8.7, §12): one line on why paying once is honest, one card per tier, Restore, Family Sharing note, the one-store rule. */
-export function PaywallScreen({ onClose, reason, onOpenDoc, workFirst, modal }: PaywallScreenProps) {
+/** S60 Pro paywall (spec §8.7, §12): one line on why paying once is honest, one card, Restore, Family Sharing note, the one-store rule. */
+export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScreenProps) {
   const type = useType();
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { manager, state } = useLicenceState();
   const [keySheet, setKeySheet] = useState(false);
-  const desktopFirst = workFirst ?? Platform.OS === "web";
   const autobuyDone = useRef(false);
 
   useEffect(() => () => manager?.acknowledgePurchaseUi(), [manager]);
@@ -66,7 +63,6 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, workFirst, modal }: 
   const store = manager.store;
   const tier = state.entitlement.tier;
   const offers = manager.offers().filter((o) => sellable(o.tier));
-  const ordered = desktopFirst ? [...offers].sort((a, b) => (a.tier === "work" ? -1 : b.tier === "work" ? 1 : 0)) : offers;
   const busyProduct = state.purchase.kind === "purchasing" ? state.purchase.productId : null;
   const owned = tier !== "free";
   const purchase = state.entitlement.purchase;
@@ -75,7 +71,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, workFirst, modal }: 
   const status = (): { text: string; tone: "info" | "danger" | "ok" } | null => {
     if (state.purchase.kind === "pending") return { text: t("paywall.pending"), tone: "info" };
     if (state.purchase.kind === "failed") return { text: t("paywall.failed", { code: state.purchase.code }), tone: "danger" };
-    if (state.purchase.kind === "done") return { text: t(tier === "work" ? "paywall.owned.work" : "paywall.owned.pro"), tone: "ok" };
+    if (state.purchase.kind === "done") return { text: t("paywall.owned.pro"), tone: "ok" };
     if (state.restore.kind === "running") return { text: t("paywall.restoring"), tone: "info" };
     if (state.restore.kind === "done") return { text: t("paywall.restored", { count: state.restore.found }), tone: state.restore.found ? "ok" : "info" };
     if (state.restore.kind === "failed") return { text: t("paywall.restoreFailed"), tone: "danger" };
@@ -110,7 +106,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, workFirst, modal }: 
 
         {owned ? (
           <View testID="owned" style={[styles.owned, { borderColor: theme.sealed, backgroundColor: theme.surface1 }]}>
-            <Text style={[type.monoLabel, { color: theme.sealed }]}>{t(tier === "work" ? "paywall.owned.work" : "paywall.owned.pro")}</Text>
+            <Text style={[type.monoLabel, { color: theme.sealed }]}>{t("paywall.owned.pro")}</Text>
             <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.owned.sub", { store: storeName(t, store) })}</Text>
             {purchase?.familyShared ? <Text style={[type.mono, styles.mono, { color: theme.text3 }]}>{t("paywall.familyShared")}</Text> : null}
             {state.entitlement.fromCache && state.entitlement.graceEndsAt ? <Text style={[type.mono, styles.mono, { color: theme.text3 }]}>{t("paywall.grace", { when: when(state.entitlement.graceEndsAt) })}</Text> : null}
@@ -127,7 +123,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, workFirst, modal }: 
           <WebStoreBlock theme={theme} />
         ) : (
           <View style={styles.cards}>
-            {ordered.map((offer, i) => (
+            {offers.map((offer, i) => (
               <TierCard key={offer.productId} offer={offer} price={manager.priceOf(offer.productId)} theme={theme} primary={i === 0} busy={busyProduct === offer.productId} disabled={busyProduct !== null || state.purchase.kind === "pending" || store === "licence-key"} onBuy={() => void manager.buy(offer.productId)} />
             ))}
           </View>

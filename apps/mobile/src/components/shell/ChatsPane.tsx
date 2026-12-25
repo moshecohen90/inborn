@@ -14,7 +14,6 @@ import { meterLabel } from "../../lib/models";
 import { openSidePanel } from "../../lib/sidePanel";
 import { hasPanel } from "../../lib/layout";
 import { useLayoutMode } from "../../lib/useLayout";
-import { openPaywall } from "../../licence";
 
 function Link({ testID, label, onPress }: { testID: string; label: string; onPress: () => void }) {
   const { theme } = useTheme();
@@ -48,12 +47,11 @@ export function ChatsPane({ embedded = false, onClose }: { embedded?: boolean; o
             s.openChat(chat);
             after();
           }}
-          onNewChat={(incognito, personaId) => {
-            s.newChat(incognito, personaId);
+          onNewChat={() => {
+            s.newChat();
             after();
           }}
           onDeleted={s.chatDeleted}
-          onOpenPaywall={openPaywall}
           autoDeleteDays={s.prefs.autoDeleteDays}
           version={s.chatsVersion}
         />

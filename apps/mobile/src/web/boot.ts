@@ -16,7 +16,7 @@ export interface WebBoot {
   engine: WebEngine;
   chromePromptApi: boolean;
   opfs: boolean;
-  /** Every model this browser can install, best first; the door, the vault and onboarding all read this one list. */
+  /** Every model this browser can install, best first; the empty chat's offer and the vault read this one list. */
   choices: WebModelChoice[];
   /** The chosen one (the reader's pick, else the recommendation): what the engine loads and the door offers. */
   source: WebModelSource | null;

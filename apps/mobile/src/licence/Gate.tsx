@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "../services/theme";
 import { useTranslation } from "react-i18next";
 import { radius } from "@inborn/ui";
-import { requiredTier, type Feature } from "@inborn/core";
+import { type Feature } from "@inborn/core";
 import { useEntitlement } from "./hooks";
 import { font } from "../services/type";
 
@@ -23,13 +23,12 @@ export function Gate({ feature, children, fallback, onUnlock }: GateProps) {
   const { can } = useEntitlement();
   if (can(feature)) return <>{children}</>;
   if (fallback !== undefined) return <>{fallback}</>;
-  const tier = requiredTier(feature);
   return (
     <View testID={`gate-${feature}`} style={[styles.row, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
-      <Text style={[styles.label, { color: theme.accent }]}>{t(tier === "work" ? "gate.locked.work" : "gate.locked.pro")}</Text>
+      <Text style={[styles.label, { color: theme.accent }]}>{t("gate.locked.pro")}</Text>
       {onUnlock ? (
         <Pressable accessibilityRole="button" onPress={onUnlock} hitSlop={8}>
-          <Text style={[styles.link, { color: theme.text }]}>{t(tier === "work" ? "gate.unlockWork" : "gate.unlock")}</Text>
+          <Text style={[styles.link, { color: theme.text }]}>{t("gate.unlock")}</Text>
         </Pressable>
       ) : null}
     </View>
