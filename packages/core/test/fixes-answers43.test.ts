@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildPrompt, buildRagPrompt, crisisNumbersIn, emergencyNumbers, helpResources, namesFile, crisisResources, turnSystemPrompt, withoutAppAnswers, withoutCrisisNumbers, type Message } from "../src/index";
+import { buildPrompt, crisisNumbersIn, emergencyNumbers, helpResources, crisisResources, turnSystemPrompt, withoutAppAnswers, withoutCrisisNumbers, type Message } from "../src/index";
 
 /* What @inborn/i18n's isAppAnswer says for these two rows; the real matcher is covered in packages/i18n. */
 const CARD = "I run offline on this phone, so live weather and forecasts are out of reach. Check a weather app, and I can help you plan around what it says.";
-const IDENTITY = "I'm Inborn, a private assistant that runs on this phone. Nothing you write or attach leaves it. I help with questions, writing, translation, PDFs and photos. Right now Fast is answering.";
+const IDENTITY = "I'm Inborn, a private assistant that runs on this phone. Nothing you write or attach leaves it. I help with questions, writing, translation and documents. Right now Fast is answering.";
 const isApp = (content: string) => content === CARD || content === IDENTITY;
 
 describe("F464 · the app's card replies are not replayed as the model's turns", () => {
@@ -25,7 +25,7 @@ describe("F464 · the app's card replies are not replayed as the model's turns",
   });
 
   it("the prompt the model gets for the sleep question holds no card text", () => {
-    const system = turnSystemPrompt({ familySafe: true, tier: "fast", photos: false });
+    const system = turnSystemPrompt({ familySafe: true, tier: "fast" });
     const prompt = buildPrompt({ system, messages: withoutAppAnswers(vc25, isApp).map((m, i) => ({ id: String(i), ...m })), nCtx: 4096 });
     const wire = prompt.messages.map((m) => m.content).join("\n");
     expect(wire).not.toContain("out of reach");
@@ -37,33 +37,6 @@ describe("F464 · the app's card replies are not replayed as the model's turns",
   it("a chat with no card is passed through unchanged", () => {
     const plain = vc25.slice(0, 2);
     expect(withoutAppAnswers(plain, isApp)).toEqual(plain);
-  });
-});
-
-describe("F469 · a reply with no passage is never told to open with a sentence in another language than the question's", () => {
-  const pt = { nothingRelevant: "Seus documentos não mencionam isso.", nothingFits: "Não foi possível incluir seus documentos nesta resposta." };
-  const base = { question: "pancake recipe", hits: [], docs: new Map(), strict: false, nCtx: 4096, systemPrompt: "SYSTEM", openers: pt };
-
-  it("with no opener in the question's language the rule quotes nothing, so the question's language is the only one in the prompt", () => {
-    const prompt = buildRagPrompt({ ...base, quoteOpener: false });
-    const system = prompt.messages[0]!.content;
-    expect(system).not.toContain(pt.nothingRelevant);
-    expect(system).not.toMatch(/Start with/);
-    expect(system).toContain("nothing in them matched, so never say what they state or contain.");
-    expect(prompt.messages.at(-1)).toEqual({ role: "user", content: "pancake recipe" });
-  });
-
-  it("an opener in the question's language is still quoted, as is the Ask sheet's", () => {
-    expect(buildRagPrompt(base).messages[0]!.content).toContain(`Start with "${pt.nothingRelevant}"`);
-    expect(buildRagPrompt({ ...base, quoteOpener: true }).messages[0]!.content).toContain(`Start with "${pt.nothingRelevant}"`);
-  });
-
-  it("only a question that names a file gets a quoted opener; a recipe question does not", () => {
-    expect(namesFile("what does my document say about taxes?")).toBe(true);
-    expect(namesFile("o que meu documento diz sobre impostos?")).toBe(true);
-    expect(namesFile("מה כתוב בקובץ על מסים?")).toBe(true);
-    expect(namesFile("Can you give me a recipe for pancakes?")).toBe(false);
-    expect(namesFile("make it 3 bullet points: 箇条書き")).toBe(false);
   });
 });
 

@@ -99,42 +99,15 @@ describe("F346 · 'install X' lands on X's card", () => {
     expect(vault).toContain("setTimeout(() => setFlashId(null), FOCUS_FLASH_MS)");
     expect(src("../../app/vault.tsx")).toContain("focus={typeof focus === \"string\" ? focus : undefined}");
   });
-  it("every entry point that offers to install something names it", () => {
+  it("the chat's door to the vault names the model it is for", () => {
     const chat = src("../Chat.tsx");
-    /* Round 117: the pack offered is the selected model's own, and the way out opens on the file it still needs. */
-    expect(chat).toContain("afterSheetClose(() => onOpenVault?.(ownPack));");
-    expect(chat).toContain("onOpenVault?.(companion ? (ownPack ?? seerPath?.pack ?? \"\") : (seerPath?.missing[0]?.id ?? seer))");
-    /* Round 127: the advice card's Install and its Pro "best" line each open the model they name. */
-    expect(chat).toMatch(/onInstall=\{\(id\) => \{\s*snoozeAdvice\(cardAdvice\.key\);\s*onOpenVault\?\.\(id\);/);
-    /* Round 93: the index model is installed from the chat's hold card itself, which works on the web too. */
-    expect(chat).toContain("<ExtensionHoldCard extensionId={EMBED_MODEL_ID}");
-    expect(src("../../components/chat/ExtensionHoldCard.tsx")).toContain("installExtension(ext.id, userTap(ext.bytes))");
+    expect(chat).toContain("<EmptyModel onGet={() => onOpenVault?.(getVault().recommendedId())} />");
     expect(chat).not.toMatch(/onOpenVault\?\.\(\)/);
     expect(src("../ChatRoute.tsx")).toContain('params: { focus } } : "/vault"');
   });
-  it("the size in the attach sheet comes from the catalog, not a typed '205 MB'", () => {
-    expect(src("../Chat.tsx")).not.toContain('"205 MB"');
-  });
 });
 
-describe("F346 · one name for the photo pack, in every locale", () => {
-  const dir = join(__dirname, "../../../../../packages/i18n/locales");
-  /* Round 75's held-photo lines name the pack too; round 117's card title names it for the selected model. */
-  const KEYS = ["chat.attach.visionMissing", "chat.vision.companionMissing", "chat.vision.offerCompanion", "chat.attach.installVision", "chat.vision.packTitle", "extensions.vision.downloading", "chat.attach.photoWebPack", "vault.details.visionWeb"];
-  /* Round 117: three packs, one per model ("Photo pack for Fast"); every line says the words all three names share. */
-  const STEM: Record<string, string> = { en: "photo pack", de: "foto-paket", es: "paquete de fotos", fr: "pack photo", ja: "写真パック", ko: "사진 팩", "pt-BR": "pacote de fotos", "zh-Hant": "照片套件" };
-  for (const locale of ["en", "de", "es", "fr", "ja", "ko", "pt-BR", "zh-Hant"]) {
-    it(`${locale}: every line about the pack uses the name the vault card and the download dialog print`, () => {
-      const l = JSON.parse(readFileSync(join(dir, `${locale}.json`), "utf8")) as Record<string, string>;
-      const stem = STEM[locale]!;
-      for (const id of ["vision-qwen35", "vision-qwen35-2b", "vision-qwen35-4b"]) {
-        const name = l[`models.name.${id}`]!;
-        expect(name.toLocaleLowerCase(locale), `${locale} ${id}`).toContain(stem);
-        expect(l[`extensions.${id}.name`], `${locale} ${id}`).toBe(name);
-      }
-      for (const k of KEYS) expect(l[k]?.toLocaleLowerCase(locale), `${locale} ${k}`).toContain(stem);
-    });
-  }
+describe("F346 · one name per file", () => {
   it("the card, the download dialog and the details sheet all print that name", () => {
     const src = (rel: string) => readFileSync(join(__dirname, rel), "utf8");
     expect(src("ModelCard.tsx")).toContain("modelName(t, model)");

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { exportRecording, isPaper, safeFilename, type NoteKind, type Recording, type RecordingFormat } from "@inborn/core";
-import { ProTag, Sheet, SheetItem } from "../../components/chat/Sheet";
+import { Sheet, SheetItem } from "../../components/chat/Sheet";
+import { PremiumTag } from "../../components/shell/PremiumTag";
 import { copyText } from "../../lib/clipboard";
 import { afterSheetClose } from "../../lib/sheetHandover";
 import { shareAudio, shareFile } from "../../lib/share";
@@ -61,7 +62,7 @@ export function ShareSheet({ visible, onClose, service, row, written }: Props) {
   };
   const send = (format: RecordingFormat) => leave(() => void shareFile(make(format), t("share.title")).catch(warn));
   const premium = (format: RecordingFormat) => (files ? send(format) : leave(() => openPaywall("exportFiles")));
-  const tag = files ? null : <ProTag onPress={premium("docx")} />;
+  const tag = files ? null : <PremiumTag />;
   const { audio } = row;
   return (
     <Sheet visible={visible} onClose={close} title={t("share.title")} testID="share-sheet">

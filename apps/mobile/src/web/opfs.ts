@@ -129,7 +129,7 @@ export const inventoryBytes = (inv: OpfsInventory): number => [...inv.files.valu
 /** The same verdict as `modelStatus`, read from the walk instead of a second look at the disk. */
 export const inventoryStatus = (inv: OpfsInventory, file: string): ModelStatus => statusFrom(inv.files.get(`${MODELS_DIR}/${file}`), inv.metas.get(file) ?? null);
 
-/** Bytes of every file the app keeps in OPFS; Privacy & storage, the space figures and the vault's model rows read this one walk. */
+/** Bytes of every file the app keeps in OPFS; the Storage screen, the space figures and the vault's model rows read this one walk. */
 export async function opfsModelBytes(storage: StorageManager): Promise<number> {
   return inventoryBytes(await opfsInventory(storage));
 }

@@ -1,5 +1,4 @@
 import { useMemo, useSyncExternalStore } from "react";
-import type { UserOverride } from "@inborn/core";
 import { getDeviceGuard, type GuardState } from "./guard";
 import { toDeviceState } from "./mapState";
 import { getEngineState, subscribeEngineState, type EngineState } from "../engine";
@@ -12,8 +11,6 @@ export interface DeviceActions {
   dismiss: () => void;
   /** The explainer sheet was shown. */
   ackExplain: () => void;
-  /** S52 › Performance. */
-  setOverride: (patch: Partial<UserOverride>) => void;
 }
 
 /* Dev builds preview the §8.8 banners from Settings; passing idleDeviceState hands the screen back to the guard. */
@@ -52,12 +49,12 @@ export function useDeviceState(): DeviceState {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-/** The guard's full state (§6.5 recommendation, override, engine residency) with its actions; null until the first read. */
+/** The guard's full state (§6.5 recommendation, engine residency) with its actions; null until the first read. */
 export function useDeviceGuardState(): (GuardState & DeviceActions) | null {
   const guard = getDeviceGuard();
   const state = useSyncExternalStore(guard.subscribe, guard.getState, guard.getState);
   return useMemo(
-    () => (state ? { ...state, accept: guard.accept, dismiss: guard.dismiss, ackExplain: guard.ackExplain, setOverride: guard.setOverride } : null),
+    () => (state ? { ...state, accept: guard.accept, dismiss: guard.dismiss, ackExplain: guard.ackExplain } : null),
     [state, guard],
   );
 }

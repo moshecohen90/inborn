@@ -18,8 +18,7 @@ describe("F369 · the chat answers through the loop guard", () => {
     /* F423: `prefix` is what Continue carries on, so the guard drops a phrase restarted at the seam. */
     /* F443: a resumed Continue's first generation carries continueFrom; the retry's `opts` never does. */
     expect(chat).toContain("const firstOpts = continueFrom ? { ...opts, continueFrom } : opts;");
-    /* Round 131: a picture answer reaches the guard through its check, which starts the same run. */
-    expect(chat).toMatch(/const source = checksPicture\s*\? checkedAnswer\(\{\s*start: \(again\) => run\(messages, again \? \{ \.\.\.opts, \.\.\.PICTURE_RETRY \} : firstOpts\),[\s\S]*?\}\)\s*: run\(messages, firstOpts\);/);
+    expect(chat).toContain("const source = run(messages, firstOpts);");
     expect(chat).toMatch(/for await \(const d of guardLoops\(source, stopLoop, \{ request: asked, retry, onRetry, prefix, instruction: CONTINUE_PROMPT \}\)\)/);
     expect(chat).toMatch(/return engine\.generate\(s, wireMessages, o, attempt\.signal\);/);
   });
@@ -47,17 +46,16 @@ describe("F369 · the chat answers through the loop guard", () => {
     expect(chat).not.toMatch(/detectLoop\(/);
   });
 
-  it("the notice sits under the message, offers Regenerate, never Continue", () => {
+  it("the notice sits under the message, offers Try again, never Continue", () => {
     expect(message).toContain('testID="loop-notice"');
     expect(message).toContain('row.stoppedBy === "loop"');
-    expect(message).toMatch(/"chat\.loopCut" : "chat\.loopCutRetry"/);
+    expect(message).toContain('t("chat.loopCutRetry")');
     expect(message).toMatch(/!looped && row\.stopped && onContinue/);
   });
 
   it("the notice is translated in every locale, and the old half-sentence is gone", () => {
     for (const l of LOCALES) {
       const strings = JSON.parse(read(`packages/i18n/locales/${l}.json`)) as Record<string, string>;
-      expect(strings["chat.loopCut"], l).toMatch(/Fast/);
       expect(strings["chat.loopCutRetry"], l).toBeTruthy();
       expect(strings["chat.loopDetected"], l).toBeUndefined();
     }

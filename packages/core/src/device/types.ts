@@ -11,7 +11,6 @@ export type MemoryPressure = "unknown" | "normal" | "warning" | "critical";
 export type PowerSource = "unknown" | "battery" | "ac";
 export type BatteryState = "unknown" | "unplugged" | "charging" | "full";
 export type ModelTier = Tier | "apple";
-export type PowerProfile = "eco" | "balanced" | "max";
 
 export interface BatterySignal {
   /** 0..1, null when the platform does not report it (most browsers). */
@@ -41,13 +40,6 @@ export interface DeviceSignals {
   baseThreads: number;
   /** Chat tiers with an installed model; when given, a switch is only proposed or applied towards one of them. */
   availableTiers?: ModelTier[];
-}
-
-/** S52 › Performance. Only the critical-heat protection ignores these. */
-export interface UserOverride {
-  autoPowerManagement: boolean;
-  neverSwitchModel: boolean;
-  profile: PowerProfile;
 }
 
 export type Status =

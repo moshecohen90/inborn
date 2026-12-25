@@ -131,11 +131,6 @@ describe("what the screens print (F445)", () => {
     expect(vault).not.toContain("vault.web.size");
     expect(en["vault.web.size"]).toBeUndefined();
   });
-  it("an extension row says its size once: in the state line, not again on the button", () => {
-    expect(read("../components/ExtensionsSection.tsx")).toContain('label: t("extensions.downloadNow")');
-    expect(en["extensions.downloadNow"]).not.toMatch(/\{size\}/);
-    expect(en["web.models.choose"]).not.toMatch(/\{size\}/);
-  });
   it("the offer keeps a back arrow except while bytes move, and the empty chat wires it to the recorded way back", () => {
     expect(read("ModelOffer.tsx")).toContain("<Header back={!busy} onBack={onBack} />");
     expect(read("../components/chat/EmptyModel.web.tsx")).toContain("onBack={back ? () => leaveDoor(back) : undefined}");
@@ -145,8 +140,7 @@ describe("what the screens print (F445)", () => {
     expect(empty).toContain('const holdsModel = boot.choices.some((c) => c.installed) || boot.status.kind === "partial";');
     expect(empty).toContain('note={!holdsModel && lastProtection() ? t("web.modelGone") : null}');
   });
-  it("the vault offers Remove on stored models and the sheet prints the same state", () => {
+  it("the vault offers Remove on stored models", () => {
     expect(read("../screens/vault/VaultEntry.web.tsx")).toContain("onRemove={(id) => void removeWebModel(id)}");
-    expect(read("../components/chat/ChatModelSheet.tsx")).toContain("storedOf={browser?.stored}");
   });
 });

@@ -34,7 +34,7 @@ describe("recoverPrefs (QA F12: prefs survive an interrupted write)", () => {
 
 describe("prefs of older versions", () => {
   it("a file with fields this version no longer has still loads, with its lock", () => {
-    const old = { ...good, onboarded: true, voice: { hold: true }, defaultPersona: "tutor" };
+    const old = { ...good, onboarded: true, voice: { hold: true }, defaultPersona: "tutor", textScale: 1.6, answerLanguage: "he", haptics: false, performance: "eco", autoPower: false, neverAutoSwitch: true, wifiOnly: false };
     expect(mergePrefs(recoverPrefs(old, null), 5)).toMatchObject({ installedAt: 1000, lock: { enabled: true } });
   });
 });

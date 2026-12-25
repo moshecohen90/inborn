@@ -15,30 +15,12 @@ const files = readdirSync(LOCALE_DIR).filter((f) => f.endsWith(".json"));
  * did not do, a developer line on a consumer screen, a photo cut in half, and dead toggles on the web.
  */
 describe("F446 · Documents says what search does today", () => {
-  it("the index model card says exact-word search already works and what the model adds", () => {
-    const line = en["documents.embedder.explain"]!;
-    expect(line).not.toMatch(/needs a small/);
-    expect(line).toMatch(/exact-word search works now/i);
-    expect(line).toMatch(/meaning/);
-    expect(line).toContain("{size}");
-  });
-
   it("the footer says where, not which storage engine", () => {
     for (const f of files) expect(locale(f)["documents.onDevice"], f).not.toContain("{store}");
     expect(en["documents.onDevice"]).toBe("Indexed on this device");
     const docs = read("screens/documents/DocumentsScreen.tsx");
     expect(docs).toContain('t("documents.onDevice")');
     expect(docs).not.toContain("store: state.storeKind");
-  });
-
-  it("the Ask sheet's timing line shows only with Pro's detailed stats, the chat's own gate", async () => {
-    const { askStatsLine } = await import("../src/lib/docsGate");
-    expect(askStatsLine("search 1 ms · 1 passages", false)).toBeNull();
-    expect(askStatsLine("search 1 ms · 1 passages", true)).toBe("search 1 ms · 1 passages");
-    expect(askStatsLine(null, true)).toBeNull();
-    const ask = read("screens/documents/AskDocuments.tsx");
-    expect(ask).toContain('can("detailedStats")');
-    expect(ask).toMatch(/askStatsLine\(stats, detailed\)/);
   });
 
   it("the Free limit is said before the Pro tag is met, from the licence's own numbers", async () => {
@@ -49,14 +31,6 @@ describe("F446 · Documents says what search does today", () => {
     const docs = read("screens/documents/DocumentsScreen.tsx");
     expect(docs).toContain("freeDocumentLimit(tier, FREE_PAGE_CAP)");
     expect(docs).toContain('testID="documents-free-limit"');
-  });
-
-  it("the Ask sheet wears the same PRO tag and gate on \"Answer only from my documents\" as the panel", () => {
-    const ask = read("screens/documents/AskDocuments.tsx");
-    expect(ask).toContain('<ProTag onPress={() => onUnlock?.("strictDocuments")} />');
-    expect(ask).toMatch(/value=\{strict && !strictLocked\}/);
-    expect(ask).toMatch(/strict: strict && !strictLocked/);
-    expect(read("screens/documents/DocumentsScreen.tsx")).toMatch(/<AskDocuments[\s\S]{0,400}strictLocked=\{strictLocked/);
   });
 });
 
@@ -81,11 +55,6 @@ describe("F446 · a sent photo is shown whole", () => {
     expect(bubble).not.toContain('resizeMode="cover"');
     expect(bubble).toContain('resizeMode="contain"');
     expect(bubble).toContain("fitThumb(");
-  });
-
-  it("the Free hint under the photo reads as a sentence", () => {
-    expect(en["chat.attach.photoLimit"]).toBe("Free: one photo per message");
-    expect(read("screens/Chat.tsx")).not.toMatch(/type\.monoLabel[^}]*\}\]\}>\{t\("chat\.attach\.photoLimit"\)/);
   });
 });
 

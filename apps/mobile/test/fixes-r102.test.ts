@@ -52,18 +52,3 @@ describe("F401 · every modal closes on Esc from its first frame", () => {
     expect(config).toMatch(/"no-restricted-imports"[\s\S]*name: "react-native", importNames: \["Modal"\]/);
   });
 });
-
-describe("F402 · the re-indexing line is derived from the library on every render", () => {
-  it("Chat and the Ask sheet render reindexNotice, not the snapshot taken when the answer was retrieved", () => {
-    for (const rel of ["screens/Chat.tsx", "screens/documents/AskDocuments.tsx"]) {
-      const text = read(rel);
-      expect(text).toMatch(/reindexNotice\(reindexing, libraryState\.documents\)/);
-      expect(text).not.toMatch(/t\("documents\.reindexing", reindexing\)/);
-      expect(text).toMatch(/t\("documents\.reindexDone"\)/);
-    }
-  });
-});
-
-function read(rel: string): string {
-  return readFileSync(join(SRC, rel), "utf8");
-}

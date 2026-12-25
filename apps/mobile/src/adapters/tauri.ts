@@ -15,7 +15,6 @@ import {
   type ChatPatch,
   type ChatRepository,
   type Delta,
-  type Embedder,
   type GenOpts,
   type LoadOptions,
   type LocalLM,
@@ -94,7 +93,7 @@ export class TauriLM implements LocalLM {
   devInfo: Record<string, unknown> = {};
 
   capabilities(): Capabilities {
-    return { vision: false, tools: false, embeddings: false, maxContext: this.session?.nCtx ?? 4096 };
+    return { tools: false, maxContext: this.session?.nCtx ?? 4096 };
   }
 
   async load(model: ModelRef, opts: LoadOptions): Promise<Session> {
@@ -165,10 +164,6 @@ export class TauriLM implements LocalLM {
     } finally {
       signal.removeEventListener("abort", onAbort);
     }
-  }
-
-  async embed(): Promise<Float32Array[]> {
-    throw new Error("tauri: embeddings need an embeddings session; the chat session cannot embed");
   }
 
   stats(): Stats {
@@ -413,21 +408,6 @@ export class TauriChatRepository implements ChatRepository {
     for (const r of rows) hits.push({ chatId: r.chat_id, title: titles.get(r.chat_id) ?? "", messageId: r.id, snippet: snippetAround(r.content, terms) });
     return hits.slice(0, SEARCH_LIMIT);
   }
-}
-
-/** Embeddings from the Rust engine (`lm_embed`): the companion model loads on first call and stays until `lm_unload`. */
-export class TauriEmbedder implements Embedder {
-  constructor(
-    readonly id: string,
-    private readonly path: string,
-  ) {}
-
-  async embed(texts: string[]): Promise<Float32Array[]> {
-    const rows = await invoke<number[][]>("lm_embed", { request: { path: this.path, texts } });
-    return rows.map((r) => Float32Array.from(r));
-  }
-
-  async unload(): Promise<void> {}
 }
 
 /* --- desktop surface: vault, seal, shortcuts, updater --- */

@@ -7,8 +7,6 @@ export interface StorageSizes {
   chats: number | null;
   documents: number | null;
   models: number | null;
-  memory: number;
-  reports: number;
 }
 
 const sizeOf = (f: File) => (f.exists ? (f.size ?? 0) : 0);
@@ -24,5 +22,5 @@ export async function storageSizes(): Promise<StorageSizes> {
   const dbDir = new Directory(SQLite.defaultDatabaseDirectory);
   const chats = sizeOf(new File(dbDir, DB_NAME)) + sizeOf(new File(dbDir, `${DB_NAME}-wal`));
   const models = ggufBytes(new Directory(Paths.document)) + ggufBytes(new Directory(Paths.document, "models"));
-  return { chats, documents: storedBytes(), models, memory: 0, reports: 0 };
+  return { chats, documents: storedBytes(), models };
 }

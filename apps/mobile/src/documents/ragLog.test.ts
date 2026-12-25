@@ -7,19 +7,17 @@ const line = library.split("\n").find((l) => l.includes("`[rag]")) ?? "";
 
 /**
  * F328. F282 was a Play release build citing a passage no question of the user's touched, and nothing on the phone
- * or in logcat printed the two numbers the floor reads. The next device run must be able to read them.
+ * or in logcat printed the numbers the floor reads. The next device run must be able to read them.
  */
 describe("F328 · the retrieval line QA reads in logcat", () => {
-  it("every question prints the cosine and the lexical count of every hit", () => {
-    expect(line).toContain("cos=");
+  it("every question prints the word count and the score of every hit", () => {
     expect(line).toContain("terms=");
     expect(line).toContain("bm25=");
     /* Which side of the floor each hit landed on, so the line explains the citation and not only the scores. */
     expect(line).toMatch(/isRelevant\(h, doors\)/);
   });
 
-  it("the line carries the turn's mode and what survived the floor", () => {
-    expect(line).toContain("strict=");
+  it("the line carries what was found and what survived the floor", () => {
     expect(line).toContain("hits=");
     expect(line).toContain("used=");
   });

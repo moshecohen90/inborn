@@ -67,30 +67,23 @@ describe("F195 · an on-topic CJK question keeps its passages and its citations"
       expect(onTopic!.bm25Terms).toBeGreaterThanOrEqual(2);
     });
 
-    it(`${label}: strict mode answers from the document instead of "not found"`, () => {
-      const p = buildRagPrompt({ question, hits: hitsFor(question, [passage]), docs, strict: true, nCtx: 4096, nonce: "n" });
+    it(`${label}: the document answers instead of "not found"`, () => {
+      const p = buildRagPrompt({ question, hits: hitsFor(question, [passage]), docs, nCtx: 4096, nonce: "n" });
       expect(p.noAnswer).toBe(false);
       expect(p.used).toHaveLength(1);
       expect(p.citations).toHaveLength(1);
       expect(p.messages[1]!.content).toContain(passage.text);
     });
 
-    it(`${label}: outside strict mode the answer carries the passage and cites it`, () => {
-      const p = buildRagPrompt({ question, hits: hitsFor(question, [passage]), docs, strict: false, nCtx: 4096, nonce: "n" });
-      expect(p.used.map((h) => h.chunk.id)).toEqual([passage.id]);
-      expect(p.citations).toHaveLength(1);
-      expect(p.messages[0]!.content).not.toContain("Your documents don't mention this.");
-    });
-
     it(`${label}: an unrelated passage in the same language is still dropped`, () => {
       const hits = hitsFor(question, [passage, other]);
-      const p = buildRagPrompt({ question, hits, docs, strict: false, nCtx: 4096, nonce: "n" });
+      const p = buildRagPrompt({ question, hits, docs, nCtx: 4096, nonce: "n" });
       expect(p.used.map((h) => h.chunk.id)).toEqual([passage.id]);
     });
 
     it(`${label}: a question about something else keeps citing nothing`, () => {
       const off = label === "Chinese" ? "谁赢得了一九九八年世界杯足球赛？" : "一九九八年のワールドカップで優勝したのはどこですか？";
-      const p = buildRagPrompt({ question: off, hits: hitsFor(off, [passage]), docs, strict: false, nCtx: 4096, nonce: "n" });
+      const p = buildRagPrompt({ question: off, hits: hitsFor(off, [passage]), docs, nCtx: 4096, nonce: "n" });
       expect(p.used).toEqual([]);
       expect(p.citations).toEqual([]);
     });
@@ -129,24 +122,16 @@ describe("F278 · a one-passage CJK document does not cite itself for an off-top
       expect(hit!.bm25).toBeLessThan(DEFAULT_MIN_BM25);
     });
 
-    it(`${label}: outside strict mode the off-topic question cites nothing`, () => {
-      const p = buildRagPrompt({ question: offTopic, hits: hitsFor(offTopic, [only]), docs, strict: false, nCtx: 4096, nonce: "n" });
-      expect(p.used).toEqual([]);
-      expect(p.citations).toEqual([]);
-      expect(p.messages[0]!.content).toContain("Your documents don't mention this.");
-    });
-
-    it(`${label}: strict mode answers nothing rather than quoting the one passage`, () => {
-      const p = buildRagPrompt({ question: offTopic, hits: hitsFor(offTopic, [only]), docs, strict: false, nCtx: 4096, nonce: "n" });
-      expect(buildRagPrompt({ question: offTopic, hits: hitsFor(offTopic, [only]), docs, strict: true, nCtx: 4096, nonce: "n" }).noAnswer).toBe(true);
-      expect(p.messages[1]?.content ?? "").not.toContain(text);
+    it(`${label}: nothing is answered rather than quoting the one passage`, () => {
+      const p = buildRagPrompt({ question: offTopic, hits: hitsFor(offTopic, [only]), docs, nCtx: 4096, nonce: "n" });
+      expect(p).toMatchObject({ noAnswer: true, messages: [], used: [], citations: [] });
     });
 
     it(`${label}: the on-topic question on the same one-passage document still cites it`, () => {
       const [hit] = hitsFor(onTopic, [only]);
       expect(hit!.cosine).toBeLessThan(DEFAULT_MIN_COSINE);
       expect(hit!.bm25Terms).toBeGreaterThanOrEqual(2);
-      const p = buildRagPrompt({ question: onTopic, hits: hitsFor(onTopic, [only]), docs, strict: true, nCtx: 4096, nonce: "n" });
+      const p = buildRagPrompt({ question: onTopic, hits: hitsFor(onTopic, [only]), docs, nCtx: 4096, nonce: "n" });
       expect(p.noAnswer).toBe(false);
       expect(p.used.map((h) => h.chunk.id)).toEqual([only.id]);
       expect(p.citations).toHaveLength(1);
@@ -180,7 +165,7 @@ describe("F363 · Traditional Chinese glue is glue", () => {
       /* Corroborating but not enough alone, under whichever doors ship. */
       const hits = hitsFor(question, [only], DEFAULT_MIN_COSINE_ALONE);
       expect([question, hits[0]!.bm25Terms]).toEqual([question, 0]);
-      expect(buildRagPrompt({ question, hits, docs: new Map([["zh", zhDoc]]), strict: true, nCtx: 4096, nonce: "n" }).citations).toEqual([]);
+      expect(buildRagPrompt({ question, hits, docs: new Map([["zh", zhDoc]]), nCtx: 4096, nonce: "n" }).citations).toEqual([]);
     }
   });
 
@@ -210,22 +195,17 @@ describe("F327 · the cosine cannot carry a one-passage document up to the door 
       expect(hitsFor(offTopic, [only], OVER_FLOOR)[0]!.bm25Terms).toBe(0);
     });
 
-    for (const strict of [false, true]) {
-      it(`${label}: strict=${strict}, a cosine of ${OVER_FLOOR} does not put the passage under the answer`, () => {
-        const p = buildRagPrompt({ question: offTopic, hits: hitsFor(offTopic, [only], OVER_FLOOR), docs, strict, nCtx: 4096, nonce: "n" });
-        expect(p.used).toEqual([]);
-        expect(p.citations).toEqual([]);
-        expect(p.messages[1]?.content ?? "").not.toContain(text);
-        expect(strict ? p.noAnswer : p.messages[0]!.content).toStrictEqual(strict ? true : expect.stringContaining("Your documents don't mention this."));
-      });
+    it(`${label}: a cosine of ${OVER_FLOOR} does not put the passage under the answer`, () => {
+      const p = buildRagPrompt({ question: offTopic, hits: hitsFor(offTopic, [only], OVER_FLOOR), docs, nCtx: 4096, nonce: "n" });
+      expect(p).toMatchObject({ noAnswer: true, messages: [], used: [], citations: [] });
+    });
 
-      it(`${label}: strict=${strict}, the on-topic question is cited whichever side of the floor the cosine is on`, () => {
-        for (const cosine of [UNDER_FLOOR, OVER_FLOOR]) {
-          const p = buildRagPrompt({ question: onTopic, hits: hitsFor(onTopic, [only], cosine), docs, strict, nCtx: 4096, nonce: "n" });
-          expect([cosine, p.citations.length]).toEqual([cosine, 1]);
-          expect(p.messages[1]!.content).toContain(text);
-        }
-      });
-    }
+    it(`${label}: the on-topic question is cited whichever side of the floor the cosine is on`, () => {
+      for (const cosine of [UNDER_FLOOR, OVER_FLOOR]) {
+        const p = buildRagPrompt({ question: onTopic, hits: hitsFor(onTopic, [only], cosine), docs, nCtx: 4096, nonce: "n" });
+        expect([cosine, p.citations.length]).toEqual([cosine, 1]);
+        expect(p.messages[1]!.content).toContain(text);
+      }
+    });
   }
 });

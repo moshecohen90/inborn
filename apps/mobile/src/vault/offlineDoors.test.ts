@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { BUNDLED_MANIFEST, findExtension, formatModelBytes, photoPlan, type CatalogModel, type InstallState, type PhotoPlan } from "@inborn/core";
+import { BUNDLED_MANIFEST, type CatalogModel, type InstallState } from "@inborn/core";
 
 /*
  * Round 130, the founder's question: a download tapped in Airplane Mode. Every door now says the phone is offline,
@@ -19,9 +19,6 @@ vi.mock("../lib/deviceNoun", () => ({ deviceNoun: () => "phone" }));
 vi.mock("../screens/vault/FitMap", () => ({ FitMap: () => null }));
 
 const { ModelCard } = await import("../screens/vault/ModelCard");
-const { fromInstallState } = await import("../extensions/installState");
-const { holdView, vaultRowState } = await import("../extensions/card");
-const { photoHoldView } = await import("../extensions/photoCard");
 const { bannerRows } = await import("../components/shell/bannerRows");
 const { keepOpenNote } = await import("./keepOpen");
 const serverRenderer: string = "react-dom/server";
@@ -36,7 +33,7 @@ const plan = { via: "https" as const, origin: "models.inbornapp.com", host: "mod
 const card = (state: InstallState) =>
   renderToStaticMarkup(createElement(ModelCard, { model: byId("fast"), state, plan, device, theme, recommended: false, active: false, onInstall() {}, onCancel() {}, onPause() {}, onResume() {}, onUse() {}, onDetails() {} }));
 
-describe("door 2 · the vault card", () => {
+describe("the vault card", () => {
   it("says offline + what to do + that it starts by itself, keeps Cancel, and offers no Pause on bytes that are not moving", () => {
     const html = card(waiting());
     expect(html).toContain('data-testid="model-offline-fast">vault.state.noInternet');
@@ -53,37 +50,6 @@ describe("door 2 · the vault card", () => {
   });
   it("the iPhone 'keep the app open' note is off while nothing moves", () => {
     expect(keepOpenNote("ios", waiting())).toBe(false);
-  });
-});
-
-describe("door 3 · the document index card", () => {
-  const e5 = findExtension("embed-e5")!;
-  it("a wait for a connection is its own state, not 'stuck: open the vault'", () => {
-    expect(fromInstallState(waiting(10, 100), e5.bytes, "ios")).toEqual({ kind: "offline", bytes: 10, total: 100 });
-    expect(fromInstallState(wifiWait, e5.bytes, "ios")).toEqual({ kind: "stuck" });
-  });
-  it("the card says it, keeps 'Send, exact words only' and Cancel, and has no dead Try again", () => {
-    const v = holdView(e5, { kind: "offline", bytes: 0, total: e5.bytes }, { count: 1, size: "468 MB" });
-    expect(v.offline).toBe(true);
-    expect(v.body).toEqual({ key: "vault.state.waitingNetwork" });
-    expect(v.fallback).toEqual({ key: "extensions.embed-e5.fallback" });
-    expect(v.cancel.key).toBe("extensions.embed-e5.cancel");
-    expect(v.download).toBe(null);
-    expect(v.openVault).toBe(false);
-    expect(vaultRowState({ kind: "offline", bytes: 0, total: 1 }, "468 MB")).toEqual({ key: "vault.state.waitingNetwork" });
-  });
-});
-
-describe("door 4 · the photo pack card", () => {
-  const chat = BUNDLED_MANIFEST.models.filter((m) => m.role === "chat");
-  const held = photoPlan({ selected: "fast", models: chat, installed: (id) => ["fast", "instant", "vision-qwen35"].includes(id) }) as Exclude<PhotoPlan, { kind: "send" }>;
-  it("says it, keeps 'Switch to Instant' and Remove the photo, and offers nothing that cannot work offline", () => {
-    const v = photoHoldView(held, "own", { kind: "offline", bytes: 0, total: 668_227_264 }, { count: 1, model: "Fast", seer: "Instant", size: formatModelBytes });
-    expect(v.offline).toBe(true);
-    expect(v.body).toEqual({ key: "vault.state.waitingNetwork" });
-    expect(v.secondary?.key).toBe("chat.vision.switchTo");
-    expect(v.primary).toBe(null);
-    expect(v.cancel.key).toBe("extensions.vision.cancel");
   });
 });
 

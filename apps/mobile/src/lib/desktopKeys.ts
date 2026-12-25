@@ -24,8 +24,6 @@ export function matchKey(e: KeyEventLike): Shortcut | null {
       return "palette";
     case "f":
       return e.shiftKey ? null : "search";
-    case "m":
-      return e.shiftKey ? null : "model-picker";
     case "\\":
       return "toggle-sidebar";
     default:

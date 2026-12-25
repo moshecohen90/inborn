@@ -58,7 +58,7 @@ export function useRecord(): RecordFlow {
     if (!service) return;
     try {
       const file = await chooseFile(AUDIO_TYPES);
-      if (file) router.push({ pathname: "/item/[id]", params: { id: await service.importFile(file.uri, file.name) } });
+      if (file) router.push({ pathname: "/item/[id]", params: { id: await service.importAudio(file.uri, file.name) } });
     } catch (e: unknown) {
       const code = (e as { code?: string }).code;
       if (code === "ERR_BUSY" || code === "ERR_CANCELLED") return;

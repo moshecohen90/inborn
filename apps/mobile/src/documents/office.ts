@@ -4,7 +4,7 @@ import { readHead } from "./files";
 
 export { PICK_TYPES } from "./pickTypes";
 
-/** Kind of a picked file before it is copied in, so a picture never enters the document index. */
+/** Kind of a picked file before it is copied in. */
 export function sniffPicked(uri: string, name: string): DocKind {
   return kindOf(name, readHead(uri, 64));
 }

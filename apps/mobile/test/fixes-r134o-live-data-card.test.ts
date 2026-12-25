@@ -6,7 +6,7 @@ import { offlineAnswer } from "@inborn/i18n";
 
 const chat = readFileSync(join(__dirname, "../src/screens/Chat.tsx"), "utf8");
 const generate = chat.slice(chat.indexOf("const generate = async"), chat.indexOf("const submit = async"));
-const card = generate.slice(generate.indexOf("const cardTurn = "), generate.indexOf("/* Strict mode with nothing to search"));
+const card = generate.slice(generate.indexOf("const cardTurn = "), generate.indexOf("/* An attached file with nothing to search"));
 
 describe("round 134O · a live-data question is answered by the app, with no model call", () => {
   it("asked on the identity card's turns only, after the self-question check", () => {

@@ -4,8 +4,6 @@ import { useTranslation } from "react-i18next";
 import { citationsForAnswer, directionOf, type ChatMessage } from "@inborn/core";
 import { Citations } from "../../documents/Citations";
 import { useTheme } from "../../lib/theme";
-import { chipLabel } from "../../lib/models";
-import { Ledger } from "./Ledger";
 import { Markdown } from "./Markdown";
 import { useType } from "../../services/type";
 import { Icon } from "@inborn/ui";
@@ -16,16 +14,13 @@ export type AssistantRow = ChatMessage & { streaming?: boolean; error?: string; 
 
 interface Props {
   row: AssistantRow;
-  nCtx: number;
-  quant?: string;
   onLongPress: () => void;
   onContinue?: () => void;
   onRegenerate?: () => void;
-  onUnlock?: () => void;
 }
 
-/** Flat, full-width answer (§9.6): mono label, Markdown body, collapsed reasoning and ledger, states for stopped / loop / error. */
-export const AssistantMessage = memo(function AssistantMessage({ row, nCtx, quant, onLongPress, onContinue, onRegenerate, onUnlock }: Props) {
+/** Flat, full-width answer (§9.6): mono label, Markdown body, collapsed reasoning, states for stopped / loop / error. */
+export const AssistantMessage = memo(function AssistantMessage({ row, onLongPress, onContinue, onRegenerate }: Props) {
   /* A cut loop is persisted as stoppedBy "loop" (F369), so the notice survives a reload; `row.loop` covers the live turn. */
   const looped = !!row.loop || row.stoppedBy === "loop";
   const type = useType();
@@ -34,7 +29,7 @@ export const AssistantMessage = memo(function AssistantMessage({ row, nCtx, quan
   const [showReasoning, setShowReasoning] = useState(false);
   const dir = directionOf(row.content || row.reasoning || "");
   const waiting = !!row.streaming && !row.content && !row.reasoning;
-  const header = t("chat.modelLabel", { model: chipLabel(t, row.modelId ?? "") });
+  const header = t("chat.modelLabel");
   useStreamAnnouncements(row);
   const firstLine = firstLineForSpeech(row.content);
   const summary = {
@@ -79,7 +74,7 @@ export const AssistantMessage = memo(function AssistantMessage({ row, nCtx, quan
         <View style={[styles.stateRow, rtl ? styles.rowReverse : null]}>
           {looped ? (
             <Text testID="loop-notice" style={[type.mono, styles.notice, { color: theme.text3 }]}>
-              {t(row.modelId === "instant" ? "chat.loopCut" : "chat.loopCutRetry")}
+              {t("chat.loopCutRetry")}
             </Text>
           ) : (
             <Text style={[type.mono, { color: theme.text3 }]}>{row.stoppedBy === "system" ? t("chat.stoppedBySystem") : t("chat.stopped")}</Text>
@@ -96,7 +91,6 @@ export const AssistantMessage = memo(function AssistantMessage({ row, nCtx, quan
         </View>
       ) : null}
       {!row.streaming && row.content && row.citations?.length ? <CitationChips content={row.content} citations={row.citations} /> : null}
-      {!row.streaming && row.content ? <Ledger message={row} nCtx={nCtx} quant={quant} onUnlock={onUnlock} rtl={rtl} /> : null}
     </Pressable>
   );
 });

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import type { AskedLine, Recording, RecordingHit } from "@inborn/core";
 import { Icon } from "@inborn/ui";
-import { ProTag } from "../../components/chat/Sheet";
+import { PremiumTag } from "../../components/shell/PremiumTag";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Header } from "../../components/shell/Screen";
@@ -71,7 +71,7 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
         <Pressable testID="ask-all" accessibilityRole="button" onPress={askAll} style={({ pressed }) => [styles.ask, { backgroundColor: pressed ? theme.surface1 : theme.bg, borderBottomColor: theme.border }]}>
           <Icon name="message" size={20} color={theme.text2} />
           <Text style={[type.body, styles.flex, { color: theme.text }]}>{t("search.ask")}</Text>
-          {all ? <Icon name="chevronRight" size={18} color={theme.text3} /> : <ProTag reason="askEverything" />}
+          {all ? <Icon name="chevronRight" size={18} color={theme.text3} /> : <PremiumTag />}
         </Pressable>
       </View>
       <FlatList

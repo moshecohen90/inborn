@@ -2,7 +2,7 @@
   "ios": {
     "NSMicrophoneUsageDescription": "Inbornは、文字に起こしたい会議などを録音するときと、音声入力をするときにマイクを使います。音声はこの端末内で処理されます。",
     "NSSpeechRecognitionUsageDescription": "Inbornは端末内の音声認識だけで音声を文字にします。Appleや第三者には何も送信されません。",
-    "NSCameraUsageDescription": "Inbornはアシスタントに見せる写真を撮るためにカメラを使います。写真はこの端末内に残ります。",
-    "NSPhotoLibraryUsageDescription": "Inbornではアシスタントに見せる写真を選べます。写真はこの端末内で縮小され、アップロードされません。"
+    "NSCameraUsageDescription": "Inbornは、ページを撮影してその中の文字を読み取るためにカメラを使います。写真はこの端末内に残ります。",
+    "NSPhotoLibraryUsageDescription": "Inbornでは、ページの写真を選んでその中の文字を読み取れます。写真はこの端末内に残り、アップロードされません。"
   }
 }

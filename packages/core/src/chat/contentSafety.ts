@@ -119,7 +119,7 @@ export function screenText(text: string, familySafe: boolean): SafetyVerdict {
   return familySafe ? checkOutput(text) : NOT_FLAGGED;
 }
 
-/* Instant (0.8B) narrates any instruction back as part of its answer, and a photo turn invites that on every model. */
-export function familySafeLine({ familySafe, tier, photos }: { familySafe: boolean; tier: Tier | undefined; photos: boolean }): string | undefined {
-  return familySafe && !photos && tier !== undefined && tier !== "instant" ? FAMILY_SAFE_LINE : undefined;
+/* Instant (0.8B) narrates any instruction back as part of its answer. */
+export function familySafeLine({ familySafe, tier }: { familySafe: boolean; tier: Tier | undefined }): string | undefined {
+  return familySafe && tier !== undefined && tier !== "instant" ? FAMILY_SAFE_LINE : undefined;
 }

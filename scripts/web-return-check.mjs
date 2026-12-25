@@ -3,7 +3,7 @@
  * F411 + F412: a reader who downloaded the model once never meets the model offer or a second download again.
  *
  *   first:    a fresh persistent profile downloads the offered model from the empty chat; the page asks navigator.storage.persist()
- *             after the download completes and records the answer (Settings -> Privacy & storage shows it).
+ *             after the download completes and records the answer (Settings -> Storage shows it).
  *   granted:  the durable-storage permission granted through CDP (what Chrome grants a bookmarked / installed / engaged
  *             site); the next load's request comes back granted and Settings says the storage is protected.
  *   restart:  the browser is closed and relaunched on the same profile.

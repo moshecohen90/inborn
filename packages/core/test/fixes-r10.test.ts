@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DevicePolicy, defaultOverride, type DeviceSignals } from "../src/device";
+import { DevicePolicy, type DeviceSignals } from "../src/device";
 import { NOT_INSTALLED, isNoSpaceError, requiredFreeBytes, transition, type InstallEvent, type InstallState } from "../src/index";
 
 describe("isNoSpaceError (QA R4-F13/F14)", () => {
@@ -46,17 +46,15 @@ describe("policy: the row's Continue clears the paused strip (QA R4-F17)", () =>
   });
   it("a generation started in the foreground ends the paused status without the strip's button", () => {
     const p = new DevicePolicy();
-    const o = defaultOverride("phone");
-    expect(p.update(signals({ generating: true, backgroundedForMs: 15_000 }), o, 1).status).toBe("paused");
-    expect(p.update(signals({ generating: false }), o, 2).status).toBe("paused");
-    expect(p.update(signals({ generating: true }), o, 3).status).toBe("normal");
-    expect(p.update(signals({ generating: false }), o, 4).status).toBe("normal");
+    expect(p.update(signals({ generating: true, backgroundedForMs: 15_000 }), 1).status).toBe("paused");
+    expect(p.update(signals({ generating: false }), 2).status).toBe("paused");
+    expect(p.update(signals({ generating: true }), 3).status).toBe("normal");
+    expect(p.update(signals({ generating: false }), 4).status).toBe("normal");
   });
   it("still pauses when the run is the one being cut in the background", () => {
     const p = new DevicePolicy();
-    const o = defaultOverride("phone");
-    expect(p.update(signals({ generating: true, backgroundedForMs: 16_000 }), o, 1).status).toBe("paused");
-    expect(p.update(signals({ generating: true, backgroundedForMs: 17_000 }), o, 2).status).toBe("paused");
+    expect(p.update(signals({ generating: true, backgroundedForMs: 16_000 }), 1).status).toBe("paused");
+    expect(p.update(signals({ generating: true, backgroundedForMs: 17_000 }), 2).status).toBe("paused");
   });
 });
 

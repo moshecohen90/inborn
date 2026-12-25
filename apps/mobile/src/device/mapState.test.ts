@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DevicePolicy, HEADLINE_KEYS, defaultOverride, type DeviceSignals, type Recommendation } from "@inborn/core";
-import { memorySwitchShowing, toDeviceState } from "./mapState";
+import { DevicePolicy, HEADLINE_KEYS, type DeviceSignals, type Recommendation } from "@inborn/core";
+import { toDeviceState } from "./mapState";
 import type { GuardState } from "./guard";
 
 const signals = (over: Partial<DeviceSignals> = {}): DeviceSignals => ({
@@ -19,8 +19,8 @@ const signals = (over: Partial<DeviceSignals> = {}): DeviceSignals => ({
 });
 
 function guardState(s: DeviceSignals, policy = new DevicePolicy()): GuardState {
-  const recommendation: Recommendation = policy.update(s, defaultOverride(s.deviceClass), 0);
-  return { battery: s.battery, thermal: s.thermal, memoryPressure: s.memoryPressure, powerSource: s.powerSource, recommendation, deviceClass: s.deviceClass, ramGB: s.ramGB, override: defaultOverride(s.deviceClass), engine: "loaded", explain: null };
+  const recommendation: Recommendation = policy.update(s, 0);
+  return { battery: s.battery, thermal: s.thermal, memoryPressure: s.memoryPressure, powerSource: s.powerSource, recommendation, deviceClass: s.deviceClass, ramGB: s.ramGB, engine: "loaded", explain: null };
 }
 
 describe("toDeviceState (§8.8 banner union from the §6.5 policy)", () => {
@@ -45,7 +45,7 @@ describe("toDeviceState (§8.8 banner union from the §6.5 policy)", () => {
     expect(toDeviceState(guardState(signals({ thermal: "critical" }))).recommendation).toEqual({ kind: "pause", reason: "thermal" });
     expect(toDeviceState(guardState(signals({ memoryPressure: "critical" }))).recommendation).toEqual({ kind: "switchToInstant", reason: "memory", auto: true });
     const p = new DevicePolicy();
-    p.update(signals({ memoryPressure: "critical" }), defaultOverride("phone"), 0);
+    p.update(signals({ memoryPressure: "critical" }), 0);
     p.noteSwitched("fast", "instant", true, "memory");
     expect(toDeviceState(guardState(signals({ memoryPressure: "critical", currentTier: "instant" }), p)).recommendation).toEqual({ kind: "switchToInstant", reason: "memory", auto: true });
     expect(toDeviceState(guardState(signals({ currentTier: "instant" }), p)).recommendation).toEqual({ kind: "switchToInstant", reason: "memory", auto: true });
@@ -56,7 +56,7 @@ describe("toDeviceState (§8.8 banner union from the §6.5 policy)", () => {
   it("background pause and the charger's switch back use the additive kinds", () => {
     expect(toDeviceState(guardState(signals({ pausedInBackground: true }))).recommendation).toEqual({ kind: "paused" });
     const p = new DevicePolicy();
-    p.update(signals({ battery: { level: 0.09, state: "unplugged", lowPowerMode: false } }), defaultOverride("phone"), 0);
+    p.update(signals({ battery: { level: 0.09, state: "unplugged", lowPowerMode: false } }), 0);
     p.noteSwitched("fast", "instant", true);
     const plugged = signals({ battery: { level: 0.09, state: "charging", lowPowerMode: false }, powerSource: "ac", currentTier: "instant" });
     expect(toDeviceState(guardState(plugged, p)).recommendation).toEqual({ kind: "switchBack", auto: true });
@@ -65,7 +65,7 @@ describe("toDeviceState (§8.8 banner union from the §6.5 policy)", () => {
   it("a dismissed line shows nothing while its protections stay in `policy`", () => {
     const p = new DevicePolicy();
     const s = signals({ battery: { level: 0.5, state: "unplugged", lowPowerMode: true }, currentTier: "instant" });
-    p.update(s, defaultOverride("phone"), 0);
+    p.update(s, 0);
     p.dismiss();
     const d = toDeviceState(guardState(s, p));
     expect(d.recommendation).toEqual({ kind: "none" });
@@ -89,16 +89,5 @@ describe("the boot-time RAM floor (F43)", () => {
     const state = toDeviceState(guardState(signals({ currentTier: "instant" }), policy));
     expect(state.policy?.headline).toBe(HEADLINE_KEYS.memorySwitched);
     expect(state.recommendation).toEqual({ kind: "switchToInstant", reason: "memory", auto: true });
-  });
-
-  /* Round 134J: the banner said Fast did not fit, and the picture card under it offered Fast a second later. */
-  it("the memory-switch line hides the picture advice card until the next answer retires it", () => {
-    const p = new DevicePolicy();
-    p.update(signals({ memoryPressure: "warning" }), defaultOverride("phone"), 0);
-    p.noteSwitched("fast", "instant", true, "memory");
-    expect(memorySwitchShowing(toDeviceState(guardState(signals({ memoryPressure: "warning", currentTier: "instant" }), p)))).toBe(true);
-    p.noteAnswered("instant");
-    expect(memorySwitchShowing(toDeviceState(guardState(signals({ memoryPressure: "warning", currentTier: "instant" }), p)))).toBe(false);
-    expect(memorySwitchShowing(toDeviceState(guardState(signals({ currentTier: "instant" }), p)))).toBe(false);
   });
 });

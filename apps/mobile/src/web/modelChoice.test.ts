@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BUNDLED_MANIFEST, offeredOn } from "@inborn/core";
-import { chosenSource, webDeviceProfile, webLanguageUpgrade, webModelChoices, webRoom, webRoomNote, webSheetChoices } from "./modelChoice";
+import { chosenSource, webDeviceProfile, webModelChoices, webRoom, webRoomNote } from "./modelChoice";
 import { classifyDevice, type DeviceGate } from "./deviceGate";
 import type { WebModelSource } from "./modelDelivery";
 import type { ModelStatus } from "./opfs";
@@ -80,43 +80,6 @@ describe("F311 · the browser door offers a choice, best for this device first",
   });
 });
 
-describe("F345 · the chat's Model sheet on the browser names the door's recommendation", () => {
-  /* What the door holds after a reader took the smaller model: Instant loaded, Fast recommended (I14, wave 2). */
-  const door = (g: DeviceGate, installed: string[] = ["instant"]) => webModelChoices({ sources: SOURCES, gate: g, installed, languageCode: "en" });
-  const sheet = (g: DeviceGate, over: { languageCode?: string | null; use?: "chat" | "code" } = {}) =>
-    webSheetChoices({ choices: door(g), gate: g, use: over.use ?? "chat", languageCode: over.languageCode === undefined ? "en" : over.languageCode, currentId: "instant" });
-  const doorPick = (g: DeviceGate) => door(g).find((c) => c.recommended)?.source.id;
-
-  it("recommends what the door recommends, on every browser the gate can describe, even with the other model loaded", () => {
-    const gates = [gate(), gate({ ramGB: null, cores: 10, maxTier: "fast" }), gate({ ramGB: null, cores: 2, maxTier: "fast" }), gate({ ramGB: 4, maxTier: "fast" }), gate({ formFactor: "tablet", ramGB: null, cores: 8, maxTier: "fast" }), gate({ formFactor: "phone", maxTier: "instant", ramGB: 4 })];
-    for (const g of gates) expect(sheet(g).recommended?.model.id, JSON.stringify(g)).toBe(doorPick(g));
-    expect(sheet(gate()).recommended?.model.id).toBe("fast");
-  });
-
-  it("offers every model the door offers as a choice on this browser, and nothing it offers is 'In the app'", () => {
-    const s = sheet(gate());
-    expect([...s.installed, ...s.available].map((c) => c.model.id).sort()).toEqual(door(gate()).map((c) => c.source.id).sort());
-    expect(s.available.map((c) => c.model.id)).toEqual(["fast"]);
-    expect(s.installed.map((c) => c.model.id)).toEqual(["instant"]);
-    expect([...s.installed, ...s.available].every((c) => !c.blocked)).toBe(true);
-    expect(s.unavailable).toEqual([]);
-  });
-
-  it("keeps 'In the app' for what the browser is never offered: the Pro and split Sharp models", () => {
-    expect(sheet(gate()).inTheApp.map((c) => c.model.id)).toEqual(["sharp", "sharp-phi"]);
-    /* A phone's browser runs Instant only, so Fast belongs to the app there, and says so. */
-    expect(sheet(gate({ formFactor: "phone", maxTier: "instant", ramGB: 4 })).inTheApp.map((c) => c.model.id)).toEqual(["fast", "sharp", "sharp-phi"]);
-    expect(sheet(gate()).inTheApp.every((c) => !c.blocked)).toBe(true);
-  });
-
-  it("still follows this chat's language and task, from the same ranking, among what the browser can run", () => {
-    const he = sheet(gate(), { languageCode: "he" });
-    expect(he.recommendedWeak).toBe(true);
-    expect(["instant", "fast"]).toContain(he.recommended?.model.id);
-    expect(he.recommended?.model.id).toBe(webModelChoices({ sources: SOURCES, gate: gate(), languageCode: "he" }).find((c) => c.recommended)?.source.id);
-  });
-});
-
 describe("F346 · the site's browser rule is the gate's rule", () => {
   const offers = (userAgent: string, over: Partial<Parameters<typeof classifyDevice>[0]> = {}) =>
     webModelChoices({ sources: SOURCES, gate: classifyDevice({ userAgent, webgpu: false, ...over }), languageCode: "en" }).map((c) => c.source.id);
@@ -131,31 +94,7 @@ describe("F346 · the site's browser rule is the gate's rule", () => {
   });
 });
 
-describe("F346 · the browser chat's language notice names a model this browser runs", () => {
-  const choicesFor = (g: DeviceGate) => webModelChoices({ sources: SOURCES, gate: g, installed: ["instant"], languageCode: "en" });
-  const upgrade = (g: DeviceGate, languageCode: string) => webLanguageUpgrade({ choices: choicesFor(g), gate: g, use: "chat", languageCode, currentId: "instant" });
-  it("a Spanish chat on Instant is offered Fast, which this browser runs and rates Spanish good", () => {
-    for (const code of ["es", "fr", "it", "ja", "ru", "ar"]) {
-      const u = upgrade(gate(), code);
-      expect(u?.better.model.id, code).toBe("fast");
-      /* Instant's Japanese came down to none in catalog v8 (round 127); the offer is the same. */
-      expect(u?.from, code).toBe(code === "ja" ? "none" : "basic");
-      expect(u?.better.reason.installed, code).toBe(false);
-    }
-  });
-  it("offers nothing when nothing here does better: Hebrew (none on both), or a phone browser that runs Instant only", () => {
-    expect(upgrade(gate(), "he")).toBeNull();
-    expect(upgrade(gate({ formFactor: "phone", maxTier: "instant", ramGB: 4 }), "es")).toBeNull();
-  });
-  it("then the sheet's own pick is weak, which is the only case the chat says nothing here is good at it", () => {
-    const g = gate();
-    const sheetFor = (languageCode: string) => webSheetChoices({ choices: choicesFor(g), gate: g, use: "chat", languageCode, currentId: "instant" });
-    expect(sheetFor("es").recommendedWeak).toBe(false);
-    expect(sheetFor("he").recommendedWeak).toBe(true);
-  });
-});
-
-describe("F13 · the offer, the vault and the sheet lead with the model that fits the free space", () => {
+describe("F13 · the offer and the vault lead with the model that fits the free space", () => {
   const MB = 1024 ** 2;
   const missing: ModelStatus[] = SOURCES.map(() => ({ kind: "missing" }));
   const quota = (free: number) => ({ quota: 10_000 * MB, usage: 10_000 * MB - free, persisted: null });
@@ -169,14 +108,6 @@ describe("F13 · the offer, the vault and the sheet lead with the model that fit
     expect(note).toMatchObject({ skipped: { id: "fast" }, picked: { id: "instant" }, freeBytes: 944 * MB });
     /* The same number the door's own no-space line prints for Fast: file plus 256 MB of headroom. */
     expect(note!.neededBytes).toBe(SOURCES.find((s) => s.id === "fast")!.bytes + 256 * MB);
-  });
-
-  it("the Model sheet ranks with the same room, so it names Instant too", () => {
-    const room = at(944 * MB);
-    const choices = webModelChoices({ sources: SOURCES, gate: gate(), languageCode: "en", room });
-    const sheet = webSheetChoices({ choices, gate: gate(), use: "chat", languageCode: "en", currentId: null, room });
-    expect(sheet.recommended?.model.id).toBe("instant");
-    expect(sheet.room?.skipped.id).toBe("fast");
   });
 
   it("at 105 MB nothing fits: the ranking stays, and there is no note (the no-space door speaks)", () => {

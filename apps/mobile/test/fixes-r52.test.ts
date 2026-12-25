@@ -51,7 +51,7 @@ describe("F243 · §9.4's 44 pt touch target holds in the primitives every scree
 
   it("the controls the review measured under 44 press through a target that is not", () => {
     for (const [file, names] of [
-      ["screens/Chat.tsx", ["chipTarget", "noticeBtn", "suggestion"]],
+      ["components/chat/Composer.tsx", ["lineAction"]],
       ["screens/paywall/PaywallScreen.tsx", ["headerBtn", "legalLink"]],
       /* detailsBtn arrived with the browser strip (F239, fix-mosheai) at 28; the strip is 44 tall anyway. */
       ["web/WebShell.tsx", ["getApp", "detailsBtn"]],
@@ -107,10 +107,7 @@ describe("F241 · the empty chat is not pinned to the composer", () => {
 });
 
 describe("F247 · the sealed green means the seal and nothing else (§9.9)", () => {
-  it("selection and 'in use' are told by ink weight, in the sheet and in the vault", () => {
-    const sheet = source("components/chat/ModelSheet.tsx");
-    expect(sheet).toContain("borderColor: choice.current ? theme.text : theme.border");
-    expect(sheet).not.toMatch(/theme\.sealed/);
+  it("selection and 'in use' are told by ink weight in the vault", () => {
     const card = source("screens/vault/ModelCard.tsx");
     /* F346: the card an "install X" link opened the vault for is marked in accent, still never in the sealed green. */
     expect(card).toContain("borderColor: highlighted ? theme.accent : active ? theme.text : theme.border");
@@ -129,23 +126,11 @@ describe("F247 · the sealed green means the seal and nothing else (§9.9)", () 
   });
 });
 
-describe("F244, F248 · a browser reader is not offered what the browser cannot do", () => {
-  it("a model this tier cannot install is dimmed like one it cannot run", () => {
-    /* F345: a model the browser does offer is a choice, not a dimmed row; only what it cannot take stays dim. */
-    expect(source("components/chat/ModelSheet.tsx")).toContain("const dim = !!choice.blocked || (managed && !choice.current && !onChoose);");
-  });
-});
-
 describe("F250 · no second empty state", () => {
   it("the documents readout gives way to the screen's own empty state", () => {
     const docs = source("screens/documents/DocumentsScreen.tsx");
     expect(docs).toMatch(/\{state\.documents\.length \? <Text[^>]*>\{t\("documents\.storage"/);
     expect(docs).toContain('testID="documents-empty"');
-    expect(docs.indexOf('testID="documents-empty"')).toBeLessThan(docs.indexOf('testID="embedder-card"'));
-  });
-
-  it("the index card is a card, not a glowing one (§9.9)", () => {
-    expect(source("screens/documents/DocumentsScreen.tsx")).toMatch(/testID="embedder-card"[\s\S]{0,120}borderColor: theme\.border/);
   });
 });
 

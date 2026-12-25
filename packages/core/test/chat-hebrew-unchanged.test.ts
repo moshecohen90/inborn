@@ -13,7 +13,7 @@ const ENGLISH = "What is the capital of France? Answer in one sentence please.";
 function send(text: string, familySafe = true): { refused: boolean; system: string; messages: Message[] } {
   if (screenText(text, familySafe).flagged) return { refused: true, system: "", messages: [] };
   const length = planAnswerLength({ text, use: detectUse({ text }), continuing: false });
-  const system = turnSystemPrompt({ familySafe, tier: "instant", photos: false, languageHint: languageHint(text), length: length.instruction });
+  const system = turnSystemPrompt({ familySafe, tier: "instant", languageHint: languageHint(text), length: length.instruction });
   const { messages } = buildPrompt({ system, messages: [{ id: "1", role: "user", content: text }], nCtx: 4096 });
   return { refused: false, system, messages };
 }

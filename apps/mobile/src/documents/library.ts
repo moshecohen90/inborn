@@ -1,13 +1,10 @@
 import {
-  EmbedLanes,
   ExtractError,
   Retriever,
   assertImportable,
   buildRagPrompt,
   chunkFor,
-  chunkingOf,
   citationsForAnswer,
-  embedBudget,
   filePages,
   indexDocument,
   isAboutAttachment,
@@ -17,13 +14,9 @@ import {
   isRelevant,
   relevanceDoors,
   newId,
-  reindexFrom,
-  reembedFrom,
-  reembedStored,
-  rebuildKind,
   planWholeFile,
   readWholeFile,
-  vectorsValidUpTo,
+  wholeFileHits,
   wholeFilePrompt,
   wholeFitTokens,
   isSearchable as searchable,
@@ -32,19 +25,16 @@ import {
   type EmbeddingStore,
   type IndexProgress,
   type Message,
-  type NoPassageOpeners,
   type OpenedDocument,
   type RagPrompt,
   type ReadOptions,
+  type RetrievalHit,
   type TextExtractor,
   type WholeFilePlan,
 } from "@inborn/core";
 import { MemoryEmbeddingStore } from "@inborn/core";
 import { openRagStore, ragStoreKind } from "./db";
-import type { AnsweredMidReindex } from "../lib/reindexNotice";
-import { resolveEmbedder, type ResolvedEmbedder } from "./embedder";
 import { createExtractors, nativeOcr } from "./extract";
-import { charsByPage, pageHits } from "./pagePhoto";
 import { findDuplicate } from "./dedupe";
 import { copyIntoLibrary, deleteFile, missingSource, readHead, resolveDocUri, restoreFiles, sha256Of, sizeOf, storedDocPath, whenStored } from "./files";
 import { readPrefs, writePrefs, type DocumentPrefs } from "./prefs";
@@ -53,12 +43,10 @@ import type { AttachmentBlock } from "../lib/docsGate";
 
 /** Free tier attaches one file of up to 20 pages (spec §7.3); Pro indexes everything, page by page. */
 export const FREE_PAGE_CAP = 20;
-/* The chunk size a word index is cut to: the index model's own, so its later rebuild keeps the same passages. */
+/* The size every stored index was cut to, so an old and a new file give passages of one length. */
 const WORD_INDEX_CONTEXT = 512;
 /** Attachment keys with this prefix belong to a chat not created yet and are never saved. */
 export const RAM_ATTACH_PREFIX = "ram:";
-
-export type EmbedderStatus = { kind: "ready"; path: string } | { kind: "missing" } | { kind: "loading" } | { kind: "failed"; error: string };
 
 export interface AttachmentState {
   hasAttachment: boolean;
@@ -73,8 +61,6 @@ export interface AttachmentState {
 export interface LibraryState {
   documents: DocumentRecord[];
   progress: Map<string, IndexProgress>;
-  embedder: EmbedderStatus;
-  strict: boolean;
   attachments: Record<string, string[]>;
   storeKind: string;
 }
@@ -84,31 +70,18 @@ export const canCiteMarkers = (modelId: string | undefined): boolean => modelId 
 
 export interface AskOptions {
   docIds?: string[];
-  strict?: boolean;
   history?: Message[];
   nCtx?: number;
   systemPrompt?: string;
   answerLanguage?: string;
   /** False for Instant: it never places [n] marks, so the prompt does not ask and the chips show as plain sources (models run D15). */
   citeMarkers?: boolean;
-  /** What a reply with no passage opens with, in the UI language (`noPassageOpeners`). */
-  openers?: NoPassageOpeners;
-  /** False when `openers` are not in the question's language (`buildRagPrompt`). */
-  quoteOpener?: boolean;
-  /** A page with only crumbs of text and no picture for the model: all of its text goes in, under the thin-page rule. */
-  page?: { docId: string; page: number };
-  /** The model also sees the picture of the page the passages come from. */
-  pagePicture?: boolean;
 }
 
 export interface AskResult {
   prompt: RagPrompt;
-  /** Milliseconds spent embedding the question and ranking. */
+  /** Milliseconds spent ranking the passages. */
   retrieveMs: number;
-  /** Set when some searched documents are still being rebuilt for a new embedder, for "Still re-indexing N of M documents". */
-  reindexing?: AnsweredMidReindex;
-  /** No index model: the documents were searched by their words only, which the answer must say. */
-  lexical?: boolean;
   /** The question was about the attached file itself, so the passages are its opening, not matches (`groundedCitations`). */
   overview?: boolean;
 }
@@ -127,40 +100,37 @@ export interface WholeFileResult {
 /** A pending or running indexing job. */
 interface Job {
   abort: AbortController;
-  ocr: boolean;
-  /** "rebuild" re-embeds a document already searchable for a new embedder; "read" is a first read or a user's resume. */
-  kind: "read" | "rebuild";
-  /** A rebuild stopped for the user's own work; it goes back in the queue and resumes from its committed page. */
-  yielded?: boolean;
+  /** Every page is read again from the first: a scan an older version never read. */
+  startOver: boolean;
+}
+
+/** All of a file's passages are stored: whatever an older version still wanted to do to them, it is searchable as it is. */
+function settled(doc: DocumentRecord): DocumentRecord {
+  const done: DocumentRecord = { ...doc, status: "indexed" };
+  delete done.reindexFrom;
+  delete done.vectorPages;
+  delete done.error;
+  return done;
 }
 
 /**
- * The document library (spec §5.5, S40): import → extract → (OCR) → chunk → embed → store, one document at a time,
- * with cancel/resume, strict mode, per-chat attachments and the retrieval + prompt for a question.
+ * The document library (spec §5.5, S40): import → extract → (OCR) → chunk → store, one document at a time, with
+ * cancel/resume, per-chat attachments and the retrieval + prompt for a question. Files are searched by their words.
  */
 export class DocumentLibrary {
   private store: EmbeddingStore | null = null;
   private extractors: TextExtractor[] = createExtractors();
-  private embedderRef: ResolvedEmbedder | null = null;
-  /* Questions and the index queue share the one embedder; a question never waits behind the queue (QA F353). */
-  private lanes: EmbedLanes | null = null;
   private retriever: Retriever | null = null;
   private docs = new Map<string, DocumentRecord>();
   private progress = new Map<string, IndexProgress>();
   private jobs = new Map<string, Job>();
   private queue: string[] = [];
   private running = false;
-  private current: { id: string; job: Job } | null = null;
-  /* Rebuilds of the documents a question or an attachment is about, run before the other rebuilds. */
-  private urgent = new Set<string>();
   private listeners = new Set<() => void>();
   private prefs: DocumentPrefs = readPrefs();
-  private pageCharsCache = new Map<string, { key: string; chars: Map<number, number> }>();
   private booted: Promise<void> | null = null;
   private disposed = false;
-  private stopWatching: (() => void) | null = null;
   private storeKind: string = ragStoreKind();
-  embedder: EmbedderStatus = { kind: "loading" };
 
   ready(): Promise<void> {
     return (this.booted ??= this.boot());
@@ -189,50 +159,16 @@ export class DocumentLibrary {
       } else this.docs.set(d.id, doc);
     }
     await restoreFiles(new Set([...this.docs.values()].flatMap((d) => (d.uri ? [d.uri] : []))));
-    await this.refreshEmbedder();
-    this.notify();
-    const mod = await import("./embedder");
-    /* The model can land or leave from the vault screen or a dev hook; without this the first ask kept failing with `no-embedder` until a relaunch (and a removal kept "ready", QA O9). */
-    if (this.disposed || !("watchEmbedder" in mod)) return;
-    this.stopWatching = (mod as { watchEmbedder: (cb: () => void) => () => void }).watchEmbedder(() => void this.refreshEmbedder());
-  }
-
-  async refreshEmbedder(): Promise<void> {
-    if (this.disposed) return;
-    const mod = await import("./embedder");
-    const resolved = "resolveEmbedderAsync" in mod ? await (mod as { resolveEmbedderAsync: () => Promise<ResolvedEmbedder | null> }).resolveEmbedderAsync() : resolveEmbedder();
-    if (this.disposed) return;
-    const previous = this.embedderRef;
-    if (previous && previous.path !== resolved?.path) void previous.embedder.unload().catch(() => undefined);
-    this.embedderRef = resolved;
-    this.lanes = resolved ? new EmbedLanes(resolved.embedder) : null;
-    this.retriever = null;
-    this.embedder = resolved ? { kind: "ready", path: resolved.path } : { kind: "missing" };
-    this.reindexStale();
+    this.finishOldIndexes();
     this.notify();
   }
 
-  /**
-   * A document whose vectors came from another embedder is rebuilt with this one on the first open after the update;
-   * with no embedder yet it waits as "no-embedder", which the chat already turns into "install the document index".
-   */
-  private reindexStale(): void {
+  /** What an older version left half done: stored passages are searched as they are, the rest (unread scans too) is read. */
+  private finishOldIndexes(): void {
     for (const doc of this.docs.values()) {
-      if (this.jobs.has(doc.id)) continue;
-      /* A file an older build never read for want of the index model is read now, by its words if need be (round 93). */
-      if (doc.status === "failed" && doc.error === "no-embedder") {
-        this.enqueue(doc.id, doc.ocrPages > 0);
-        continue;
-      }
-      /* Without an index model every index is searched by its words (`ask`), so nothing is rebuilt until one lands. */
-      if (!this.embedderRef) continue;
-      const kind = doc.reindexFrom ? "none" : rebuildKind(doc, this.embedderRef.embedder, this.chunking());
-      /* A rebuild stopped by a kill or the background resumes at its last committed page, not from zero. */
-      if (kind === "none" && !doc.reindexFrom) continue;
-      const queued = kind === "vectors" ? reembedFrom(doc) : kind === "full" ? reindexFrom(doc) : doc;
-      this.commit(queued);
-      /* A vectors-only rebuild reads no page, so a scan is not OCRed again. */
-      this.enqueue(doc.id, queued.vectorPages === undefined && doc.ocrPages > 0, undefined, "rebuild");
+      if (doc.vectorPages !== undefined) this.commit(settled(doc));
+      else if (doc.reindexFrom || (doc.status === "failed" && doc.error === "no-embedder")) this.enqueue(doc.id);
+      else if (doc.status === "needs-ocr" && nativeOcr()) this.enqueue(doc.id, { startOver: true });
     }
   }
 
@@ -246,7 +182,7 @@ export class DocumentLibrary {
   }
 
   state(): LibraryState {
-    return { documents: [...this.docs.values()].sort((a, b) => b.addedAt - a.addedAt), progress: this.progress, embedder: this.embedder, strict: this.prefs.strict, attachments: this.prefs.attachments, storeKind: this.storeKind };
+    return { documents: [...this.docs.values()].sort((a, b) => b.addedAt - a.addedAt), progress: this.progress, attachments: this.prefs.attachments, storeKind: this.storeKind };
   }
 
   document(id: string): DocumentRecord | undefined {
@@ -262,16 +198,9 @@ export class DocumentLibrary {
     writePrefs({ ...this.prefs, attachments });
   }
 
-  setStrict(v: boolean): void {
-    this.prefs.strict = v;
-    this.savePrefs();
-    this.notify();
-  }
-
   attach(chatId: string, docId: string): void {
     const list = this.prefs.attachments[chatId] ?? [];
     if (!list.includes(docId)) this.prefs.attachments[chatId] = [...list, docId];
-    this.prioritize([docId]);
     this.savePrefs();
     this.notify();
   }
@@ -310,7 +239,7 @@ export class DocumentLibrary {
    */
   attachmentState(chatId: string): AttachmentState {
     const docs = this.attachedTo(chatId);
-    /* A document being rebuilt for a new embedder is answered from meanwhile; only a first read is waited for (QA F353). */
+    /* An old index being read again is answered from meanwhile; only a first read is waited for (QA F353). */
     const reading = docs.filter((d) => (this.jobs.has(d.id) || d.status === "queued" || d.status === "indexing") && !d.reindexFrom);
     const indexing = reading.length > 0;
     const hasIndex = docs.some(searchable);
@@ -318,24 +247,14 @@ export class DocumentLibrary {
     const blocked: AttachmentBlock =
       hasIndex || indexing
         ? null
-        : /* A picture holds no text to index; the answer is the Photo button, not OCR, whether or not OCR already ran. */
-          unread.length > 0 && unread.every((d) => d.kind === "image")
-          ? "image"
-          : docs.some((d) => d.status === "needs-ocr")
-            ? "needs-ocr"
-            : /* Reading is over and nothing came out: an unreadable scan holds no source, so the turn must not go out as if it did (QA F302). */
-              unread.some((d) => d.status === "empty")
-              ? "no-text"
-              : null;
+        : /* Reading is over and nothing came out: an unreadable scan holds no source, so the turn must not go out as if it did (QA F302). */
+          unread.some((d) => d.status === "empty" || d.status === "needs-ocr")
+          ? "no-text"
+          : null;
     return { hasAttachment: docs.length > 0, hasIndex, indexing, blocked, reading: reading.length };
   }
 
   /** Resolves once nothing attached to this chat is queued or being read, so the answer can see what the user attached. */
-  /** Attached documents not yet searchable with the current index model: queued, being read, or rebuilt for it. */
-  attachmentsIndexing(chatId: string): number {
-    return this.attachedTo(chatId).filter((d) => this.jobs.has(d.id) || d.status === "queued" || d.status === "indexing" || !!d.reindexFrom).length;
-  }
-
   whenAttachmentsRead(chatId: string, signal?: AbortSignal): Promise<void> {
     if (!this.attachmentState(chatId).indexing || signal?.aborted) return Promise.resolve();
     return new Promise((resolve) => {
@@ -354,7 +273,7 @@ export class DocumentLibrary {
   // ---- import -------------------------------------------------------------------
 
   /** Copies the file in, sniffs it, records it and queues indexing. Failures are recorded on the document, never thrown. */
-  async importFile(sourceUri: string, name: string, opts: { ocr?: boolean; pageCap?: number } = {}): Promise<DocumentRecord> {
+  async importFile(sourceUri: string, name: string, opts: { pageCap?: number } = {}): Promise<DocumentRecord> {
     await this.ready();
     const id = newId();
     const bytes = sizeOf(sourceUri);
@@ -381,14 +300,14 @@ export class DocumentLibrary {
           delete fresh.error;
           delete fresh.reindexFrom;
           this.commit(fresh);
-          this.enqueue(twin.id, opts.ocr ?? false, opts.pageCap);
+          this.enqueue(twin.id, { pageCap: opts.pageCap });
           return this.docs.get(twin.id) ?? fresh;
         }
         if (uri !== twin.uri && twinGone) this.commit({ ...twin, uri });
         else if (uri !== twin.uri) deleteFile(uri);
         /* A twin that never got an index is read again here: adding the file a second time is what a user does about it,
-           and before this it was the one action that could not help (QA F138). OCR stays a decision the user makes. */
-        if (twin.chunkCount === 0 && twin.status !== "needs-ocr") this.resume(twin.id, { ocr: opts.ocr ?? false });
+           and before this it was the one action that could not help (QA F138). */
+        if (twin.chunkCount === 0) this.resume(twin.id);
         return this.docs.get(twin.id) ?? twin;
       }
       doc = { ...base, kind, uri, sha256 };
@@ -400,7 +319,7 @@ export class DocumentLibrary {
     this.docs.set(id, doc);
     await this.store!.putDocument(doc);
     this.notify();
-    if (doc.status === "queued") this.enqueue(id, opts.ocr ?? false, opts.pageCap);
+    if (doc.status === "queued") this.enqueue(id, { pageCap: opts.pageCap });
     return doc;
   }
 
@@ -408,42 +327,15 @@ export class DocumentLibrary {
 
   private pageCaps = new Map<string, number>();
 
-  private enqueue(id: string, ocr: boolean, pageCap?: number, kind: "read" | "rebuild" = "read", resumed = false): void {
+  private enqueue(id: string, opts: { startOver?: boolean; pageCap?: number } = {}): void {
     if (this.jobs.has(id)) return;
-    this.jobs.set(id, { abort: new AbortController(), ocr, kind });
+    this.jobs.set(id, { abort: new AbortController(), startOver: opts.startOver ?? false });
     const doc = this.docs.get(id);
     if (doc && doc.status !== "queued") this.commit({ ...doc, status: "queued" });
-    if (pageCap) this.pageCaps.set(id, pageCap);
+    if (opts.pageCap) this.pageCaps.set(id, opts.pageCap);
     else this.pageCaps.delete(id);
-    if (resumed) this.queue.unshift(id);
-    else this.queue.push(id);
-    this.order();
-    /* A file the user just added is read before any rebuild, even one already running: its turn waits for it, theirs does not. */
-    if (kind === "read") this.yieldRebuild(true);
+    this.queue.push(id);
     void this.pump();
-  }
-
-  /* Stable: reads first, then the rebuilds a question is about, then the rest in the order they came. */
-  private order(): void {
-    const rank = (id: string) => (this.jobs.get(id)?.kind !== "rebuild" ? 0 : this.urgent.has(id) ? 1 : 2);
-    this.queue.sort((a, b) => rank(a) - rank(b));
-  }
-
-  /** A running rebuild stops at its next text, keeps every page it committed and goes back in the queue. */
-  private yieldRebuild(forRead: boolean): void {
-    const cur = this.current;
-    if (!cur || cur.job.kind !== "rebuild" || (!forRead && this.urgent.has(cur.id)) || !this.queue.length) return;
-    cur.job.yielded = true;
-    cur.job.abort.abort();
-  }
-
-  /** The documents a question or an attachment is about are rebuilt before the rest of the library. */
-  private prioritize(ids: string[]): void {
-    const rebuilding = ids.filter((id) => this.jobs.get(id)?.kind === "rebuild" && !this.urgent.has(id));
-    if (!rebuilding.length) return;
-    for (const id of rebuilding) this.urgent.add(id);
-    this.order();
-    this.yieldRebuild(false);
   }
 
   private async pump(): Promise<void> {
@@ -454,67 +346,20 @@ export class DocumentLibrary {
         const id = this.queue.shift()!;
         const job = this.jobs.get(id);
         if (!job) continue;
-        this.current = { id, job };
         await this.runJob(id, job);
-        this.current = null;
         this.jobs.delete(id);
-        if (job.yielded && !this.disposed && this.docs.has(id)) this.enqueue(id, job.ocr, undefined, "rebuild", true);
-        else this.urgent.delete(id);
         /* The job outlives its last commit, so a turn waiting on "nothing is being read any more" needs this one. */
         this.notify();
       }
     } finally {
-      this.current = null;
       this.running = false;
     }
   }
 
-  private chunking(): string {
-    return chunkingOf(chunkFor(this.embedderRef?.contextTokens ?? WORD_INDEX_CONTEXT));
-  }
-
-  /* A yielded rebuild is still waiting, not stopped by the user, so its record never reads "cancelled". */
-  private settle(job: Job, result: DocumentRecord): void {
-    this.progress.delete(result.id);
-    this.commit(job.yielded && result.status === "cancelled" ? { ...result, status: "queued" } : result);
-    this.retriever?.invalidate();
-  }
-
-  /** Only the vectors change: the stored passages are re-embedded page by page, nothing is read again. */
-  private async reembed(job: Job, doc: DocumentRecord, store: EmbeddingStore, note: string): Promise<void> {
-    const started = Date.now();
-    const rebuilt = await reembedStored({
-      doc,
-      store,
-      embedder: this.lanes!.index,
-      signal: job.abort.signal,
-      ...(doc.vectorPages !== undefined ? { chunking: this.chunking() } : {}),
-      onProgress: (p) => {
-        this.progress.set(doc.id, p);
-        const current = this.docs.get(doc.id);
-        if (current) this.docs.set(doc.id, { ...current, status: "indexing", vectorPages: p.page });
-        if (p.phase === "store") this.retriever?.invalidate();
-        this.notify();
-      },
-    }).catch((e: unknown) => {
-      console.warn(`[documents] ${doc.name}: re-embedding stored passages failed`, e);
-      return null;
-    });
-    if (!rebuilt) return;
-    const pages = Math.max(1, rebuilt.indexedPages);
-    console.log(`[documents] ${doc.name}: ${rebuilt.status} (re-embedded ${rebuilt.chunkCount} stored passages, ${note}) · ${Date.now() - started} ms (${Math.round((Date.now() - started) / pages)} ms/page)`);
-    this.settle(job, rebuilt);
-  }
-
   private async runJob(id: string, job: Job): Promise<void> {
-    let doc = this.docs.get(id);
+    const doc = this.docs.get(id);
     const store = this.store;
     if (!doc || !store) return;
-    if (doc.vectorPages !== undefined && doc.reindexFrom) {
-      if (this.lanes && !job.ocr) return this.reembed(job, doc, store, "passages unchanged");
-      /* "Run OCR" re-reads every page, so the passages kept for a vectors-only rebuild go with it. */
-      if (job.ocr) doc = reindexFrom(doc);
-    }
     const extractor = this.extractors.find((x) => x.supports(doc.kind));
     if (!extractor) {
       this.commit({ ...doc, status: "failed", error: "unsupported" });
@@ -522,11 +367,8 @@ export class DocumentLibrary {
     }
     /* Bytes no longer held (a desktop blob after a reload, a web record from before round 101): only the stored passages are left. */
     if (missingSource(doc.uri ? resolveDocUri(doc.uri) : "")) {
-      if (!this.lanes || !(doc.reindexFrom || doc.chunkCount > 0)) {
-        this.commit({ ...doc, status: "failed", error: "missing" });
-        return;
-      }
-      return this.reembed(job, doc, store, "source not held");
+      this.commit(searchable(doc) ? settled(doc) : { ...doc, status: "failed", error: "missing" });
+      return;
     }
     let opened: OpenedDocument & { render?: (index: number) => Promise<string> };
     try {
@@ -536,33 +378,32 @@ export class DocumentLibrary {
       this.commit({ ...doc, status: reason === "empty" ? "empty" : "failed", error: reason });
       return;
     }
-    const ocrEngine = job.ocr ? nativeOcr() : null;
+    const ocrEngine = nativeOcr();
     const ocr = ocrEngine && opened.render ? { engine: ocrEngine, languages: await ocrEngine.languages(), render: opened.render } : undefined;
     const started = Date.now();
     const result = await indexDocument({
-      /* A rebuild of a scan re-reads it with OCR from its committed page; only a user's "Run OCR" starts over. */
-      doc: job.ocr && !doc.reindexFrom ? { ...doc, indexedPages: 0, chunkCount: 0, ocrPages: 0, flaggedLines: 0 } : doc,
+      doc: job.startOver ? { ...doc, indexedPages: 0, chunkCount: 0, ocrPages: 0, flaggedLines: 0 } : doc,
       opened,
-      /* No index model: the file is still read and kept by its words, never left unread (round 93). */
-      embedder: this.lanes?.index ?? null,
+      embedder: null,
       store,
       ocr,
       signal: job.abort.signal,
       maxPages: this.pageCaps.get(id),
-      chunk: chunkFor(this.embedderRef?.contextTokens ?? WORD_INDEX_CONTEXT),
+      chunk: chunkFor(WORD_INDEX_CONTEXT),
       onProgress: (p) => {
         this.progress.set(id, p);
         const current = this.docs.get(id);
         if (current) this.docs.set(id, { ...current, status: "indexing", indexedPages: p.page, pages: p.pages, chunkCount: p.chunks });
-        /* A rebuilt page moves from word-only to full search; the next question loads it. */
         if (current?.reindexFrom && p.phase === "store") this.retriever?.invalidate();
         this.notify();
       },
     });
     await opened.close().catch(() => undefined);
     const pages = Math.max(1, result.indexedPages);
-    console.log(`[documents] ${doc.name}: ${result.status}${result.embedModel === LEXICAL_INDEX_ID ? " (words only, no index model)" : ""}${result.error ? ` (${result.error})` : ""} · ${result.indexedPages}/${result.pages} pages · ${result.chunkCount} chunks · ${Date.now() - started} ms (${Math.round((Date.now() - started) / pages)} ms/page)`);
-    this.settle(job, result);
+    console.log(`[documents] ${doc.name}: ${result.status}${result.error ? ` (${result.error})` : ""} · ${result.indexedPages}/${result.pages} pages · ${result.chunkCount} chunks · ${Date.now() - started} ms (${Math.round((Date.now() - started) / pages)} ms/page)`);
+    this.progress.delete(id);
+    this.commit(result);
+    this.retriever?.invalidate();
   }
 
   /* A copy made a moment ago can still read back as 0 bytes on Android; a non-empty file gets one more try. */
@@ -584,21 +425,13 @@ export class DocumentLibrary {
   }
 
   cancel(id: string): void {
-    const job = this.jobs.get(id);
-    if (job) job.yielded = false;
-    job?.abort.abort();
+    this.jobs.get(id)?.abort.abort();
     this.queue = this.queue.filter((q) => q !== id);
   }
 
-  /** Resumes a cancelled/failed document from its committed page (or re-runs a scan with OCR). */
-  resume(id: string, opts: { ocr?: boolean } = {}): void {
-    const doc = this.docs.get(id);
-    if (!doc || this.jobs.has(id)) return;
-    this.enqueue(id, opts.ocr ?? false, undefined, doc.reindexFrom && !opts.ocr ? "rebuild" : "read");
-  }
-
-  runOcr(id: string): void {
-    this.resume(id, { ocr: true });
+  /** Resumes a cancelled/failed document from its committed page. */
+  resume(id: string): void {
+    if (this.docs.has(id)) this.enqueue(id);
   }
 
   async remove(id: string): Promise<void> {
@@ -613,60 +446,52 @@ export class DocumentLibrary {
     this.notify();
   }
 
-  /**
-   * Delete everything (§5.7): no job, watcher or loaded model of this library outlives the wipe, and nothing it holds
-   * writes again. The model is released only once the aborted job has stopped, never under a running embedding.
-   */
+  /** Delete everything (§5.7): no job of this library outlives the wipe, and nothing it holds writes again. */
   async dispose(): Promise<void> {
     this.disposed = true;
-    this.stopWatching?.();
-    this.stopWatching = null;
     this.queue = [];
     for (const job of this.jobs.values()) job.abort.abort();
     this.retriever = null;
-    this.lanes = null;
-    const embedder = this.embedderRef?.embedder;
-    this.embedderRef = null;
     for (let i = 0; this.running && i < 50; i++) await new Promise((r) => setTimeout(r, 100));
-    if (!this.running) await embedder?.unload().catch(() => undefined);
-  }
-
-  /** Releases the embedding context (called when the app goes idle; the next index or question reloads it). */
-  async unloadEmbedder(): Promise<void> {
-    await this.embedderRef?.embedder.unload();
   }
 
   // ---- questions ----------------------------------------------------------------
 
-  /** Retrieval + the fenced prompt for a question; `noAnswer` in strict mode means "say not found" without the model. */
+  /** Retrieval + the fenced prompt for a question; `noAnswer` means "say not found" without the model. */
   async ask(question: string, o: AskOptions = {}): Promise<AskResult> {
     await this.ready();
     if (!this.store) throw new Error("no-store");
     const store = this.store;
-    /* No index model: the same retriever over words alone, with every vector set aside (round 93). */
-    const lexical = !this.embedderRef || !this.lanes;
-    const retriever = (this.retriever ??= lexical ? new Retriever(store, lexicalEmbedder) : new Retriever(store, this.lanes!.query, embedBudget(this.embedderRef!.contextTokens)));
-    const indexed = this.state().documents.filter(searchable);
-    const docIds = o.docIds?.length ? o.docIds.filter((id) => { const d = this.docs.get(id); return !!d && searchable(d); }) : indexed.map((d) => d.id);
-    const rebuilding = lexical ? [] : docIds.map((id) => this.docs.get(id)!).filter((d) => d.reindexFrom);
-    if (o.docIds?.length) this.prioritize(rebuilding.map((d) => d.id));
-    const vectorPages = lexical ? Object.fromEntries(docIds.map((id) => [id, 0])) : Object.fromEntries(rebuilding.map((d) => [d.id, vectorsValidUpTo(d)]));
+    const retriever = (this.retriever ??= new Retriever(store, lexicalEmbedder));
+    const docIds = (o.docIds?.length ? o.docIds : [...this.docs.keys()]).filter((id) => {
+      const d = this.docs.get(id);
+      return !!d && searchable(d);
+    });
     /* "What is this file about?" names no subject a passage could match: it is handed the files' opening instead. */
     const overview = !!o.docIds?.length && docIds.length > 0 && isAboutAttachment(question);
     const started = Date.now();
-    let hits = !docIds.length ? [] : overview ? openingHits(await Promise.all(docIds.map((id) => store.chunksOf(id)))) : await retriever.retrieve(question, { docIds, vectorPages });
+    /* Vectors an older version stored are set aside: 0 pages of each document are searched by them. */
+    const vectorPages = Object.fromEntries(docIds.map((id) => [id, 0]));
+    const hits = !docIds.length ? [] : overview ? openingHits(await Promise.all(docIds.map((id) => store.chunksOf(id)))) : await retriever.retrieve(question, { docIds, vectorPages });
     const retrieveMs = Date.now() - started;
-    const strict = o.strict ?? this.prefs.strict;
-    const embedderId = lexical ? LEXICAL_INDEX_ID : this.embedderRef!.embedder.id;
-    const doors = relevanceDoors(embedderId);
-    const thin = o.page && docIds.includes(o.page.docId) ? o.page : null;
-    if (thin) hits = pageHits(await store.chunksOf(thin.docId), thin.page, hits.filter((h) => overview || isRelevant(h, doors)));
-    const only = overview && !thin && docIds.length === 1 && hits.length ? this.docs.get(docIds[0]!) : undefined;
+    const doors = relevanceDoors(LEXICAL_INDEX_ID);
+    const only = overview && docIds.length === 1 && hits.length ? this.docs.get(docIds[0]!) : undefined;
     const opening = only ? { pages: Math.max(...hits.map((h) => h.chunk.page)), of: only.pages } : undefined;
-    const prompt = buildRagPrompt({ question, hits, docs: this.docs, strict, embedderId, nCtx: o.nCtx ?? 4096, history: o.history, systemPrompt: o.systemPrompt, answerLanguage: o.answerLanguage, citeMarkers: o.citeMarkers, overview: overview || !!thin, openers: o.openers, thinPage: !!thin, pagePicture: o.pagePicture, opening, quoteOpener: o.quoteOpener });
+    const shape = { question, docs: this.docs, embedderId: LEXICAL_INDEX_ID, nCtx: o.nCtx ?? 4096, history: o.history, systemPrompt: o.systemPrompt, answerLanguage: o.answerLanguage, citeMarkers: o.citeMarkers };
+    let prompt = buildRagPrompt({ ...shape, hits, overview, opening });
+    /* A short paper asked about in other words than its own goes in whole; the model still says when it holds no answer. */
+    const whole = prompt.noAnswer && o.docIds?.length ? await this.wholeHits(question, docIds, shape.nCtx, o.systemPrompt) : [];
+    if (whole.length) prompt = buildRagPrompt({ ...shape, hits: whole, overview: true });
     /* Not behind __DEV__: F282 was a release build citing an off-topic passage, and no screen prints the two numbers that decided it. */
-    console.log(`[rag] strict=${strict}${lexical ? " words-only" : ""}${overview ? " overview" : ""}${rebuilding.length ? ` reindexing=${rebuilding.length}/${docIds.length}` : ""} hits=${hits.length} used=${prompt.used.length} ${retrieveMs} ms | ${hits.map((h) => `${h.chunk.docId}#${h.chunk.ord} cos=${h.cosine.toFixed(3)} terms=${h.bm25Terms} bm25=${h.bm25.toFixed(2)} ${overview || isRelevant(h, doors) ? "KEPT" : "dropped"}`).join(" · ")}`);
-    return { prompt, retrieveMs, ...(rebuilding.length ? { reindexing: { pending: rebuilding.length, total: docIds.length, ids: rebuilding.map((d) => d.id) } } : {}), ...(lexical ? { lexical: true } : {}), ...(overview ? { overview: true } : {}) };
+    console.log(`[rag] words${overview ? " overview" : ""}${whole.length ? " whole" : ""} hits=${hits.length} used=${prompt.used.length} ${retrieveMs} ms | ${hits.map((h) => `${h.chunk.docId}#${h.chunk.ord} terms=${h.bm25Terms} bm25=${h.bm25.toFixed(2)} ${overview || isRelevant(h, doors) ? "KEPT" : "dropped"}`).join(" · ")}`);
+    return { prompt, retrieveMs, ...(overview ? { overview: true } : {}) };
+  }
+
+  /** Every section of the files when all of them fit one prompt, else none. */
+  private async wholeHits(question: string, docIds: string[], nCtx: number, systemPrompt?: string): Promise<RetrievalHit[]> {
+    const files = (await Promise.all(docIds.map((id) => this.store!.chunksOf(id)))).map(filePages);
+    const plan = planWholeFile(files, { fitTokens: wholeFitTokens(nCtx, systemPrompt, question), pagesOf: (id) => this.docs.get(id)?.pages ?? 0 });
+    return plan.whole ? wholeFileHits(plan) : [];
   }
 
   /**
@@ -690,24 +515,6 @@ export class DocumentLibrary {
     const prompt = wholeFilePrompt({ question, plan, notes, docs: this.docs, systemPrompt: o.systemPrompt, answerLanguage: o.answerLanguage, citeMarkers: o.citeMarkers });
     console.log(`[rag] whole-file ${plan.whole ? "whole" : `sections=${plan.sections.length}`} pages=${plan.pagesRead}/${plan.pagesTotal} prompt≈${prompt.promptTokens} ${Date.now() - started} ms`);
     return { prompt, plan };
-  }
-
-  /** Characters stored for each page of a document, kept until the document changes (asked on every send with a PDF). */
-  async pageChars(docId: string): Promise<Map<number, number>> {
-    await this.ready();
-    const doc = this.docs.get(docId);
-    const key = `${doc?.indexedPages}:${doc?.chunkCount}:${doc?.embedModel}`;
-    const hit = this.pageCharsCache.get(docId);
-    if (hit?.key === key) return hit.chars;
-    const chars = charsByPage((await this.store?.chunksOf(docId)) ?? []);
-    this.pageCharsCache.set(docId, { key, chars });
-    return chars;
-  }
-
-  /** The page of the passage that best answers the question, for the page a turn about a PDF shows the model. */
-  async bestPage(question: string, docIds: string[]): Promise<{ docId: string; page: number } | null> {
-    const top = (await this.ask(question, { docIds, strict: false })).prompt.used[0]?.chunk;
-    return top ? { docId: top.docId, page: top.page } : null;
   }
 
   citationsFor(answer: string, citations: Citation[]): { shown: Citation[]; cited: boolean } {

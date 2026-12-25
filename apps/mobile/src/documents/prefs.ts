@@ -1,12 +1,11 @@
 /** Web + desktop: localStorage, like the other web preferences. */
 export interface DocumentPrefs {
   version: 1;
-  strict: boolean;
   attachments: Record<string, string[]>;
 }
 
 const KEY = "inborn.documents.prefs";
-const EMPTY: DocumentPrefs = { version: 1, strict: false, attachments: {} };
+const EMPTY: DocumentPrefs = { version: 1, attachments: {} };
 
 export function readPrefs(): DocumentPrefs {
   try {

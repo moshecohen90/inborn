@@ -80,20 +80,6 @@ describe("F443 · wllama: llama-server continues the final assistant message", (
     expect(r.continue_final_message).toBeUndefined();
     expect(r.add_generation_prompt).toBeUndefined();
   });
-
-  it("a photo turn keeps its picture: the partial follows the user message with the image parts", async () => {
-    const { WllamaLM } = await import("./wllama");
-    const lm = new WllamaLM();
-    const { fake, requests } = fakeWith([chunk({ content: " circle." })]);
-    Object.assign(lm as object, { wllama: fake, session, vision: true });
-    const photo: Message = { role: "user", content: "What is in this photo?", images: ["data:image/png;base64,iVBORw0KGgo="] };
-    await collect(lm.generate(session, [HISTORY[0]!, photo], { continueFrom: { text: "It shows a red" } }, new AbortController().signal));
-    const messages = requests[0]!.messages as { role: string; content: unknown }[];
-    expect(messages.at(-1)).toEqual({ role: "assistant", content: "It shows a red" });
-    const user = messages.at(-2)!;
-    expect(Array.isArray(user.content)).toBe(true);
-    expect((user.content as { type: string }[]).map((p) => p.type)).toEqual(["image", "text"]);
-  });
 });
 
 describe("F443 · llama.rn: the rendered chat plus the prefill as a raw prompt", () => {
@@ -147,19 +133,6 @@ describe("F443 · llama.rn: the rendered chat plus the prefill as a raw prompt",
     expect(calls.completion!.prompt).toBe(`${RENDERED_HISTORY}<|im_start|>assistant\n<think>\nTacking.\n</think>\n\n${STOPPED}`);
     expect(out.reasoning).toBe("");
     expect(out.text).toBe("ers");
-  });
-
-  it("a photo turn keeps its picture: the image part goes to the formatter and its path to the completion", async () => {
-    const { LlamaRnLM } = await import("./llamaRn");
-    const lm = new LlamaRnLM();
-    const { ctx, calls } = fakeCtx(GEN_OFF, [{ content: "It shows a red circle." }], ["/data/photo.jpg"]);
-    Object.assign(lm as object, { ctx, session, vision: true });
-    const photo: Message = { role: "user", content: "What is in this photo?", images: ["file:///data/photo.jpg"] };
-    const out = await collect(lm.generate(session, [HISTORY[0]!, photo], { continueFrom: { text: "It shows a red" } }, new AbortController().signal));
-    const user = (calls.formatted!.messages as { content: { type: string }[] }[]).at(-1)!;
-    expect(user.content.map((p) => p.type)).toEqual(["image_url", "text"]);
-    expect(calls.completion!.media_paths).toEqual(["/data/photo.jpg"]);
-    expect(out.text).toBe(" circle.");
   });
 
   it("without continueFrom the completion still gets the messages (unchanged)", async () => {

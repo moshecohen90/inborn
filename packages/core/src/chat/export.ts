@@ -1,7 +1,5 @@
 import type { Chat, ChatMessage } from "./types";
 
-export type ExportFormat = "markdown" | "json" | "text";
-
 export interface ExportFile {
   filename: string;
   mimeType: string;
@@ -40,37 +38,10 @@ const modelName = (id: string | undefined, o: ExportOptions) => (id ? (o.modelNa
 /** EU AI Act Art. 50(2) marking (docs/legal/ai-act-notes.md): every export says, visibly, that the text is AI-generated. */
 const AI_NOTICE = "Generated with Inborn (on-device AI). Verify before use.";
 
-/** One chat as a file (§7.1: single-chat export is free). */
-export function exportChat(chat: Chat, messages: readonly ChatMessage[], format: ExportFormat, options: ExportOptions = {}): ExportFile {
+/** One chat as Markdown. */
+export function exportChat(chat: Chat, messages: readonly ChatMessage[], options: ExportOptions = {}): ExportFile {
   const stem = safeFilename(chat.title);
   const turns = messages.filter((m) => m.role === "user" || m.role === "assistant");
-  if (format === "json") {
-    const body = {
-      app: options.appName ?? "Inborn",
-      aiGenerated: true,
-      generator: `${options.appName ?? "Inborn"} (on-device AI)`,
-      exportedAt: new Date(options.now ?? Date.now()).toISOString(),
-      chat: { id: chat.id, title: chat.title, createdAt: chat.createdAt, updatedAt: chat.updatedAt, modelId: chat.modelId },
-      messages: turns.map((m) => ({
-        role: m.role,
-        content: m.content,
-        createdAt: m.createdAt,
-        ...(m.modelId ? { modelId: m.modelId } : {}),
-        ...(options.reasoning && m.reasoning ? { reasoning: m.reasoning } : {}),
-        ...(m.stopped ? { stopped: true } : {}),
-        ...(m.usage ? { usage: m.usage } : {}),
-      })),
-    };
-    return { filename: `${stem}.json`, mimeType: "application/json", body: JSON.stringify(body, null, 2) };
-  }
-  if (format === "text") {
-    const lines = [chat.title || "Chat", stamp(chat.createdAt), AI_NOTICE, ""];
-    for (const m of turns) {
-      lines.push(`${m.role === "user" ? "You" : modelName(m.modelId ?? chat.modelId, options) || "Assistant"} · ${stamp(m.createdAt)}`);
-      lines.push(m.content.trim(), "");
-    }
-    return { filename: `${stem}.txt`, mimeType: "text/plain", body: lines.join("\n") };
-  }
   const md = [
     "---",
     "ai_generated: true",

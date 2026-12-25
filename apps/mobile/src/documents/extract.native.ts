@@ -1,7 +1,7 @@
 import { DocxExtractor, ExtractError, HtmlExtractor, TextFileExtractor, XlsxExtractor, type DocKind, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
-import { closePdf, hasDocExtract, ocrEngine, ocrLanguages, openPdf, pageInk, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
-import { DEV_AUTOOCR } from "./devFlags";
-import { readBytes } from "./files";
+import { closePdf, hasDocExtract, ocrEngine, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
+import { uprightPhoto } from "../images/pick";
+import { deleteFile, readBytes } from "./files";
 
 const reasonOf = (e: unknown): ExtractError => {
   const code = (e as { code?: string }).code ?? "";
@@ -44,33 +44,25 @@ export class ImageExtractor implements TextExtractor {
   }
 
   async open(source: DocSource): Promise<OpenedDocument & { render: (index: number) => Promise<string> }> {
-    return { pages: 1, page: async () => ({ page: 1, text: "", needsOcr: true }), render: async () => source.uri, close: async () => undefined };
+    return { pages: 1, page: async () => ({ page: 1, text: "", needsOcr: true }), render: () => uprightPhoto(source.uri), close: async () => undefined };
   }
 }
-
-export const hasPageRenderer = (): boolean => hasDocExtract();
-
-async function withPdf<T>(uri: string, use: (id: string) => Promise<T>): Promise<T> {
-  const { id } = await openPdf(uri);
-  try {
-    return await use(id);
-  } finally {
-    await closePdf(id).catch(() => undefined);
-  }
-}
-
-/** How much of a page is pictures rather than paper (`pagePhoto.ts`); `page` is 1-based. */
-export const pageInkAt = (uri: string, page: number): Promise<number> => withPdf(uri, (id) => pageInk(id, page - 1));
-
-/** A PNG of the page in the cache directory; the caller imports it as a photo and deletes it. */
-export const renderPageAt = (uri: string, page: number): Promise<string | null> => withPdf(uri, (id) => renderPage(id, page - 1, 2));
 
 export function createExtractors(): TextExtractor[] {
   return [new NativePdfExtractor(), new ImageExtractor(), new TextFileExtractor(readBytes), new DocxExtractor(readBytes), new XlsxExtractor(readBytes), new HtmlExtractor(readBytes)];
 }
 
-/** Dev proofs (simulator, no readable console): the last reads land in Documents/dev-run.json next to the document stats. */
-export const devOcrReads: { engine: string; confidence: number; text: string }[] = [];
+/** Photos and scans are read as text here; false only without the native module (Expo Go). */
+export const readsPhotos = (): boolean => hasDocExtract();
+
+/** Every picture handed over is a temporary copy of one page, so it goes once it has been read. */
+const readAndDelete: Ocr["recognize"] = async (uri, languages) => {
+  try {
+    return await recognizeText(uri, languages);
+  } finally {
+    deleteFile(uri);
+  }
+};
 
 /** iOS Vision (+ Tesseract for scripts Vision lacks) / Android Tesseract, all on the device; null when the native module is missing (Expo Go). */
 export function nativeOcr(): Ocr | null {
@@ -78,10 +70,6 @@ export function nativeOcr(): Ocr | null {
   return {
     id: ocrEngine(),
     languages: ocrLanguages,
-    recognize: async (image, languages) => {
-      const r = await recognizeText(image, languages);
-      if (DEV_AUTOOCR) devOcrReads.push({ engine: (r as { engine?: string }).engine ?? ocrEngine(), confidence: r.confidence, text: r.text.slice(0, 400) });
-      return r;
-    },
+    recognize: readAndDelete,
   };
 }

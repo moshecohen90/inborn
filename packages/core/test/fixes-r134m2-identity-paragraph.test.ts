@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IDENTITY_LINE, estimateTokens, turnSystemPrompt, withoutEchoedRules, type Tier } from "../src/index";
 
-const system = (tier: Tier, photos = false) => turnSystemPrompt({ familySafe: true, tier, photos, languageHint: "Answer in English.", length: "Answer in two to four short paragraphs." });
+const system = (tier: Tier) => turnSystemPrompt({ familySafe: true, tier, languageHint: "Answer in English.", length: "Answer in two to four short paragraphs." });
 const net = (question: string, answer: string, tier: Tier = "fast", streaming = false) => withoutEchoedRules(answer, { instructions: system(tier), question, streaming });
 
 /* The 134M simulator run (docs/qa/r134m-chat-echo/sim/answers.txt), word for word. */
@@ -21,12 +21,11 @@ const TIERS = ["instant", "fast", "sharp"] as const;
 
 describe("round 134M2 · the identity is its own paragraph, and the rules give a self-description nothing to read out", () => {
   it("opens every prompt with the identity paragraph, apart from the rules", () => {
-    for (const tier of TIERS)
-      for (const photos of [false, true]) {
-        const [identity, rules] = system(tier, photos).split("\n\n");
-        expect(identity, tier).toBe(IDENTITY_LINE);
-        expect(rules, tier).toMatch(/^Be accurate\. /);
-      }
+    for (const tier of TIERS) {
+      const [identity, rules] = system(tier).split("\n\n");
+      expect(identity, tier).toBe(IDENTITY_LINE);
+      expect(rules, tier).toMatch(/^Be accurate\. /);
+    }
     expect(IDENTITY_LINE).toMatch(/only name: Inborn/);
     /* Round 134N: what the app helps with is the identity card's to say; the prompt keeps only the name. */
     expect(IDENTITY_LINE).not.toMatch(/Helps with/);

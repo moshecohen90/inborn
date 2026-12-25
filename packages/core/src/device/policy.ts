@@ -1,5 +1,5 @@
 import { ANSWER_CEILING, SAVING_CEILING } from "../chat/length";
-import type { Action, Button, GuardDeviceClass, DeviceSignals, Grade, ModelTier, PolicyOptions, Recommendation, Status, UserOverride } from "./types";
+import type { Action, Button, GuardDeviceClass, DeviceSignals, Grade, ModelTier, PolicyOptions, Recommendation, Status } from "./types";
 
 /** Product names on the cartridges (§6.1); they are not translated. */
 export const TIER_NAMES: Record<ModelTier, string> = { apple: "Apple", instant: "Instant", fast: "Fast", sharp: "Sharp", power: "Power", studio: "Studio" };
@@ -14,11 +14,6 @@ export function tierBelow(tier: ModelTier, deviceClass: GuardDeviceClass): Model
   return i - 1 >= floor ? (LADDER[i - 1] ?? null) : null;
 }
 
-/** S52 defaults: Auto power management is on for phones and laptops, off on a desk-bound computer. */
-export function defaultOverride(deviceClass: GuardDeviceClass): UserOverride {
-  return { autoPowerManagement: deviceClass !== "desktop", neverSwitchModel: false, profile: "balanced" };
-}
-
 /** Every i18n key a Recommendation can carry; the locale test checks each exists in en.json. */
 export const HEADLINE_KEYS = {
   batteryPropose: "device.battery.propose",
@@ -27,7 +22,6 @@ export const HEADLINE_KEYS = {
   batteryCritical: "device.battery.critical",
   batterySwitchBack: "device.battery.switchBack",
   browserBattery: "device.browser.battery",
-  lowPowerPropose: "device.lowPower.propose",
   lowPowerSwitched: "device.lowPower.switched",
   lowPowerAlreadySmallest: "device.lowPower.alreadySmallest",
   chargingRestored: "device.charging.restored",
@@ -144,10 +138,10 @@ export class DevicePolicy {
     return this.last;
   }
 
-  update(s: DeviceSignals, o: UserOverride, now: number): Recommendation {
+  update(s: DeviceSignals, now: number): Recommendation {
     const m = this.mem;
-    this.trackBatteryStep(s, o);
-    const raw = this.classify(s, o, now);
+    this.trackBatteryStep(s);
+    const raw = this.classify(s, now);
     let status: Status;
     /* Only sensor-driven states wait out the hold; a charger, a threshold with hysteresis or a tap applies at once. */
     const held = (m.status === "thermalSerious" || m.status === "memory" || m.status === "thermalCritical") && !this.skipHold;
@@ -164,15 +158,15 @@ export class DevicePolicy {
       status = now - m.candidateSince >= this.recoveryHoldMs ? raw : m.status;
     }
     /* A step the user left (charging, warmed up, memory back) opens the door for its proposal next time. */
-    for (const st of [...m.offered]) if (!this.stepHolds(st, s, o, now)) m.offered.delete(st);
-    for (const st of [...m.hidden]) if (!this.stepHolds(st, s, o, now)) m.hidden.delete(st);
+    for (const st of [...m.offered]) if (!this.stepHolds(st, s, now)) m.offered.delete(st);
+    for (const st of [...m.hidden]) if (!this.stepHolds(st, s, now)) m.hidden.delete(st);
     if (status !== m.status) {
       if (status === "thermalCritical") m.criticalPending = true;
       if (status === "paused") m.pausedPending = true;
       if (m.status === "lowPower" || m.status === "batteryCritical") m.userSwitchedBack = false;
     }
     m.status = status;
-    const rec = this.render(status, s, o, now);
+    const rec = this.render(status, s, now);
     /* §8.8 row 4c: the sheet belongs to the battery / Low Power switch. A memory eviction has its own amber line, and
        consuming the once-per-install explainer on it would mean the user never sees why the battery rule swapped a model. */
     if (rec.recommendation === "act" && rec.action === "switchToSmaller" && rec.targetTier && status !== "memory" && !m.explained) {
@@ -267,16 +261,15 @@ export class DevicePolicy {
     return below && s.availableTiers && !s.availableTiers.includes(below) ? null : below;
   }
 
-  private batteryLogic(s: DeviceSignals, o: UserOverride): boolean {
-    const c = s.deviceClass;
-    return o.autoPowerManagement && c !== "desktop" && c !== "browser";
+  private batteryLogic(s: DeviceSignals): boolean {
+    return s.deviceClass !== "desktop" && s.deviceClass !== "browser";
   }
 
   /* Thresholds carry 2 points of hysteresis on the way up so 9.9 % ↔ 10.1 % cannot toggle the line. */
-  private trackBatteryStep(s: DeviceSignals, o: UserOverride): void {
+  private trackBatteryStep(s: DeviceSignals): void {
     const m = this.mem;
     const level = s.battery.level;
-    if (!this.batteryLogic(s, o) || level === null || isCharging(s)) {
+    if (!this.batteryLogic(s) || level === null || isCharging(s)) {
       m.batteryStep = 0;
       return;
     }
@@ -285,7 +278,7 @@ export class DevicePolicy {
     m.batteryStep = step(0.05, 3) ? 3 : step(0.1, 2) ? 2 : step(propose, 1) ? 1 : 0;
   }
 
-  private classify(s: DeviceSignals, o: UserOverride, now: number): Status {
+  private classify(s: DeviceSignals, now: number): Status {
     const m = this.mem;
     const c = s.deviceClass;
     const mobile = c === "phone" || c === "tablet";
@@ -302,7 +295,7 @@ export class DevicePolicy {
       if (level !== null && level <= 0.15 && !charging && !m.offered.has("batteryLow") && this.target(s)) return "batteryLow";
       return "normal";
     }
-    if (this.batteryLogic(s, o)) {
+    if (this.batteryLogic(s)) {
       const lpm = s.battery.lowPowerMode === true;
       if (m.batteryStep === 3) return "batteryCritical";
       if (lpm || m.batteryStep === 2) return "lowPower";
@@ -320,7 +313,7 @@ export class DevicePolicy {
   }
 
   /* Whether the step behind a proposal still holds; leaving it re-arms the one-time proposal. */
-  private stepHolds(st: Status, s: DeviceSignals, o: UserOverride, now: number): boolean {
+  private stepHolds(st: Status, s: DeviceSignals, now: number): boolean {
     const m = this.mem;
     switch (st) {
       case "batteryLow":
@@ -350,11 +343,11 @@ export class DevicePolicy {
     }
   }
 
-  private render(status: Status, s: DeviceSignals, o: UserOverride, now: number): Recommendation {
+  private render(status: Status, s: DeviceSignals, now: number): Recommendation {
     const m = this.mem;
     const c = s.deviceClass;
     const mobile = c === "phone" || c === "tablet";
-    const base = Math.max(1, o.profile === "eco" ? s.baseThreads - 1 : s.baseThreads);
+    const base = Math.max(1, s.baseThreads);
     const rec: Recommendation = {
       status,
       headline: null,
@@ -409,10 +402,6 @@ export class DevicePolicy {
       } else if (!target || m.userSwitchedBack) {
         grade("act", "none");
         line(lpm ? HEADLINE_KEYS.lowPowerAlreadySmallest : HEADLINE_KEYS.batteryAlreadySmallest, { level });
-      } else if (o.neverSwitchModel) {
-        grade("propose", "suggestSmallerModel", target);
-        line(lpm ? HEADLINE_KEYS.lowPowerPropose : HEADLINE_KEYS.batteryPropose, { level, model: targetName });
-        button("switch");
       } else {
         grade("act", "switchToSmaller", target);
         line(lpm ? HEADLINE_KEYS.lowPowerSwitched : HEADLINE_KEYS.batterySwitched, { level, model: targetName });
@@ -489,14 +478,10 @@ export class DevicePolicy {
             grade("act", "unloadModel");
             line(HEADLINE_KEYS.memorySwitched, { model: TIER_NAMES[s.currentTier] });
             button("switchBack", { model: TIER_NAMES[m.autoSwitch?.from ?? s.currentTier] });
-          } else if (target && !o.neverSwitchModel) {
+          } else if (target) {
             grade("act", "switchToSmaller", target);
             line(HEADLINE_KEYS.memorySwitched, { model: targetName });
             button("switchBack", { model: TIER_NAMES[s.currentTier] });
-          } else if (target) {
-            grade("propose", "suggestSmallerModel", target);
-            line(HEADLINE_KEYS.memoryPropose);
-            button("switchSmaller");
           } else {
             grade("act", "unloadModel");
             line(HEADLINE_KEYS.memoryStopped);

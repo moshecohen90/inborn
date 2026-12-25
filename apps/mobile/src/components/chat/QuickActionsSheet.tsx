@@ -29,7 +29,7 @@ export interface QuickActionsSheetProps {
   onToast: (message: string) => void;
 }
 
-/** S43 quick actions (spec §7.6): the six Free actions on a piece of text, result streamed in place, then Copy / Replace / Open in chat. */
+/** S43 quick actions (spec §7.6): the four actions on a piece of text, result streamed in place, then Copy / Replace / Open in chat. */
 export function QuickActionsSheet({ visible, onClose, text, replaceable, run, busy, onReplace, onOpenInChat, uiLocale, onToast }: QuickActionsSheetProps) {
   const type = useType();
   const theme = useTheme();

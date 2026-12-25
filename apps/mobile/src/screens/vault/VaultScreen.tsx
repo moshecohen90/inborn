@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, radius } from "@inborn/ui";
 import { GlassFill, panelColor, panelStyle } from "../../components/shell/NativeChrome";
 import { BannerSpacer } from "../../components/shell/bannerInset";
-import { BENCH_PP, BENCH_TG, ENGINE_VERSION, extensions, findExtension, FIT_LANGUAGES, LANGUAGE_NAME_BY_CODE, USE_CASES, benchmarkKey, expectedSpeed, formatModelBytes, deviceRecommendation, recommendationRoomNote, groupByFit, parseBenchmark, paywallFor, goodAtAll, rankModels, recommendationIsWeak, type BenchmarkResult, type CatalogModel, type UseCase , type PaywallReason } from "@inborn/core";
+import { BENCH_PP, BENCH_TG, ENGINE_VERSION, FIT_LANGUAGES, LANGUAGE_NAME_BY_CODE, USE_CASES, benchmarkKey, expectedSpeed, formatModelBytes, deviceRecommendation, recommendationRoomNote, groupByFit, parseBenchmark, paywallFor, goodAtAll, rankModels, recommendationIsWeak, type BenchmarkResult, type CatalogModel, type UseCase , type PaywallReason } from "@inborn/core";
 import { Sheet, SheetItem } from "../../components/chat/Sheet";
 import { useEntitlement } from "../../licence";
 import { benchmarkModel, engineModelId, resetEngine, subscribeEngineState } from "../../engine";
@@ -75,7 +75,8 @@ export function VaultScreen({ onClose, onModelChanged, onUnlock, focus }: VaultS
   const [details, setDetails] = useState<CatalogModel | null>(null);
   const [benchmark, setBenchmark] = useState<BenchmarkResult | null>(null);
   const [benchmarking, setBenchmarking] = useState(false);
-  const { store, prefs, updatePrefs } = useAppServices();
+  const { store } = useAppServices();
+  const [wifiOnly, setWifiOnly] = useState(() => vault.wifiOnly());
   const { library } = store;
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const offline = useOffline();
@@ -197,15 +198,11 @@ export function VaultScreen({ onClose, onModelChanged, onUnlock, focus }: VaultS
     ENGINE_VERSION,
   );
   const byId = new Map(entries.map((e) => [e.model.id, e]));
-  const modelReady = (id: string) => vault.state(id).kind === "ready";
   const installed = (e: VaultEntry | undefined) => e && (e.state.kind === "ready" || e.state.kind === "quarantined" || e.state.kind === "delivering" || e.state.kind === "verifying");
-  /* Round 105: every registry extension sits in one Extensions section, installed or not, bundled or downloaded. */
-  const isExtension = (e: VaultEntry) => !!findExtension(e.model.id);
-  const extensionEntries = extensions().map((x) => byId.get(x.id)).filter((e): e is VaultEntry => !!e);
-  const onDevice = entries.filter((e) => installed(e) && !isExtension(e));
+  const onDevice = entries.filter((e) => installed(e));
   const fits = groups.fits.map((m) => byId.get(m.id)!).filter((e) => !installed(e));
   const tooBig = groups.tooBig.map((x) => byId.get(x.model.id)!).filter((e) => !installed(e));
-  const companions = entries.filter((e) => e.model.role !== "chat" && !installed(e) && !isExtension(e));
+  const companions = entries.filter((e) => e.model.role !== "chat" && !installed(e));
   /* Hugging Face picks that are not on the device (cancelled, failed, waiting): they keep a row so Install / Remove stay reachable. */
   const hfPending = entries.filter((e) => e.hf && !installed(e));
   /* §7.8: the RECOMMENDED tag and the order inside each group follow the fit map for the chosen use + language on this device. */
@@ -232,7 +229,6 @@ export function VaultScreen({ onClose, onModelChanged, onUnlock, focus }: VaultS
     ...(fits.length ? [{ key: "fits", title: t("vault.fits", { device: deviceNoun() }), data: fits }] : []),
     ...(hfPending.length ? [{ key: "hf", title: t("vault.hf.section"), data: hfPending }] : []),
     ...(tooBig.length ? [{ key: "big", title: t("vault.tooBig", { ram: device.ramGB }), data: tooBig, disabled: new Map(groups.tooBig.map((x) => [x.model.id, x.reason])) }] : []),
-    ...(extensionEntries.length ? [{ key: "extensions", title: t("extensions.section"), data: extensionEntries }] : []),
     ...(companions.length ? [{ key: "companions", title: t("vault.companions"), data: companions }] : []),
   ];
 
@@ -355,7 +351,6 @@ export function VaultScreen({ onClose, onModelChanged, onUnlock, focus }: VaultS
             onRemove={() => void vault.remove(item.model.id)}
             importOnly={item.importOnly}
             onImport={item.plan || item.imported || item.stray ? undefined : () => void pickAndImport()}
-            modelReady={modelReady}
           />
           </>
         )}
@@ -400,7 +395,14 @@ export function VaultScreen({ onClose, onModelChanged, onUnlock, focus }: VaultS
           {confirm?.entry.plan?.via === "https" ? (
             <View style={styles.switchRow}>
               <Text style={[type.body, { color: theme.text }]}>{t("vault.confirm.wifiOnly")}</Text>
-              <Toggle testID="wifi-only" value={prefs.wifiOnly} onChange={(v) => updatePrefs({ wifiOnly: v })} />
+              <Toggle
+                testID="wifi-only"
+                value={wifiOnly}
+                onChange={(v) => {
+                  vault.setWifiOnly(v);
+                  setWifiOnly(v);
+                }}
+              />
             </View>
           ) : null}
           <View style={styles.sheetActions}>

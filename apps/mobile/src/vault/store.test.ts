@@ -237,13 +237,12 @@ describe("VaultStore · a model the catalog no longer carries", () => {
 });
 
 describe("VaultStore · a phone's chat model comes alone", () => {
-  it("Download fetches the one pack: no photo pack rides along", async () => {
+  it("Download fetches the one pack, nothing else", async () => {
     const vault = new VaultStore();
     await vault.ready();
     await vault.install("writer", userTap(writer.bytes));
     await settled();
     expect(fetched).toEqual(["writer"]);
-    expect(vault.photoPackOf("writer")).toBeNull();
   });
 
   it("Cancel cancels the Play fetch and leaves it downloadable again", async () => {

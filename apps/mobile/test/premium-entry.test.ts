@@ -51,39 +51,17 @@ describe("F145 · every paywall door carries its reason", () => {
  */
 describe("F146 · the second file in the attach sheet is a gate, not a free tick", () => {
   const chat = read("screens/Chat.tsx");
-  const sheet = read("components/chat/AttachSheet.tsx");
-  it("Chat asks the document moment before attaching", () => {
-    expect(chat).toContain("const verdict = planLibraryAttach(tier, libraryState.documents, id, docs.documents.length);");
-    expect(chat).toContain('if (verdict.kind === "ok") return docs.attach(id);');
+  it("every door counts the attached files before it adds one", () => {
+    expect(chat.match(/fileIntake\(/g)!.length).toBeGreaterThanOrEqual(3);
     /* One refusal for every file door (round 47): the line first, the paywall once the sheet is out of the way. */
-    expect(chat).toContain("refuseFile()");
+    expect(chat).toContain('if (fileIntake(tier, docs.documents.length).kind === "paywall") return refuseFile();');
     expect(chat).toContain('flash(t("quick.filePro"))');
-  });
-  it("Chat hands the sheet the licence and the same count the tap gates on (F199)", () => {
-    expect(chat).toContain("tier={tier}");
-    expect(chat).toContain("attachedCount={docs.documents.length}");
-    expect(chat, "a second lock beside planLibraryAttach is the F199 defect").not.toContain("attachLocked");
-  });
-  it("a locked row stays tappable, wears the PRO tag and says why", () => {
-    /* Which rows lock, and with which moment, is proven in src/documents/libraryAttach.test.ts (F199). */
-    expect(sheet).toContain("attachRowLock(tier, documents, d.id, attachedCount, on)");
-    expect(sheet).toContain("disabled={!ready && !on && !locked}");
-    expect(sheet).toContain("onPress={() => (locked ? onUnlock?.(\"document\")");
-    expect(sheet).toContain('hint={locked ? t("quick.filePro")');
-    expect(sheet).toContain("<ProTag onPress={() => onUnlock?.(\"document\")} />");
-  });
-  it("the strict switch names its own reason rather than the sheet's", () => {
-    expect(sheet).toContain('onUnlock?.("strictDocuments")');
-  });
-  it("the Free photo cap says what happened before it opens the paywall", () => {
-    expect(chat).toContain('flash(t("chat.attach.photoLimit"));');
-    expect(chat).toContain('onOpenPaywall?.("photos")');
   });
 });
 
 /** F147. Nothing in the app said Pro existed until something was refused. */
 describe("F147 · Pro has a visible front door", () => {
-  it("Settings opens with the Inborn Pro row: tier badge, sub-line per tier, and the way in", () => {
+  it("Settings has the Inborn Pro row: tier badge, sub-line per tier, and the way in", () => {
     const settings = read("screens/Settings/Settings.tsx");
     expect(settings).toContain('<Section title={t("paywall.entry.title")}>');
     expect(settings).toContain('testID="row-pro"');
@@ -91,22 +69,8 @@ describe("F147 · Pro has a visible front door", () => {
     expect(settings).toContain("t(`paywall.tier.${tier}`)");
     expect(settings).toContain("onPress={() => openPaywall()}");
   });
-  it("the sheet the chat header opens carries the tier chip and the same link", () => {
-    /* Round 40 moved the header chip from Chat settings to the model sheet; the entry follows the header, not the file. */
-    expect(read("screens/Chat.tsx")).toContain('testID="model-chip"');
-    expect(read("screens/Chat.tsx")).toContain("onPress={() => setModelSheetOpen(true)}");
-    for (const file of ["components/chat/ModelSheet.tsx"]) {
-      const sheet = read(file);
-      expect(sheet, file).toContain('testID="tier-chip"');
-      expect(sheet, file).toContain("t(`paywall.tier.${tier}`)");
-      expect(sheet, file).toContain('testID="see-whats-in-pro"');
-      expect(sheet, file).toContain('t("paywall.seeWhatsIn")');
-    }
-    expect(read("components/chat/ChatModelSheet.tsx")).toContain("tier={tier}");
-  });
-  it("both entries open S60 with no reason, because nothing was refused", () => {
+  it("the entry opens S60 with no reason, because nothing was refused", () => {
     expect(read("screens/Settings/Settings.tsx")).not.toMatch(/openPaywall\("/);
-    expect(read("components/chat/ChatModelSheet.tsx")).toMatch(/onSeePro=\{\(\) => \{\s*onClose\(\);\s*openPaywall\(\);/);
   });
 });
 
@@ -171,33 +135,13 @@ describe("F149 · the browser paywall names the price and the way to buy", () =>
 /**
  * F292. Round 62: the Folders PRO tag landed on `/paywall?reason=[object Object]` with no why-line. `unlock` defaulted
  * its reason, which made `onPress={unlock}` typecheck, and React Native hands a press handler the gesture event — so the
- * default never applied and the event became the reason. Two locks: the reason is a required parameter (the compiler
- * then refuses a bare handler), and the tags call their handler with no arguments at all.
+ * default never applied and the event became the reason. The reason is a required parameter, so the compiler
+ * refuses a bare handler.
  */
 describe("F292 · a press event can never become the paywall reason", () => {
   it("no paywall handler defaults its reason, which is what let the event through", () => {
     const defaulted = sources.filter((s) => /\(\s*\w+\s*:\s*PaywallReason\s*=/.test(s.src));
     expect(defaulted.map((s) => s.path)).toEqual([]);
-  });
-
-  it("ProTag calls its handler with no arguments", () => {
-    const src = read("components/chat/Sheet.tsx");
-    expect(src).toMatch(/onPress=\{\(\) => \(onPress \? onPress\(\) : openPaywall\(reason\)\)\}/);
-    /* `onPress ?? (…)` is the shape that forwarded the event: the prop went to Pressable unwrapped. */
-    expect(src).not.toContain("onPress={onPress ??");
-  });
-
-  it("no tag is handed a bare handler that takes a parameter", () => {
-    /* A zero-argument handler is safe (the tags drop the event); one that takes a parameter would receive it. */
-    const bare: string[] = [];
-    for (const { path, src } of sources) {
-      for (const m of src.matchAll(/<ProTag[^>]*?onPress=\{(\w+)\}/g)) {
-        const name = m[1]!;
-        const decl = new RegExp(`const ${name} = (?:async )?\\(([^)]*)\\)`).exec(src);
-        if (decl && decl[1]!.trim()) bare.push(`${path}: ${name}(${decl[1]!.trim()})`);
-      }
-    }
-    expect(bare).toEqual([]);
   });
 
   it("every reason any call site passes is a PAYWALL_REASONS key", () => {

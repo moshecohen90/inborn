@@ -2,7 +2,6 @@ import { AppState, type AppStateStatus } from "react-native";
 import {
   DevicePolicy,
   SpeedWatch,
-  defaultOverride,
   memoryPressureFromAndroid,
   type BatterySignal,
   type DeviceSignals,
@@ -13,22 +12,18 @@ import {
   type SwitchReason,
   type ThermalState,
   type Tier,
-  type UserOverride,
 } from "@inborn/core";
 import {
   getEngineState,
   getLoadedModelId,
   getUnloadReason,
-  consumeCarriedOver,
   isGenerating,
   isWriting,
   loadSession,
   noteBackground,
   noteForeground,
   peekEngine,
-  clearVisionEased,
   consumePausedByGuard,
-  releaseVision,
   setGenerationCaps,
   setPauseCheck,
   stopGeneration,
@@ -56,7 +51,6 @@ export interface GuardState {
   recommendation: Recommendation;
   deviceClass: RawSignals["deviceClass"];
   ramGB: number | null;
-  override: UserOverride;
   engine: EngineState;
   /** §8.8 row 4c: set on the first automatic battery switch of the install; the shell shows the sheet, then calls ackExplain(). */
   explain: { from: ModelTier; to: ModelTier } | null;
@@ -77,7 +71,6 @@ class DeviceGuard {
   private readonly policy = new DevicePolicy();
   private readonly speed = new SpeedWatch();
   private raw: RawSignals | null = null;
-  private override: UserOverride = defaultOverride("phone");
   private explained = false;
   private explain: { from: ModelTier; to: ModelTier } | null = null;
   private backgroundedAt: number | null = null;
@@ -147,12 +140,6 @@ class DeviceGuard {
     this.publish();
   };
 
-  setOverride = (patch: Partial<UserOverride>): void => {
-    this.override = { ...this.override, ...patch };
-    savePrefs({ ...this.override, explained: this.explained });
-    this.evaluate();
-  };
-
   /** The boot-time RAM floor started Instant instead of the vault default (§6.5): the line says the model does not fit and offers the way back. */
   noteBootSwitch = (from: ModelTier): void => {
     this.policy.noteSwitched(from, "instant", true, "fit");
@@ -175,10 +162,8 @@ class DeviceGuard {
     void readSignals().then((raw) => {
       this.raw = raw;
       setCurrentSignals(raw);
-      const prefs = loadPrefs();
-      this.explained = prefs.explained === true;
-      this.override = { ...defaultOverride(raw.deviceClass), ...prefs };
-      if (raw.memoryPressure === "warning" || raw.memoryPressure === "critical") this.strikes.warn(Date.now(), raw.memoryPressure, false);
+      this.explained = loadPrefs().explained === true;
+      if (raw.memoryPressure === "warning" || raw.memoryPressure === "critical") this.strikes.warn();
       this.stopSources.push(
         subscribeSignals((patch) => this.patch(patch)),
         AppState.addEventListener("change", (s: AppStateStatus) => {
@@ -229,38 +214,19 @@ class DeviceGuard {
 
   private patch(patch: Partial<RawSignals>): void {
     if (!this.raw) return;
-    let p = patch;
-    if (p.memoryPressure === "warning" || p.memoryPressure === "critical") {
+    if (patch.memoryPressure === "warning" || patch.memoryPressure === "critical") {
       const mobile = this.raw.deviceClass === "phone" || this.raw.deviceClass === "tablet";
-      const step = mobile ? this.strikes.warn(Date.now(), p.memoryPressure, peekEngine()?.engine.capabilities().vision === true) : "escalate";
-      if (step === "same") {
-        p = { ...p };
-        delete p.memoryPressure;
-      } else if (step === "ease") {
-        p = { ...p };
-        delete p.memoryPressure;
-        this.memorySince = Date.now();
-        this.ease();
-      } else {
-        this.memorySince = Date.now();
-        this.policy.noteMemoryWarning();
-      }
+      if (mobile) this.strikes.warn();
+      this.memorySince = Date.now();
+      this.policy.noteMemoryWarning();
     }
-    this.raw = { ...this.raw, ...p };
+    this.raw = { ...this.raw, ...patch };
     setCurrentSignals(this.raw);
     this.schedule();
   }
 
-  /* The picture turn a memory switch carried to the new model ends under the "Ran out of memory" line; only the next answer retires it. */
   private answered(tier: ModelTier): void {
-    if (!consumeCarriedOver()) this.policy.noteAnswered(tier);
-  }
-
-  /* First warning with a picture projector attached: the projector is most of what a picture turn left resident, so it goes and the model stays. */
-  private ease(): void {
-    if (isGenerating()) stopGeneration();
-    console.log("[device] memory warning: releasing the picture projector, keeping the model");
-    void releaseVision().catch((e: unknown) => console.warn("[inborn] release projector", e));
+    this.policy.noteAnswered(tier);
   }
 
   /** Bytes of the model the engine is mapping or holds mapped, null while nothing is resident (a load that thrashes is caught too). */
@@ -284,7 +250,6 @@ class DeviceGuard {
     if (this.raw && this.memorySince !== null && Date.now() - this.memorySince >= MEMORY_RECOVERY_MS) {
       if (s && memoryHealthy(s) && polled === "normal") {
         this.memorySince = null;
-        clearVisionEased();
         this.raw = { ...this.raw, memoryPressure: "normal" };
         setCurrentSignals(this.raw);
       } else this.memorySince = Date.now();
@@ -320,7 +285,7 @@ class DeviceGuard {
     const s = this.signals();
     if (!s) return;
     const before = this.policy.current;
-    const rec = this.policy.update(s, this.override, Date.now());
+    const rec = this.policy.update(s, Date.now());
     this.pausedInBackground = false;
     this.apply(rec, before, s);
     this.publish();
@@ -346,7 +311,7 @@ class DeviceGuard {
     if (rec.explain && !this.explained) {
       this.explained = true;
       this.explain = { from: s.currentTier, to: rec.targetTier ?? "instant" };
-      savePrefs({ ...this.override, explained: true });
+      savePrefs({ explained: true });
     }
     if (rec.recommendation === "act" && rec.action === "switchToSmaller" && rec.targetTier && rec.targetTier !== "apple") {
       const key = `${rec.status}:${rec.targetTier}`;
@@ -410,7 +375,6 @@ class DeviceGuard {
       recommendation: rec,
       deviceClass: this.raw.deviceClass,
       ramGB: this.raw.ramGB,
-      override: this.override,
       engine: getEngineState(),
       explain: this.explain,
     };

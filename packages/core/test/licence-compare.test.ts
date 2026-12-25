@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { COMPARE_APP_ONLY, COMPARE_ROWS, COMPARE_TIERS, PAYWALL_REASONS, can, compareCell, compareRowShips, limits, paywallFor, reasonOf, type Feature } from "../src/licence";
+import { COMPARE_ROWS, COMPARE_TIERS, PAYWALL_REASONS, can, compareCell, compareRowShips, limits, paywallFor, reasonOf, type Feature } from "../src/licence";
 
 const en = JSON.parse(readFileSync(join(__dirname, "../../i18n/locales/en.json"), "utf8")) as Record<string, string>;
 
@@ -29,23 +29,15 @@ describe("Free / Pro table (§7.3)", () => {
       }
     }
   });
-  it("names the Free limits the spec decided: one file per chat, one photo", () => {
+  it("names the Free limits the spec decided: one file per chat", () => {
     expect(compareCell(COMPARE_ROWS.find((r) => r.id === "files")!, "free")).toEqual({ kind: "count", n: 1 });
-    expect(compareCell(COMPARE_ROWS.find((r) => r.id === "photos")!, "free")).toEqual({ kind: "count", n: 1 });
     expect(compareCell(COMPARE_ROWS.find((r) => r.id === "files")!, "pro")).toEqual({ kind: "unlimited" });
-  });
-  /* A ✓ a browser reader cannot act on is the one row that reads as a promise (MosheAI item 12, 24.9.2026). */
-  it("the app-only marks name real rows, and only rows whose tick the web build cannot honour", () => {
-    const rowIds = COMPARE_ROWS.map((r) => r.id);
-    for (const id of COMPARE_APP_ONLY) expect(rowIds, id).toContain(id);
-    expect(COMPARE_APP_ONLY).toContain("ocr");
-    expect("paywall.compare.appOnly" in en).toBe(true);
   });
 });
 
 describe("why the paywall opened", () => {
   it("a feature moment carries its own feature as the reason", () => {
-    expect(reasonOf({ kind: "feature", feature: "ocr" })).toBe("ocr");
+    expect(reasonOf({ kind: "feature", feature: "documents" })).toBe("documents");
     expect(reasonOf({ kind: "document", existing: 1 })).toBe("document");
     expect(reasonOf({ kind: "model", proOnly: true })).toBe("model");
   });
@@ -73,7 +65,6 @@ describe("why the paywall opened", () => {
     for (const r of PAYWALL_REASONS) {
       if (r === "document") expect(paywallFor("free", { kind: "document", existing: 1 })).toBe(true);
       else if (r === "model") expect(paywallFor("free", { kind: "model", proOnly: true })).toBe(true);
-      else if (r === "photos") expect(limits("free").filesPerChat).toBeLessThan(Infinity);
       else expect(paywallFor("free", { kind: "feature", feature: r as Feature }), r).toBe(true);
     }
   });

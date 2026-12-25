@@ -5,12 +5,11 @@ const cmd = (key: string, extra: { shiftKey?: boolean; altKey?: boolean } = {}) 
 const ctrl = (key: string, extra: { shiftKey?: boolean; altKey?: boolean } = {}) => matchKey({ key, ctrlKey: true, ...extra });
 
 describe("desktop key map", () => {
-  it("maps the five §8.9 shortcuts on both modifiers", () => {
+  it("maps the §8.9 shortcuts on both modifiers", () => {
     for (const mod of [cmd, ctrl]) {
       expect(mod("n")).toBe("new-chat");
       expect(mod("k")).toBe("palette");
       expect(mod("f")).toBe("search");
-      expect(mod("m")).toBe("model-picker");
       expect(mod("\\")).toBe("toggle-sidebar");
     }
   });
@@ -28,7 +27,6 @@ describe("desktop key map", () => {
   it("leaves the shifted pairs to the browser", () => {
     expect(cmd("n", { shiftKey: true })).toBeNull();
     expect(cmd("f", { shiftKey: true })).toBeNull();
-    expect(cmd("m", { shiftKey: true })).toBeNull();
   });
 
   it("claims nothing typed without a modifier, and nothing with Alt", () => {
@@ -38,7 +36,7 @@ describe("desktop key map", () => {
   });
 
   it("leaves the browser's own chords alone", () => {
-    for (const key of ["t", "w", "r", "l", "s", "p", "c", "v", "z", "+", "-"]) expect(cmd(key)).toBeNull();
+    for (const key of ["m", "t", "w", "r", "l", "s", "p", "c", "v", "z", "+", "-"]) expect(cmd(key)).toBeNull();
   });
 });
 
@@ -53,7 +51,6 @@ describe("what the webview keeps when a menu owns the accelerators (F49)", () =>
     expect(key({ key: "n", metaKey: true })).toEqual(["new-chat", null]);
     expect(key({ key: "k", metaKey: true })).toEqual(["palette", null]);
     expect(key({ key: "f", ctrlKey: true })).toEqual(["search", null]);
-    expect(key({ key: "m", metaKey: true })).toEqual(["model-picker", null]);
     expect(key({ key: "\\", metaKey: true })).toEqual(["toggle-sidebar", null]);
   });
 

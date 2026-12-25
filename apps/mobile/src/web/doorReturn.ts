@@ -1,12 +1,10 @@
-/** Where the download door's back arrow leads: the screen that opened it, the model in use there, and whether that screen was the chat's Model sheet. */
+/** Where the download door's back arrow leads: the screen that opened it and the model in use there. */
 export interface DoorReturn {
   to: string;
   prev: string | null;
-  sheet?: boolean;
 }
 
 const KEY = "inborn.web.doorReturn";
-const SHEET_KEY = "inborn.web.reopenModelSheet";
 
 /* Session storage: the door is a full page load away from the screen that opened it, and a new tab has no way back. */
 function session(): Storage | null {
@@ -44,24 +42,4 @@ export function doorBack(r: DoorReturn | null, installed: readonly string[], off
   if (!r || (r.prev !== null && r.prev === offered)) return null;
   if (r.to !== "/") return r;
   return r.prev !== null && installed.includes(r.prev) ? r : null;
-}
-
-export function markSheetReopen(): void {
-  try {
-    session()?.setItem(SHEET_KEY, "1");
-  } catch {
-    /* the chat opens without the sheet */
-  }
-}
-
-/** Read once by the chat on its first render: the reader left the Model sheet for the door and came back. */
-export function takeSheetReopen(): boolean {
-  try {
-    const s = session();
-    const v = s?.getItem(SHEET_KEY) === "1";
-    if (v) s?.removeItem(SHEET_KEY);
-    return v;
-  } catch {
-    return false;
-  }
 }

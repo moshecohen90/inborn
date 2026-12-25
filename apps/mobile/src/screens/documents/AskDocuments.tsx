@@ -4,22 +4,17 @@ import { AppModal } from "../../components/shell/AppModal";
 import { useTranslation } from "react-i18next";
 import { joinList } from "@inborn/i18n";
 import { radius, type Theme } from "@inborn/ui";
-import { isNotFoundReply, fileAsk, groundedCitations, directionOf, planAnswerLength, systemOf, withoutEchoedInstructions, withoutEchoedLabels, type Citation, type DocumentRecord, type PaywallReason, type Session, type WholeFilePlan } from "@inborn/core";
+import { isNotFoundReply, fileAsk, groundedCitations, directionOf, planAnswerLength, systemOf, withoutEchoedInstructions, withoutEchoedLabels, type Citation, type DocumentRecord, type Session, type WholeFilePlan } from "@inborn/core";
 import { getEngine, loadSession } from "../../engine";
-import { chipLabel } from "../../lib/models";
+import { NULL_MODEL_ID, chipLabel } from "../../lib/models";
 import { Citations } from "../../documents/Citations";
 import { Markdown } from "../../components/chat/Markdown";
 import { canCiteMarkers, getLibrary } from "../../documents/library";
 import { font } from "../../services/type";
-import { Toggle } from "../../components/shell/primitives";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardLift } from "../../lib/keyboard";
 import { useOpenSheet } from "../../lib/openSheets";
-import { askSheetRoute, askStatsLine, noPassageOpeners, readingPagesLine, saysNoneMatched, sheetNotFoundLine, sheetPlainLine, summaryScope } from "../../lib/docsGate";
-import { useEntitlement } from "../../licence";
-import { ProTag } from "../../components/chat/Sheet";
-import { reindexNotice, type AnsweredMidReindex } from "../../lib/reindexNotice";
-import { useDocuments } from "../../documents/hooks";
+import { askSheetRoute, readingPagesLine, sheetNotFoundLine, sheetPlainLine, summaryScope } from "../../lib/docsGate";
 import { isolateName, nameLine } from "../../lib/fileNames";
 
 export interface AskDocumentsProps {
@@ -29,9 +24,6 @@ export interface AskDocumentsProps {
   /** Dev proofs: ask this at once and report the outcome. */
   autoQuestion?: string;
   onResult?: (r: AskOutcome) => void;
-  /** Free meets "Answer only from my documents" as the Pro row it is in the Documents panel (§7.3). */
-  strictLocked?: boolean;
-  onUnlock?: (reason: PaywallReason) => void;
 }
 
 export interface AskOutcome {
@@ -53,32 +45,23 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
  * "Ask about selected" (S40) / "Ask this document": one question over the chosen documents, streamed answer,
- * citation chips, strict-mode "not found" without the model. The Chat screen gets the same pieces through
+ * citation chips, "not found" without the model. The Chat screen gets the same pieces through
  * `useDocumentContext`; this sheet exists so the library works on its own.
  */
-export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult, strictLocked = false, onUnlock }: AskDocumentsProps) {
+export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult }: AskDocumentsProps) {
   const { t, i18n } = useTranslation();
   const library = getLibrary();
   const { engine, model } = getEngine();
+  const noModel = model.id === NULL_MODEL_ID;
   const session = useRef<Session | null>(null);
   const abort = useRef<AbortController | null>(null);
   const [question, setQuestion] = useState(autoQuestion ?? "");
-  const [strict, setStrict] = useState(library.state().strict);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [answer, setAnswer] = useState("");
   const [citations, setCitations] = useState<{ shown: Citation[]; cited: boolean }>({ shown: [], cited: true });
   const [notFound, setNotFound] = useState<string | null>(null);
-  const [noneMatched, setNoneMatched] = useState(false);
-  const [wordsOnly, setWordsOnly] = useState(false);
-  const [reindexing, setReindexing] = useState<AnsweredMidReindex | null>(null);
-  const { state: libraryState } = useDocuments();
-  const reindexLine = reindexNotice(reindexing, libraryState.documents);
-  const [stats, setStats] = useState<string | null>(null);
   const [readingPages, setReadingPages] = useState<string | null>(null);
   const [plainLine, setPlainLine] = useState<string | null>(null);
-  const { can } = useEntitlement();
-  const detailed = can("detailedStats");
-  const statsLine = askStatsLine(stats, detailed);
   const autoFired = useRef(false);
 
   /** Round 132: the selected files whole, or section by section with "Reading pages 1–2 of 9…" in the sheet; null once Stop is pressed. */
@@ -105,14 +88,10 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult, str
 
   const ask = async (q: string) => {
     const text = q.trim();
-    if (!text || phase.kind === "retrieving" || phase.kind === "answering") return;
+    if (!text || noModel || phase.kind === "retrieving" || phase.kind === "answering") return;
     setAnswer("");
     setCitations({ shown: [], cited: true });
     setNotFound(null);
-    setNoneMatched(false);
-    setWordsOnly(false);
-    setReindexing(null);
-    setStats(null);
     setReadingPages(null);
     setPlainLine(null);
     const plain = sheetPlainLine(t, text);
@@ -124,7 +103,7 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult, str
     }
     const ac = new AbortController();
     abort.current = ac;
-    /* Round 132: "summarize this file" reads the files whole, as the chat does; it needs no search, so strict mode has nothing to refuse. */
+    /* Round 132: "summarize this file" reads the files whole, as the chat does; it needs no search. */
     const summary = fileAsk(text) === "summary";
     try {
       setPhase({ kind: "loading" });
@@ -137,11 +116,9 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult, str
       const whole = summary ? await readWhole(s, text, docIds, length.instruction, ac.signal) : null;
       if (ac.signal.aborted) return setPhase({ kind: "idle" });
       const scope: WholeFilePlan | null = whole?.plan ?? null;
-      const { prompt, retrieveMs, reindexing: rebuilding, lexical, overview } = whole
-        ? { prompt: whole.prompt, retrieveMs: Date.now() - readStarted, reindexing: undefined, lexical: false, overview: false }
-        : await library.ask(text, { docIds, strict: strict && !strictLocked, nCtx: s.nCtx, answerLanguage: i18n.language, citeMarkers: canCiteMarkers(model.id), systemPrompt: length.instruction, openers: noPassageOpeners(t) });
-      setReindexing(rebuilding ?? null);
-      setWordsOnly(!!lexical);
+      const { prompt, retrieveMs, overview } = whole
+        ? { prompt: whole.prompt, retrieveMs: Date.now() - readStarted, overview: false }
+        : await library.ask(text, { docIds, nCtx: s.nCtx, answerLanguage: i18n.language, citeMarkers: canCiteMarkers(model.id), systemPrompt: length.instruction });
       const used = scope
         ? scope.sections.flatMap((sec) => Array.from({ length: sec.to - sec.from + 1 }, (_, i) => ({ doc: library.document(sec.docId)?.name ?? sec.docId, page: sec.from + i, cosine: 0, bm25: 0 })))
         : prompt.used.map((h) => ({ doc: library.document(h.chunk.docId)?.name ?? h.chunk.docId, page: h.chunk.page, cosine: Number(h.cosine.toFixed(3)), bm25: Number(h.bm25.toFixed(2)) }));
@@ -150,7 +127,6 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult, str
         const line = sheetNotFoundLine(t, prompt.droppedForBudget);
         setNotFound(line);
         setPhase({ kind: "done" });
-        setStats(t("documents.ask.retrieved", { ms: retrieveMs, count: 0 }));
         onResult?.({ question: text, answer: line, citations: [], cited: false, notFound: true, retrieveMs, promptTokens: 0, generateMs: 0, tokPerSec: 0, used: [] });
         return;
       }
@@ -176,14 +152,11 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult, str
       reply = withoutEchoedLabels(withoutEchoedInstructions(reply, instructions));
       const isNotFound = !scope && isNotFoundReply(reply);
       const shown = isNotFound ? { shown: [], cited: false } : library.citationsFor(reply, groundedCitations(reply, text, prompt.used, prompt.citations, { overview: !!overview }));
-      if (scope && reply.trim()) reply = `${reply.trimEnd()}\n\n*${summaryScope(t, scope, model.id === "instant" ? { current: chipLabel(t, model.id), better: chipLabel(t, "fast") } : undefined)}*`;
+      if (scope && reply.trim()) reply = `${reply.trimEnd()}\n\n*${summaryScope(t, scope)}*`;
       setNotFound(isNotFound ? t("documents.notFound") : null);
       setAnswer(isNotFound ? "" : reply);
       setCitations(shown);
-      if (!scope && !isNotFound && saysNoneMatched({ continuing: false, attachedCount: docs.length, usedPassages: shown.shown.length })) setNoneMatched(true);
       setPhase({ kind: "done" });
-      const found = scope ? t("documents.ask.read", { ms: retrieveMs, read: scope.pagesRead, count: scope.pagesTotal }) : t("documents.ask.retrieved", { ms: retrieveMs, count: prompt.used.length });
-      setStats(`${found} · ${t("documents.ask.generated", { ms: generateMs, tps: tps.toFixed(1), tokens: prompt.promptTokens })}`);
       onResult?.({ question: text, answer: reply, citations: shown.shown, cited: shown.cited, notFound: isNotFound, retrieveMs, promptTokens: prompt.promptTokens, generateMs, tokPerSec: tps, used });
     } catch (e: unknown) {
       if (summary && ac.signal.aborted) {
@@ -222,15 +195,8 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult, str
         <Text numberOfLines={2} style={[styles.scope, { color: theme.text2 }, nameLine(names)]}>
           {t("documents.ask.scope", { count: docs.length, names })}
         </Text>
-        <View style={[styles.strictRow, { borderColor: theme.border }]}>
-          <View style={styles.strictText}>
-            <Text style={[styles.strictTitle, { color: theme.text }]}>{t("documents.strict.title")}</Text>
-            <Text style={[styles.strictHint, { color: theme.text3 }]}>{t("documents.strict.hint")}</Text>
-          </View>
-          {strictLocked ? <ProTag onPress={() => onUnlock?.("strictDocuments")} /> : null}
-          <Toggle testID="ask-strict" label={t("documents.strict.title")} value={strict && !strictLocked} onChange={(v) => { if (strictLocked) return onUnlock?.("strictDocuments"); setStrict(v); library.setStrict(v); }} />
-        </View>
         <ScrollView style={styles.answerWrap} contentContainerStyle={styles.answerContent}>
+          {noModel ? <Text testID="ask-no-model" style={[styles.body, { color: theme.text }]}>{chipLabel(t, model.id)}</Text> : null}
           {phase.kind === "loading" ? <Text style={[styles.mono, { color: theme.text3 }]}>{t("chat.loading", { model: chipLabel(t, model.id) })}</Text> : null}
           {phase.kind === "retrieving" && readingPages ? (
             <Text testID="ask-reading-pages" style={[styles.mono, { color: theme.text3 }]}>
@@ -252,31 +218,11 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult, str
           ) : null}
           {answer ? (
             <View style={styles.assistant}>
-              <Text style={[styles.label, { color: theme.text3 }]}>{t("chat.modelLabel", { model: chipLabel(t, model.id) })}</Text>
+              <Text style={[styles.label, { color: theme.text3 }]}>{t("chat.modelLabel")}</Text>
               <Markdown testID="ask-answer" source={answer} direction={directionOf(answer)} caret={phase.kind === "answering"} />
             </View>
           ) : null}
           {phase.kind === "done" && !notFound ? <Citations citations={citations.shown} cited={citations.cited} /> : null}
-          {wordsOnly ? (
-            <Text testID="ask-lexical" style={[styles.note, { color: theme.text2 }]}>
-              {t("documents.wordsOnly")}
-            </Text>
-          ) : null}
-          {noneMatched && !notFound ? (
-            <Text testID="ask-none-matched" style={[styles.note, { color: theme.text2 }]}>
-              {t("documents.noneMatched")}
-            </Text>
-          ) : null}
-          {reindexLine ? (
-            <Text testID={reindexLine.kind === "done" ? "ask-reindexed" : "ask-reindexing"} style={[styles.mono, { color: theme.text3 }]}>
-              {reindexLine.kind === "done" ? t("documents.reindexDone") : t("documents.reindexing", reindexLine)}
-            </Text>
-          ) : null}
-          {statsLine ? (
-            <Text testID="ask-stats" style={[styles.mono, { color: theme.text3 }]}>
-              {statsLine}
-            </Text>
-          ) : null}
         </ScrollView>
         <View style={[styles.composer, { backgroundColor: theme.well, borderColor: theme.border }]}>
           <TextInput
@@ -287,7 +233,7 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult, str
             placeholderTextColor={theme.text3}
             style={[styles.input, { color: theme.text }]}
             onSubmitEditing={() => void ask(question)}
-            editable={!busy}
+            editable={!busy && !noModel}
           />
           {busy ? (
             <Pressable testID="ask-stop" accessibilityRole="button" onPress={() => abort.current?.abort()} style={[styles.btn, { backgroundColor: theme.danger }]}>
@@ -311,16 +257,11 @@ const styles = StyleSheet.create({
   headerBtnText: { ...font("sans"), fontSize: 16 },
   label: { ...font("mono", "500"), fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" },
   scope: { ...font("sans"), fontSize: 13, paddingHorizontal: 16, paddingBottom: 8 },
-  strictRow: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1 },
-  strictText: { flex: 1, gap: 2 },
-  strictTitle: { ...font("sans", "600"), fontSize: 15 },
-  strictHint: { ...font("sans"), fontSize: 12 },
   answerWrap: { flex: 1 },
   answerContent: { padding: 16, gap: 12 },
   assistant: { gap: 4 },
   body: { ...font("sans"), fontSize: 16, lineHeight: 25 },
   mono: { ...font("mono"), fontSize: 12, letterSpacing: 0.5 },
-  note: { ...font("sans"), fontSize: 13, lineHeight: 19 },
   composer: { flexDirection: "row", alignItems: "center", margin: 12, borderWidth: 1, borderRadius: radius.card, paddingLeft: 12 },
   input: { flex: 1, ...font("sans"), fontSize: 16, minHeight: 44, paddingVertical: 10 },
   btn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", margin: 4 },

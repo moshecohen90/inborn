@@ -33,7 +33,7 @@ describe("every gate key is asked by a screen", () => {
 
   it("the moments the keys hide behind are themselves reached from a screen", () => {
     const screens = sources.map((s) => s.src).join("\n");
-    for (const moment of ["model", "document", "feature"]) expect(screens, moment).toContain(`kind: "${moment}"`);
+    for (const moment of ["model", "document"]) expect(screens, moment).toContain(`kind: "${moment}"`);
   });
 });
 

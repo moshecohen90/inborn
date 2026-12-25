@@ -16,7 +16,6 @@ import {
   isNoSpaceError,
   requiredFreeBytes,
   transition,
-  visionPackFor,
   type CatalogManifest,
   type CatalogModel,
   type DeliverySource,
@@ -292,7 +291,7 @@ export class VaultStore {
       /* A model the install itself brought (Android install-time pack) is unpacked without a tap: no byte crosses the network. */
       const shipped = plan?.via === "bundled";
       if (!shipped && (this.record.installs[model.id]?.via !== "play" || plan?.via !== "play")) continue;
-      if (await this.delivery.heldOnDevice?.(model).catch(() => false)) void this.deliverModel(model.id, { withPhotos: false, silent: true });
+      if (await this.delivery.heldOnDevice?.(model).catch(() => false)) void this.deliverModel(model.id, true);
     }
   }
 
@@ -318,20 +317,6 @@ export class VaultStore {
     const dropped = await this.delivery.dropUnrequested(requested, this.record.swept !== PLAY_SWEEP).catch(() => [] as string[]);
     if (dropped.length) console.warn(`[vault] dropped Play packs no tap asked for: ${dropped.join(", ")}`);
     this.record.swept = PLAY_SWEEP;
-  }
-
-  /**
-   * The photo pack that comes with a chat model as one choice: Instant's projector on Android, where both are Play
-   * packs. Null when the pack comes by its own download (HTTPS, the photo hold card).
-   */
-  photoPackOf(id: string): CatalogModel | null {
-    const model = this.model(id);
-    if (model?.role !== "chat" || !model.vision) return null;
-    const pack = visionPackFor(id);
-    const packModel = pack ? this.model(pack.id) : undefined;
-    /* Only the projector that ships with the app on iOS rides along; Fast's comes through its own photo card. */
-    if (!packModel?.delivery.some((d) => d.kind === "bundled") || !this.manifestStatus.ok || this.delivery.plan(packModel)?.via !== "play") return null;
-    return packModel;
   }
 
   /** The copy the store signed is ready at once; it is hashed once, in the background, and the verdict is kept so no launch re-reads 500 MB (§5.4). */
@@ -577,20 +562,18 @@ export class VaultStore {
   // ---- commands ---------------------------------------------------------------
 
   /** `tap`: the user's tap on a button that named the size; a fetch whose pack content changed is a real download (S02). */
-  async install(id: string, tap: UserTap, { withPhotos = true }: { withPhotos?: boolean } = {}): Promise<InstallState> {
+  async install(id: string, tap: UserTap): Promise<InstallState> {
     if (!isUserTap(tap)) throw new Error(`install ${id} without a user tap`);
-    return this.deliverModel(id, { withPhotos, silent: false });
+    return this.deliverModel(id, false);
   }
 
-  private async deliverModel(id: string, { withPhotos, silent }: { withPhotos: boolean; silent: boolean }): Promise<InstallState> {
+  private async deliverModel(id: string, silent: boolean): Promise<InstallState> {
     const model = this.model(id);
     if (!model) throw new Error(`unknown model ${id}`);
     const plan = this.manifestStatus.ok ? this.delivery.plan(model) : null;
     if (!plan) return this.set2(id, { kind: "failed", via: "https", error: "no-delivery", retryable: false });
-    const photos = withPhotos ? this.photoPackOf(id) : null;
-    const state = this.dispatch(id, { type: "request", via: plan.via, requiredBytes: requiredFreeBytes(model.bytes + (photos?.bytes ?? 0)), freeBytes: freeDiskBytes() });
+    const state = this.dispatch(id, { type: "request", via: plan.via, requiredBytes: requiredFreeBytes(model.bytes), freeBytes: freeDiskBytes() });
     if (state.kind !== "delivering") return state;
-    if (photos && this.state(photos.id).kind === "not-installed") void this.deliverModel(photos.id, { withPhotos: false, silent });
     await this.lanes.acquire(id, model.bytes);
     if (this.state(id).kind !== "delivering") return this.state(id);
     try {
@@ -692,9 +675,6 @@ export class VaultStore {
     this.dispatch(id, { type: "cancel" });
     this.lanes.release(id);
     downloadAwake.release(id);
-    /* One choice, one Cancel: the photo pack that started with this model stops with it. */
-    const photos = this.photoPackOf(id);
-    if (photos && this.state(photos.id).kind === "delivering") await this.cancel(photos.id);
   }
 
   async remove(id: string): Promise<void> {

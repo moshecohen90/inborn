@@ -7,7 +7,7 @@ import { deleteModel, inventoryStatus, modelStatus, opfsInventory, opfsSupported
 import { chromePromptApiAvailable } from "./chromeNano";
 import { readEnginePref, readModelPref, writeModelPref, type WebEngine } from "./prefs";
 import { removable, storedState, type StoredState } from "./storedModels";
-import { markSheetReopen, saveDoorReturn, type DoorReturn } from "./doorReturn";
+import { saveDoorReturn, type DoorReturn } from "./doorReturn";
 import { bootLanguage } from "./language";
 
 /** Everything the web tier decides before the first screen: gate, which model, whether it is already on this device. */
@@ -114,7 +114,7 @@ export async function refreshStoredModels(): Promise<void> {
   for (const fn of storedListeners) fn();
 }
 
-/** Frees a model the page does not run: the GGUF and its sidecars go; photo packs stay, they have their own Remove. */
+/** Frees a model the page does not run: the GGUF and its sidecars go. */
 export async function removeWebModel(id: string): Promise<boolean> {
   const b = webBoot();
   const choice = b.choices.find((c) => c.source.id === id);
@@ -125,7 +125,7 @@ export async function removeWebModel(id: string): Promise<boolean> {
 }
 
 /**
- * The Model sheet or the vault took another model. One this browser holds loads at once; one it does not opens the
+ * The vault took another model. One this browser holds loads at once; one it does not opens the
  * door, which remembers the screen and the model the reader came from so its back arrow can return there.
  */
 export async function switchWebModel(id: string, from: Omit<DoorReturn, "prev">): Promise<void> {
@@ -139,7 +139,6 @@ export async function switchWebModel(id: string, from: Omit<DoorReturn, "prev">)
 export function leaveDoor(back: DoorReturn): void {
   if (back.prev) writeModelPref(back.prev);
   saveDoorReturn(null);
-  if (back.sheet) markSheetReopen();
   location.assign(back.to);
 }
 

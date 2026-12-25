@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   MemoryEmbeddingStore,
-  NullLM,
   Retriever,
   buildRagPrompt,
   hashEmbedder,
   indexDocument,
-  LocalLMEmbedder,
   forDocuments,
   forQuery,
   type DocumentRecord,
@@ -152,7 +150,7 @@ describe("Retriever + prompt", () => {
     expect(hits[0]!.bm25).toBeGreaterThan(0);
     expect(hits[0]!.bm25Terms).toBeGreaterThanOrEqual(2);
     const docs = new Map((await store.listDocuments()).map((d) => [d.id, d]));
-    const prompt = buildRagPrompt({ question: "how long is the battery warranty?", hits, docs, strict: true, nCtx: 4096 });
+    const prompt = buildRagPrompt({ question: "how long is the battery warranty?", hits, docs, nCtx: 4096 });
     expect(prompt.noAnswer).toBe(false);
     expect(prompt.citations[0]).toMatchObject({ n: 1, docName: "manual.pdf", page: 2 });
     const heHits = await r.retrieve("מקום השיפוט");
@@ -172,22 +170,19 @@ describe("Retriever + prompt", () => {
     expect(await r.retrieve("anything", { docIds: [] })).toEqual([]);
   });
 
-  it("strict mode returns no answer for a question the documents do not cover", async () => {
+  it("there is no answer for a question the documents do not cover", async () => {
     const { store, embedder } = await corpus();
     const hits = await new Retriever(store, embedder).retrieve("who won the 1998 football world cup final in paris?");
     const docs = new Map((await store.listDocuments()).map((d) => [d.id, d]));
-    expect(buildRagPrompt({ question: "who won the 1998 football world cup final in paris?", hits, docs, strict: true, nCtx: 4096 }).noAnswer).toBe(true);
+    expect(buildRagPrompt({ question: "who won the 1998 football world cup final in paris?", hits, docs, nCtx: 4096 }).noAnswer).toBe(true);
   });
 });
 
 describe("embedders", () => {
-  it("NullLM embeds deterministically and the LocalLM wrapper passes through", async () => {
-    const lm = new NullLM();
-    const [a, b] = await lm.embed(["battery warranty", "battery warranty"]);
+  it("the hash embedder is deterministic, and each embedder gets its own prefixes", async () => {
+    const [a, b] = await hashEmbedder(64).embed(["battery warranty", "battery warranty"]);
     expect(Array.from(a!)).toEqual(Array.from(b!));
     expect(a!.length).toBe(64);
-    const wrapped = new LocalLMEmbedder(lm, "embed-nomic");
-    expect((await wrapped.embed(["x"]))[0]!.length).toBe(64);
     expect(forDocuments("embed-nomic", ["t"])).toEqual(["search_document: t"]);
     expect(forQuery("embed-nomic", "q")).toBe("search_query: q");
     expect(forDocuments("null", ["t"])).toEqual(["t"]);

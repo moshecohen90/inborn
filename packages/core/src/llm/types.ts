@@ -11,9 +11,7 @@ export interface ModelRef {
 }
 
 export interface Capabilities {
-  vision: boolean;
   tools: boolean;
-  embeddings: boolean;
   maxContext: number;
   /** Honours `GenOpts.continueFrom` (F443); without it the chat sends Continue as a user turn. */
   continuation?: boolean;
@@ -34,8 +32,6 @@ export type Role = "system" | "user" | "assistant" | "tool";
 export interface Message {
   role: Role;
   content: string;
-  /** Local image files for a vision model (spec §7.1); engines without vision ignore them. */
-  images?: string[];
 }
 
 /** The assistant turn Continue resumes (F443): the answer on screen and the reasoning written before it. */
@@ -106,7 +102,6 @@ export interface LocalLM {
   load(model: ModelRef, opts: LoadOptions): Promise<Session>;
   unload(): Promise<void>;
   generate(session: Session, messages: Message[], opts: GenOpts, signal: AbortSignal): AsyncIterable<Delta>;
-  embed(texts: string[]): Promise<Float32Array[]>;
   stats(): Stats;
   /** Engines that can time a synthetic run (llama.rn); absent elsewhere, so S31 hides the button. */
   bench?(pp: number, tg: number): Promise<BenchTimings>;

@@ -1,28 +1,3 @@
-/** "Runs on: A17 Pro" (S01): the chip is the trust object, so it is named from the hardware model id. */
-const IPHONE_CHIPS: Record<string, string> = {
-  "iPhone13,": "A14 Bionic",
-  "iPhone14,": "A15 Bionic",
-  "iPhone15,2": "A16 Bionic",
-  "iPhone15,3": "A16 Bionic",
-  "iPhone15,4": "A16 Bionic",
-  "iPhone15,5": "A16 Bionic",
-  "iPhone16,1": "A17 Pro",
-  "iPhone16,2": "A17 Pro",
-  "iPhone17,1": "A18 Pro",
-  "iPhone17,2": "A18 Pro",
-  "iPhone17,3": "A18",
-  "iPhone17,4": "A18",
-  "iPhone17,5": "A18",
-  "iPhone18,": "A19 Pro",
-};
-
-export function chipForModelId(modelId: string | null | undefined): string | null {
-  if (!modelId) return null;
-  if (IPHONE_CHIPS[modelId]) return IPHONE_CHIPS[modelId] ?? null;
-  const family = modelId.replace(/,.*$/, ",");
-  return IPHONE_CHIPS[family] ?? null;
-}
-
 /* Phones report a little under their marketing size (7.4 GiB on an "8 GB" phone); §6.3 speaks in marketing sizes. */
 export function marketingRamGB(bytes: number): number {
   const gb = bytes / 1024 ** 3;
@@ -35,16 +10,6 @@ export function marketingRamGB(bytes: number): number {
  * the catalog read the marketed size, which put a "6 GB" phone on both sides of Fast's 6 GB minimum (QA F43).
  */
 export const ramGBFromBytes = (totalBytes: number | null | undefined): number | null => (totalBytes && totalBytes > 0 ? marketingRamGB(totalBytes) : null);
-
-/** The one RAM label every screen shows (S01 / S02 / S30): the marketed size, never a rounded raw number. */
-export function ramLabel(totalBytes: number | null | undefined): string | null {
-  if (!totalBytes || totalBytes <= 0) return null;
-  return `${marketingRamGB(totalBytes)} GB`;
-}
-
-/** Below 4 GB the honest line is "small models, slowly" (S01 floor state). */
-export const RAM_FLOOR_BYTES = 3.5 * 2 ** 30;
-export const belowFloor = (totalBytes: number | null | undefined): boolean => !!totalBytes && totalBytes < RAM_FLOOR_BYTES;
 
 /* Android 12+ reports the SoC id (`Build.SOC_MODEL`); the marketing name is what a buyer recognises. */
 const ANDROID_SOCS: Record<string, string> = {

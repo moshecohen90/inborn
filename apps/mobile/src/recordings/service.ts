@@ -315,7 +315,7 @@ export class RecordingsService {
   // ── other sources and edits ──────────────────────────────────────────────
 
   /** An audio or video file from another app. The written title replaces its file name, which is usually a serial number. */
-  async importFile(uri: string, name: string): Promise<string> {
+  async importAudio(uri: string, name: string): Promise<string> {
     if (this.state.importing) throw Object.assign(new Error("already importing"), { code: "ERR_BUSY" });
     const id = newId();
     this.set({ importing: { name, share: 0 } });

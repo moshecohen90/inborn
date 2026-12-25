@@ -1,10 +1,10 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryEmbeddingStore, TextFileExtractor, hashVector, type DocumentRecord, type Embedder } from "@inborn/core";
+import { MemoryEmbeddingStore, TextFileExtractor, type DocumentRecord } from "@inborn/core";
 
 /*
  * F399 (round 101): on the web a picked file lived in a Map for one page load, and its record kept a `blob:inborn/…`
- * key. In the next visit that key was dead: the rebuild for the index model fetched it (blocked by the CSP) and the
+ * key. In the next visit that key was dead: reading it again fetched it (blocked by the CSP) and the
  * file turned into "The file is damaged or not what its name says". A new page load is a fresh module registry here.
  */
 
@@ -99,13 +99,10 @@ describe("F399 · a file added on the web is still there in the next visit", () 
   });
 });
 
-/* The library over the real web file module: visit 1 reads by words, visit 2 installs the index model. */
+/* The library over the real web file module, across two page loads. */
 const saved = new MemoryEmbeddingStore();
-let embedderMissing = true;
-const e5: Embedder = { id: "embed-e5", embed: async (texts) => texts.map((t) => hashVector(t, 64)) };
 const opened: string[] = [];
 vi.mock("./db", () => ({ openRagStore: async () => saved, ragStoreKind: () => "indexeddb", forgetRagStore: () => undefined, DOCUMENTS_IDB_NAME: "inborn-documents" }));
-vi.mock("./embedder", () => ({ EMBED_MODEL_ID: "embed-e5", resolveEmbedder: () => (embedderMissing ? null : { path: "/embed.gguf", embedder: { ...e5, unload: async () => undefined }, contextTokens: 512 }) }));
 vi.mock("./extract", async () => {
   const files = await import("./files");
   const text = new TextFileExtractor((uri) => {
@@ -114,7 +111,7 @@ vi.mock("./extract", async () => {
   });
   return { nativeOcr: () => null, createExtractors: () => [text] };
 });
-let prefs = { strict: false, attachments: {} as Record<string, string[]> };
+let prefs = { attachments: {} as Record<string, string[]> };
 vi.mock("./prefs", () => ({ readPrefs: () => prefs, writePrefs: (p: typeof prefs) => void (prefs = p) }));
 
 async function settle(library: { state(): { documents: DocumentRecord[] } }): Promise<void> {
@@ -137,28 +134,24 @@ async function libraryVisit() {
 describe("F399 · the library across two visits", () => {
   beforeEach(async () => {
     for (const d of await saved.listDocuments()) await saved.deleteDocument(d.id);
-    embedderMissing = true;
     opened.length = 0;
   });
 
-  it("a file read by its words is rebuilt from its own bytes once the index model lands, never marked damaged", async () => {
+  it("a file read in one visit is searched in the next without being read again, never marked damaged", async () => {
     const one = await libraryVisit();
     const doc = await one.library.importFile(await pick(one.files, HARBOR, "harbor-report.txt"), "harbor-report.txt");
     await settle(one.library);
-    expect(one.library.document(doc.id)).toMatchObject({ status: "indexed", embedModel: "lexical", chunkCount: 1 });
+    expect(one.library.document(doc.id)).toMatchObject({ status: "indexed", chunkCount: 1 });
     expect(one.library.document(doc.id)?.uri).not.toMatch(/^blob:/);
 
-    embedderMissing = false;
     opened.length = 0;
     const two = await libraryVisit();
     await settle(two.library);
     const after = two.library.document(doc.id)!;
-    expect(after).toMatchObject({ status: "indexed", embedModel: "embed-e5", chunkCount: 1 });
+    expect(after).toMatchObject({ status: "indexed", chunkCount: 1 });
     expect(after.error).toBeUndefined();
-    /* The word index was cut to the index model's size, so only its vectors are made: the file is not read again. */
     expect(opened).toEqual([]);
-    const { prompt, lexical } = await two.library.ask("What did the new fuel pier cost?", { docIds: [doc.id] });
-    expect(lexical).toBeUndefined();
+    const { prompt } = await two.library.ask("What did the new fuel pier cost?", { docIds: [doc.id] });
     expect(prompt.used.map((h) => h.chunk.docId)).toEqual([doc.id]);
   });
 
@@ -170,21 +163,19 @@ describe("F399 · the library across two visits", () => {
     const damaged: DocumentRecord = { ...one.library.document(doc.id)!, uri: "blob:inborn/1-dead/harbor-report.txt", status: "failed", error: "corrupt", chunkCount: 0, indexedPages: 0 };
     await saved.putDocument(damaged);
 
-    embedderMissing = false;
     const two = await libraryVisit();
     await settle(two.library);
     const again = await two.library.importFile(await pick(two.files, HARBOR, "harbor-report.txt"), "harbor-report.txt");
     expect(again.id).toBe(doc.id);
     await settle(two.library);
     const fresh = two.library.document(doc.id)!;
-    expect(fresh).toMatchObject({ status: "indexed", embedModel: "embed-e5", chunkCount: 1 });
+    expect(fresh).toMatchObject({ status: "indexed", chunkCount: 1 });
     expect(fresh.error).toBeUndefined();
     expect(fresh.uri).not.toMatch(/^blob:/);
     expect(two.library.state().documents).toHaveLength(1);
   });
 
   it("a record whose bytes are gone and that holds no passages says the file is missing, not damaged", async () => {
-    embedderMissing = false;
     const rec: DocumentRecord = { id: "gone", name: "notes.txt", kind: "txt", bytes: 10, pages: 0, addedAt: 1, status: "cancelled", indexedPages: 0, chunkCount: 0, flaggedLines: 0, ocrPages: 0, uri: "blob:inborn/2-dead/notes.txt", sha256: "x" };
     await saved.putDocument(rec);
     const { library } = await libraryVisit();

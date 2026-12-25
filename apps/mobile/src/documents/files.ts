@@ -41,9 +41,6 @@ export function registerBlob(blob: Blob, name: string): string {
   return uri;
 }
 
-/** The picked file behind an in-app `blob:inborn/…` URI, for callers that need a URL the page itself can render. */
-export const registeredBlob = (uri: string): Blob | undefined => blobs.get(uri);
-
 const headOf = (b: Blob | undefined): Uint8Array | undefined => (b as (Blob & { __head?: Uint8Array }) | undefined)?.__head;
 
 async function blobOf(uri: string): Promise<Blob> {

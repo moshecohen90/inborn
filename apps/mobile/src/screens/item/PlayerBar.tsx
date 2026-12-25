@@ -25,7 +25,7 @@ export function PlayerBar({ player, peaks }: { player: ItemPlayer; peaks: readon
   if (failed) return <Text style={[type.bodySmall, { color: theme.danger }]}>{t("item.player.failed")}</Text>;
   return (
     <View style={[styles.bar, { backgroundColor: theme.surface1, borderColor: theme.border }]}>
-      <Pressable testID="item-play" accessibilityRole="button" accessibilityLabel={t(playing ? "recorder.pause" : "item.player.play")} onPress={() => player.toggle()} style={[styles.play, { backgroundColor: theme.ctaFill }]}>
+      <Pressable testID="item-play" accessibilityRole="button" accessibilityLabel={playing ? t("recorder.pause") : t("item.player.play")} onPress={() => player.toggle()} style={[styles.play, { backgroundColor: theme.ctaFill }]}>
         <Icon name={playing ? "pause" : "play"} size={20} color={theme.ctaText} />
       </Pressable>
       <View style={styles.middle}>

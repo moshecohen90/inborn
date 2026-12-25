@@ -96,7 +96,7 @@ describe("S02 guard · where a download may start", () => {
 
   it("the vault delivers without a tap only behind Play's COMPLETED, and silently", () => {
     const store = readFileSync(join(src, "vault/store.ts"), "utf8");
-    const untapped = [...store.matchAll(/^.*this\.deliverModel\(.*$/gm)].map((m) => m[0].trim()).filter((c) => !/silent: false|silent \}\)/.test(c));
-    expect(untapped).toEqual(["if (await this.delivery.heldOnDevice?.(model).catch(() => false)) void this.deliverModel(model.id, { withPhotos: false, silent: true });"]);
+    const untapped = [...store.matchAll(/^.*this\.deliverModel\(.*$/gm)].map((m) => m[0].trim()).filter((c) => !c.includes("(id, false)"));
+    expect(untapped).toEqual(["if (await this.delivery.heldOnDevice?.(model).catch(() => false)) void this.deliverModel(model.id, true);"]);
   });
 });

@@ -10,7 +10,7 @@ import { writerView } from "./useWriter";
 
 const file = { id: "writer", bytes: 1000 };
 const at = (s: InstallState) => ({ state: () => s });
-const delivering = (over: object) => at({ kind: "delivering", via: "play-asset-pack", bytes: 250, total: 1000, paused: false, waitingForWifi: false, needsConfirmation: false, ...over } as InstallState);
+const delivering = (over: object) => at({ kind: "delivering", via: "play", bytes: 250, total: 1000, paused: false, waitingForWifi: false, needsConfirmation: false, ...over } as InstallState);
 
 describe("a file a screen offers", () => {
   it("is offered, arrives, is checked", () => {
@@ -27,7 +27,7 @@ describe("a file a screen offers", () => {
     expect(fileView(delivering({ bytes: 0, total: 0 }), file)).toMatchObject({ total: 1000, percent: 0 });
   });
   it("every way to fail keeps a way to try again", () => {
-    for (const s of [{ kind: "needs-space", requiredBytes: 1, freeBytes: 0 }, { kind: "corrupt", reason: "x" }, { kind: "quarantined" }, { kind: "failed", via: "play-asset-pack", error: "offline", retryable: true }]) {
+    for (const s of [{ kind: "needs-space", requiredBytes: 1, freeBytes: 0 }, { kind: "corrupt", reason: "x" }, { kind: "quarantined" }, { kind: "failed", via: "play", error: "offline", retryable: true }]) {
       expect(fileView(at(s as InstallState), file), s.kind).toMatchObject({ kind: "failed", bytes: 1000 });
     }
   });
