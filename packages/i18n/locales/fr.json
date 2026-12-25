@@ -422,7 +422,7 @@
   "lock.unlock": "Déverrouiller",
   "lock.unlockWith": "Déverrouiller avec {biometric}",
   "lock.usePasscode": "Utiliser le code",
-  "lock.noPasscode": "Aucun code n'a été défini. Désactivez le verrouillage dans les Réglages.",
+  "lock.noPasscode": "Définissez un verrouillage d'écran sur {device, select, phone {ce téléphone} tablet {cette tablette} computer {cet ordinateur} other {cet appareil}} et revenez : il ouvrira Inborn.",
   "lock.attemptsLeft": "{count, plural, one {# tentative restante} other {# tentatives restantes}} avant effacement",
   "lock.delay": "Verrouiller après",
   "lock.timeout.now": "Immédiatement",

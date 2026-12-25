@@ -7,6 +7,7 @@ import { useTheme } from "../services/theme";
 import { Sheet } from "../components/shell/Sheet";
 import { Button } from "../components/shell/primitives";
 import { font } from "../services/type";
+import { oneAtATime } from "../lib/oneAtATime";
 
 interface Props {
   visible: boolean;
@@ -24,6 +25,8 @@ export function PasscodeSheet({ visible, mode, onClose, onSubmit, warning }: Pro
   const [first, setFirst] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [once] = useState(oneAtATime);
 
   useEffect(() => {
     if (!visible) {
@@ -50,17 +53,15 @@ export function PasscodeSheet({ visible, mode, onClose, onSubmit, warning }: Pro
       setError(t("passcode.mismatch"));
       return;
     }
-    let ok: boolean;
+    setBusy(true);
     try {
-      ok = await onSubmit(code);
-    } catch (e: unknown) {
-      setCode("");
-      setError(t("passcode.saveFailed", { error: e instanceof Error ? e.message : String(e) }));
-      return;
-    }
-    if (!ok) {
-      setCode("");
+      if (await onSubmit(code)) return;
       setError(t("passcode.wrong"));
+    } catch (e: unknown) {
+      setError(t("passcode.saveFailed", { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setBusy(false);
+      setCode("");
     }
   };
 
@@ -75,7 +76,7 @@ export function PasscodeSheet({ visible, mode, onClose, onSubmit, warning }: Pro
         secureTextEntry
         autoFocus
         maxLength={PASSCODE_MAX}
-        onSubmitEditing={() => void submit()}
+        onSubmitEditing={() => void once(submit)}
         accessibilityLabel={title}
         style={[styles.input, { color: theme.text, backgroundColor: theme.well, borderColor: theme.border }]}
       />
@@ -83,7 +84,7 @@ export function PasscodeSheet({ visible, mode, onClose, onSubmit, warning }: Pro
       {warning ? <Text style={[styles.hint, { color: theme.danger }]}>{warning}</Text> : null}
       <View style={styles.actions}>
         <Button title={t("chats.cancel")} variant="link" onPress={onClose} />
-        <Button testID="passcode-submit" title={mode === "verify" ? t("lock.unlock") : t("chats.save")} onPress={() => void submit()} style={styles.grow} />
+        <Button testID="passcode-submit" title={mode === "verify" ? t("lock.unlock") : t("chats.save")} disabled={busy} onPress={() => void once(submit)} style={styles.grow} />
       </View>
     </Sheet>
   );

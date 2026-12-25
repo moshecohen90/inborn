@@ -28,15 +28,17 @@ export function LockScreen() {
   useInertOutside(rootRef);
   const label = biometricLabel(t, lock.kind);
   const biometric = lock.kind !== "passcode";
+  /* With no passcode of ours, the phone's own code still opens the app after its fingerprints or face were removed. */
+  const system = biometric || (!lock.passcodeSet && lock.deviceLock);
   const left = attemptsLeft(lock.failed, prefs.lock.wipeAfterFailed);
   const countdown = showCountdown(lock.failed, prefs.lock.wipeAfterFailed) && left !== null ? t("lock.attemptsLeft", { count: left }) : null;
 
   useEffect(() => {
     if (!lock.ready || prompted.current) return;
     prompted.current = true;
-    if (biometric) void lock.unlock(t("lock.prompt"), t("chats.cancel"));
+    if (system) void lock.unlock(t("lock.prompt"), t("chats.cancel"));
     else if (lock.passcodeSet) setPasscodeOpen(true);
-  }, [lock, biometric, t]);
+  }, [lock, system, t]);
 
   return (
     <View ref={rootRef} testID="lock-screen" style={[StyleSheet.absoluteFill, styles.root, { backgroundColor: theme.bg, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
@@ -64,10 +66,10 @@ export function LockScreen() {
         ) : null}
       </View>
       <View style={styles.actions}>
-        {biometric ? <Button testID="unlock-biometric" title={t("lock.unlockWith", { biometric: label })} onPress={() => void lock.unlock(t("lock.prompt"), t("chats.cancel"))} /> : null}
+        {system ? <Button testID="unlock-biometric" title={biometric ? t("lock.unlockWith", { biometric: label }) : t("lock.unlock")} onPress={() => void lock.unlock(t("lock.prompt"), t("chats.cancel"))} /> : null}
         {lock.passcodeSet ? (
           <Button testID="unlock-passcode" title={t("lock.usePasscode")} variant={biometric ? "link" : "cta"} onPress={() => setPasscodeOpen(true)} />
-        ) : !biometric ? (
+        ) : lock.ready && !system ? (
           <Text style={[styles.explain, { color: theme.danger }]}>{t("lock.noPasscode")}</Text>
         ) : null}
       </View>

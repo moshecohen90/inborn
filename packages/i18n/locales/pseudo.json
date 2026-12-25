@@ -423,7 +423,7 @@
   "lock.unlock": "[Üñlôçk~~~]",
   "lock.unlockWith": "[Üñlôçk wïth {biometric}~~~~~]",
   "lock.usePasscode": "[Üsé pàssçôdé~~~~~]",
-  "lock.noPasscode": "[Nô pàssçôdé wàs sét. Türñ thé lôçk ôff ïñ Séttïñgs.~~~~~~~~~~~~~~~~~~~~~]",
+  "lock.noPasscode": "[Sét à sçrééñ lôçk ôñ thïs {device} àñd çômé bàçk: ït wïll ôpéñ Îñbôrñ.~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "lock.attemptsLeft": "[{count, plural, one {# attempt} other {# attempts}} léft béfôré wïpé~~~~~~~~~~]",
   "lock.delay": "[Lôçk àftér~~~~]",
   "lock.timeout.now": "[Îmmédïàtélÿ~~~~~]",

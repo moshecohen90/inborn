@@ -423,7 +423,7 @@
   "lock.unlock": "Unlock",
   "lock.unlockWith": "Unlock with {biometric}",
   "lock.usePasscode": "Use passcode",
-  "lock.noPasscode": "No passcode was set. Turn the lock off in Settings.",
+  "lock.noPasscode": "Set a screen lock on this {device} and come back: it will open Inborn.",
   "lock.attemptsLeft": "{count, plural, one {# attempt} other {# attempts}} left before wipe",
   "lock.delay": "Lock after",
   "lock.timeout.now": "Immediately",

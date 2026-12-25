@@ -422,7 +422,7 @@
   "lock.unlock": "ロック解除",
   "lock.unlockWith": "{biometric}でロック解除",
   "lock.usePasscode": "パスコードを使う",
-  "lock.noPasscode": "パスコードが設定されていません。設定でロックをオフにしてください。",
+  "lock.noPasscode": "{device, select, phone {このスマホ} tablet {このタブレット} computer {このパソコン} other {このデバイス}}に画面ロックを設定して戻ってください。そのロックでInbornを開けます。",
   "lock.attemptsLeft": "消去まで残り{count, plural, other {# 回}}",
   "lock.delay": "ロックまでの時間",
   "lock.timeout.now": "すぐに",

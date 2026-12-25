@@ -422,7 +422,7 @@
   "lock.unlock": "Entsperren",
   "lock.unlockWith": "Mit {biometric} entsperren",
   "lock.usePasscode": "Code verwenden",
-  "lock.noPasscode": "Es wurde kein Code gesetzt. Schalte die Sperre in den Einstellungen aus.",
+  "lock.noPasscode": "Richte auf {device, select, phone {diesem Telefon} tablet {diesem Tablet} computer {diesem Computer} other {diesem Gerät}} eine Displaysperre ein und komm zurück: Sie öffnet Inborn.",
   "lock.attemptsLeft": "Noch {count, plural, one {# Versuch} other {# Versuche}} bis zur Löschung",
   "lock.delay": "Sperren nach",
   "lock.timeout.now": "Sofort",

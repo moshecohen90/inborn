@@ -352,7 +352,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     setGeneration((g) => g + 1);
   }, []);
 
-  const lock = useAppLock({ prefs: prefs.lock, onWipe: () => void wipeAll({ models: false }) });
+  const lock = useAppLock({ prefs: prefs.lock, onWipe: () => wipeAll({ models: false }) });
   lockRef.current = lock;
 
   const meter = useMemo<Meter>(() => {

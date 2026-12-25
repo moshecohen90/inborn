@@ -423,7 +423,7 @@
   "lock.unlock": "解鎖",
   "lock.unlockWith": "用{biometric}解鎖",
   "lock.usePasscode": "使用密碼",
-  "lock.noPasscode": "還沒有設定密碼。請到設定把鎖定關掉。",
+  "lock.noPasscode": "請先在{device, select, phone {這支手機} tablet {這台平板} computer {這台電腦} other {這台裝置}}上設定螢幕鎖定再回來，就能用它開啟 Inborn。",
   "lock.attemptsLeft": "清除前還剩 {count, plural, other {# 次}}",
   "lock.delay": "多久後鎖定",
   "lock.timeout.now": "立即",

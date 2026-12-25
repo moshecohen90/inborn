@@ -422,7 +422,7 @@
   "lock.unlock": "Desbloquear",
   "lock.unlockWith": "Desbloquear con {biometric}",
   "lock.usePasscode": "Usar código",
-  "lock.noPasscode": "No se configuró ningún código. Desactiva el bloqueo en Ajustes.",
+  "lock.noPasscode": "Configura un bloqueo de pantalla en {device, select, phone {este teléfono} tablet {esta tableta} computer {esta computadora} other {este dispositivo}} y vuelve: con él se abre Inborn.",
   "lock.attemptsLeft": "{count, plural, one {Queda # intento} other {Quedan # intentos}} antes del borrado",
   "lock.delay": "Bloquear tras",
   "lock.timeout.now": "Inmediatamente",
