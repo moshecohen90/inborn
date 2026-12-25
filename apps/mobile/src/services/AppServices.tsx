@@ -3,8 +3,9 @@ import { AppState, Platform } from "react-native";
 import { getLocales } from "expo-localization";
 import { i18next, initI18n } from "@inborn/i18n";
 import { deviceNoun } from "../lib/deviceNoun";
+import { drafts } from "../lib/drafts";
 import { forgetPausedChat } from "../lib/pausedTurn";
-import { resetLibrary, retireLibrary } from "../documents/library";
+import { getLibrary, resetLibrary, retireLibrary } from "../documents/library";
 import { closeRecordings, getRecordings, openRecordings } from "../recordings";
 import { setClipboardExpiry } from "../lib/clipboard";
 import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload } from "@inborn/core";
@@ -75,7 +76,7 @@ export interface AppServices {
   openChat(chat: Chat): void;
   newChat(): void;
   chatCreated(id: string): void;
-  chatDeleted(id: string): void;
+  chatsDeleted(ids: readonly string[]): void;
   /** Bumped when chats vanish outside the drawer (auto-delete): a mounted drawer refreshes its list. */
   chatsVersion: number;
   /** A share-sheet / "Ask Inborn" item (§7.7, S43): text starts a fresh chat; true for files, which become items of the list on the first screen. */
@@ -245,6 +246,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
         .catch((e: unknown) => console.warn("[retention]", e))
         .finally(() => {
           retentionRun.current = null;
+          drafts.forget(ids);
         });
     };
     run();
@@ -354,6 +356,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
 
   const lock = useAppLock({ prefs: prefs.lock, onWipe: () => wipeAll({ models: false }) });
   lockRef.current = lock;
+    drafts.clear();
 
   const meter = useMemo<Meter>(() => {
     const kind = meterKind();
@@ -379,7 +382,11 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       meter,
       active,
       openChat: (chat) => setActive((a) => ({ id: chat.id, key: a.key + 1 })),
-      newChat: () => setActive((a) => ({ id: null, key: a.key + 1 })),
+      newChat: () => {
+        const files = drafts.forgetNew();
+        if (files) getLibrary().detachAll(files);
+        setActive((a) => ({ id: null, key: a.key + 1 }));
+      },
       chatCreated: (id) => {
         setActive((a) => ({ ...a, id }));
         /* A chats list that stays mounted beside the chat (the §8.9 sidebar) has to see the new row; the pushed drawer reloads on mount anyway. */
@@ -394,9 +401,11 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       arrivals,
       arrivalsTaken: () => setArrivals([]),
       seedConsumed: () => setActive((a) => (a.seed ? { ...a, seed: undefined } : a)),
-      chatDeleted: (id) => {
-        forgetPausedChat(id);
-        setActive((a) => (a.id === id ? { id: null, key: a.key + 1 } : a));
+      chatsDeleted: (ids) => {
+        ids.forEach(forgetPausedChat);
+        drafts.forget(ids);
+        setActive((a) => (a.id !== null && ids.includes(a.id) ? { id: null, key: a.key + 1 } : a));
+        setChatsVersion((v) => v + 1);
       },
       chatsVersion,
       modelChanged: () => setBooted((b) => (b ? { ...b, engine: getEngine() } : b)),
