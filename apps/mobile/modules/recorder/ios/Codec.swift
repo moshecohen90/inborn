@@ -89,7 +89,7 @@ enum Codec {
   ) throws {
     let reader = try AVAssetReader(asset: asset)
     let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
-      AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: Wav.rate, AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16,
+      AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: Wav.rate, AVLinearPCMBitDepthKey: 16,
       AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false,
     ])
     output.alwaysCopiesSampleData = false
@@ -104,7 +104,7 @@ enum Codec {
       if cancelled() { throw Failure.cancelled }
       more = try autoreleasepool {
         guard let buffer = output.copyNextSampleBuffer() else { return false }
-        if let bytes = try buffer.dataBuffer?.dataBytes() { try out.write(contentsOf: bytes) }
+        if let bytes = try buffer.dataBuffer?.dataBytes(), let format = buffer.formatDescription { try out.write(contentsOf: mix(bytes, weights(format))) }
         let at = buffer.presentationTimeStamp.seconds
         if length > 0, at - reported > 2 {
           reported = at
@@ -114,6 +114,46 @@ enum Codec {
       }
     }
     if reader.status != .completed { throw reader.error ?? Failure.system(kAudioFileUnspecifiedError) }
+  }
+
+  private static func mix(_ bytes: Data, _ weights: [Float]) -> Data {
+    let all = [Int16](unsafeUninitializedCapacity: bytes.count / 2) { buffer, count in count = bytes.copyBytes(to: buffer) / 2 }
+    let channels = weights.count
+    let mono = (0..<all.count / channels).map { i -> Int16 in
+      var sum: Float = 0
+      for c in 0..<channels { sum += Float(all[i * channels + c]) * weights[c] }
+      return Int16(min(max(sum.rounded(), -32_768), 32_767))
+    }
+    return mono.withUnsafeBytes { Data($0) }
+  }
+
+  /// The system's own downmix lets loud stereo clip and keeps only the first of several tracks without a layout. Weights as in Codec.kt.
+  private static func weights(_ format: CMFormatDescription) -> [Float] {
+    let channels = max(Int(format.audioStreamBasicDescription?.mChannelsPerFrame ?? 1), 1)
+    let places = channels > 2 ? places(format) : []
+    guard places.count == channels, places.contains(kAudioChannelLabel_Left) else { return Array(repeating: 1 / Float(channels), count: channels) }
+    return places.map {
+      switch $0 {
+      case _ where channels == 4, kAudioChannelLabel_Left, kAudioChannelLabel_Right: return 0.707
+      case kAudioChannelLabel_Center: return 1
+      case kAudioChannelLabel_LFEScreen, kAudioChannelLabel_LFE2: return 0
+      default: return 0.5
+      }
+    }
+  }
+
+  /// By label, not by position: an .m4a puts the centre first, a .wav third.
+  private static func places(_ format: CMFormatDescription) -> [AudioChannelLabel] {
+    guard let layout = format.audioChannelLayout else { return [] }
+    if layout.tag == kAudioChannelLayoutTag_UseChannelDescriptions { return layout.channelDescriptions.map(\.mChannelLabel) }
+    let isBitmap = layout.tag == kAudioChannelLayoutTag_UseChannelBitmap
+    var key = isBitmap ? layout.bitmap.rawValue : layout.tag
+    var named = ManagedAudioChannelLayout(maximumDescriptions: 64)
+    var size = UInt32(named.sizeInBytes)
+    let status = named.withUnsafeMutablePointer {
+      AudioFormatGetProperty(isBitmap ? kAudioFormatProperty_ChannelLayoutForBitmap : kAudioFormatProperty_ChannelLayoutForTag, 4, &key, &size, $0)
+    }
+    return status == noErr ? named.channelDescriptions.map(\.mChannelLabel) : []
   }
 
   /// Decoding blocks for minutes, which the threads behind `async` must not.
