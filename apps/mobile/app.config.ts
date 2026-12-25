@@ -32,10 +32,10 @@ if (!dev) {
   if (leaked.length) throw new Error(`store build refused: dev switch set in the environment: ${leaked.join(", ")} — unset it or build with APP_VARIANT=development (scripts/check-store-env.sh)`);
 }
 
-/* Share target (spec §7.7): text and the document types the app imports arrive through ACTION_SEND; "Ask Inborn" (PROCESS_TEXT) lives in modules/share-target. No permission is involved. */
+/* Share target (spec §7.7): text, and everything that can become an item (a voice message, a film, a photo, a document), arrive through ACTION_SEND; "Ask Inborn" (PROCESS_TEXT) lives in modules/share-target. No permission is involved. */
 const shareIntentFilters = [
   { action: "SEND", category: ["DEFAULT"], data: [{ mimeType: "text/plain" }] },
-  { action: "SEND", category: ["DEFAULT"], data: PICK_TYPES.map((mimeType) => ({ mimeType })) },
+  { action: "SEND", category: ["DEFAULT"], data: ["audio/*", "application/ogg", "video/*", "image/*", ...PICK_TYPES].map((mimeType) => ({ mimeType })) },
 ];
 /* iOS share sheet (S43): expo-share-intent's extension hands the item to the app through the App Group. INBORN_IOS_SHARE_EXT=0 skips the
    extension target for builds signed with the wildcard development profile only (the App ID needs the App Groups capability). */
@@ -123,7 +123,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             {
               disableAndroid: true,
               iosShareExtensionName: "Ask Inborn",
-              iosActivationRules: { NSExtensionActivationSupportsText: true, NSExtensionActivationSupportsWebURLWithMaxCount: 1, NSExtensionActivationSupportsFileWithMaxCount: 1, NSExtensionActivationSupportsImageWithMaxCount: 1 },
+              iosActivationRules: { NSExtensionActivationSupportsText: true, NSExtensionActivationSupportsWebURLWithMaxCount: 1, NSExtensionActivationSupportsFileWithMaxCount: 1, NSExtensionActivationSupportsImageWithMaxCount: 1, NSExtensionActivationSupportsMovieWithMaxCount: 1 },
             },
           ] as [string, Record<string, unknown>],
         ]

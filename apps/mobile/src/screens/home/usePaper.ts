@@ -25,9 +25,17 @@ export interface PaperFlow {
   /** The camera, for the first page or one more. */
   scan(): void;
   open(): Promise<void>;
+  /** The same for a file that is already here: picked, or shared in by another app. */
+  take(file: PickedFile): Promise<void>;
   /** Closes the sheet and keeps what was read; on a page still being read it only drops that page. */
   close(): void;
   cancel(): void;
+}
+
+export interface PickedFile {
+  uri: string;
+  name: string;
+  mimeType?: string | null;
 }
 
 interface Page {
@@ -103,16 +111,18 @@ export function usePaper({ add, from = 0, importAudio }: Options): PaperFlow {
 
   const open = async () => {
     const file = await chooseFile(ITEM_TYPES).catch(() => null);
-    if (!file) return;
-    const name = pickedName(file.uri, file.name);
-    if (importAudio && isSound(file.uri, name)) return importAudio({ uri: file.uri, name });
+    if (file) await take({ uri: file.uri, name: pickedName(file.uri, file.name) });
+  };
+
+  const take = async ({ uri, name, mimeType }: PickedFile) => {
+    if (importAudio && isSound(uri, name, mimeType ?? undefined)) return importAudio({ uri, name });
     const ac = new AbortController();
     job.current = ac;
     let copy: string | null = null;
     try {
-      const bytes = sizeOf(file.uri);
-      const kind = assertImportable(name, bytes, readHead(file.uri, 64));
-      copy = tempCopy(file.uri, name);
+      const bytes = sizeOf(uri);
+      const kind = assertImportable(name, bytes, readHead(uri, 64));
+      copy = tempCopy(uri, name);
       if (kind === "image") {
         const whole = copy;
         copy = await uprightPhoto(whole);
@@ -138,6 +148,7 @@ export function usePaper({ add, from = 0, importAudio }: Options): PaperFlow {
     stage,
     reading,
     open,
+    take,
     cancel,
     scan: () => {
       const up = stage !== null;

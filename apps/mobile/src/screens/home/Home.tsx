@@ -13,6 +13,7 @@ import { MonoLabel } from "../../components/shell/primitives";
 import { RenameField } from "../../components/shell/RenameField";
 import { Sheet } from "../../components/shell/Sheet";
 import { readsPhotos } from "../../documents/extract";
+import { sharedName } from "../../documents/office";
 import { listClipping } from "../../lib/listClipping";
 import { afterSheetClose } from "../../lib/sheetHandover";
 import { useTheme } from "../../lib/theme";
@@ -49,7 +50,7 @@ export function Home() {
   const router = useRouter();
   const maxWidth = useContentMaxWidth();
   const { service, state } = useRecordings();
-  const { meter, prefs, updatePrefs } = useAppServices();
+  const { meter, prefs, updatePrefs, arrivals, arrivalsTaken } = useAppServices();
   const all = state?.recordings;
   const folders = useMemo(() => foldersOf(all ?? []), [all]);
   const [opened, setOpened] = useState<string | null>(null);
@@ -78,6 +79,14 @@ export function Home() {
     add: async (sheets, language, name) => arrive(await service?.addPaper(sheets, language, name, folder)),
     importAudio: async (file) => arrive(await flow.importAudio(file)),
   });
+  /* One after the other: the recorder takes in one file at a time. */
+  const taking = useRef(Promise.resolve());
+  const busy = !service || !!state?.importing || !!paper.reading;
+  useEffect(() => {
+    if (busy || !arrivals.length) return;
+    arrivalsTaken();
+    for (const f of arrivals) taking.current = taking.current.then(() => paper.take({ uri: f.uri, name: sharedName(f.uri, f.name, f.mimeType), mimeType: f.mimeType }));
+  }, [arrivals, busy]);
   const openMenu = useCallback((id: string) => setMenu({ id, renaming: false }), []);
   if (!service || !state) return null;
 
