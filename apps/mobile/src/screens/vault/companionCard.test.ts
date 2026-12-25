@@ -51,7 +51,7 @@ describe("F346 · a companion's vault card says what it is", () => {
     expect(html).toMatch(new RegExp(`data-testid="model-spec-vision-qwen35">${m.family} ${m.params} · `));
   });
   it("the voice and document companions follow the same rule", () => {
-    for (const id of ["speech-whisper-base", "embed-e5"]) {
+    for (const id of ["speech-whisper-small", "embed-e5"]) {
       const html = card(id, { state: { kind: "ready", via: "https", bytes: 1, path: "/x", sha256: "" } });
       expect(html, id).not.toContain(`data-testid="use-${id}"`);
       expect(html, id).toContain(`NAME(${id.toUpperCase()})`);
@@ -75,14 +75,14 @@ describe("F346 · 'install X' lands on X's card", () => {
   const src = (rel: string) => readFileSync(join(__dirname, rel), "utf8");
   it("focusLocation finds the card in any section, and nothing when the list does not show it", async () => {
     const { focusLocation } = await import("./focus");
-    const sections = [{ data: [{ model: { id: "instant" } }] }, { data: [{ model: { id: "fast" } }, { model: { id: "sharp" } }] }, { data: [{ model: { id: "speech-whisper-base" } }, { model: { id: "vision-qwen35" } }] }];
+    const sections = [{ data: [{ model: { id: "instant" } }] }, { data: [{ model: { id: "fast" } }, { model: { id: "sharp" } }] }, { data: [{ model: { id: "speech-whisper-small" } }, { model: { id: "vision-qwen35" } }] }];
     expect(focusLocation(sections, "vision-qwen35")).toEqual({ sectionIndex: 2, itemIndex: 1 });
     expect(focusLocation(sections, "nope")).toBeNull();
     expect(focusLocation(sections, undefined)).toBeNull();
   });
   it("F373 · the scroll target is the card, not the row above it, and centres it", async () => {
     const { focusScrollTarget } = await import("./focus");
-    const sections = [{ data: [{ model: { id: "instant" } }] }, { data: [{ model: { id: "fast" } }, { model: { id: "sharp" } }] }, { data: [{ model: { id: "speech-whisper-base" } }, { model: { id: "vision-qwen35" } }] }];
+    const sections = [{ data: [{ model: { id: "instant" } }] }, { data: [{ model: { id: "fast" } }, { model: { id: "sharp" } }] }, { data: [{ model: { id: "speech-whisper-small" } }, { model: { id: "vision-qwen35" } }] }];
     /* VirtualizedSectionList: index = itemIndex + Σ(count + 2) over earlier sections, and index 0 of a section is its header. */
     expect(focusScrollTarget(sections, "vision-qwen35")).toEqual({ sectionIndex: 2, itemIndex: 2, viewPosition: 0.5, viewOffset: 0, animated: true });
     expect(focusScrollTarget(sections, "instant")).toMatchObject({ sectionIndex: 0, itemIndex: 1 });
@@ -110,7 +110,6 @@ describe("F346 · 'install X' lands on X's card", () => {
     expect(chat).toContain("<ExtensionHoldCard extensionId={EMBED_MODEL_ID}");
     expect(src("../../components/chat/ExtensionHoldCard.tsx")).toContain("installExtension(ext.id, userTap(ext.bytes))");
     expect(chat).not.toMatch(/onOpenVault\?\.\(\)/);
-    expect(src("../../app/voice.tsx")).toContain("params: { focus: WHISPER_MODEL_ID }");
     expect(src("../../app/index.tsx")).toContain('params: { focus } } : "/vault"');
   });
   it("the size in the attach sheet comes from the catalog, not a typed '205 MB'", () => {

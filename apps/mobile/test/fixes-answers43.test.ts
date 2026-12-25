@@ -54,10 +54,4 @@ describe("F-134N-1 · a crisis number the model made up is never shown", () => {
     expect(chat).toContain("if (detectCrisis(text)) setSafety(helpResources(deviceRegion()));");
     expect(after).toContain('reply = t("safety.title");');
   });
-
-  it("hands-free voice shows and keeps only the netted answer", () => {
-    const voice = read("../src/voice/useHandsFree.ts");
-    expect(voice).toContain("withoutCrisisNumbers(reply, { streaming: true, question: effect.text, region: getLocales()[0]?.regionCode ?? undefined })");
-    expect(voice).toContain("else reply = withoutCrisisNumbers(reply, { question: effect.text, region: getLocales()[0]?.regionCode ?? undefined });");
-  });
 });

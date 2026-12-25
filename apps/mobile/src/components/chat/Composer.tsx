@@ -27,9 +27,8 @@ interface ComposerProps {
   /** Opens the attach-documents sheet (§7.3); absent = the [+] stays disabled. */
   onAttach?: () => void;
   attachedCount?: number;
-  /** Tap: dictation on / off (§8.2). Long-press: the microphone sheet (whisper, hands-free). */
+  /** Dictation on / off (§8.2). */
   onMic?: () => void;
-  onMicLongPress?: () => void;
   /** Dictation state: the field pulses amber while listening, the mic turns into a stop square. */
   mic?: "idle" | "starting" | "listening" | "transcribing";
   inputRef?: RefObject<TextInput | null>;
@@ -49,7 +48,7 @@ const MIN_FIELD = 45;
 const webInput = web ? ({ outlineStyle: "none" } as object) : null;
 
 /** Anchored composer (§9.6): well field, amber focus border, grows to six lines, 44 pt targets; attach and mic sit in text-2, dimmed while they wait for M5. */
-export function Composer({ value, onChange, onSend, onStop, busy, disabled, editing, onCancelEdit, placeholder, incognito, onAttach, attachedCount = 0, onMic, onMicLongPress, mic = "idle", inputRef, preparing = 0, waiting = null }: ComposerProps) {
+export function Composer({ value, onChange, onSend, onStop, busy, disabled, editing, onCancelEdit, placeholder, incognito, onAttach, attachedCount = 0, onMic, mic = "idle", inputRef, preparing = 0, waiting = null }: ComposerProps) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
@@ -141,12 +140,9 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, edit
           testID="mic"
           accessibilityRole="button"
           accessibilityLabel={listening ? t("voice.stopDictation") : t("chat.dictate")}
-          accessibilityHint={onMicLongPress ? t("voice.mic.conversationHint") : undefined}
           accessibilityState={{ disabled: !onMic, busy: micBusy }}
           disabled={!onMic}
           onPress={onMic}
-          onLongPress={onMicLongPress}
-          delayLongPress={400}
           style={[styles.iconBtn, { opacity: onMic ? 1 : DISABLED_OPACITY }]}
         >
           {listening ? <View style={[styles.micStop, { backgroundColor: theme.danger }]} /> : <Icon name="mic" size={22} color={micBusy ? theme.accent : theme.text2} />}

@@ -43,9 +43,6 @@ describe("F145 · every paywall door carries its reason", () => {
     expect(read("licence/openPaywall.ts")).toContain("known: readonly PaywallReason[]");
     expect(read("screens/paywall/PaywallScreen.tsx")).toContain("paywall.why.${reason}");
   });
-  it("/voice keeps its own gate and states the reason on the redirect (F53 stays fixed)", () => {
-    expect(read("app/voice.tsx")).toContain('/paywall?reason=voiceConversation');
-  });
 });
 
 /**

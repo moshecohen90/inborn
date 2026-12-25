@@ -157,6 +157,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ["expo-sqlite", { useSQLCipher: true }],
     /* iOS ships Instant and its photo projector inside the app (D2): copied from INBORN_MODELS_DIR at prebuild into the bundle as `<id>.gguf`, never committed (plugins/withBundledModel.js). */
     ["./plugins/withBundledModel", { models: BUNDLED_IOS_MODELS }],
+    /* The small speech model and the pause detector ship inside the app on both platforms (speech-files.json): a first recording is written down with nothing to download. */
+    "./plugins/withBundledSpeech",
     /* Pack sources come from INBORN_MODELS_DIR at prebuild (plugins/withAssetPacks.js); models are never committed. Asset names must equal the catalog `file` names: the vault looks the delivered pack up by them. */
     ["./plugins/withAssetPacks", { packs: selectedPacks() }],
     /* Release signing with the Play upload key when INBORN_UPLOAD_KEYSTORE is set at build time; debug keystore otherwise. */
@@ -185,8 +187,9 @@ const ALL_PACKS = {
   fast: [{ name: "inborn_model_fast", deliveryType: "on-demand", assets: { "Qwen3.5-2B-Q4_K_M.gguf": "Qwen3.5-2B-Q4_K_M.gguf" } }],
   /* Document index companion (spec §6.2): Play delivers it too, so the app still opens no socket. */
   embed: [{ name: "inborn_model_embed", deliveryType: "on-demand", assets: { "multilingual-e5-large-instruct-Q6_K.gguf": "multilingual-e5-large-instruct-Q6_K.gguf" } }],
-  /* Voice (whisper base) companion, same rule. */
-  speech: [{ name: "inborn_model_speech", deliveryType: "on-demand", assets: { "ggml-base.bin": "ggml-base.bin" } }],
+  /* The two better listeners; the smallest one is inside the app (withBundledSpeech). */
+  parakeet: [{ name: "inborn_model_parakeet", deliveryType: "on-demand", assets: { "ggml-parakeet-tdt-0.6b-v3-q4_0.bin": "ggml-parakeet-tdt-0.6b-v3-q4_0.bin" } }],
+  whisperSmall: [{ name: "inborn_model_whisper_small", deliveryType: "on-demand", assets: { "ggml-small-q5_1.bin": "ggml-small-q5_1.bin" } }],
   /* Instant's projector: the vault fetches it together with Instant (src/vault/store.ts install), so the first photo after the first download is answered. */
   vision: [{ name: "inborn_model_vision", deliveryType: "on-demand", assets: { "mmproj-Qwen3.5-0.8B-F16.gguf": "mmproj-Qwen3.5-0.8B-F16.gguf" } }],
   /* Fast's projector: without it the release build (no INTERNET) cannot let Fast see a photo at all. */

@@ -39,6 +39,7 @@ import { pickModelLocation, type ModelLocation } from "./locate";
 import { bundledModelFile, devFallbackFile, fileSize, modelFile, safeDelete, vaultDir } from "./paths";
 import { PlayDelivery } from "./playDelivery";
 import { includedWithApp } from "./included";
+import { RETIRED_MODELS } from "./retired";
 import { readRecord, writeRecord, type ImportedModel, type VaultRecord } from "./record";
 import { downloadAwake } from "./keepAwake";
 import { isUserTap, type UserTap } from "./intent";
@@ -103,7 +104,7 @@ export class VaultStore {
       },
     };
     /* Debug APKs cannot reach Play Core; pointing a dev bundle at scripts/serve-models.mjs gives Android the same HTTPS path the other platforms use. */
-    this.delivery = Platform.OS === "android" && !(devBuild() && DEV_MODELS_BASE_URL) ? new PlayDelivery(playPackNames(this.manifest)) : new HttpsDelivery(ctx);
+    this.delivery = Platform.OS === "android" && !(devBuild() && DEV_MODELS_BASE_URL) ? new PlayDelivery([...playPackNames(this.manifest), ...RETIRED_MODELS.flatMap((m) => m.packs)]) : new HttpsDelivery(ctx);
     for (const m of this.deliverable()) this.states.set(m.id, NOT_INSTALLED);
   }
 
@@ -156,6 +157,7 @@ export class VaultStore {
 
   private async scan(): Promise<void> {
     if (Platform.OS === "web") return;
+    this.dropRetired();
     await this.dropUnrequestedPacks();
     for (const model of this.deliverable()) {
       const bundled = bundledModelFile(model.id) ?? devBundledStandIn(model.id);
@@ -288,6 +290,17 @@ export class VaultStore {
       const shipped = plan?.via === "bundled";
       if (!shipped && (this.record.installs[model.id]?.via !== "play" || plan?.via !== "play")) continue;
       if (await this.delivery.heldOnDevice?.(model).catch(() => false)) void this.deliverModel(model.id, { withPhotos: false, silent: true });
+    }
+  }
+
+  /** A model that left the catalog has no card to remove it from, so its bytes go on the first start of the version that dropped it. */
+  private dropRetired(): void {
+    for (const { id, files } of RETIRED_MODELS) {
+      if (this.model(id)) continue;
+      for (const file of files.flatMap((f) => [modelFile(f), modelFile(`${f}.part`)])) if (file.exists) safeDelete(file);
+      delete this.record.installs[id];
+      delete this.record.downloads[id];
+      if (this.record.defaultModelId === id) delete this.record.defaultModelId;
     }
   }
 
@@ -829,7 +842,7 @@ function withDevBaseUrl(manifest: CatalogManifest): CatalogManifest {
 
 const playPackNames = (manifest: CatalogManifest): string[] => manifest.models.flatMap((m) => m.delivery.flatMap((d) => (d.kind === "play-asset-pack" ? [d.pack] : [])));
 /* Bump to sweep Play's record again on every installed phone. */
-const PLAY_SWEEP = 1;
+const PLAY_SWEEP = 2;
 
 /* A sharded model records the sum of its parts, so the scan must measure every shard next to the first one. */
 function onDiskBytes(model: CatalogModel, firstPart: string): number {

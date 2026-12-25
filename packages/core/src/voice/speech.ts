@@ -1,34 +1,19 @@
 import { scriptOf } from "../chat/language";
-import type { LicenceTier } from "../licence/types";
-import { can } from "../licence/gates";
 
-/** Which dictation engine a tap on the mic uses (spec §7.4): the system's on-device recogniser is free, whisper is Pro. */
+/** Which engine a tap on the mic uses (spec §7.4). Both run on the device. */
 export type DictationEngine = "system" | "whisper";
-export type DictationChoice = { engine: DictationEngine } | { engine: null; reason: "system-offline-missing" | "system-unavailable" | "whisper-not-installed" | "unsupported-platform" };
 
 export interface DictationSignals {
-  tier: LicenceTier;
-  /** The OS has a speech recogniser at all (false on the web: browsers send audio to a server). */
-  systemAvailable: boolean;
-  /** The recogniser can run fully on the device for the wanted locale (iOS: always when supported; Android: model installed). */
+  /** The OS recogniser can run fully on the device for the wanted locale; anything else would send audio to a server. */
   systemOnDevice: boolean;
-  /** The whisper companion is in the vault and verified. */
+  /** The speech model that ships inside the app can be used here (the phone apps; not a browser). */
   whisperReady: boolean;
-  /** The user asked for whisper explicitly (a language the system cannot do on-device). */
-  preferWhisper?: boolean;
 }
 
-/**
- * Nothing may leave the device: the system engine is used only when it can run on-device; otherwise whisper on Pro;
- * otherwise a reason the screen can explain. Whisper is also chosen when the user prefers it and owns it.
- */
-export function chooseDictation(s: DictationSignals): DictationChoice {
-  const whisperAllowed = can(s.tier, "whisperDictation") && s.whisperReady;
-  if (s.preferWhisper && whisperAllowed) return { engine: "whisper" };
-  if (s.systemAvailable && s.systemOnDevice) return { engine: "system" };
-  if (whisperAllowed) return { engine: "whisper" };
-  if (!s.systemAvailable) return { engine: null, reason: can(s.tier, "whisperDictation") ? "whisper-not-installed" : "unsupported-platform" };
-  return { engine: null, reason: can(s.tier, "whisperDictation") ? "whisper-not-installed" : "system-offline-missing" };
+/** The system engine first: it writes while the person speaks. */
+export function chooseDictation(s: DictationSignals): DictationEngine | null {
+  if (s.systemOnDevice) return "system";
+  return s.whisperReady ? "whisper" : null;
 }
 
 /** BCP 47 tag for reading `text` aloud: the script decides, the UI locale breaks the Latin tie. */

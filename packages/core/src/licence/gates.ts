@@ -15,8 +15,6 @@ export const FEATURES = {
   folders: "pro",
   exportAll: "pro",
   neuralVoices: "pro",
-  voiceConversation: "pro",
-  whisperDictation: "pro",
   customQuickActions: "pro",
   advancedShortcuts: "pro",
   macosServices: "pro",
@@ -89,12 +87,9 @@ export function limits(tier: LicenceTier): Limits {
  * gate is `templates`, the key the sheet actually asks — and the architecture statement).
  */
 export const PAYWALL_BULLETS: Record<"pro" | "work", readonly string[]> = {
-  pro: ["documents", "personas", "folders", "models", "voice"],
+  pro: ["documents", "personas", "folders", "models"],
   work: ["vaults", "audit", "signed", "packs", "statement"],
 };
-
-/** Lines that exist only if the voice stream (M5b) lands in the same release; remove them together if it slips. */
-export const VOICE_LINES: readonly string[] = ["voice"];
 
 /** A tier is offered on the paywall only when it has at least one shipped capability to show for the price. */
 export const sellable = (tier: "pro" | "work"): boolean => PAYWALL_BULLETS[tier].length > 0;

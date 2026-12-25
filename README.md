@@ -566,27 +566,17 @@ the share module swallows the read failure silently — real but low severity, c
 certain judgements" list. The Play payments-profile banner is a self-hold to 16.1.2027, not an open issue. Declared cuts for
 1.0: .sealed backup, side-by-side compare, Shortcuts/widgets/keyboard, Apple FM on device.
 
-## Voice + image input (M5b, spec §5.6, §7.1, §7.4, §8.2, S44) — status 6.9.2026
-Free = the system's dictation with the on-device flag forced + system read-aloud; Pro = whisper.cpp base on the phone + the hands-free
-voice mode. Photos (§7.1: Free one per message, Pro several) go to the Qwen3.5 projector in-process. Nothing opens a socket.
-- **Core** (`packages/core/src/voice/`, 44 tests): `EnergyVad` (adaptive noise floor, hysteresis, 250 ms min speech, 800 ms end silence,
-  30 s cap → a constant tone becomes the floor), `cleanTranscript` / `TranscriptMerger` / `joinDictation` (whisper markers, interim vs
-  committed text), the S44 `nextHandsFree` reducer (listen → transcribe → think → speak → listen; tap to interrupt; pause for the
-  device guard / background; five silent rounds end it), `chooseDictation` (system only when it runs on-device, whisper on Pro, else the
-  reason), `speechLanguage` / `pickVoice` (never a network voice) / `speechChunks` (one utterance per sentence, §10.8 #53).
-  `Message.images` / `ChatMessage.images` (schema v4 `images_json`, IndexedDB, Tauri; contract test), `limits().imagesPerMessage`.
-- **Dictation** (`apps/mobile/src/voice/`): tap the mic → `expo-speech-recognition` with `requiresOnDeviceRecognition: true`
-  (iOS: `SFSpeechRecognizer` local only; Android 13+: `createOnDeviceSpeechRecognizer` + `EXTRA_PREFER_OFFLINE` on
-  `com.google.android.as`). The locale's offline pack is checked first (`getSupportedLocales().installedLocales`) and the service's
-  "client" error (pack listed but never downloaded) is caught too: the sheet offers the system's own pack download
-  (`androidTriggerOfflineModelDownload`) or Whisper (PRO on Free). Android ≤ 12 and the web have no on-device recogniser: whisper only.
-  Live partial text lands in the draft; the field pulses amber, the mic becomes a stop square, `Listening… / Transcribing…` line.
-- **Whisper** (Pro): `whisper.rn` 0.7.4 + `@fugood/react-native-audio-pcm-stream` (16 kHz mono PCM, `VOICE_RECOGNITION` source);
-  companion `speech-whisper-base` (ggml-base.bin, 148 MB, Play pack `inborn_model_speech` / HTTPS / dev fallback `Documents/whisper.bin`),
-  language auto-detect, `transcribeData` on the Float32 buffer, no file written. Long-press the mic for the sheet (system / Whisper / conversation).
-- **Hands-free S44** (`/voice`, Pro): dark full screen, seal + level wave, `useHandsFree` runs the reducer with mic + VAD → whisper →
-  the chat engine (≤ 160 tokens, spoken-answer system hint) → system TTS; turns are saved to the chat (never in incognito); the guard's
-  `pause` recommendation and the background pause it; tap interrupts; whisper is unloaded on exit.
+## Voice + image input (spec §5.6, §7.1, §7.4, §8.2), status 25.12.2026
+Dictation is free for everyone and always runs on the device. Nothing opens a socket.
+- **Core** (`packages/core/src/voice/`): `rmsDb`, `cleanTranscript` / `TranscriptMerger` / `joinDictation` (whisper markers, interim vs
+  committed text), `chooseDictation` (the system recogniser when it runs on-device, else whisper), `speechLanguage` / `pickVoice` (never a
+  network voice) / `speechChunks` (one utterance per sentence, §10.8 #53). `Message.images` / `ChatMessage.images` (schema v4
+  `images_json`, IndexedDB, Tauri; contract test), `limits().imagesPerMessage`.
+- **Dictation** (`apps/mobile/src/voice/`): one tap on the mic → `expo-speech-recognition` with `requiresOnDeviceRecognition: true` when the
+  phone has the pack for the locale, else (Android 12 and older, no pack, dictation switched off) whisper base takes over in the same tap.
+- **Whisper base + Silero VAD** ship inside the app (`apps/mobile/speech-files.json`, `scripts/fetch-speech.mjs`,
+  `plugins/withBundledSpeech.js`; 61 MB): dictation and the first recording work with no download. The better listeners
+  (`speech-parakeet`, `speech-whisper-small`) are on-demand catalog models used by `src/recordings`.
 - **Read aloud**: the message action now speaks through `expo-speech` sentence by sentence; "Stop reading" while it runs.
 - **Photos**: attach sheet → Photo / Camera (`expo-image-picker`, `exif: false`), scaled to ≤ 1024 px and re-encoded as JPEG on the device
   (`expo-image-manipulator`, EXIF gone) into `Documents/images/`, chips above the composer, thumbnails in the bubble. On send the

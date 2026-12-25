@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": 8,
-  "publishedAt": "2026-10-04",
+  "version": 9,
+  "publishedAt": "2026-12-25",
   "baseUrl": "https://models.inbornapp.com/v1",
   "models": [
     {
@@ -362,47 +362,86 @@
       "minEngine": 1
     },
     {
-      "id": "speech-whisper-base",
+      "id": "speech-parakeet",
       "role": "speech",
-      "name": "Voice input",
-      "vendor": "OpenAI",
-      "family": "whisper.cpp base",
-      "params": "74M",
-      "quant": "F16",
-      "arch": "whisper",
-      "file": "ggml-base.bin",
-      "bytes": 147951465,
-      "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
-      "license": "MIT",
+      "name": "Sharper transcripts",
+      "vendor": "NVIDIA",
+      "family": "Parakeet TDT v3",
+      "params": "0.6B",
+      "quant": "Q4_0",
+      "arch": "parakeet",
+      "file": "ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
+      "bytes": 355615679,
+      "sha256": "aa7fe2f5fb47d863ca23e8b1d490632d63a2599f515268b6d6bd656158dad45e",
+      "license": "CC-BY-4.0",
       "minRamGB": 3,
-      "recommendedRamGB": 3,
+      "recommendedRamGB": 4,
       "contextLength": 0,
       "vision": false,
       "tools": false,
-      "goodFor": "Turns your voice into text on this device, in any language.",
+      "goodFor": "Writes down recordings in 25 European languages with far fewer mistakes.",
       "battery": "low",
       "goodLanguages": [
         "en",
-        "he",
         "es",
         "fr",
         "de",
         "pt",
-        "ja",
-        "zh",
-        "ar",
+        "it",
         "ru"
       ],
       "delivery": [
         {
           "kind": "play-asset-pack",
-          "pack": "inborn_model_speech",
+          "pack": "inborn_model_parakeet",
           "mode": "on-demand",
-          "file": "ggml-base.bin"
+          "file": "ggml-parakeet-tdt-0.6b-v3-q4_0.bin"
         },
         {
           "kind": "https",
-          "path": "ggml-base.bin"
+          "path": "ggml-parakeet-tdt-0.6b-v3-q4_0.bin"
+        }
+      ],
+      "proOnly": false,
+      "minEngine": 1
+    },
+    {
+      "id": "speech-whisper-small",
+      "role": "speech",
+      "name": "Sharper transcripts, more languages",
+      "vendor": "OpenAI",
+      "family": "whisper.cpp small",
+      "params": "244M",
+      "quant": "Q5_1",
+      "arch": "whisper",
+      "file": "ggml-small-q5_1.bin",
+      "bytes": 190085487,
+      "sha256": "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
+      "license": "MIT",
+      "minRamGB": 3,
+      "recommendedRamGB": 4,
+      "contextLength": 0,
+      "vision": false,
+      "tools": false,
+      "goodFor": "Writes down recordings in Japanese, Korean, Chinese and dozens of other languages with fewer mistakes.",
+      "battery": "low",
+      "goodLanguages": [
+        "ja",
+        "ko",
+        "zh",
+        "ar",
+        "he"
+      ],
+      "delivery": [
+        {
+          "kind": "play-asset-pack",
+          "pack": "inborn_model_whisper_small",
+          "mode": "on-demand",
+          "file": "ggml-small-q5_1.bin"
+        },
+        {
+          "kind": "https",
+          "path": "ggml-small-q5_1.bin"
         }
       ],
       "proOnly": false,
@@ -521,5 +560,5 @@
       "minEngine": 1
     }
   ],
-  "signature": "0cc69dc6edaa67c9c9704b8b622ed717a37a370bd5b1a5d2340a0bfe55472e156555293e30990810dd01ed534fd99ec12f3763684bdf5da548089bd44c85080c"
+  "signature": "9a952ac43dae37a5f587448c24a544f47a45af997b57285433e4c60f7dffdd1fea229137cde3dd2f826b66926a0dcd70c19265c33baa702c1afa445b71503f0d"
 }

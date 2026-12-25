@@ -14,7 +14,7 @@ describe("a chat card never starts more than 200 MB on one tap", () => {
     expect(CONFIRM_ABOVE_BYTES).toBe(200e6);
     expect(needsConfirm(bytes("fast") + bytes("vision-qwen35-2b"))).toBe(true);
     expect(needsConfirm(bytes("vision-qwen35"))).toBe(true);
-    expect(needsConfirm(bytes("speech-whisper-base"))).toBe(false);
+    expect(needsConfirm(bytes("speech-whisper-small"))).toBe(false);
   });
 
   it("every card that starts a download does it only inside the confirm sheet's callback", () => {

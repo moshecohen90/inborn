@@ -63,10 +63,14 @@ function asText(o: RecordingExportInput): string {
   return `${out.join("\n").trimEnd()}\n`;
 }
 
+/* Control characters are not allowed in XML at all, escaped or not; Word refuses the whole file. */
+const xmlAllowed = (c: string) => c >= " " || c === "\t" || c === "\n" || c === "\r";
+
 const xml = (s: string) =>
-  s
-    /* Control characters are not allowed in XML at all, escaped or not; Word refuses the whole file. */
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, "")
+  [...s]
+    .filter(xmlAllowed)
+    .join("")
+    .replace(/[\ufffe\uffff]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")

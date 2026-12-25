@@ -3,11 +3,7 @@ import { initParakeet, initWhisper, initWhisperVad, type ParakeetContext, type W
 import type { SpeechSpan } from "@inborn/core";
 import { getVault } from "../vault/store";
 import type { Ears, Heard } from "./scribe";
-import { PARAKEET_ID, PARAKEET_LANGUAGES, WHISPER_SMALL_ID } from "./speechModels";
-
-/* Both sit in the app itself (plugins/withAssetPacks.js), so the first recording needs no download. */
-const BASE_FILE = "ggml-base-q5_1.bin";
-const VAD_FILE = "ggml-silero-v6.2.0.bin";
+import { BASE_FILE, PARAKEET_ID, PARAKEET_LANGUAGES, VAD_FILE, WHISPER_SMALL_ID } from "./speechModels";
 
 const GPU = Platform.OS === "ios";
 const THREADS = 4;

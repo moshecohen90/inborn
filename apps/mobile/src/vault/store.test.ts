@@ -223,6 +223,19 @@ describe("VaultStore after a Play version update (purchases run §K)", () => {
   });
 });
 
+describe("VaultStore · a model the catalog no longer carries", () => {
+  it("leaves the phone on the first start: file, half download and record", async () => {
+    record = hadFast();
+    record.installs["speech-whisper-base"] = { file: "ggml-base.bin", bytes: 10, sha256: "x", via: "play", installedAt: 1 };
+    sizes.set("file:///vault/ggml-base.bin", 10);
+    sizes.set("file:///vault/ggml-base.bin.part", 4);
+    await new VaultStore(BUNDLED_MANIFEST).ready();
+    expect(deleted).toEqual(["file:///vault/ggml-base.bin", "file:///vault/ggml-base.bin.part"]);
+    expect(record.installs["speech-whisper-base"]).toBeUndefined();
+    expect(record.installs.fast).toBeDefined();
+  });
+});
+
 describe("VaultStore · a chat model and its photo pack are one choice on Play", () => {
   it("Download Instant fetches its projector with it", async () => {
     const vault = new VaultStore();

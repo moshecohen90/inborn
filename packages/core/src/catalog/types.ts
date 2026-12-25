@@ -2,7 +2,7 @@
 export type Tier = "instant" | "fast" | "sharp" | "power" | "studio";
 export type ModelRole = "chat" | "embedding" | "speech" | "vision";
 export type Battery = "low" | "medium" | "high" | "highest";
-export type License = "Apache-2.0" | "MIT";
+export type License = "Apache-2.0" | "MIT" | "CC-BY-4.0";
 /** Catalog entries carry one of `License`; imports and Hugging Face files carry whatever the repo declares. */
 export type LicenseTag = License | (string & {});
 

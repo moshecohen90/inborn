@@ -61,6 +61,7 @@ jobs:
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
       - run: pnpm install --frozen-lockfile
+      - run: node scripts/fetch-speech.mjs
       - run: pnpm --filter @inborn/mobile exec expo prebuild -p android --no-install
       - run: ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=arm64-v8a -x :doc-extract:verifyOcrAssets
         working-directory: apps/mobile/android

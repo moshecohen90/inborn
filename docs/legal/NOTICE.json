@@ -79,15 +79,15 @@
       "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "catalogue"
     },
     {
-      "id": "whisper-base", "group": "model", "name": "Whisper base / small (ggml)", "version": "ggml", "tier": "speech-to-text",
+      "id": "whisper-base", "group": "model", "name": "Whisper base and small (ggml)", "version": "ggml", "tier": "speech-to-text",
       "license": "MIT", "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
       "homepage": "https://github.com/openai/whisper", "attribution": "Copyright (c) 2022 OpenAI. MIT License",
-      "obligations": ["copyright notice"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["copyright notice"], "restrictions": [], "scope": "shipped"
     },
     {
-      "id": "parakeet", "group": "model", "name": "Parakeet (Core ML)", "version": "", "tier": "speech-to-text (alternative)",
+      "id": "parakeet", "group": "model", "name": "Parakeet TDT 0.6B v3 (ggml)", "version": "v3", "tier": "speech-to-text (alternative)",
       "license": "CC-BY-4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "homepage": "https://huggingface.co/nvidia", "attribution": "NVIDIA, CC BY 4.0", "obligations": ["attribution with licence link"], "restrictions": [], "scope": "planned"
+      "homepage": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3", "attribution": "NVIDIA, CC BY 4.0, converted to ggml", "obligations": ["attribution with licence link"], "restrictions": [], "scope": "catalogue"
     },
     {
       "id": "kokoro-82m", "group": "model", "name": "Kokoro-82M (ONNX)", "version": "", "tier": "TTS (desktop Pro)",
@@ -98,7 +98,7 @@
     {
       "id": "silero-vad", "group": "model", "name": "Silero VAD", "version": "", "tier": "voice activity detection",
       "license": "MIT", "licenseUrl": "https://github.com/snakers4/silero-vad/blob/master/LICENSE",
-      "homepage": "https://github.com/snakers4/silero-vad", "attribution": "Silero Team, MIT License", "obligations": ["copyright notice"], "restrictions": [], "scope": "planned"
+      "homepage": "https://github.com/snakers4/silero-vad", "attribution": "Silero Team, MIT License", "obligations": ["copyright notice"], "restrictions": [], "scope": "shipped"
     },
     {
       "id": "apple-foundation-models", "group": "model", "name": "Apple Foundation Models (on-device)", "version": "iOS/macOS 26", "tier": "accelerator",
@@ -131,7 +131,7 @@
     {
       "id": "whisper.cpp", "group": "engine", "name": "whisper.cpp (via whisper.rn)", "version": "",
       "license": "MIT", "licenseUrl": "https://github.com/ggml-org/whisper.cpp/blob/master/LICENSE",
-      "homepage": "https://github.com/ggml-org/whisper.cpp", "attribution": "Copyright (c) 2023-2026 The ggml authors", "obligations": ["copyright notice"], "restrictions": [], "scope": "planned"
+      "homepage": "https://github.com/ggml-org/whisper.cpp", "attribution": "Copyright (c) 2023-2026 The ggml authors", "obligations": ["copyright notice"], "restrictions": [], "scope": "shipped"
     },
     {
       "id": "sqlcipher", "group": "engine", "name": "SQLCipher (via expo-sqlite useSQLCipher)", "version": "bundled in expo-sqlite 57.0.2",

@@ -107,10 +107,9 @@ import { writeDevResult } from "../adapters/devModel";
 import { imageMaxTokens } from "../adapters/imageTokens";
 import { File, Paths } from "expo-file-system";
 import { devVoiceRecord } from "../voice/devLive";
-import { DEV_AUTOVOICE, DEV_AUTOVOICE_DICTATE, DEV_AUTOVOICE_TTS, getWhisper, isSpeaking, speak, stopSpeaking, useDictation, whisperInstalled, WHISPER_MODEL_ID } from "../voice";
+import { DEV_AUTOVOICE, DEV_AUTOVOICE_DICTATE, DEV_AUTOVOICE_TTS, getWhisper, isSpeaking, speak, stopSpeaking, useDictation } from "../voice";
 import { imageUri, importImageFile, modelHasVision, pickImages, removeImage, resolveVision, photoPlanHere, visionPackId, storedImagePath, visionInstalled, visionScanned, type PickedImage } from "../images";
 import { flushQueued, pickIntoComposer, planSend } from "../images/intake";
-import { languageName as localeLabel } from "./Settings/Settings";
 import { Seal, type SealState } from "../components/Seal";
 import { AssistantMessage, type AssistantRow } from "../components/chat/AssistantMessage";
 import { UserMessage } from "../components/chat/UserMessage";
@@ -215,11 +214,8 @@ export interface ChatProps {
   onOpenDocuments?: () => void;
   /** Value moments (§12.3): the mic, "remember this", the PRO tags. Carries why the tap was refused. */
   onOpenPaywall?: (reason?: PaywallReason) => void;
-  /** Companions live in the vault (whisper, the vision projector). */
-  /** `focus`: the catalog id of the card an "install X" entry point is about; the vault scrolls to it and marks it. */
+  /** The vault; `focus` is the catalog id of the card an "install X" entry point is about, scrolled to and marked. */
   onOpenVault?: (focus?: string) => void;
-  /** S44 hands-free voice mode (Pro). */
-  onOpenVoice?: (chatId: string | null, incognito: boolean) => void;
   /** §7.8 advice card "Switch": the vault's default changes and this chat remounts on the new model. */
   onSwitchModel?: (id: string) => void;
   /** The shell's seal state ("loading" while the first model pack is still arriving, §8.8). */
@@ -247,7 +243,7 @@ const NO_SNOOZE: readonly string[] = [];
 
 const CONTINUE_PROMPT = CONTINUE_INSTRUCTION;
 
-export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, personaId, onNewChat, onOpenDocuments, onOpenPaywall, onOpenVault, onOpenVoice, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
+export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, personaId, onNewChat, onOpenDocuments, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
   const type = useType();
   const fontScale = useFontScale();
   const { t, i18n } = useTranslation();
@@ -339,8 +335,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [redactOpen, setRedactOpen] = useState(false);
   const [pasteOffer, setPasteOffer] = useState(false);
-  const [micOpen, setMicOpen] = useState(false);
-  const [preferWhisper, setPreferWhisper] = useState(false);
   const [pendingImages, setPendingImages] = useState<PickedImage[]>([]);
   const [preparingPhotos, setPreparingPhotos] = useState(0);
   const pendingImagesRef = useRef(pendingImages);
@@ -356,7 +350,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     dictatedDraft.current = text;
   }, []);
   const [lastDictated, setLastDictated] = useState(false);
-  const dictation = useDictation({ draft, setDraft, tier, locale: i18n.language, preferWhisper, onFinal: onDictated });
+  const dictation = useDictation({ draft, setDraft, locale: i18n.language, onFinal: onDictated });
   /* Attachments key by chat id; a chat that does not exist yet, and every incognito chat, attach under a RAM-only key (§5.7). */
   const draftKey = useRef(`${RAM_ATTACH_PREFIX}draft-${Date.now().toString(36)}`).current;
   const [docKey, setDocKey] = useState<string>(chatId ? (incognito ? `${RAM_ATTACH_PREFIX}${chatId}` : chatId) : draftKey);
@@ -1522,17 +1516,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
     if (readingId) void stopSpeaking().then(() => setReadingId(null));
     dictation.toggle();
   };
-  const openVoice = () => {
-    setMicOpen(false);
-    if (paywallFor(tier, { kind: "feature", feature: "voiceConversation" })) return afterSheetClose(() => onOpenPaywall?.("voiceConversation"));
-    afterSheetClose(() => onOpenVoice?.(chatRef.current, incognito));
-  };
-  const useWhisper = () => {
-    setMicOpen(false);
-    if (paywallFor(tier, { kind: "feature", feature: "whisperDictation" })) return afterSheetClose(() => onOpenPaywall?.("whisperDictation"));
-    setPreferWhisper(true);
-    afterSheetClose(() => dictation.toggle());
-  };
   const readAloud = (row: Row) => {
     setActionRow(null);
     if (readingId === row.id && isSpeaking()) {
@@ -1712,7 +1695,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
           const started = Date.now();
           await speak(String(results[0].text), { uiLocale: i18n.language, onStart: () => (ttsStartMs = Date.now() - started) });
         }
-        writeDevResult({ voice: { whisperLoadMs, whisperInstalled: whisperInstalled(), results, ttsStartMs } });
+        writeDevResult({ voice: { whisperLoadMs, results, ttsStartMs } });
       } catch (e: unknown) {
         writeDevResult({ voice: { whisperLoadMs, error: errorText(e), results } });
       }
@@ -1991,7 +1974,6 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
         onAttach={() => setAttachOpen(true)}
         attachedCount={attachedNames.length}
         onMic={onMic}
-        onMicLongPress={() => setMicOpen(true)}
         mic={micPhase}
         value={draft}
         onChange={(text) => {
@@ -2270,62 +2252,12 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
           setPasteOffer(false);
         }}
       />
-      <Sheet visible={micOpen} onClose={() => setMicOpen(false)} title={t("voice.mic.title")} testID="mic-sheet" scroll={false}>
-        <SheetItem
-          testID="mic-dictate"
-          label={t("voice.mic.dictate")}
-          hint={t("voice.mic.dictateHint")}
-          onPress={() => {
-            setMicOpen(false);
-            setPreferWhisper(false);
-            afterSheetClose(() => dictation.toggle());
-          }}
-        />
-        <SheetItem testID="mic-whisper" label={t("voice.mic.whisper")} hint={t("voice.mic.whisperHint")} trailing={ent.pro ? undefined : <ProTag onPress={useWhisper} />} onPress={useWhisper} />
-        <SheetItem testID="mic-conversation" label={t("voice.mic.conversation")} hint={t("voice.mic.conversationHint")} trailing={ent.pro ? undefined : <ProTag onPress={openVoice} />} onPress={openVoice} />
-      </Sheet>
       <Sheet visible={dictation.problem !== null} onClose={dictation.clearProblem} testID="mic-problem" scroll={false}>
         {dictation.problem?.kind === "permission" ? (
           <View style={styles.problem}>
             <Text style={[type.body, type.strong, { color: theme.text }]}>{t("voice.permission.title")}</Text>
             <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("voice.permission.body")}</Text>
           </View>
-        ) : dictation.problem?.kind === "offline-missing" ? (
-          <>
-            <View style={styles.problem}>
-              <Text style={[type.body, type.strong, { color: theme.text }]}>{t("voice.offlineMissing.title", { language: localeLabel(dictation.problem.locale) })}</Text>
-              <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("voice.offlineMissing.body")}</Text>
-            </View>
-            {dictation.problem.canInstall ? <SheetItem testID="mic-install-offline" label={t("voice.offlineMissing.install")} onPress={() => void dictation.installOffline(dictation.problem?.kind === "offline-missing" ? dictation.problem.locale : i18n.language)} /> : null}
-            <SheetItem
-              testID="mic-use-whisper"
-              label={t("voice.offlineMissing.whisper")}
-              trailing={dictation.problem.whisperIsPro ? <ProTag onPress={() => { dictation.clearProblem(); afterSheetClose(() => onOpenPaywall?.("whisperDictation")); }} /> : undefined}
-              onPress={() => {
-                const pro = dictation.problem?.kind === "offline-missing" && dictation.problem.whisperIsPro;
-                dictation.clearProblem();
-                if (pro) return afterSheetClose(() => onOpenPaywall?.("whisperDictation"));
-                if (!whisperInstalled()) return afterSheetClose(() => onOpenVault?.(WHISPER_MODEL_ID));
-                setPreferWhisper(true);
-                afterSheetClose(() => dictation.toggle());
-              }}
-            />
-          </>
-        ) : dictation.problem?.kind === "whisper-missing" ? (
-          <>
-            <View style={styles.problem}>
-              <Text style={[type.body, type.strong, { color: theme.text }]}>{t("voice.whisperMissing.title")}</Text>
-              <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("voice.whisperMissing.body")}</Text>
-            </View>
-            <SheetItem
-              testID="mic-open-vault"
-              label={t("voice.openVault")}
-              onPress={() => {
-                dictation.clearProblem();
-                afterSheetClose(() => onOpenVault?.(WHISPER_MODEL_ID));
-              }}
-            />
-          </>
         ) : dictation.problem?.kind === "unsupported" ? (
           <>
             <View style={styles.problem}>

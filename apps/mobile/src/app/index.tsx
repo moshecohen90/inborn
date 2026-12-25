@@ -39,7 +39,6 @@ export default function Index() {
           s.reloadChat();
         });
       }}
-      onOpenVoice={(chatId, incognito) => router.push({ pathname: "/voice", params: { ...(chatId ? { chat: chatId } : {}), ...(incognito ? { incognito: "1" } : {}) } })}
     />
   );
 }

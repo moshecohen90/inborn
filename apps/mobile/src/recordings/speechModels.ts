@@ -1,3 +1,7 @@
+/** The two files inside the app itself (speech-files.json, plugins/withBundledSpeech.js): the first recording needs no download. */
+export const BASE_FILE = "ggml-base-q5_1.bin";
+export const VAD_FILE = "ggml-silero-v6.2.0.bin";
+
 /** Catalog ids of the two better listeners a user can add; the smallest one ships inside the app. */
 export const PARAKEET_ID = "speech-parakeet";
 export const WHISPER_SMALL_ID = "speech-whisper-small";

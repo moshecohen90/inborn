@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+/**
+ * Puts the speech files that ship inside the app (apps/mobile/speech-files.json) into INBORN_MODELS_DIR, default
+ * `<repo>/.models`. Both are public; a file whose bytes do not match the pinned sha256 is never kept.
+ */
+import { createHash } from "node:crypto";
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { fileURLToPath } from "node:url";
+
+const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const dir = process.env.INBORN_MODELS_DIR || path.join(repo, ".models");
+const files = JSON.parse(readFileSync(path.join(repo, "apps/mobile/speech-files.json"), "utf8"));
+
+async function sha256(file) {
+  const h = createHash("sha256");
+  await pipeline(createReadStream(file), h);
+  return h.digest("hex");
+}
+
+mkdirSync(dir, { recursive: true });
+for (const f of files) {
+  const dest = path.join(dir, f.file);
+  if (existsSync(dest) && (await sha256(dest)) === f.sha256) {
+    console.log(`${f.file}: already here`);
+    continue;
+  }
+  const part = `${dest}.part`;
+  const res = await fetch(f.url);
+  if (!res.ok || !res.body) throw new Error(`${f.file}: HTTP ${res.status}`);
+  await pipeline(Readable.fromWeb(res.body), createWriteStream(part));
+  const got = await sha256(part);
+  if (got !== f.sha256) {
+    rmSync(part, { force: true });
+    throw new Error(`${f.file}: sha256 ${got}, expected ${f.sha256}`);
+  }
+  renameSync(part, dest);
+  console.log(`${f.file}: ${(f.bytes / 1e6).toFixed(1)} MB`);
+}

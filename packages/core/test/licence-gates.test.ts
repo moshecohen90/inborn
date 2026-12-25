@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FEATURES, FEATURE_LIST, FREE_LEDGER_ROWS, PAYWALL_BULLETS, UNBUILT_FEATURES, VOICE_LINES, sellable } from "../src/licence";
+import { FEATURES, FEATURE_LIST, FREE_LEDGER_ROWS, PAYWALL_BULLETS, UNBUILT_FEATURES, sellable } from "../src/licence";
 
 const en = JSON.parse(readFileSync(join(__dirname, "../../i18n/locales/en.json"), "utf8")) as Record<string, string>;
 
@@ -9,9 +9,6 @@ const en = JSON.parse(readFileSync(join(__dirname, "../../i18n/locales/en.json")
 describe("paywall bullets", () => {
   it("every bullet has an en.json string for its tier", () => {
     for (const tier of ["pro", "work"] as const) for (const b of PAYWALL_BULLETS[tier]) expect(`paywall.${tier}.${b}` in en, `paywall.${tier}.${b}`).toBe(true);
-  });
-  it("voice lines are a subset of the offered bullets, so pulling them is one edit", () => {
-    for (const v of VOICE_LINES) expect(PAYWALL_BULLETS.pro).toContain(v);
   });
   it("Pro and Work are both sellable: each has shipped capabilities behind its lines", () => {
     expect(sellable("pro")).toBe(true);
@@ -38,7 +35,7 @@ describe("the gate table carries no declared cuts", () => {
 
   it("every unbuilt key is a real key, and the built ones are not hidden in that list", () => {
     for (const f of UNBUILT_FEATURES) expect(FEATURE_LIST, f).toContain(f);
-    for (const wired of ["documents", "ocr", "strictDocuments", "memory", "detailedStats", "officeIngest", "folders", "exportAll", "unlimitedPersonas", "proModels", "voiceConversation", "whisperDictation", "clientVaults", "auditLog", "signedExport", "templates", "redaction", "architectureStatement"]) expect(UNBUILT_FEATURES, wired).not.toContain(wired);
+    for (const wired of ["documents", "ocr", "strictDocuments", "memory", "detailedStats", "officeIngest", "folders", "exportAll", "unlimitedPersonas", "proModels", "clientVaults", "auditLog", "signedExport", "templates", "redaction", "architectureStatement"]) expect(UNBUILT_FEATURES, wired).not.toContain(wired);
   });
 
   it("the §7.3 document rows and the §7.8 statistics row are Pro, and the Free receipt is the four rows §7.1 names", () => {

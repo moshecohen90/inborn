@@ -30,13 +30,11 @@ describe("F50 · family-safe mode is on by default and survives an upgrade", () 
   it("Settings → Chat carries the switch, because a filter nobody can turn off fails Guideline 1.2", () => {
     expect(source("screens/Settings/Settings.tsx")).toContain('toggle={prefs.contentSafety}');
   });
-  it("both answer surfaces screen their output, not only the typed one", () => {
+  it("the answer surface screens its output", () => {
     expect(source("screens/Chat.tsx")).toContain("screenText(");
-    expect(source("voice/useHandsFree.ts")).toContain("screenText(");
   });
   it("the family-safe line reaches the model through the same prompt the budget counts", () => {
     expect(source("screens/Chat.tsx").match(/turnSystemPrompt\(\{ familySafe, tier: modelTier, photos: /g)).toHaveLength(2);
-    expect(source("voice/useHandsFree.ts")).toContain("turnSystemPrompt({");
   });
 });
 
@@ -80,20 +78,6 @@ describe("F52 · the Android backup sentence matches allowBackup=\"false\"", () 
   });
 });
 
-describe("F53 · /voice is gated by the licence, not only by the mic button", () => {
-  const route = source("app/voice.tsx");
-  it("asks the same question the chat's mic asks", () => {
-    expect(route).toContain('feature: "voiceConversation"');
-    expect(route).toContain("paywallFor(");
-  });
-  it("sends a Free user to the paywall rather than rendering the screen", () => {
-    expect(route).toMatch(/Redirect href="\/paywall\?reason=voiceConversation"/);
-  });
-  it("renders nothing until the tier is known, so a deep link cannot slip through the loading frame", () => {
-    expect(route).toMatch(/if \(loading\) return null;/);
-  });
-});
-
 describe("F54 · every model we distribute can show its licence on a device with no network", () => {
   const models = BUNDLED_MANIFEST.models;
   it("there is something to check", () => {
@@ -116,7 +100,7 @@ describe("F54 · every model we distribute can show its licence on a device with
     expect(licenceText("MIT", licenceSubjectFor(e5).attribution)).toContain("Copyright (c) Microsoft Corporation");
   });
   it("whisper's copyright is OpenAI's, not Microsoft's: the map is per model, not per licence", () => {
-    expect(licenceSubjectFor(models.find((m) => m.id === "speech-whisper-base")!).attribution).toContain("OpenAI");
+    expect(licenceSubjectFor(models.find((m) => m.id === "speech-whisper-small")!).attribution).toContain("OpenAI");
   });
   it("an imported file has no NOTICE entry and still produces a usable subject", () => {
     expect(licenceSubjectFor({ id: "import:mystery.gguf", name: "mystery.gguf", license: "unknown" })).toEqual({ name: "mystery.gguf", license: "unknown" });

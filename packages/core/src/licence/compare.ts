@@ -23,7 +23,6 @@ export const COMPARE_ROWS: readonly CompareRow[] = [
   { id: "memory", kind: "feature", feature: "memory" },
   { id: "folders", kind: "feature", feature: "folders" },
   { id: "models", kind: "feature", feature: "proModels" },
-  { id: "voice", kind: "feature", feature: "voiceConversation" },
   { id: "stats", kind: "feature", feature: "detailedStats" },
   { id: "vaults", kind: "feature", feature: "clientVaults" },
   { id: "redaction", kind: "feature", feature: "redaction" },

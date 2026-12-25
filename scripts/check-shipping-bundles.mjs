@@ -60,6 +60,10 @@ function shippedModels() {
       }
     }
   }
+  for (const f of JSON.parse(readFileSync(path.join(repo, "apps/mobile/speech-files.json"), "utf8"))) {
+    ios.push({ id: f.file, entry: f.file, bytes: f.bytes, sha256: f.sha256 });
+    android.push({ id: f.file, entry: `base/assets/${f.file}`, bytes: f.bytes, sha256: f.sha256 });
+  }
   return { ios, android };
 }
 

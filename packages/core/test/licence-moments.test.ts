@@ -17,8 +17,7 @@ describe("value moments (§12.3)", () => {
     expect(paywallFor("free", { kind: "model", proOnly: false })).toBe(false);
     expect(paywallFor("work", { kind: "model", proOnly: true })).toBe(false);
   });
-  it("answers per feature by tier: voice, folders and memory are Pro, audit log is Work", () => {
-    expect(paywallFor("free", { kind: "feature", feature: "voiceConversation" })).toBe(true);
+  it("answers per feature by tier: folders and memory are Pro, audit log is Work", () => {
     expect(paywallFor("free", { kind: "feature", feature: "folders" })).toBe(true);
     expect(paywallFor("free", { kind: "feature", feature: "memory" })).toBe(true);
     expect(paywallFor("pro", { kind: "feature", feature: "exportAll" })).toBe(false);
