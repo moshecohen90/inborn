@@ -6,16 +6,17 @@ plugins {
 group = 'com.inbornapp'
 version = '0.0.1'
 
-/* Tesseract language files come from INBORN_MODELS_DIR/ocr (tessdata/eng.traineddata, heb.traineddata), gitignored like the GGUFs. */
+/* Tesseract language files (../ocr-files.json) come from INBORN_MODELS_DIR, gitignored like the GGUFs. The ones under
+   ocr/android are for languages Apple Vision reads by itself, so the podspec must not see them. */
 def modelsDir = System.getenv("INBORN_MODELS_DIR") ?: "${rootDir}/../../../.models"
-def tessData = file("${modelsDir}/ocr/tessdata")
+def tessFiles = new groovy.json.JsonSlurper().parse(file("${projectDir}/../ocr-files.json")).collect { it.file }
+def tessNames = tessFiles.collect { it.tokenize("/").last() }.sort()
 def ocrAssets = layout.buildDirectory.dir("generated/ocrAssets")
 /* Never the whole ocr/ folder as an assets root: the podspec keeps ios/libtesseract.xcframework beside tessdata and it
-   rode into the AAB as base/assets/ios (229 MB of Mach-O, vc8). Only this one named path is staged, so a new ocr/ sibling
+   rode into the AAB as base/assets/ios (229 MB of Mach-O, vc8). Only the listed files are staged, so a new ocr/ sibling
    cannot reach Android at all. */
 def stageTessData = tasks.register("stageOcrTessData", Sync) {
-  from(tessData) {
-    include "*.traineddata"
+  from(tessFiles.collect { "${modelsDir}/${it}" }) {
     into "tessdata"
   }
   into ocrAssets
@@ -29,11 +30,11 @@ def verifyTessData = tasks.register("verifyOcrAssets") {
   doLast {
     def staged = ocrAssets.get().dir("tessdata").asFile
     def got = (staged.listFiles() ?: new File[0]).collect { it.name }.findAll { it.endsWith(".traineddata") }.sort()
-    if (got != ["eng.traineddata", "heb.traineddata"]) {
+    if (got != tessNames) {
       throw new GradleException(
-        "[doc-extract] OCR language files are missing: staged ${got} into ${staged} from ${tessData}.\n" +
-        "Point INBORN_MODELS_DIR at a models directory holding ocr/tessdata/eng.traineddata and heb.traineddata; " +
-        "without them assets.list(\"tessdata\") is empty on the device and every scan fails ERR_NO_OCR.")
+        "[doc-extract] OCR language files are missing: staged ${got} into ${staged} from ${modelsDir}, expected ${tessNames}.\n" +
+        "Run node scripts/fetch-shipped-files.mjs with the same INBORN_MODELS_DIR; without them a scan in that language " +
+        "is read with the wrong alphabet, or fails ERR_NO_OCR.")
     }
   }
 }

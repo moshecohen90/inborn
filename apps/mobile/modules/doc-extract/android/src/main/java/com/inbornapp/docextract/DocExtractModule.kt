@@ -130,7 +130,8 @@ class DocExtractModule : Module() {
     }
 
     AsyncFunction("ocrLanguages") { promise: Promise ->
-      promise.resolve(bundledLanguages())
+      val bundled = bundledLanguages()
+      promise.resolve(tessNames.filterValues { bundled.contains(it) }.keys.toList())
     }
 
     Function("ocrEngine") { "tesseract" }
@@ -139,7 +140,7 @@ class DocExtractModule : Module() {
       worker.execute {
         try {
           val available = bundledLanguages()
-          val langs = languages.map { toTess(it) }.filter { available.contains(it) }.ifEmpty { available.take(1) }
+          val langs = languages.map { toTess(it) }.distinct().filter { available.contains(it) }.ifEmpty { available.filter { it == "eng" }.ifEmpty { available.take(1) } }
           if (langs.isEmpty()) throw ExtractException("ERR_NO_OCR", "no OCR language data bundled")
           val api = tessFor(langs.joinToString("+"))
           val bitmap = android.graphics.BitmapFactory.decodeFile(path(imageUri).absolutePath) ?: throw ExtractException("ERR_IMAGE", "cannot decode image")
@@ -158,22 +159,24 @@ class DocExtractModule : Module() {
     }
   }
 
-  private fun toTess(tag: String): String = when (tag.lowercase().split("-")[0]) {
-    "he", "iw" -> "heb"
-    "en" -> "eng"
-    else -> tag.lowercase()
-  }
+  /** Our language tags and what Tesseract calls the same languages; one entry per file in ocr-files.json. */
+  private val tessNames = mapOf(
+    "en" to "eng", "he" to "heb", "de" to "deu", "fr" to "fra", "es" to "spa", "pt" to "por", "ja" to "jpn", "ko" to "kor", "zh" to "chi_tra",
+  )
 
-  /* Language files ship as APK assets (never downloaded); Tesseract needs them on disk, so they are copied once. */
-  private fun tessDataDir(): File {
+  private fun toTess(tag: String): String = tag.lowercase().split("-")[0].let { tessNames[if (it == "iw") "he" else it] ?: it }
+
+  /* Language files ship as APK assets (never downloaded); Tesseract needs them on disk, so each is copied the first time a page asks for it. */
+  private fun tessDataDir(langs: String): File {
     val dir = File(context.filesDir, "tessdata")
     if (!dir.exists()) dir.mkdirs()
-    val names = context.assets.list("tessdata") ?: emptyArray()
-    for (name in names) {
-      val target = File(dir, name)
-      if (!target.exists()) {
-        context.assets.open("tessdata/$name").use { input -> FileOutputStream(target).use { input.copyTo(it) } }
-      }
+    for (lang in langs.split("+")) {
+      val target = File(dir, "$lang.traineddata")
+      if (target.exists()) continue
+      /* A copy cut short by a full disk or a killed app must never pass for the whole file. */
+      val part = File(dir, "$lang.part")
+      context.assets.open("tessdata/$lang.traineddata").use { input -> FileOutputStream(part).use { input.copyTo(it) } }
+      if (!part.renameTo(target)) throw ExtractException("ERR_NO_OCR", "cannot keep the language file for $lang")
     }
     return dir
   }
@@ -186,7 +189,7 @@ class DocExtractModule : Module() {
     if (current != null && tessLangs == langs) return current
     current?.recycle()
     val api = TessBaseAPI()
-    val dataDir = tessDataDir()
+    val dataDir = tessDataDir(langs)
     if (!api.init(dataDir.parentFile!!.absolutePath, langs)) throw ExtractException("ERR_NO_OCR", "tesseract init failed for $langs")
     api.pageSegMode = TessBaseAPI.PageSegMode.PSM_AUTO
     tess = api
