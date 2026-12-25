@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FORMS, formOf, keepsFacts, placeDictation, plainTidy, tidyLines, writeTalkForm, type TranscriptLine } from "../src/recordings";
+import { compactGrammar } from "../src/llm/grammar";
+import { FORMS, formOf, keepsFacts, placeDictation, placeSchema, plainTidy, readForm, talkFormSchema, tidyLines, titleFrom, writeTalkForm, type RecordingForm, type TranscriptLine } from "../src/recordings";
 
 const lines = (...texts: string[]): TranscriptLine[] => texts.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4000, text }));
 const whole = (ls: TranscriptLine[]) => ls.map((l) => ({ no: l.no, text: l.text }));
@@ -60,9 +61,23 @@ describe("tidyLines", () => {
     const out = await tidyLines(lines("Give ten, no sorry, five milligrams."), { language: "en", complete: async () => "" });
     expect(out).toEqual([{ no: 1, text: "Give ten, no sorry, five milligrams.", check: true }]);
   });
+  it("leaves a line somebody put right alone", async () => {
+    const out = await tidyLines([{ ...lines("Give ten, no sorry, five milligrams.")[0]!, clean: "Give 5 mg.", edited: true }], { language: "en", complete: async () => '{"1":"Give five milligrams."}' });
+    expect(out).toEqual([{ no: 1, text: "Give 5 mg." }]);
+  });
   it("keeps the speaker's own words when the model changes a fact", async () => {
     const out = await tidyLines(lines("Give 5 milligrams comma twice daily."), { language: "en", complete: async () => '{"1":"Give 50 milligrams, twice daily."}' });
     expect(out![0]!.text).toBe("Give 5 milligrams comma twice daily.");
+  });
+});
+
+describe("titleFrom", () => {
+  const clean = (...texts: string[]) => texts.map((text, i) => ({ no: i + 1, text }));
+  it("calls a dictation by its first sentence that says something", () => {
+    expect(titleFrom(clean("", "OK.", "Meeting with the tenant about the boiler. He was late."))).toBe("Meeting with the tenant about the boiler");
+    expect(titleFrom(clean("Mrs Alvarez came in today because of a swollen left knee that started two weeks ago."))).toBe("Mrs Alvarez came in today because of a swollen left…");
+    expect(titleFrom(clean("昨日より右膝の痛みがあり、階段の昇り降りで特に強くなるとのことで来院された患者さんです。")).length).toBeLessThanOrEqual(29);
+    expect(titleFrom([])).toBe("");
   });
 });
 
@@ -81,6 +96,10 @@ describe("placeDictation", () => {
   it("shows what could not be placed instead of dropping it", async () => {
     const out = await placeDictation(form, said, whole(said), { language: "en", complete: async () => '{"2":"subjective"}' });
     expect(out!.items.map((i) => i.lines[0])).toEqual([2, 1, 3, 5]);
+  });
+  it("is still a document when nothing in it could be placed", async () => {
+    const out = await placeDictation(form, said, whole(said), { language: "en", complete: async () => '{"1":"other","2":"other","3":"other","4":"other","5":"other","title":"Headaches"}' });
+    expect(out!.items.map((i) => i.section)).toEqual(["other", "other", "other", "other"]);
   });
   it("gives nothing when the model gave nothing", async () => {
     expect(await placeDictation(form, said, whole(said), { language: "en", complete: async () => "" })).toBeNull();
@@ -101,7 +120,7 @@ describe("placeDictation", () => {
 });
 
 describe("writeTalkForm", () => {
-  it("ties every sentence to its line and marks a number nobody said there", async () => {
+  it("ties every sentence to its line and never shows a number nobody said", async () => {
     const said = lines("The rent went up to 1250 euros in March.", "I told him he can object within two months.", "Lovely weather today.");
     const out = await writeTalkForm(formOf("attendance")!, said, {
       language: "en",
@@ -119,12 +138,48 @@ describe("writeTalkForm", () => {
     });
     expect(out!.items.map((i) => [i.section, i.text, i.check ?? false])).toEqual([
       ["facts", "The rent went up to 1250 euros in March.", false],
-      ["facts", "He pays 990 euros rent, up since March.", true],
       ["advice", "He can object within two months.", false],
     ]);
+  });
+  it("gives the speaker's own words where the model's number was not heard", async () => {
+    const said = lines("So we keep you on ten milligrams of lisinopril.", "Come back in 6 weeks.");
+    const visit = (text: string, line: number, language = "en") =>
+      writeTalkForm(formOf("visit")!, said, { language, complete: async () => JSON.stringify({ items: [{ section: "plan", text, line }] }) });
+    expect((await visit("Continue lisinopril 20 milligrams.", 1))!.items).toEqual([{ section: "plan", text: "“So we keep you on ten milligrams of lisinopril.”", lines: [1], check: true }]);
+    expect((await visit("Come back in 8 weeks.", 2))!.items).toEqual([{ section: "plan", text: "“Come back in 6 weeks.”", lines: [2], check: true }]);
+    expect((await visit("Come back in 6 weeks.", 2))!.items).toEqual([{ section: "plan", text: "Come back in 6 weeks.", lines: [2] }]);
+  });
+});
+
+describe("a form as it is read", () => {
+  const stored = (items: RecordingForm["items"]): RecordingForm => ({ recordingId: "a", form: "visit", items, modelId: "writer", createdAt: 1, coveredMs: 1 });
+  it("has nothing in it when nothing said belongs there", async () => {
+    expect(await writeTalkForm(formOf("visit")!, lines("Lovely weather."), { language: "en", complete: async () => '{"items":[]}' })).toEqual({ title: "", items: [] });
+  });
+  it("shows a dictated line as it stands now, and drops one that was taken back", () => {
+    const [a, b, c] = lines("ten no five", "gone", "as heard");
+    const form = stored([{ id: "1", section: "plan", text: "", lines: [1] }, { id: "2", section: "plan", text: "", lines: [2] }, { id: "3", section: "plan", text: "", lines: [3] }, { id: "4", section: "plan", text: "Written by a model.", lines: [1] }]);
+    const read = readForm(form, [{ ...a!, clean: "Five.", check: true }, { ...b!, clean: "" }, c!]);
+    expect(read.items).toEqual([{ id: "1", section: "plan", text: "Five.", lines: [1], check: true }, { id: "3", section: "plan", text: "as heard", lines: [3] }, { id: "4", section: "plan", text: "Written by a model.", lines: [1] }]);
   });
 });
 
 it("every form has sections of its own, and none is called like the place for the rest", () => {
   for (const f of FORMS) expect(new Set([...f.sections.map((s) => s.id), "other"]).size).toBe(f.sections.length + 1);
+});
+
+describe("the forms' answers as a grammar", () => {
+  const said = lines("One.", "Two.");
+  it("asks for one section per line, by the line's own number", () => {
+    const g = compactGrammar(placeSchema(said, formOf("client")!, true));
+    expect(g).toContain(String.raw`"\"1\": "`);
+    expect(g).toContain(String.raw`", \"title\": "`);
+    for (const s of formOf("client")!.sections) expect(g).toContain(`"\\"${s.id}\\""`);
+    /* A rule's name in the grammar may hold only letters, digits and dashes. */
+    for (const rule of g.split("\n")) expect(rule).toMatch(/^[a-zA-Z0-9-]+ ::= \S/);
+  });
+  it("lets a conversation's form name only its own lines", () => {
+    const g = compactGrammar(talkFormSchema(said, formOf("visit")!));
+    expect(g).toContain('root-items-item-line ::= "1" | "2"');
+  });
 });

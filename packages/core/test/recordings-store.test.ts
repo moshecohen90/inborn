@@ -61,7 +61,7 @@ describe("SqlRecordingStore", () => {
     await store.add({ ...recording("b", 2), peaks: [0.1, 0.9] });
     await store.patch("a", { stage: "transcribing", durationMs: 61_000, audio: null });
     expect((await store.list()).map((r) => r.id)).toEqual(["b", "a"]);
-    expect(await store.get("a")).toEqual({ ...recording("a", 1), stage: "transcribing", durationMs: 61_000, audio: null, notesMs: null, openTasks: 0 });
+    expect(await store.get("a")).toEqual({ ...recording("a", 1), stage: "transcribing", durationMs: 61_000, audio: null, notesMs: null, openTasks: 0, untidy: false, formDue: null, forms: [] });
     expect((await store.get("b"))!.peaks).toEqual([0.1, 0.9]);
     expect(await store.get("none")).toBeNull();
   });
@@ -95,6 +95,44 @@ describe("SqlRecordingStore", () => {
     expect((await store.notes("a"))!.items[0]).toMatchObject({ done: true, lines: [1] });
     await store.dropNotes("a");
     expect([await store.notes("a"), (await store.get("a"))!.notesMs]).toEqual([null, null]);
+  });
+
+  it("knows a dictation that nobody tidied, and never writes over a correction", async () => {
+    const { store } = await open();
+    await store.add({ ...recording("a", 1), origin: "dictation" });
+    await store.add(recording("talk", 2));
+    await store.commitLines("a", [line(1, "um the tenant paid"), line(2, "Ten, no, five hundred.")], 5000, "en");
+    await store.commitLines("talk", [line(1, "Hello.")], 5000, "en");
+    expect([(await store.get("a"))!.untidy, (await store.get("talk"))!.untidy]).toEqual([true, false]);
+    await store.editLine("a", 1, "The tenant paid on time.", "clean");
+    await store.putClean("a", [{ no: 1, text: "The tenant paid." }, { no: 2, text: "Five hundred.", check: true }]);
+    expect((await store.get("a"))!.untidy).toBe(false);
+    expect(await store.lines("a")).toEqual([{ ...line(1, "um the tenant paid"), clean: "The tenant paid on time.", edited: true }, { ...line(2, "Ten, no, five hundred."), clean: "Five hundred.", check: true }]);
+    await store.editLine("a", 2, "500 euros.", "clean");
+    expect((await store.lines("a"))[1]).toEqual({ ...line(2, "Ten, no, five hundred."), clean: "500 euros.", edited: true });
+    expect((await store.search(["500", "euros"])).map((h) => h.line!.no)).toEqual([2]);
+  });
+
+  it("keeps the forms of a recording in the order they were asked for, and asks again after a new transcript", async () => {
+    const { store } = await open();
+    await store.add({ ...recording("a", 1), origin: "dictation" });
+    const asked = { recordingId: "a", items: [], modelId: null, coveredMs: 0 };
+    await store.putForm({ ...asked, form: "visit", createdAt: 1 });
+    expect(await store.get("a")).toMatchObject({ formDue: null, forms: [] });
+    await store.commitLines("a", [line(1, "Knee pain."), line(2, "Rest.")], 5000, "en");
+    expect(await store.get("a")).toMatchObject({ formDue: "visit", forms: [] });
+    const visit = { ...asked, form: "visit" as const, createdAt: 1, modelId: "writer", coveredMs: 5000, items: [{ id: "x", section: "plan", text: "", lines: [2] }] };
+    await store.putForm(visit);
+    await store.putForm({ ...asked, form: "referral", createdAt: 2, parts: [[{ section: "reason", text: "Knee pain.", lines: [1] }]] });
+    expect(await store.get("a")).toMatchObject({ formDue: "referral", forms: ["visit"] });
+    expect(await store.forms("a")).toEqual([visit, expect.objectContaining({ form: "referral", parts: [[expect.objectContaining({ section: "reason" })]] })]);
+    await store.putForm({ ...asked, form: "referral", createdAt: 2, coveredMs: 5000, modelId: "writer" });
+    expect(await store.get("a")).toMatchObject({ formDue: null, forms: ["visit", "referral"] });
+    await store.clearLines("a");
+    await store.dropForm("a", "referral");
+    expect(await store.forms("a")).toEqual([{ ...asked, form: "visit", createdAt: 1 }]);
+    await store.remove("a");
+    expect(await store.forms("a")).toEqual([]);
   });
 
   it("finds a line by all its words, treats % as a character, and removes everything of a recording", async () => {

@@ -1,19 +1,31 @@
 import {
   allowance,
+  formOf,
+  isDictated,
   isPaper,
   isThick,
+  needsModel,
   newId,
   PAGE_MS,
   paperLines,
+  placeDictation,
+  plainTidy,
+  readForm,
+  tidyLines,
+  titleFrom,
   writeNotes,
+  writeTalkForm,
   writtenLimit,
   type AskSource,
+  type FormId,
+  type FormItem,
   type LicenceTier,
   type Message,
   type NewRecording,
   type NoteItem,
   type NotesDraft,
   type Recording,
+  type RecordingForm,
   type RecordingHit,
   type RecordingNotes,
   type RecordingOrigin,
@@ -82,7 +94,7 @@ export interface RecordingsDeps {
   now?(): number;
 }
 
-export type WorkStep = "transcript" | "notes";
+export type WorkStep = "transcript" | "tidy" | "notes" | "form";
 
 /** A photo of one page, or a file with all of them, and what was read from it. */
 export interface Sheet {
@@ -98,9 +110,11 @@ export interface Written {
   notes: RecordingNotes | null;
   /** Notes so far, while they are being written. */
   draft: NotesDraft | null;
+  forms: RecordingForm[];
   papers: RecordingPaper[];
 }
 
+/** A finished dictation that came with the app. */
 export interface Example {
   title: string;
   language: string;
@@ -108,15 +122,15 @@ export interface Example {
   audio: string;
   peaks: number[];
   lines: TranscriptLine[];
-  summary: string;
-  items: NoteItem[];
+  form: FormId;
+  items: Pick<FormItem, "section" | "lines">[];
 }
 
 export interface RecordingsState {
   recordings: Recording[];
   live: { id: string; paused: boolean; silenced: boolean } | null;
   /** `slow`: by the parts done so far, this phone needs more than a few minutes for the rest. */
-  work: { id: string; step: WorkStep; share: number; slow?: boolean } | null;
+  work: { id: string; step: WorkStep; form?: FormId; share: number; slow?: boolean } | null;
   importing: { name: string; share: number } | null;
   /** The last recording ended without the user; cleared by `seen()`. */
   cutShort: { id: string; reason: "space" | "microphone" } | null;
@@ -133,6 +147,7 @@ export interface RecordingsState {
 interface Job {
   id: string;
   step: WorkStep;
+  form?: FormId;
   ac: AbortController;
 }
 
@@ -141,6 +156,10 @@ const SLOW_MS = 5 * 60_000;
 const wavName = (id: string) => `${id}.wav`;
 const m4aName = (id: string) => `${id}.m4a`;
 const isWav = (name: string) => name.endsWith(".wav");
+
+/** A dictated line as it reads before the language model looked at it, marked where it still should. */
+const onPaper = (l: TranscriptLine, language: string | null): TranscriptLine =>
+  l.clean === undefined ? { ...l, clean: plainTidy(l.text, language), ...(needsModel(l.text, language) && { check: true as const }) } : l;
 
 /**
  * Every recording of the app, and the one worker that turns audio into lines and lines into notes. Work is derived from
@@ -229,14 +248,15 @@ export class RecordingsService {
 
   // ── recording ────────────────────────────────────────────────────────────
 
-  /** The microphone permission is asked for by the caller. Rejects with the module's ERR_ codes. */
-  async start(origin: Extract<RecordingOrigin, "mic" | "dictation"> = "mic"): Promise<string> {
+  /** The microphone permission is asked for by the caller. Rejects with the module's ERR_ codes. `form`: what it is to become. */
+  async start(origin: Extract<RecordingOrigin, "mic" | "dictation"> = "mic", form: FormId | null = null): Promise<string> {
     if (this.starting || this.state.live) throw Object.assign(new Error("already recording"), { code: "ERR_BUSY" });
     this.starting = true;
     const id = newId();
     try {
       /* The row first: audio with no row is swept away at the next launch, a row with no audio is only an empty line. */
       await this.d.store.add(this.blank(id, origin, "recording"));
+      if (form) await this.d.store.putForm(this.unwritten(id, form));
       /* Older recordings can wait: what is being said now is written out first. */
       this.cancelJob();
       try {
@@ -392,30 +412,35 @@ export class RecordingsService {
     return bytes;
   }
 
-  /** Once per phone, so that the first look at the list shows what a finished recording is. */
-  async addExample(example: () => Example): Promise<void> {
+  /** Once per phone, so that the first look at the list shows what a dictation becomes. */
+  async addExamples(examples: () => Example[]): Promise<void> {
     if (this.state.recordings.length || (await this.d.store.state("example"))) return;
-    const e = example();
-    const id = newId();
-    await this.d.files.adopt(e.audio, m4aName(id));
-    await this.d.store.add({
-      ...this.blank(id, "sample", "ready"),
-      title: e.title,
-      titleSource: "written",
-      audio: m4aName(id),
-      durationMs: e.durationMs,
-      sizeBytes: this.d.files.size(m4aName(id)),
-      peaks: e.peaks,
-    });
-    await this.d.store.commitLines(id, e.lines, e.durationMs, e.language);
-    await this.d.store.putNotes({ recordingId: id, summary: e.summary, items: e.items, modelId: "example", createdAt: this.d.now?.() ?? Date.now(), coveredMs: e.durationMs });
-    await this.d.store.putState("example", id);
+    for (const e of examples()) {
+      const id = newId();
+      await this.d.files.adopt(e.audio, m4aName(id));
+      await this.d.store.add({
+        ...this.blank(id, "sample", "ready"),
+        title: e.title,
+        titleSource: "written",
+        audio: m4aName(id),
+        durationMs: e.durationMs,
+        sizeBytes: this.d.files.size(m4aName(id)),
+        peaks: e.peaks,
+      });
+      await this.d.store.commitLines(id, e.lines, e.durationMs, e.language);
+      const items = e.items.map((i) => ({ ...i, id: newId(), text: "" }));
+      await this.d.store.putForm({ ...this.unwritten(id, e.form), items, modelId: "example", coveredMs: e.durationMs });
+      await this.d.store.putState("example", id);
+    }
     await this.refresh();
   }
 
   async read(id: string): Promise<Written> {
-    const [lines, notes, draft, papers] = await Promise.all([this.d.store.lines(id), this.d.store.notes(id), this.d.store.draft(id), this.d.store.papers(id)]);
-    return { lines, notes, draft, papers };
+    const s = this.d.store;
+    const [heard, notes, draft, forms, papers] = await Promise.all([s.lines(id), s.notes(id), s.draft(id), s.forms(id), s.papers(id)]);
+    const r = this.state.recordings.find((x) => x.id === id);
+    const lines = r && isDictated(r) ? heard.map((l) => onPaper(l, r.language)) : heard;
+    return { lines, notes, draft, forms: forms.map((f) => readForm(f, lines)), papers };
   }
 
   path = (file: string): string => this.d.files.path(file);
@@ -425,7 +450,8 @@ export class RecordingsService {
     const out: AskSource[] = [];
     for (const r of this.state.recordings) {
       if (!ids.includes(r.id)) continue;
-      const { lines, papers } = await this.read(r.id);
+      const { lines: all, papers } = await this.read(r.id);
+      const lines = isDictated(r) ? all.filter((l) => l.clean).map((l) => ({ ...l, text: l.clean! })) : all;
       const attached = papers.filter((p) => p.text).map((p) => ({ name: p.name, text: p.text }));
       if (lines.length || attached.length) out.push({ recordingId: r.id, title: r.title, when: this.d.dateTitle(r.createdAt), lines, papers: attached, paper: isPaper(r) });
     }
@@ -434,12 +460,51 @@ export class RecordingsService {
 
   search = (query: string): Promise<RecordingHit[]> => this.d.store.search(query.split(/\s+/));
 
-  /** A word heard wrong, put right by hand. */
+  /** A word heard wrong, put right by hand. In a dictation that is the clean text, and with it every form that uses the line. */
   async correct(id: string, no: number, text: string): Promise<void> {
     const said = text.replace(/\s+/g, " ").trim();
-    if (!said) return;
-    await this.d.store.editLine(id, no, said);
+    const r = this.state.recordings.find((x) => x.id === id);
+    if (!said || !r) return;
+    await this.d.store.editLine(id, no, said, isDictated(r) ? "clean" : "text");
     this.edited();
+  }
+
+  /** Takes a sentence out of the clean text of a dictation; it stays in what was spoken. */
+  async strike(id: string, no: number): Promise<void> {
+    await this.d.store.editLine(id, no, "", "clean");
+    this.edited();
+  }
+
+  /** Writes it in this form, or writes the form again from the text as it stands now. */
+  async askForm(id: string, form: FormId): Promise<void> {
+    await this.leave(id);
+    const had = (await this.d.store.forms(id)).find((f) => f.form === form);
+    await this.d.store.putForm({ ...this.unwritten(id, form), ...(had && { createdAt: had.createdAt }) });
+    await this.first(id);
+  }
+
+  async dropForm(id: string, form: FormId): Promise<void> {
+    await this.leave(id);
+    await this.d.store.dropForm(id, form);
+    await this.first(id);
+  }
+
+  /** Moves a sentence of a form to another section or puts it in other words; null takes it out. */
+  async editForm(id: string, form: FormId, itemId: string, change: { section?: string; text?: string } | null): Promise<void> {
+    const f = (await this.d.store.forms(id)).find((x) => x.form === form);
+    const item = f?.items.find((i) => i.id === itemId);
+    if (!f || !item) return;
+    const text = change?.text?.replace(/\s+/g, " ").trim();
+    if (text !== undefined && !item.text) return this.correct(id, item.lines[0]!, text);
+    if (text === "") return;
+    const { check, ...rest } = item;
+    const next: FormItem = { ...rest, ...(change?.section && { section: change.section }), ...(text ? { text } : check && { check }), edited: true };
+    await this.d.store.putForm({ ...f, items: f.items.flatMap((i) => (i.id !== itemId ? [i] : change ? [next] : [])) });
+    this.edited();
+  }
+
+  private unwritten(id: string, form: FormId): RecordingForm {
+    return { recordingId: id, form, items: [], modelId: null, createdAt: this.d.now?.() ?? Date.now(), coveredMs: 0 };
   }
 
   tick = (id: string, itemId: string, done: boolean): Promise<void> => this.items(id, (all) => all.map((i) => (i.id === itemId ? { ...i, done } : i)));
@@ -549,9 +614,9 @@ export class RecordingsService {
       const job: Job = { ...next, ac: new AbortController() };
       this.job = job;
       this.keepAwake();
-      this.set({ work: { id: job.id, step: job.step, share: 0 } });
+      this.set({ work: { id: job.id, step: job.step, form: job.form, share: 0 } });
       try {
-        await (job.step === "transcript" ? this.hear(job) : this.note(job));
+        await { transcript: this.hear, tidy: this.tidy, notes: this.note, form: this.fill }[job.step].call(this, job);
       } catch (e: unknown) {
         if (!job.ac.signal.aborted) {
           if (!(e instanceof WriterStopped)) console.warn(`[recordings] ${job.step} of ${job.id}`, e);
@@ -571,18 +636,30 @@ export class RecordingsService {
   /** The recording being made, then the one the user asked for, then newest first; every transcript before any notes. */
   private next(): Omit<Job, "ac"> | null {
     if (this.resting || this.d.writer.busy()) return null;
-    const { live, held, asked, recordings } = this.state;
+    const { live, held, recordings } = this.state;
     const order = [...recordings].sort((a, b) => Number(b.id === live?.id) - Number(a.id === live?.id) || Number(b.id === this.wanted) - Number(a.id === this.wanted));
     const open = order.filter((r) => !held.has(r.id));
     const spoken = open.find((r) => this.owesTranscript(r));
     if (spoken) return { id: spoken.id, step: "transcript" };
     /* While the microphone is open the language model stays out of memory. */
     if (live || !this.d.writer.model()) return null;
-    const silent = open.find((r) => r.stage === "ready" && r.transcribedMs > 0 && (r.notesMs === null || r.notesMs < r.transcribedMs) && !this.wordless.has(r.id) && (asked.has(r.id) || !isThick(r)));
-    return silent ? { id: silent.id, step: "notes" } : null;
+    for (const r of open) {
+      const owed = this.owesWriting(r);
+      if (owed) return { id: r.id, ...owed };
+    }
+    return null;
   }
 
-  /** Recordings nobody spoke in: nothing to write notes from. */
+  /** A dictation gets its clean text, everything else its notes; then the forms somebody asked for. */
+  private owesWriting(r: Recording): Pick<Job, "step" | "form"> | null {
+    if (r.stage !== "ready" || !r.transcribedMs || this.wordless.has(r.id)) return null;
+    if (isDictated(r)) {
+      if (r.untidy) return { step: "tidy" };
+    } else if ((r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !isThick(r))) return { step: "notes" };
+    return r.formDue ? { step: "form", form: r.formDue } : null;
+  }
+
+  /** Recordings nobody spoke in: nothing to write from. */
   private readonly wordless = new Set<string>();
 
   private owesTranscript(r: Recording): boolean {
@@ -643,16 +720,19 @@ export class RecordingsService {
     }
   }
 
-  /** Everything this tier writes is written: the big file gives way to a small one. */
+  /** Everything this tier writes is written: the big file gives way to a small one, and a dictation gets its clean text. */
   private async finish(id: string, at: number): Promise<void> {
     const r = await this.d.store.get(id);
     if (!r?.audio) return;
-    const transcribedMs = Math.max(at, allowance(this.tierOf(id), r.durationMs).writtenMs);
+    const done: RecordingPatch = { stage: "ready", transcribedMs: Math.max(at, allowance(this.tierOf(id), r.durationMs).writtenMs) };
+    if (isDictated(r)) await this.tidyPlain(r);
+    /* A form begun before these lines were there starts over. */
+    for (const f of await this.d.store.forms(id)) if (f.parts) await this.d.store.putForm({ ...f, parts: undefined });
     if (isWav(r.audio)) {
       const small = m4aName(id);
       try {
         await this.d.mic.compress(this.d.files.path(r.audio), this.d.files.path(small));
-        await this.d.store.patch(id, { stage: "ready", transcribedMs, audio: small, sizeBytes: this.d.files.size(small) });
+        await this.d.store.patch(id, { ...done, audio: small, sizeBytes: this.d.files.size(small) });
         this.d.files.remove(r.audio);
         return;
       } catch (e: unknown) {
@@ -661,7 +741,70 @@ export class RecordingsService {
         this.d.files.remove(small);
       }
     }
-    await this.d.store.patch(id, { stage: "ready", transcribedMs });
+    await this.d.store.patch(id, done);
+  }
+
+  /** Most dictations need no language model to read well: they are done the moment they are heard. */
+  private async tidyPlain(r: Recording): Promise<void> {
+    const lines = await this.d.store.lines(r.id);
+    const open = lines.filter((l) => l.clean === undefined);
+    if (open.some((l) => needsModel(l.text, r.language))) return;
+    await this.d.store.putClean(r.id, open.map((l) => ({ no: l.no, text: plainTidy(l.text, r.language) })));
+    await this.name(r.id, titleFrom(lines.map((l) => ({ no: l.no, text: onPaper(l, r.language).clean! }))));
+  }
+
+  /** Read again: the user may have named it meanwhile. */
+  private async name(id: string, title: string): Promise<void> {
+    const now = await this.d.store.get(id);
+    if (title && now?.titleSource !== "user") await this.d.store.patch(id, { title, titleSource: "written" });
+  }
+
+  private async tidy(job: Job): Promise<void> {
+    const { id } = job;
+    const [r, lines] = await Promise.all([this.d.store.get(id), this.d.store.lines(id)]);
+    if (!r || !this.d.writer.model()) return;
+    await this.d.ears.free();
+    const clean = await tidyLines(lines, { complete: this.completeFor(job), language: r.language, signal: job.ac.signal });
+    if (job.ac.signal.aborted) return;
+    if (!clean) throw new Error("the model wrote nothing usable");
+    await this.d.store.putClean(id, clean);
+    await this.name(id, titleFrom(clean));
+  }
+
+  private completeFor = (job: Job) => (messages: Message[], schema: Record<string, unknown>, maxTokens: number) => this.d.writer.complete(messages, schema, maxTokens, job.ac.signal);
+
+  private async fill(job: Job): Promise<void> {
+    const { id } = job;
+    const [r, { lines }] = await Promise.all([this.d.store.get(id), this.read(id)]);
+    const form = formOf(job.form ?? "");
+    const modelId = this.d.writer.model();
+    if (!r || !modelId) return;
+    if (!form) throw new Error(`unknown form ${job.form}`);
+    if (!lines.some((l) => l.clean ?? l.text)) return void this.wordless.add(id);
+    await this.d.ears.free();
+    /* Read again at every write: sentences can be moved, and the form dropped, while it is being written. */
+    const now = async () => (await this.d.store.forms(id)).find((f) => f.form === form.id);
+    const o = { complete: this.completeFor(job), language: r.language, signal: job.ac.signal };
+    const filled = isDictated(r)
+      ? await placeDictation(form, lines, lines.map((l) => ({ no: l.no, text: l.clean ?? l.text, ...(l.check && { check: l.check }) })), o)
+      : await writeTalkForm(form, lines, {
+          ...o,
+          done: (await now())?.parts,
+          onPart: async (parts, total) => {
+            const f = await now();
+            if (f) await this.d.store.putForm({ ...f, parts: parts.map((p) => [...p]) });
+            this.keepAwake();
+            this.set({ work: { id, step: "form", form: form.id, share: parts.length / total } });
+          },
+        });
+    if (job.ac.signal.aborted) return;
+    if (!filled) throw new Error("the model wrote nothing usable");
+    const f = await now();
+    if (!f) return;
+    const kept = f.items.filter((i) => i.edited);
+    const fresh = filled.items.filter((i) => !kept.some((k) => k.lines[0] === i.lines[0])).map((i) => ({ ...i, id: newId(), ...(isDictated(r) && { text: "" }) }));
+    await this.d.store.putForm({ ...f, items: [...kept, ...fresh], modelId, coveredMs: r.transcribedMs, parts: undefined });
+    await this.name(id, filled.title);
   }
 
   private async note(job: Job): Promise<void> {
@@ -675,7 +818,7 @@ export class RecordingsService {
     const already = draft?.coveredMs === coveredMs ? draft.parts : [];
     const startedAt = Date.now();
     const written = await writeNotes(lines, {
-      complete: (messages, schema, maxTokens) => this.d.writer.complete(messages, schema, maxTokens, job.ac.signal),
+      complete: this.completeFor(job),
       language: r.language,
       durationMs: r.durationMs,
       source: isPaper(r) ? "paper" : "talk",
@@ -700,9 +843,7 @@ export class RecordingsService {
       createdAt: this.d.now?.() ?? Date.now(),
       coveredMs,
     });
-    /* Read again: the user may have named it while the notes were being written. */
-    const now = await this.d.store.get(id);
-    if (written.title && now?.titleSource !== "user") await this.d.store.patch(id, { title: written.title, titleSource: "written" });
+    await this.name(id, written.title);
   }
 
   private moreAudio(untilMs: number, signal: AbortSignal): Promise<void> {

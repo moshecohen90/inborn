@@ -61,7 +61,7 @@ export function unloop(text: string): string {
 export function sentences(text: string): string[] {
   const parts: string[] = [];
   const limit = CJK.test(text) ? LINE_CHARS / 2 : LINE_CHARS;
-  for (const s of text.split(/(?<=[^\s.]{2}[.!?…])\s+(?=[\p{Lu}\p{Lo}\p{N}"“¿¡])|(?<=[。！？])\s*|\n+/u)) {
+  for (const s of text.split(/(?<=[^\s.]{2}[.!?…])(?<!(?:^|[\s(])(?:Dra?|Mrs?|Ms|Prof|Sra?|Srta|Sig|Avv|Avda?|Hr|Fr|St|Ing|Exm[oa]|bzw|inkl|zzgl|ca)\.)(?<!(?:^|[\s(])(?:\p{L}*[Ss]tr|N[ro]|[Aa]rt|Abs|Tel|Ref|[Pp][aá]gs?|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|O[ck]t|Nov|De[cz]|Dic)\.(?=\s+\p{N}))(?<!\s\p{N}{2}\.(?=\s+(?:Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)))\s+(?=[\p{Lu}\p{Lo}\p{N}"“¿¡])|(?<=[。！？])\s*|\n+/u)) {
     let rest = s.trim();
     while (rest.length > limit) {
       const window = rest.slice(0, limit);

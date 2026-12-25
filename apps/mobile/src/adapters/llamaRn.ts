@@ -1,5 +1,5 @@
 import { initLlama, type JinjaFormattedChatResult } from "llama.rn";
-import { ANSWER_CEILING, continuationPrompt, pastPrefill, prefillText, sampling } from "@inborn/core";
+import { ANSWER_CEILING, compactGrammar, continuationPrompt, pastPrefill, prefillText, sampling } from "@inborn/core";
 import type { BenchTimings, Capabilities, Delta, GenOpts, LoadOptions, LocalLM, Message, ModelRef, Session, Stats } from "@inborn/core";
 
 type Ctx = Awaited<ReturnType<typeof initLlama>>;
@@ -121,7 +121,7 @@ export class LlamaRnLM implements LocalLM {
           stop,
           enable_thinking: enableThinking,
           reasoning_format: "auto",
-          ...(opts.schema ? { response_format: { type: "json_schema" as const, json_schema: { strict: true, schema: opts.schema } } } : {}),
+          ...(opts.schema ? { grammar: compactGrammar(opts.schema) } : {}),
         },
         (data) => {
           /* rewind() clears the stop flag when the native worker starts the completion, so a stop sent before that is lost; repeat it on the first token. */
