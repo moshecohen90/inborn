@@ -1,4 +1,4 @@
-import { allowance, isPaper, type LicenceTier, type Recording } from "@inborn/core";
+import { allowance, isPaper, isThick, PAGE_MS, type LicenceTier, type Recording } from "@inborn/core";
 import type { RecordingsState, Written } from "../../recordings/service";
 import type { WriterView } from "../../recordings/useWriter";
 
@@ -12,11 +12,13 @@ export type ItemStatus =
   | { kind: "writing"; percent: number; slow: boolean }
   /** The text is whole and the notes start on their own. */
   | { kind: "next" }
+  /** A paper too thick to be written up unasked. */
+  | { kind: "thick"; pages: number }
   /** The text is whole and the file that writes notes is not on the phone. */
   | { kind: "writer"; view: Exclude<WriterView, { kind: "ready" }> };
 
 /** The one thing worth saying about an item that is not finished; null when there is nothing left to wait for. */
-export function statusOf(row: Recording, written: Written | null, state: Pick<RecordingsState, "work" | "held">, tier: LicenceTier, writer: WriterView): ItemStatus | null {
+export function statusOf(row: Recording, written: Written | null, state: Pick<RecordingsState, "work" | "held" | "asked">, tier: LicenceTier, writer: WriterView): ItemStatus | null {
   if (row.stage === "recording") return null;
   const { work } = state;
   const held = state.held.has(row.id);
@@ -28,6 +30,7 @@ export function statusOf(row: Recording, written: Written | null, state: Pick<Re
   if (!written) return null;
   if (!written.lines.length) return { kind: "silent" };
   if (row.notesMs !== null && row.notesMs >= row.transcribedMs) return null;
+  if (writer.kind === "ready" && isThick(row) && !state.asked.has(row.id)) return { kind: "thick", pages: Math.round(row.durationMs / PAGE_MS) };
   if (writer.kind === "ready") return { kind: held ? "held" : "next" };
   /* A phone that cannot write new notes keeps the ones it has. */
   return writer.kind === "none" && written.notes ? null : { kind: "writer", view: writer };

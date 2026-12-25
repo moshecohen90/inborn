@@ -1,6 +1,7 @@
 import {
   allowance,
   isPaper,
+  isThick,
   newId,
   PAGE_MS,
   paperLines,
@@ -15,12 +16,14 @@ import {
   type Recording,
   type RecordingHit,
   type RecordingNotes,
+  type RecordingOrigin,
   type RecordingPaper,
   type RecordingPatch,
   type RecordingStore,
   type TranscriptLine,
 } from "@inborn/core";
 import type { AudioSlice, RecorderState, RecorderWords } from "../../modules/recorder";
+import { fileTitle } from "./fileTitle";
 import { transcribe, type Ears } from "./scribe";
 
 /** The parts of the native module the service drives (modules/recorder). */
@@ -119,6 +122,8 @@ export interface RecordingsState {
   cutShort: { id: string; reason: "space" | "microphone" } | null;
   /** Work on these stopped with an error or was cut by the phone; it starts again when the app comes back to the front. */
   held: ReadonlySet<string>;
+  /** Thick papers whose notes somebody asked for. */
+  asked: ReadonlySet<string>;
   /** Free writes out the first recording that runs past its half hour whole, once. */
   gift: string | null;
   /** Grows with every edit of a line, an item or a paper; nothing in the rows shows those. */
@@ -142,7 +147,7 @@ const isWav = (name: string) => name.endsWith(".wav");
  * the rows alone (how far the transcript and the notes reach), so whatever was interrupted continues at the next launch.
  */
 export class RecordingsService {
-  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, held: new Set(), gift: null, revision: 0 };
+  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, held: new Set(), asked: new Set(), gift: null, revision: 0 };
   private readonly listeners = new Set<() => void>();
   private readonly offMic: () => void;
   private job: Job | null = null;
@@ -225,13 +230,13 @@ export class RecordingsService {
   // ── recording ────────────────────────────────────────────────────────────
 
   /** The microphone permission is asked for by the caller. Rejects with the module's ERR_ codes. */
-  async start(): Promise<string> {
+  async start(origin: Extract<RecordingOrigin, "mic" | "dictation"> = "mic"): Promise<string> {
     if (this.starting || this.state.live) throw Object.assign(new Error("already recording"), { code: "ERR_BUSY" });
     this.starting = true;
     const id = newId();
     try {
       /* The row first: audio with no row is swept away at the next launch, a row with no audio is only an empty line. */
-      await this.d.store.add(this.blank(id, "mic", "recording"));
+      await this.d.store.add(this.blank(id, origin, "recording"));
       /* Older recordings can wait: what is being said now is written out first. */
       this.cancelJob();
       try {
@@ -314,7 +319,7 @@ export class RecordingsService {
 
   // ── other sources and edits ──────────────────────────────────────────────
 
-  /** An audio or video file from another app. The written title replaces its file name, which is usually a serial number. */
+  /** An audio or video file from another app. */
   async importAudio(uri: string, name: string): Promise<string> {
     if (this.state.importing) throw Object.assign(new Error("already importing"), { code: "ERR_BUSY" });
     const id = newId();
@@ -322,8 +327,7 @@ export class RecordingsService {
     try {
       const durationMs = await this.d.mic.importMedia(uri, this.d.files.path(wavName(id)));
       if (this.closed) throw Object.assign(new Error("closed"), { code: "ERR_CANCELLED" });
-      const title = name.replace(/\.[a-z0-9]{2,5}$/i, "").trim();
-      await this.d.store.add({ ...this.blank(id, "import", "transcribing"), ...(title ? { title } : {}), ...(await this.recorded(id, durationMs)) });
+      await this.d.store.add({ ...this.blank(id, "import", "transcribing"), ...fileTitle(name), ...(await this.recorded(id, durationMs)) });
     } catch (e: unknown) {
       this.d.files.remove(wavName(id));
       throw e;
@@ -338,10 +342,10 @@ export class RecordingsService {
 
   cancelImport = (): void => this.d.mic.cancelImport();
 
-  /** A letter or a document as an item of its own. It is named by the writer, or by its date until then. */
-  async addPaper(sheets: readonly Sheet[], language: string | null): Promise<string> {
+  /** A letter or a document as an item of its own. Without a file name it carries its date until its notes name it. */
+  async addPaper(sheets: readonly Sheet[], language: string | null, fileName = ""): Promise<string> {
     const id = newId();
-    await this.d.store.add({ ...this.blank(id, "paper", "ready"), audio: null, language });
+    await this.d.store.add({ ...this.blank(id, "paper", "ready"), ...fileTitle(fileName), audio: null, language });
     await this.addPages(id, sheets);
     return id;
   }
@@ -483,6 +487,12 @@ export class RecordingsService {
   async renewNotes(id: string): Promise<void> {
     await this.leave(id);
     await this.d.store.dropNotes(id);
+    await this.writeNow(id);
+  }
+
+  /** The notes of a paper too thick to be written up unasked. */
+  async writeNow(id: string): Promise<void> {
+    this.set({ asked: new Set(this.state.asked).add(id) });
     await this.first(id);
   }
 
@@ -561,14 +571,14 @@ export class RecordingsService {
   /** The recording being made, then the one the user asked for, then newest first; every transcript before any notes. */
   private next(): Omit<Job, "ac"> | null {
     if (this.resting || this.d.writer.busy()) return null;
-    const { live, held, recordings } = this.state;
+    const { live, held, asked, recordings } = this.state;
     const order = [...recordings].sort((a, b) => Number(b.id === live?.id) - Number(a.id === live?.id) || Number(b.id === this.wanted) - Number(a.id === this.wanted));
     const open = order.filter((r) => !held.has(r.id));
     const spoken = open.find((r) => this.owesTranscript(r));
     if (spoken) return { id: spoken.id, step: "transcript" };
     /* While the microphone is open the language model stays out of memory. */
     if (live || !this.d.writer.model()) return null;
-    const silent = open.find((r) => r.stage === "ready" && r.transcribedMs > 0 && (r.notesMs === null || r.notesMs < r.transcribedMs) && !this.wordless.has(r.id));
+    const silent = open.find((r) => r.stage === "ready" && r.transcribedMs > 0 && (r.notesMs === null || r.notesMs < r.transcribedMs) && !this.wordless.has(r.id) && (asked.has(r.id) || !isThick(r)));
     return silent ? { id: silent.id, step: "notes" } : null;
   }
 

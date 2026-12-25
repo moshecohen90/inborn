@@ -117,6 +117,9 @@ export function copyIntoLibrary(sourceUri: string, id: string, name: string): st
   return uri;
 }
 
+/** A browser reads the picked file where it is. */
+export const tempCopy = (uri: string, _name: string): string => uri;
+
 /** Resolves once the copy made by `copyIntoLibrary` is in IndexedDB (false if the browser refused it). */
 export function whenStored(uri: string): Promise<boolean> {
   return writes.get(uri) ?? Promise.resolve(true);

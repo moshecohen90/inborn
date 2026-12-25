@@ -11,6 +11,10 @@ const LAST_PARAGRAPH = 3000;
 
 export const isPaper = (r: Pick<Recording, "origin">): boolean => r.origin === "paper";
 
+/** Up to here the notes are written unasked. A thick file would keep the phone busy for hours nobody asked for. */
+export const AUTO_PAGES = 20;
+export const isThick = (r: Pick<Recording, "origin" | "durationMs">): boolean => isPaper(r) && r.durationMs > AUTO_PAGES * PAGE_MS;
+
 /** 1-based. */
 export const pageAt = (ms: number): number => Math.floor(ms / PAGE_MS) + 1;
 
