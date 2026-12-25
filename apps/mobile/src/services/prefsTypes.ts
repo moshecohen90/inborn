@@ -1,7 +1,6 @@
 import type { MeterState } from "@inborn/core";
 import type { ThemeMode } from "@inborn/ui";
 
-export type PerformanceProfile = "eco" | "balanced" | "max";
 export type AutoDeleteDays = 0 | 1 | 7 | 30;
 
 export interface LockPrefs {
@@ -16,40 +15,26 @@ export interface LockPrefs {
 export interface Prefs {
   installedAt: number;
   themeMode: ThemeMode;
-  textScale: number;
   /** null = follow the device. */
   locale: string | null;
-  answerLanguage: string | null;
-  haptics: boolean;
   lock: LockPrefs;
   lockReminderShown: boolean;
   autoDeleteDays: AutoDeleteDays;
   clipboardExpirySec: number;
   /** Family-safe mode (§11.1 Guideline 1.2): on by default, adults may turn it off in Settings. */
   contentSafety: boolean;
-  performance: PerformanceProfile;
-  autoPower: boolean;
-  neverAutoSwitch: boolean;
-  wifiOnly: boolean;
   meter: MeterState;
 }
 
 export const defaultPrefs = (now: number): Prefs => ({
   installedAt: now,
   themeMode: "auto",
-  textScale: 1,
   locale: null,
-  answerLanguage: null,
-  haptics: true,
   lock: { enabled: false, timeoutSec: 0, hideInSwitcher: true, screenshotProtection: false, wipeAfterFailed: null },
   lockReminderShown: false,
   autoDeleteDays: 0,
   clipboardExpirySec: 0,
   contentSafety: true,
-  performance: "balanced",
-  autoPower: true,
-  neverAutoSwitch: false,
-  wifiOnly: true,
   meter: { outBytes: 0, inBytes: 0, lastTx: 0, lastRx: 0, since: now },
 });
 

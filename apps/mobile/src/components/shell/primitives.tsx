@@ -173,7 +173,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** A choice made of chips (§9.4 radius 4, mono): Immediately / 1 min / 5 min, Eco / Balanced / Max … */
+/** A choice made of chips (§9.4 radius 4, mono): Immediately / 1 min / 5 min */
 export function Segmented<T extends string | number>({ options, value, onChange, testID }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; testID?: string }) {
   const { theme } = useTheme();
   const type = useType();

@@ -137,20 +137,6 @@ export const typeScale = {
 } as const satisfies Record<string, TypeStep>;
 export type TypeName = keyof typeof typeScale;
 
-/** A step of the scale multiplied by the text-size setting; tracking scales with the glyphs so labels keep their shape. */
-export function scaledStep(step: TypeStep, scale: number): TypeStep {
-  return {
-    ...step,
-    fontSize: Math.round(step.fontSize * scale),
-    lineHeight: Math.round(step.lineHeight * scale),
-    ...(step.letterSpacing !== undefined ? { letterSpacing: Math.round(step.letterSpacing * scale * 100) / 100 } : {}),
-  };
-}
-
 /** §9.4 motion, ms. Bounce only on the first seal close. */
 export const motion = { press: 120, state: 180, sheet: 280, seal: 420, bloom: 600, breathe: 1600 } as const;
 export const easing = { out: [0.23, 1, 0.32, 1] as const };
-
-/** Text-size steps offered in Settings (multiplier on the whole type scale, every surface, web included); 200 % is the ceiling. */
-export const TEXT_SCALES = [0.9, 1, 1.15, 1.3, 1.5, 1.75, 2] as const;
-export const MAX_TEXT_SCALE = 2;

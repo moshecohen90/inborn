@@ -54,7 +54,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, line
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
-  const scale = useFontScale() * type.scale;
+  const scale = useFontScale();
   const [focused, setFocused] = useState(false);
   const dir = value ? directionOf(value) : "ltr";
   const canSend = composerCanSend({ text: value, busy, disabled });

@@ -1,23 +1,28 @@
 import { useEffect, useState } from "react";
 import { Platform, StyleSheet, Text } from "react-native";
 import { useTranslation } from "react-i18next";
+import { useRouter } from "expo-router";
 import { formatBytes, formatModelBytes } from "@inborn/core";
 import { useTheme } from "../../services/theme";
 import { useAppServices } from "../../services/AppServices";
 import { Screen } from "../../components/shell/Screen";
-import { Button, Row, Section } from "../../components/shell/primitives";
+import { Button, Row, Section, Segmented } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
 import { WipeSheet } from "./WipeSheet";
 import { storageSizes, type StorageSizes } from "./storageSizes";
 import { useType } from "../../services/type";
+import type { AutoDeleteDays } from "../../services/prefsTypes";
 import { DurableStorage } from "../../web/DurableStorage";
 
-/** S51: what is stored, where, how much, and how to delete or export it. Export/transfer arrive with Pro (M6). */
+const AUTO_DELETE: AutoDeleteDays[] = [0, 1, 7, 30];
+
+/** S51: what is stored, where, how much, and how to delete it. */
 export function Storage() {
   const type = useType();
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const { store, storageKind } = useAppServices();
+  const router = useRouter();
+  const { store, storageKind, prefs, updatePrefs } = useAppServices();
   const [sizes, setSizes] = useState<StorageSizes | null>(null);
   const [confirmChats, setConfirmChats] = useState(false);
   const [wipeOpen, setWipeOpen] = useState(false);
@@ -49,13 +54,22 @@ export function Storage() {
         <Row testID="storage-chats" label={t("storage.chats")} sub={t(storageKind === "sqlcipher" ? "storage.chats.encrypted" : storageKind === "indexeddb" ? "storage.chats.browser" : "storage.chats.memory")} value={size(sizes?.chats)} />
         <Row testID="storage-documents" label={t("storage.documents")} sub={storageKind === "indexeddb" ? t("storage.chats.browser") : undefined} value={size(sizes?.documents)} />
         <Row testID="storage-models" label={t("storage.models")} sub={t(Platform.OS === "web" && storageKind !== "sqlcipher" ? "storage.models.web" : "storage.models.sub")} value={sizes?.models === null || sizes?.models === undefined ? "—" : formatModelBytes(sizes.models)} />
-        <Row label={t("storage.memory")} value={size(sizes?.memory)} />
-        <Row label={t("storage.reports")} sub={t("reports.row")} value={size(sizes?.reports)} />
+        <Row testID="storage-reports" label={t("storage.reports")} sub={t("reports.row")} onPress={() => router.push("/settings/reports")} chevron />
         <DurableStorage theme={theme} />
       </Section>
       <Text testID="storage-backup" style={[type.bodySmall, styles.note, { color: theme.text2 }]}>{t(Platform.OS === "web" ? "storage.backup.web" : Platform.OS === "android" ? "storage.backup.android" : "storage.backup")}</Text>
       <Text style={[type.bodySmall, { color: theme.text3 }]}>{t("storage.noSync")}</Text>
       <Section title={t("storage.actions")}>
+        <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("settings.security.autoDelete")}</Text>
+        <Segmented<AutoDeleteDays>
+          testID="auto-delete"
+          options={AUTO_DELETE.map((d) => ({ value: d, label: d === 0 ? t("settings.off") : t("settings.security.days", { count: d }) }))}
+          value={prefs.autoDeleteDays}
+          onChange={(d) => updatePrefs({ autoDeleteDays: d })}
+        />
+        <Text testID="auto-delete-sub" style={[type.bodySmall, { color: theme.text3 }]}>
+          {prefs.autoDeleteDays ? t("settings.security.autoDelete.on", { count: prefs.autoDeleteDays }) : t("settings.security.autoDelete.off")}
+        </Text>
         <Row testID="storage-delete-chats" label={t("storage.deleteChats")} onPress={() => setConfirmChats(true)} danger chevron />
         <Row testID="storage-delete-all" label={t("storage.deleteEverything")} sub={t("wipe.row")} onPress={() => setWipeOpen(true)} danger chevron />
       </Section>

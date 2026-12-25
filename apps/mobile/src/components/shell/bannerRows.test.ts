@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DevicePolicy, defaultOverride, type DeviceSignals, type ModelTier } from "@inborn/core";
+import { DevicePolicy, type DeviceSignals, type ModelTier } from "@inborn/core";
 import { toDeviceState } from "../../device/mapState";
 import type { GuardState } from "../../device/guard";
 import type { DeviceState } from "../../device/types";
@@ -26,9 +26,8 @@ function hotPhone(currentTier: ModelTier, availableTiers: ModelTier[]): DeviceSt
     baseThreads: 4,
     availableTiers,
   };
-  const override = defaultOverride("phone");
-  const recommendation = new DevicePolicy().update(s, override, 0);
-  const g = { battery: s.battery, thermal: s.thermal, memoryPressure: s.memoryPressure, powerSource: s.powerSource, recommendation, deviceClass: "phone", ramGB: 6, override, engine: "loaded", explain: null };
+  const recommendation = new DevicePolicy().update(s, 0);
+  const g = { battery: s.battery, thermal: s.thermal, memoryPressure: s.memoryPressure, powerSource: s.powerSource, recommendation, deviceClass: "phone", ramGB: 6, engine: "loaded", explain: null };
   return toDeviceState(g as unknown as GuardState);
 }
 

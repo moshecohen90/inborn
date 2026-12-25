@@ -23,7 +23,7 @@ export function TierCard({ offer, price, theme, primary, busy, disabled, onBuy }
   return (
     <View testID={`tier-${offer.productId}`} style={[styles.card, { borderColor: primary ? theme.text2 : theme.border, backgroundColor: theme.surface1 }]}>
       <View style={styles.head}>
-        <Text style={[type.monoLabel, styles.tier, { color: theme.text, fontSize: Math.round(15 * type.scale), lineHeight: Math.round(20 * type.scale) }]}>{t("paywall.pro.name")}</Text>
+        <Text style={[type.monoLabel, styles.tier, { color: theme.text, fontSize: 15, lineHeight: 20 }]}>{t("paywall.pro.name")}</Text>
         {offer.variant === "launch" ? <Text style={[type.monoLabel, styles.chip, { color: theme.accent, borderColor: theme.accent }]}>{t("paywall.launch")}</Text> : null}
       </View>
       <Text testID={`price-${offer.productId}`} style={[type.title, { color: theme.text }]}>

@@ -26,7 +26,7 @@ import { drainTransfers, subscribeTransfers } from "../proof/transfers";
 import type { SealState } from "../components/Seal";
 import { defaultPrefs, mergePrefs, type Prefs } from "./prefsTypes";
 import { deletePrefs, readPrefsRaw, writePrefsRaw } from "./prefsStore";
-import { applyTextScale, applyThemeMode } from "./theme";
+import { applyThemeMode } from "./theme";
 import { RETENTION_TICK_MS, runRetention } from "./retention";
 import { createBootGate } from "./bootGate";
 
@@ -197,19 +197,10 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     applyThemeMode(prefs.themeMode);
   }, [prefs.themeMode]);
 
-  useEffect(() => {
-    applyTextScale(prefs.textScale);
-  }, [prefs.textScale]);
-
   // S52 › Security › clipboard expiry (§7.5): the copy helper holds the setting, so every copy site inherits it.
   useEffect(() => {
     setClipboardExpiry(prefs.clipboardExpirySec);
   }, [prefs.clipboardExpirySec]);
-
-  // Downloads › Wi-Fi only (§10.1 #4): one setting, wherever it was toggled, and the downloader is the one that reads it.
-  useEffect(() => {
-    getVault().setWifiOnly(prefs.wifiOnly);
-  }, [prefs.wifiOnly]);
 
   useEffect(() => {
     if (prefs.locale && i18next.isInitialized && i18next.language !== prefs.locale) void i18next.changeLanguage(prefs.locale);
@@ -225,11 +216,6 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     setCaptured(isCaptured());
     return onCapturedChange(setCaptured);
   }, []);
-
-  // S52 › Performance feeds the guard (§6.5): "Never switch my model automatically" must actually stop the switches.
-  useEffect(() => {
-    getDeviceGuard().setOverride({ neverSwitchModel: prefs.neverAutoSwitch, autoPowerManagement: prefs.autoPower, profile: prefs.performance });
-  }, [prefs.neverAutoSwitch, prefs.autoPower, prefs.performance]);
 
   // A guard switch changes the engine's model without a vault event; consumers reading engine.model re-render through this tick.
   useEffect(() => subscribeEngineState(() => setBooted((b) => (b ? { ...b } : b))), []);

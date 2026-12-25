@@ -75,7 +75,8 @@ export function VaultScreen({ onClose, onModelChanged, onUnlock, focus }: VaultS
   const [details, setDetails] = useState<CatalogModel | null>(null);
   const [benchmark, setBenchmark] = useState<BenchmarkResult | null>(null);
   const [benchmarking, setBenchmarking] = useState(false);
-  const { store, prefs, updatePrefs } = useAppServices();
+  const { store } = useAppServices();
+  const [wifiOnly, setWifiOnly] = useState(() => vault.wifiOnly());
   const { library } = store;
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const offline = useOffline();
@@ -394,7 +395,14 @@ export function VaultScreen({ onClose, onModelChanged, onUnlock, focus }: VaultS
           {confirm?.entry.plan?.via === "https" ? (
             <View style={styles.switchRow}>
               <Text style={[type.body, { color: theme.text }]}>{t("vault.confirm.wifiOnly")}</Text>
-              <Toggle testID="wifi-only" value={prefs.wifiOnly} onChange={(v) => updatePrefs({ wifiOnly: v })} />
+              <Toggle
+                testID="wifi-only"
+                value={wifiOnly}
+                onChange={(v) => {
+                  vault.setWifiOnly(v);
+                  setWifiOnly(v);
+                }}
+              />
             </View>
           ) : null}
           <View style={styles.sheetActions}>

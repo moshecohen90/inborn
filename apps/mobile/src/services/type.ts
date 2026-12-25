@@ -1,7 +1,5 @@
-import { useMemo } from "react";
 import { Platform, StyleSheet, type TextStyle } from "react-native";
-import { fontFace, scaledStep, typeScale, type FontKind, type FontWeightInput, type TypeName, type TypeStep } from "@inborn/ui";
-import { useTextScale } from "./theme";
+import { fontFace, typeScale, type FontKind, type FontWeightInput, type TypeName, type TypeStep } from "@inborn/ui";
 
 const platform = Platform.OS === "web" ? "web" : "native";
 
@@ -10,7 +8,7 @@ export function font(kind: FontKind = "sans", weight: FontWeightInput = "400"): 
   return fontFace(kind, weight, platform);
 }
 
-export type TypeStyles = Record<TypeName | "headline" | "mono" | "strong", TextStyle> & { scale: number };
+export type TypeStyles = Record<TypeName | "headline" | "mono" | "strong", TextStyle>;
 
 function textStyle(step: TypeStep): TextStyle {
   return {
@@ -22,22 +20,8 @@ function textStyle(step: TypeStep): TextStyle {
   };
 }
 
-const cache = new Map<number, TypeStyles>();
+const steps = Object.fromEntries((Object.keys(typeScale) as TypeName[]).map((k) => [k, textStyle(typeScale[k])])) as Record<TypeName, TextStyle>;
+const sheet: TypeStyles = StyleSheet.create({ ...steps, headline: steps.display, mono: steps.monoReadout, strong: font("sans", "600") });
 
-/** The whole §9.3 scale at one text-size setting, built once per scale value. */
-export function typeAt(scale: number): TypeStyles {
-  const hit = cache.get(scale);
-  if (hit) return hit;
-  const steps = {} as Record<TypeName, TextStyle>;
-  for (const k of Object.keys(typeScale) as TypeName[]) steps[k] = textStyle(scaledStep(typeScale[k], scale));
-  const sheet = StyleSheet.create({ ...steps, headline: steps.display, mono: steps.monoReadout, strong: font("sans", "600") });
-  const built: TypeStyles = { ...sheet, scale };
-  cache.set(scale, built);
-  return built;
-}
-
-/** Text styles for the current text-size setting: `const type = useType()` then `style={[type.body, …]}`. */
-export function useType(): TypeStyles {
-  const scale = useTextScale();
-  return useMemo(() => typeAt(scale), [scale]);
-}
+/** The §9.3 text styles: `const type = useType()` then `style={[type.body, …]}`. The phone's own text size is applied by the system on top. */
+export const useType = (): TypeStyles => sheet;

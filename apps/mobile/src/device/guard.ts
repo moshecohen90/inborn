@@ -2,7 +2,6 @@ import { AppState, type AppStateStatus } from "react-native";
 import {
   DevicePolicy,
   SpeedWatch,
-  defaultOverride,
   memoryPressureFromAndroid,
   type BatterySignal,
   type DeviceSignals,
@@ -13,7 +12,6 @@ import {
   type SwitchReason,
   type ThermalState,
   type Tier,
-  type UserOverride,
 } from "@inborn/core";
 import {
   getEngineState,
@@ -53,7 +51,6 @@ export interface GuardState {
   recommendation: Recommendation;
   deviceClass: RawSignals["deviceClass"];
   ramGB: number | null;
-  override: UserOverride;
   engine: EngineState;
   /** §8.8 row 4c: set on the first automatic battery switch of the install; the shell shows the sheet, then calls ackExplain(). */
   explain: { from: ModelTier; to: ModelTier } | null;
@@ -74,7 +71,6 @@ class DeviceGuard {
   private readonly policy = new DevicePolicy();
   private readonly speed = new SpeedWatch();
   private raw: RawSignals | null = null;
-  private override: UserOverride = defaultOverride("phone");
   private explained = false;
   private explain: { from: ModelTier; to: ModelTier } | null = null;
   private backgroundedAt: number | null = null;
@@ -144,12 +140,6 @@ class DeviceGuard {
     this.publish();
   };
 
-  setOverride = (patch: Partial<UserOverride>): void => {
-    this.override = { ...this.override, ...patch };
-    savePrefs({ ...this.override, explained: this.explained });
-    this.evaluate();
-  };
-
   /** The boot-time RAM floor started Instant instead of the vault default (§6.5): the line says the model does not fit and offers the way back. */
   noteBootSwitch = (from: ModelTier): void => {
     this.policy.noteSwitched(from, "instant", true, "fit");
@@ -172,9 +162,7 @@ class DeviceGuard {
     void readSignals().then((raw) => {
       this.raw = raw;
       setCurrentSignals(raw);
-      const prefs = loadPrefs();
-      this.explained = prefs.explained === true;
-      this.override = { ...defaultOverride(raw.deviceClass), ...prefs };
+      this.explained = loadPrefs().explained === true;
       if (raw.memoryPressure === "warning" || raw.memoryPressure === "critical") this.strikes.warn();
       this.stopSources.push(
         subscribeSignals((patch) => this.patch(patch)),
@@ -297,7 +285,7 @@ class DeviceGuard {
     const s = this.signals();
     if (!s) return;
     const before = this.policy.current;
-    const rec = this.policy.update(s, this.override, Date.now());
+    const rec = this.policy.update(s, Date.now());
     this.pausedInBackground = false;
     this.apply(rec, before, s);
     this.publish();
@@ -323,7 +311,7 @@ class DeviceGuard {
     if (rec.explain && !this.explained) {
       this.explained = true;
       this.explain = { from: s.currentTier, to: rec.targetTier ?? "instant" };
-      savePrefs({ ...this.override, explained: true });
+      savePrefs({ explained: true });
     }
     if (rec.recommendation === "act" && rec.action === "switchToSmaller" && rec.targetTier && rec.targetTier !== "apple") {
       const key = `${rec.status}:${rec.targetTier}`;
@@ -387,7 +375,6 @@ class DeviceGuard {
       recommendation: rec,
       deviceClass: this.raw.deviceClass,
       ramGB: this.raw.ramGB,
-      override: this.override,
       engine: getEngineState(),
       explain: this.explain,
     };

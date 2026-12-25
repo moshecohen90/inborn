@@ -1,6 +1,6 @@
 import type { Usage } from "@inborn/core";
 
-export interface AnswerCost {
+interface AnswerCost {
   nCtx: number;
   usage: Usage;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bundledWeight, compactChrome, contrastRatio, dark, fontFace, fonts, light, scaledStep, typeScale, withAlpha, TEXT_SCALES, MAX_TEXT_SCALE } from "./tokens";
+import { bundledWeight, compactChrome, contrastRatio, dark, fontFace, fonts, light, typeScale, withAlpha } from "./tokens";
 
 describe("contrast (QA B11)", () => {
   it("text, text2 and text3 reach 4.5:1 on every surface in both schemes", () => {
@@ -50,16 +50,6 @@ describe("type scale", () => {
     expect(typeScale.monoLabel.font).toBe("mono");
     expect(typeScale.body.font).toBe("sans");
     expect(typeScale.monoLabel.uppercase).toBe(true);
-  });
-  it("scales size, leading and tracking together", () => {
-    const s = scaledStep(typeScale.display, 2);
-    expect(s).toMatchObject({ fontSize: 64, lineHeight: 76, letterSpacing: -1.28 });
-    expect(scaledStep(typeScale.body, 1)).toMatchObject({ fontSize: 16, lineHeight: 25 });
-  });
-  it("offers steps up to 200 % and no further", () => {
-    expect(TEXT_SCALES[TEXT_SCALES.length - 1]).toBe(MAX_TEXT_SCALE);
-    expect(Math.max(...TEXT_SCALES)).toBe(2);
-    expect(TEXT_SCALES).toContain(1);
   });
 });
 

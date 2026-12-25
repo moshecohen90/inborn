@@ -61,7 +61,7 @@ describe("F146 · the second file in the attach sheet is a gate, not a free tick
 
 /** F147. Nothing in the app said Pro existed until something was refused. */
 describe("F147 · Pro has a visible front door", () => {
-  it("Settings opens with the Inborn Pro row: tier badge, sub-line per tier, and the way in", () => {
+  it("Settings has the Inborn Pro row: tier badge, sub-line per tier, and the way in", () => {
     const settings = read("screens/Settings/Settings.tsx");
     expect(settings).toContain('<Section title={t("paywall.entry.title")}>');
     expect(settings).toContain('testID="row-pro"');

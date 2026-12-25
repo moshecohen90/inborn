@@ -1192,7 +1192,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onO
         )}
         <View style={styles.sealWrap}>
           <Seal size={28} color={theme.sealed} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={busy} label={sealLabel} />
-          {compactChrome(fontScale * type.scale) ? null : (
+          {compactChrome(fontScale) ? null : (
             <Text testID="seal-label" numberOfLines={1} style={[type.monoLabel, styles.sealLabel, { color: theme.sealed }]}>
               {busy && liveTps > 0 ? t("chat.liveTps", { tps: liveTps.toFixed(0) }) : sealLabel}
             </Text>

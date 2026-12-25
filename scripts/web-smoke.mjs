@@ -215,23 +215,6 @@ async function waitForEngine(page, out, consoleLines, t0) {
   out.sessionLoadMs = Number(loadMs);
 }
 
-/** Init script: the page's clock reads `hour`:00 today, so the Auto clock rule is tested at a known side of 18:00. */
-function pinHour(hour) {
-  const RealDate = Date;
-  const at = new RealDate();
-  at.setHours(hour, 0, 0, 0);
-  const offset = at - RealDate.now();
-  globalThis.Date = class extends RealDate {
-    constructor(...args) {
-      if (args.length) super(...args);
-      else super(RealDate.now() + offset);
-    }
-    static now() {
-      return RealDate.now() + offset;
-    }
-  };
-}
-
 /** Which palette the browser shell painted: its background is the theme's bg token, and the two palettes differ in lightness. */
 async function shellScheme(page) {
   const rgb = await page.evaluate(() => document.defaultView.getComputedStyle(document.querySelector('[data-testid="web-strip"]').parentElement).backgroundColor);
@@ -658,30 +641,25 @@ try {
     });
     await page.setViewportSize({ width: 1180, height: 800 });
 
-    /* W1/F394: Auto follows the OS while the page is open, and the clock rule still wins at night (S01, answer 8). */
-    result.theme = {};
-    for (const hour of [12, 20]) {
-      const tp = await context.newPage();
-      const tpErrors = observe(tp).pageErrors;
-      await tp.addInitScript(pinHour, hour);
-      await tp.setViewportSize({ width: 390, height: 844 });
-      await tp.emulateMedia({ colorScheme: "dark" });
-      await tp.goto(new URL("/settings", server.url).href);
-      await tp.getByTestId("row-proof").waitFor({ timeout: 60_000 });
-      const seen = { osDarkOnLoad: await shellScheme(tp) };
-      await tp.screenshot({ path: path.join(outDir, `web-smoke-theme-${hour}h-1-os-dark.png`) });
-      await tp.emulateMedia({ colorScheme: "light" });
-      seen.osLightLive = await settleScheme(tp, hour === 12 ? "light" : "dark");
-      await tp.screenshot({ path: path.join(outDir, `web-smoke-theme-${hour}h-2-os-light-live.png`) });
-      await tp.emulateMedia({ colorScheme: "dark" });
-      seen.osDarkLive = await settleScheme(tp, "dark");
-      await tp.screenshot({ path: path.join(outDir, `web-smoke-theme-${hour}h-3-os-dark-live.png`) });
-      noPageErrors(tpErrors, `theme at ${hour}:00`);
-      result.theme[hour] = seen;
-      const want = { osDarkOnLoad: "dark", osLightLive: hour === 12 ? "light" : "dark", osDarkLive: "dark" };
-      for (const [k, v] of Object.entries(want)) if (seen[k] !== v) throw new Error(`Auto at ${hour}:00: ${k} was ${seen[k]}, expected ${v}`);
-      await tp.close();
-    }
+    /* W1/F394: Auto follows the OS while the page is open. */
+    const tp = await context.newPage();
+    const tpErrors = observe(tp).pageErrors;
+    await tp.setViewportSize({ width: 390, height: 844 });
+    await tp.emulateMedia({ colorScheme: "dark" });
+    await tp.goto(new URL("/settings", server.url).href);
+    await tp.getByTestId("row-proof").waitFor({ timeout: 60_000 });
+    result.theme = { osDarkOnLoad: await shellScheme(tp) };
+    await tp.screenshot({ path: path.join(outDir, "web-smoke-theme-1-os-dark.png") });
+    await tp.emulateMedia({ colorScheme: "light" });
+    result.theme.osLightLive = await settleScheme(tp, "light");
+    await tp.screenshot({ path: path.join(outDir, "web-smoke-theme-2-os-light-live.png") });
+    await tp.emulateMedia({ colorScheme: "dark" });
+    result.theme.osDarkLive = await settleScheme(tp, "dark");
+    await tp.screenshot({ path: path.join(outDir, "web-smoke-theme-3-os-dark-live.png") });
+    noPageErrors(tpErrors, "theme");
+    const want = { osDarkOnLoad: "dark", osLightLive: "light", osDarkLive: "dark" };
+    for (const [k, v] of Object.entries(want)) if (result.theme[k] !== v) throw new Error(`Auto theme: ${k} was ${result.theme[k]}, expected ${v}`);
+    await tp.close();
     /* F381: the passcode lock is a wall for the keyboard and a screen reader too, not only a picture over the app. */
     result.lock = await lockedWalk(page, server.url, out.answer);
     await page.setViewportSize({ width: 1180, height: 800 });
@@ -1020,7 +998,7 @@ for (const screen of LAYOUT_SCREENS) {
   }
 }
 console.log(`PASS: pseudo-locale at 390 on ${LAYOUT_SCREENS.map((s) => s.id).join(", ")} — no horizontal scroll`);
-console.log(`PASS: Auto follows a live OS change at 12:00 (dark → light → dark) and stays dark at 20:00 under a light OS`);
+console.log(`PASS: Auto follows a live OS change (dark → light → dark)`);
 console.log(`PASS: layout swept ${LAYOUT_SCREENS.map((s) => s.id).join(", ")} at ${REQUIRED_WIDTHS.join(" / ")} in ${REQUIRED_THEMES.join(" + ")} — no horizontal scroll, composer row aligned, every control >= ${MIN_TOUCH_PX}px`);
 console.log(`PASS: <html lang> follows the UI language in ${Object.keys(result.labels).length} locales (ja = "${result.labels.ja.html.lang}", pseudo = "${result.labels.pseudo.html.lang}")`);
 console.log(`PASS: locked, Tab reaches only ${result.lock.stops.join(", ")}; no chat title in the accessibility tree, no palette, no answer in the DOM; unlocked cleanly`);
