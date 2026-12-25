@@ -1,4 +1,5 @@
 {
-  "platforms": ["android"],
-  "android": { "modules": ["com.inbornapp.sharetarget.ShareTargetModule"] }
+  "platforms": ["android", "ios"],
+  "android": { "modules": ["com.inbornapp.sharetarget.ShareTargetModule"] },
+  "ios": { "modules": ["ShareInboxModule"] }
 }

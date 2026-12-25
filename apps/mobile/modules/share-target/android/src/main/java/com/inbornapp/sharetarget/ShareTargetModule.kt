@@ -44,8 +44,6 @@ class ShareTargetModule : Module() {
       done
     }
 
-    Function("hasProcessText") { PendingShare.hasProcessText() }
-
     /** What the document provider calls a picked content:// item (OpenableColumns); the URI's last segment is only an id. */
     Function("contentMeta") { uri: String ->
       val resolver = (appContext.currentActivity ?: appContext.reactContext)?.contentResolver ?: return@Function null
