@@ -26,12 +26,13 @@ enum Wav {
   }
 
   /// The length on disk, not the header's: a recording cut by a crash still carries the header it was opened with.
-  static func dataBytes(_ file: URL) -> Int {
-    let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
+  /// Throws when the disk does not answer, so a recording never passes for an empty one.
+  static func dataBytes(_ file: URL) throws -> Int {
+    guard let size = try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int else { throw CocoaError(.fileReadUnknown) }
     return max(0, size - headerBytes) & ~1
   }
 
-  static func durationMs(_ file: URL) -> Int { dataBytes(file) / bytesPerMs }
+  static func durationMs(_ file: URL) throws -> Int { try dataBytes(file) / bytesPerMs }
 
   /// An empty recording, open at its end.
   static func create(_ file: URL) throws -> FileHandle {
@@ -56,11 +57,11 @@ enum Wav {
   static func seal(_ file: URL) throws {
     let out = try FileHandle(forWritingTo: file)
     defer { try? out.close() }
-    try out.write(contentsOf: header(dataBytes(file)))
+    try out.write(contentsOf: header(try dataBytes(file)))
   }
 
   static func read(_ file: URL, _ fromMs: Int, _ toMs: Int) throws -> [Int16] {
-    let total = dataBytes(file)
+    let total = try dataBytes(file)
     let start = min(max(fromMs * bytesPerMs, 0), total)
     let end = min(max(toMs * bytesPerMs, start), total)
     let input = try FileHandle(forReadingFrom: file)

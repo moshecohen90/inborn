@@ -199,7 +199,8 @@ final class Recorder {
     try? take.out.close()
     try? Wav.seal(take.file)
     self.take = nil
-    set { $0 = Snapshot(file: take.file, durationMs: Wav.durationMs(take.file), endedBy: reason) }
+    let durationMs = (try? Wav.durationMs(take.file)) ?? snapshot.durationMs
+    set { $0 = Snapshot(file: take.file, durationMs: durationMs, endedBy: reason) }
     queue.asyncAfter(deadline: .now() + Self.handover) { [self] in
       if self.take == nil { hold.drop() }
     }

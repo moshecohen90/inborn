@@ -51,14 +51,11 @@ public class RecorderModule: Module {
       return true
     }.runOnQueue(files)
 
-    AsyncFunction("durationMs") { (path: String) -> Int in Wav.durationMs(Self.fileOf(path)) }.runOnQueue(files)
-
     /// After a crash: the header says how long the file was meant to be, the disk says how long it is.
     AsyncFunction("repair") { (path: String) -> Int in
       let file = Self.fileOf(path)
-      if Wav.dataBytes(file) == 0 { return 0 }
-      try Wav.seal(file)
-      return Wav.durationMs(file)
+      if try Wav.dataBytes(file) > 0 { try Wav.seal(file) }
+      return try Wav.durationMs(file)
     }.runOnQueue(files)
 
     AsyncFunction("slice") { (path: String, fromMs: Double, minMs: Double, maxMs: Double, last: Bool, out: String) -> [String: Any]? in
@@ -81,7 +78,7 @@ public class RecorderModule: Module {
         try await Codec.toWav(
           Self.fileOf(uri), target, cancelled: { self.importRun.withLock { $0 } != run },
           progress: { self.sendEvent("onImport", ["share": $0]) })
-        return Wav.durationMs(target)
+        return try Wav.durationMs(target)
       } catch Codec.Failure.noAudio {
         throw Self.coded("ERR_NO_AUDIO", "no-audio")
       } catch Codec.Failure.cancelled {

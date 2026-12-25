@@ -52,7 +52,10 @@ interface NativeRecorder {
   /** Resolves once the last buffer is on disk. */
   stop(): Promise<RecorderState>;
   setWorking(on: boolean, words: RecorderWords | null): Promise<boolean>;
-  durationMs(path: string): Promise<number>;
+  /**
+   * After a crash: puts the header right and resolves with the length in ms, 0 for a file nothing was spoken into.
+   * Rejects when the file could not be read or put right now; it is left as it is, so keep it and try again later.
+   */
   repair(path: string): Promise<number>;
   slice(path: string, fromMs: number, minMs: number, maxMs: number, last: boolean, out: string): Promise<AudioSlice | null>;
   peaks(path: string, count: number): Promise<number[]>;

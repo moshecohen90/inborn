@@ -77,16 +77,11 @@ class RecorderModule : Module() {
       }
     }
 
-    AsyncFunction("durationMs") { path: String -> Wav.durationMs(fileOf(path)).toDouble() }
-
     /** After a crash: the header says how long the file was meant to be, the disk says how long it is. */
     AsyncFunction("repair") { path: String ->
       val file = fileOf(path)
-      if (!file.exists() || file.length() <= Wav.HEADER) 0.0
-      else {
-        Wav.seal(file)
-        Wav.durationMs(file).toDouble()
-      }
+      if (Wav.dataBytes(file) > 0) Wav.seal(file)
+      Wav.durationMs(file).toDouble()
     }
 
     AsyncFunction("slice") { path: String, fromMs: Double, minMs: Double, maxMs: Double, last: Boolean, out: String ->

@@ -91,7 +91,7 @@ internal object Recorder {
         try { out.fd.sync() } catch (_: Exception) {}
         try { out.close() } catch (_: Exception) {}
         try { Wav.seal(target) } catch (_: Exception) {}
-        durationMs = Wav.durationMs(target)
+        try { durationMs = Wav.durationMs(target) } catch (_: Exception) {}
         state = IDLE
         notifyChange()
       }

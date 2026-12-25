@@ -15,7 +15,7 @@ enum Slicer {
 
   /// Nil while the recording is still too short to choose a cut; `last` takes whatever is left.
   static func cut(_ source: URL, fromMs: Int, minMs: Int, maxMs: Int, last: Bool, out: URL) throws -> Slice? {
-    let left = Wav.durationMs(source) - fromMs
+    let left = try Wav.durationMs(source) - fromMs
     if left <= 0 || (left < maxMs && !last) { return nil }
     let samples = try Wav.read(source, fromMs, fromMs + maxMs)
     let levels = levels(samples)
@@ -50,7 +50,7 @@ enum Slicer {
 
   /// Bars for the scrubber: the loudest frame of each of `count` equal parts, 0..1.
   static func peaks(_ source: URL, _ count: Int) throws -> [Double] {
-    let total = Wav.durationMs(source)
+    let total = try Wav.durationMs(source)
     if total <= 0 { return [] }
     return try (0..<count).map { i in
       let from = total * i / count

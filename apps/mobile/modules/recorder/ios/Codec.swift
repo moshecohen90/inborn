@@ -40,7 +40,7 @@ enum Codec {
     guard let file = made else { throw Failure.system(kAudioFileUnspecifiedError) }
     do {
       try setUp(file)
-      let total = Wav.durationMs(wav)
+      let total = try Wav.durationMs(wav)
       for from in stride(from: 0, to: total, by: 1_000) {
         var samples = try Wav.read(wav, from, from + 1_000)
         let count = UInt32(samples.count)
