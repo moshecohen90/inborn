@@ -277,6 +277,13 @@ describe("questions", () => {
     expect(a.sources.map((l) => l.no)).toEqual([7, 6]);
   });
 
+  it("reads two lines cited in one bracket", () => {
+    const plan = askPlan("When do we meet, and what comes first?", [source], "en")!;
+    const a = readAnswer("You meet on Thursday the 14th at 9:30 after a blood test [6, 7].", plan.refs);
+    expect(a.text).toBe("You meet on Thursday the 14th at 9:30 after a blood test.");
+    expect(a.sources.map((l) => l.no)).toEqual([6, 7]);
+  });
+
   it("keeps a cited reply that says nothing by itself, with the line it replies to", () => {
     const party = talk(["The flour costs more again.", "Did we decide about the Christmas party?", "Not today.", "Okay, let's open."]);
     const plan = askPlan("What was decided about the Christmas party?", [{ ...source, lines: party }], "en")!;

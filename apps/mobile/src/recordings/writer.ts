@@ -8,7 +8,7 @@ export const QUIET_MS = 60_000;
 const quietMs = () => (AppState.currentState === "active" ? QUIET_MS : 0);
 
 /** Models that get what was said right often enough to put it in someone's notes (docs/qa); smaller ones may only chat. */
-const WRITES_NOTES: ReadonlySet<string> = new Set(["writer", "sharp"]);
+export const WRITES_NOTES: ReadonlySet<string> = new Set(["writer", "sharp"]);
 
 /** The chat's own language model, one reply at a time behind whatever the user asks it. */
 export const phoneWriter: Writer = {

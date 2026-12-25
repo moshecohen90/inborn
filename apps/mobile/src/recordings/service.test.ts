@@ -336,6 +336,33 @@ describe("RecordingsService", () => {
     expect(p.store.rows.get(id)).toMatchObject({ stage: "ready", durationMs: 12_000, transcribedMs: 12_000 });
   });
 
+  it("says so when the notes need more than a few minutes on this phone", async () => {
+    const slow = async (msPerLook: number) => {
+      const p = phone();
+      await p.up();
+      const seen: unknown[] = [];
+      p.service.subscribe(() => {
+        const w = p.service.getState().work;
+        if (w?.step === "notes" && w.share > 0) seen.push(w.slow);
+      });
+      p.world.model = "writer";
+      p.world.answer = async () => NOTES;
+      let at = 0;
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => (at += msPerLook));
+      try {
+        await p.service.start();
+        p.speak(60_000);
+        await p.service.stop();
+        await p.quiet();
+      } finally {
+        clock.mockRestore();
+      }
+      return seen;
+    };
+    expect(await slow(400_000)).toContain(true);
+    expect(await slow(1_000)).not.toContain(true);
+  });
+
   it("removes a recording while it is being written out", async () => {
     const p = phone();
     await p.up();

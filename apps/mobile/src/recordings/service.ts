@@ -112,7 +112,8 @@ export interface Example {
 export interface RecordingsState {
   recordings: Recording[];
   live: { id: string; paused: boolean; silenced: boolean } | null;
-  work: { id: string; step: WorkStep; share: number } | null;
+  /** `slow`: by the parts done so far, this phone needs more than a few minutes for the rest. */
+  work: { id: string; step: WorkStep; share: number; slow?: boolean } | null;
   importing: { name: string; share: number } | null;
   /** The last recording ended without the user; cleared by `seen()`. */
   cutShort: { id: string; reason: "space" | "microphone" } | null;
@@ -131,6 +132,7 @@ interface Job {
 }
 
 const PEAKS = 120;
+const SLOW_MS = 5 * 60_000;
 const wavName = (id: string) => `${id}.wav`;
 const m4aName = (id: string) => `${id}.m4a`;
 const isWav = (name: string) => name.endsWith(".wav");
@@ -660,17 +662,21 @@ export class RecordingsService {
     if (!lines.length) return void this.wordless.add(id);
     await this.d.ears.free();
     const coveredMs = r.transcribedMs;
+    const already = draft?.coveredMs === coveredMs ? draft.parts : [];
+    const startedAt = Date.now();
     const written = await writeNotes(lines, {
       complete: (messages, schema, maxTokens) => this.d.writer.complete(messages, schema, maxTokens, job.ac.signal),
       language: r.language,
       durationMs: r.durationMs,
       source: isPaper(r) ? "paper" : "talk",
       papers: papers.filter((p) => p.text).map((p) => ({ name: p.name, text: p.text })),
-      done: draft?.coveredMs === coveredMs ? draft.parts : [],
+      done: already,
       onPart: async (parts, total) => {
         await this.d.store.putDraft(id, { parts: [...parts], coveredMs });
         this.keepAwake();
-        this.set({ work: { id, step: "notes", share: parts.length / (total + 1) } });
+        /* One more step than parts: the short summary at the end. */
+        const perPart = (Date.now() - startedAt) / Math.max(1, parts.length - already.length);
+        this.set({ work: { id, step: "notes", share: parts.length / (total + 1), slow: perPart * (total + 1 - parts.length) > SLOW_MS } });
       },
       signal: job.ac.signal,
     });

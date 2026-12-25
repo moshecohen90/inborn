@@ -88,11 +88,14 @@ export interface Answer {
   sources: AskedLine[];
 }
 
+/** "[3]", and the "[3, 4]" models write when two lines say it together. */
+const MARKER = /\s*\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
+
 /** The answer without its markers, and the lines it stands on: the ones it cites and those whose words it uses. */
 export function readAnswer(reply: string, refs: readonly AskedLine[]): Answer {
-  const cited = [...reply.matchAll(/\[(\d{1,3})\]/g)].map((m) => refs[Number(m[1]) - 1]).filter((l): l is AskedLine => l !== undefined);
+  const cited = [...reply.matchAll(MARKER)].flatMap((m) => m[1]!.split(",").map((n) => refs[Number(n) - 1])).filter((l): l is AskedLine => l !== undefined);
   const text = reply
-    .replace(/\s*\[\d{1,3}(?:\s*,\s*\d{1,3})*\]/g, "")
+    .replace(MARKER, "")
     .replace(/\s+([.,!?])/g, "$1")
     /* "[6], [99]." leaves its comma behind. */
     .replace(/,+(?=[.!?]|\s*$)/g, "")
