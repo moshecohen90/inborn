@@ -1,6 +1,6 @@
 # Inborn
 
-Inborn is an Android app that records meetings and lectures and writes them up on the phone: transcript, summary and to-dos, without uploading the recording. One codebase: iOS + Android + web (Expo) and Windows + macOS (Tauri v2).
+Inborn is an Android app for lawyers, doctors and others whose notes may not go into the cloud: dictate, record or scan, and it is written up on the phone without uploading the recording. One codebase: iOS + Android + web (Expo) and Windows + macOS (Tauri v2).
 Spec and demo: `docs/inborn-spec.html`, `docs/inborn-demo.html` (Hebrew, RTL).
 
 ## Layout
