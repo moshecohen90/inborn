@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BUNDLED_MANIFEST, hasLicenceText, licenceText } from "@inborn/core";
-import { NOTICE_IDS, licenceSubjectFor } from "../src/lib/modelLicence";
+import notice from "../../../docs/legal/NOTICE.json";
 import { defaultPrefs, mergePrefs } from "../src/services/prefsTypes";
 
 /**
@@ -75,37 +75,39 @@ describe("F52 · the Android backup sentence matches allowBackup=\"false\"", () 
 
 describe("F54 · every model we distribute can show its licence on a device with no network", () => {
   const models = BUNDLED_MANIFEST.models;
+  const components = notice.components as { id: string; group: string; license: string; attribution?: string; scope?: string }[];
+  /* Spelled out: no rule connects "whisper.cpp small" and "Whisper base and small". A model missing here fails the test. */
+  const NOTICE_ID: Readonly<Record<string, string>> = {
+    instant: "qwen3.5-0.8b",
+    fast: "qwen3.5-2b",
+    sharp: "qwen3.5-4b",
+    "sharp-phi": "phi-4-mini-instruct",
+    writer: "ternary-bonsai-2-4b",
+    "embed-e5": "multilingual-e5-large-instruct",
+    "speech-parakeet": "parakeet",
+    "speech-whisper-small": "whisper-base",
+    "vision-qwen35": "qwen3.5-mmproj",
+    "vision-qwen35-2b": "qwen3.5-mmproj",
+    "vision-qwen35-4b": "qwen3.5-mmproj",
+  };
+  const componentOf = (id: string) => components.find((c) => c.id === NOTICE_ID[id]);
   it("there is something to check", () => {
     expect(models.length).toBeGreaterThan(5);
   });
-  it.each(models.map((m) => [m.id, m.license] as const))("%s (%s) has a bundled text", (id, license) => {
-    expect(NOTICE_IDS[id], `${id} is missing from NOTICE_IDS`).toBeTruthy();
+  it.each(models.map((m) => [m.id, m.license] as const))("%s (%s) is on the licence screen with its text", (id, license) => {
+    const component = componentOf(id);
+    expect(component, `${id} has no entry in NOTICE.json`).toBeTruthy();
+    /* The licence screen lists what ships and what the catalogue offers, never what is only planned. */
+    expect(["shipped", "catalogue"], id).toContain(component!.scope);
+    expect(component!.license, id).toBe(license);
     expect(hasLicenceText(license)).toBe(true);
-    expect(licenceText(license)).toBeTruthy();
+    expect(licenceText(license, component!.attribution)).toBeTruthy();
   });
-  it("an MIT model carries its own copyright holder, not a generic line", () => {
-    const phi = models.find((m) => m.id === "sharp-phi")!;
-    const subject = licenceSubjectFor(phi);
-    expect(subject.attribution).toContain("Microsoft");
-    expect(licenceText(subject.license, subject.attribution)).toContain("Microsoft");
-  });
-  it("the MIT document index carries Microsoft's line, the only MIT obligation (F334)", () => {
-    const e5 = models.find((m) => m.id === "embed-e5")!;
-    expect(e5.license).toBe("MIT");
-    expect(licenceText("MIT", licenceSubjectFor(e5).attribution)).toContain("Copyright (c) Microsoft Corporation");
+  it("the MIT models carry their own copyright holder, not a generic line (F334)", () => {
+    for (const id of ["sharp-phi", "embed-e5"]) expect(licenceText("MIT", componentOf(id)!.attribution), id).toContain("Copyright (c) Microsoft Corporation");
   });
   it("whisper's copyright is OpenAI's, not Microsoft's: the map is per model, not per licence", () => {
-    expect(licenceSubjectFor(models.find((m) => m.id === "speech-whisper-small")!).attribution).toContain("OpenAI");
-  });
-  it("an imported file has no NOTICE entry and still produces a usable subject", () => {
-    expect(licenceSubjectFor({ id: "import:mystery.gguf", name: "mystery.gguf", license: "unknown" })).toEqual({ name: "mystery.gguf", license: "unknown" });
-  });
-  it("a Hugging Face download asks for the licence tap before it starts", () => {
-    const hf = source("screens/vault/HfSearch.tsx");
-    expect(hf).toContain("setPending(");
-    expect(hf).toContain("onAccept=");
-    /* The old path called onPick straight from the row; if it comes back, the acceptance is bypassed. */
-    expect(hf).not.toMatch(/onPress=\{\(\) => onPick\(/);
+    expect(componentOf("speech-whisper-small")!.attribution).toContain("OpenAI");
   });
 });
 

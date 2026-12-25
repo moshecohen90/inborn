@@ -1,4 +1,4 @@
-import { ANSWER_CEILING, InferenceQueue, isQueuedAbort, type BenchTimings, type Delta, type GenOpts, type LocalLM, type Message, type ModelRef, type Session, type Tier } from "@inborn/core";
+import { ANSWER_CEILING, InferenceQueue, isQueuedAbort, type Delta, type GenOpts, type LocalLM, type Message, type ModelRef, type Session, type Tier } from "@inborn/core";
 import { createEngine, type Engine } from "./adapters";
 import { getVault } from "./vault/store";
 
@@ -34,9 +34,8 @@ let pausedByGuard = false;
 let resolveModel: ((tier: Tier) => ModelRef | null) | null = null;
 /* A guard switch (§6.5) lasts for this run only: the vault's default is untouched and comes back at the next launch. */
 let sessionOverride = false;
-let lastLoadMs = 0;
 const running = new Set<AbortController>();
-/* §10.3 case 23: chat, the documents ask, quick actions and the benchmark share one llama.cpp context, so they take turns on it. */
+/* §10.3 case 23: chat, the documents ask and quick actions share one llama.cpp context, so they take turns on it. */
 const inference = new InferenceQueue();
 /* Answers someone waits for, the queued ones included, and when the last one ended. */
 let asked = 0;
@@ -79,7 +78,6 @@ export function loadSession(nCtx = caps.nCtx): Promise<Session> {
     const vault = getVault();
     setState("loading");
     /* Never start a load while the previous weights are still being released. */
-    const started = Date.now();
     let model = engine.model;
     session = (unloading ?? Promise.resolve())
       .then(() => {
@@ -90,7 +88,6 @@ export function loadSession(nCtx = caps.nCtx): Promise<Session> {
         return engine.engine.load(model, { nCtx, threads: caps.threads ?? undefined, gpuLayers: caps.gpuLayers ?? undefined });
       })
       .then((s) => {
-        lastLoadMs = Date.now() - started;
         vault.markLoading(model.id, false);
         live = s;
         unloadReason = null;
@@ -168,8 +165,6 @@ export function setGenerationCaps(next: Partial<GenerationCaps>): void {
 export const getGenerationCaps = (): GenerationCaps => caps;
 /** True while the guard has swapped the engine's model away from the vault's default for this run. */
 export const hasSessionOverride = (): boolean => sessionOverride;
-/** Wall-clock ms of the most recent load. */
-export const getLastLoadMs = (): number => lastLoadMs;
 export const getEngineState = (): EngineState => state;
 export const getUnloadReason = (): UnloadReason | null => unloadReason;
 export const isGenerating = (): boolean => generating > 0;
@@ -243,58 +238,6 @@ export const engineModelId = (): string | null => raw?.model.id ?? null;
 
 /** The model whose weights answer right now; null while nothing is loaded. */
 export const getLoadedModelId = (): string | null => live?.model.id ?? null;
-
-export interface BenchmarkRun {
-  timings: BenchTimings;
-  /** Cold load before the run; 0 when the weights were already resident. */
-  loadMs: number;
-  memMB: number | null;
-}
-
-/**
- * S31 "Benchmark on this phone": times `pp` prompt tokens and `tg` generated tokens on `ref`. Another model in use is unloaded
- * for the run and comes back lazily on the next message; null when the engine cannot bench (web, null engine).
- */
-export async function benchmarkModel(ref: ModelRef, pp: number, tg: number): Promise<BenchmarkRun | null> {
-  const engine = getRaw();
-  const lm = engine.engine;
-  if (!lm.bench) return null;
-  /* The bench runs on the same context as an answer (§10.3 case 23), so it waits for its turn like one. */
-  const wait = ask();
-  const release = await inference.acquire();
-  try {
-    await wait.clear;
-    return await runBenchmark(engine, lm, ref, pp, tg);
-  } finally {
-    release();
-    wait.done();
-  }
-}
-
-async function runBenchmark(engine: Engine, lm: LocalLM, ref: ModelRef, pp: number, tg: number): Promise<BenchmarkRun | null> {
-  if (!lm.bench) return null;
-  const previous = engine.model;
-  const swap = ref.uri !== previous.uri;
-  if (swap) {
-    await unloadSession("switch");
-    engine.model = ref;
-  }
-  if (++generating === 1) for (const l of activityListeners) l(true);
-  try {
-    const resident = live !== null;
-    await loadSession();
-    const loadMs = resident ? 0 : lastLoadMs;
-    const timings = await lm.bench(pp, tg);
-    const memMB = (lm as { devInfo?: { sizeMB?: unknown } }).devInfo?.sizeMB;
-    return { timings, loadMs, memMB: typeof memMB === "number" ? memMB : null };
-  } finally {
-    if (--generating === 0) for (const l of activityListeners) l(false);
-    if (swap) {
-      await unloadSession("switch");
-      engine.model = previous;
-    } else if (live) armIdle();
-  }
-}
 
 /* Every answer goes through here: caps applied, the guard can abort it, a stale session after an unload is replaced by the live one. */
 function guard(): Engine {

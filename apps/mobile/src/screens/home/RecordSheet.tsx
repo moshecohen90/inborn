@@ -41,13 +41,13 @@ export function RecordSheet({ flow, visible, onOpenFile }: { flow: RecordFlow; v
         <>
           {body("record.space.body")}
           <Button testID="record-anyway" title={t("record.space.go")} onPress={flow.anyway} />
-          <Button variant="secondary" title={t("record.space.free")} onPress={leave(() => router.push("/vault"))} />
+          <Button variant="secondary" title={t("record.space.free")} onPress={leave(() => router.push("/settings/storage"))} />
         </>
       ) : null}
       {stage?.kind === "full" ? (
         <>
           {body("record.full.body")}
-          <Button title={t("record.space.free")} onPress={leave(() => router.push("/vault"))} />
+          <Button title={t("record.space.free")} onPress={leave(() => router.push("/settings/storage"))} />
         </>
       ) : null}
       {stage?.kind === "noSound" || stage?.kind === "unreadable" ? (

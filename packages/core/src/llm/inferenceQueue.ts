@@ -1,6 +1,6 @@
 /**
- * One generation at a time on one context (spec §10.3 case 23). Chat, the documents ask, quick actions and the
- * benchmark all run on the same llama.cpp context, and llama.rn keeps a single `inflight` per context: a second
+ * One generation at a time on one context (spec §10.3 case 23). Chat, the documents ask and quick actions
+ * all run on the same llama.cpp context, and llama.rn keeps a single `inflight` per context: a second
  * `completion()` while the first is streaming reaches the same native state. Pure; the engine holds the instance.
  */
 

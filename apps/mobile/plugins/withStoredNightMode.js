@@ -7,6 +7,8 @@ const path = require("node:path");
  * paint, so a Dark app under a Light system opened with a white window and light status icons. MainActivity reads the
  * stored `themeMode` from prefs.json (the app's document directory) in attachBaseContext, before the delegate
  * builds its configuration; the night resources give the splash window the app's dark ground.
+ * React Native sets the navigation bar's light or dark appearance once, when the window opens, so a theme change in
+ * the running app left a white bar under the dark app; onConfigurationChanged keeps the bar on the theme in use.
  * @param {import("expo/config").ExpoConfig} config
  * @param {{ darkBackground: string }} props
  */
@@ -14,11 +16,21 @@ function withStoredNightMode(config, { darkBackground }) {
   config = withMainActivity(config, (config) => {
     const src = config.modResults.contents;
     if (src.includes("applyStoredNightMode")) return config;
-    const imports = "import android.content.Context\nimport androidx.appcompat.app.AppCompatDelegate\n";
+    const imports = "import android.content.Context\nimport android.content.res.Configuration\nimport androidx.appcompat.app.AppCompatDelegate\nimport androidx.core.view.WindowCompat\n";
     const method = `
   override fun attachBaseContext(newBase: Context) {
     applyStoredNightMode(newBase)
     super.attachBaseContext(newBase)
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    val night = when (AppCompatDelegate.getDefaultNightMode()) {
+      AppCompatDelegate.MODE_NIGHT_YES -> true
+      AppCompatDelegate.MODE_NIGHT_NO -> false
+      else -> (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    }
+    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !night
   }
 
   private fun applyStoredNightMode(context: Context) {

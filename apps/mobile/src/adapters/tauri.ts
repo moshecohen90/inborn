@@ -51,11 +51,6 @@ export interface ModelFile {
   path: string;
   sizeBytes: number;
 }
-export interface DiskSpace {
-  freeBytes: number;
-  totalBytes: number;
-  dir: string;
-}
 export interface LoadedInfo {
   loadMs: number;
   nCtx: number;
@@ -413,8 +408,6 @@ export class TauriChatRepository implements ChatRepository {
 /* --- desktop surface: vault, seal, shortcuts, updater --- */
 
 export const listModels = (): Promise<ModelFile[]> => invoke<ModelFile[]>("models_list");
-export const diskSpace = (): Promise<DiskSpace> => invoke<DiskSpace>("models_space");
-export const importModel = (source: string): Promise<ModelFile> => invoke<ModelFile>("models_import", { source });
 export const pickModel = (): Promise<void> => invoke("models_pick");
 export const removeModel = (id: string): Promise<void> => invoke("models_remove", { id });
 export const sealState = (): Promise<SealState> => invoke<SealState>("seal_state");

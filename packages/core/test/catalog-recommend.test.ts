@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, offeredOn, detectUse, looksLikeCode, looksLikeMath, rankModels, recommendModel, recommendationIsWeak, type CatalogModel, type DeviceProfile, type RecommendInput } from "../src/index";
+import { BUNDLED_MANIFEST, offeredOn, detectUse, looksLikeCode, looksLikeMath, rankModels, recommendModel, type CatalogModel, type DeviceProfile, type ModelRecommendation, type RecommendInput } from "../src/index";
 
 const catalog = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
 const phone = (ramGB: number, pro = false): DeviceProfile => ({ ramGB, deviceClass: "phone", pro });
 const desktop = (ramGB: number): DeviceProfile => ({ ramGB, deviceClass: "desktop", pro: true });
 const input = (over: Partial<RecommendInput>): RecommendInput => ({ use: "chat", languageCode: "en", device: phone(8), installed: [], catalog, ...over });
 const ids = (rows: { model: CatalogModel }[]) => rows.map((r) => r.model.id);
+const isWeak = ({ reason }: ModelRecommendation) => reason.languageTier === "basic" || reason.languageTier === "none" || reason.useTier === "weak";
 
 describe("recommendModel (spec §7.8: use + language + device)", () => {
   it("English chat on an 8 GB phone with nothing installed: Fast (the §6.3 default among the equally good)", () => {
@@ -15,7 +16,7 @@ describe("recommendModel (spec §7.8: use + language + device)", () => {
   });
   it("Hebrew chat on an 8 GB phone: only Sharp and Phi are basic (Fast and Instant are none after the 20.9 run), so those two lead and use orders them", () => {
     expect(ids(rankModels(input({ languageCode: "he" })))).toEqual(["sharp", "sharp-phi", "fast", "instant"]);
-    expect(recommendationIsWeak(recommendModel(input({ languageCode: "he" }))!)).toBe(true);
+    expect(isWeak(recommendModel(input({ languageCode: "he" }))!)).toBe(true);
   });
   it("code on an 8 GB phone: Phi first, Sharp second; math the same", () => {
     expect(ids(rankModels(input({ use: "code" }))).slice(0, 2)).toEqual(["sharp-phi", "sharp"]);
@@ -30,26 +31,26 @@ describe("recommendModel (spec §7.8: use + language + device)", () => {
   it("a 4 GB phone only ever hears about Instant, whatever the use or language", () => {
     expect(ids(rankModels(input({ device: phone(4), languageCode: "he", use: "code" })))).toEqual(["instant"]);
   });
-  it("says so when even the top pick is weak: code in Hebrew on a 4 GB phone is Instant, and Instant is not good at it", () => {
+  it("the reason carries a weak top pick: code in Hebrew on a 4 GB phone is Instant, and Instant is not good at it", () => {
     const top = recommendModel(input({ device: phone(4), languageCode: "he", use: "code" }))!;
     expect(top.model.id).toBe("instant");
-    expect(recommendationIsWeak(top)).toBe(true);
-    expect(recommendationIsWeak(recommendModel(input({ device: phone(4), languageCode: "en", use: "chat" }))!)).toBe(false);
-    expect(recommendationIsWeak(recommendModel(input({ device: phone(8), languageCode: "ar", use: "writing" }))!)).toBe(false);
-    expect(recommendationIsWeak(recommendModel(input({ device: phone(8), languageCode: "he", use: "code" }))!)).toBe(true);
+    expect(isWeak(top)).toBe(true);
+    expect(isWeak(recommendModel(input({ device: phone(4), languageCode: "en", use: "chat" }))!)).toBe(false);
+    expect(isWeak(recommendModel(input({ device: phone(8), languageCode: "ar", use: "writing" }))!)).toBe(false);
+    expect(isWeak(recommendModel(input({ device: phone(8), languageCode: "he", use: "code" }))!)).toBe(true);
     /* Weak on one dimension only is still weak: Hebrew is basic on Fast even though chat is best. */
-    expect(recommendationIsWeak(recommendModel(input({ device: phone(4), languageCode: "he", use: "chat" }))!)).toBe(true);
-    expect(recommendationIsWeak(recommendModel(input({ device: phone(4), languageCode: null, use: "code" }))!)).toBe(true);
+    expect(isWeak(recommendModel(input({ device: phone(4), languageCode: "he", use: "chat" }))!)).toBe(true);
+    expect(isWeak(recommendModel(input({ device: phone(4), languageCode: null, use: "code" }))!)).toBe(true);
   });
   it("an unknown language does not rank: use decides", () => {
     expect(recommendModel(input({ languageCode: null, use: "translate" }))!.model.id).toBe("sharp");
     expect(recommendModel(input({ languageCode: "tr", use: "chat" }))!.model.id).toBe("fast");
   });
-  it("a language the fit map never rated is unknown, so the vault claims nothing about it", () => {
+  it("a language the fit map never rated is unknown, so the reason claims nothing about it", () => {
     for (const code of ["id", "tr", "pl", "hi", "vi"]) {
       const top = recommendModel(input({ languageCode: code }))!;
       expect(top.reason.languageTier, code).toBeNull();
-      expect(recommendationIsWeak(top), code).toBe(false);
+      expect(isWeak(top), code).toBe(false);
       /* Unrated ties every model on language, so the ranking is the one an unknown language already produced. */
       expect(ids(rankModels(input({ languageCode: code }))), code).toEqual(ids(rankModels(input({ languageCode: null }))));
     }

@@ -295,7 +295,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
 
   useEffect(() => networkLog.subscribe(() => setLogTick((n) => n + 1)), [networkLog]);
 
-  // The vault's own requests (model bytes, Hugging Face search) reach the S50 log through the transfer bus.
+  // The vault's own requests (model bytes) reach the S50 log through the transfer bus.
   useEffect(() => {
     for (const r of drainTransfers()) networkLog.record(r);
     return subscribeTransfers((r) => networkLog.record(r));
