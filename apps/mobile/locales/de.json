@@ -2,7 +2,7 @@
   "ios": {
     "NSMicrophoneUsageDescription": "Inborn nutzt das Mikrofon, wenn du aufnimmst, zum Beispiel eine Besprechung, die du als Text haben möchtest, und wenn du diktierst. Der Ton wird auf diesem Gerät verarbeitet.",
     "NSSpeechRecognitionUsageDescription": "Inborn wandelt Sprache nur mit der Erkennung auf dem Gerät in Text um. Nichts wird an Apple oder andere gesendet.",
-    "NSCameraUsageDescription": "Inborn nutzt die Kamera, um ein Foto für den Assistenten aufzunehmen. Das Foto bleibt auf diesem Gerät.",
-    "NSPhotoLibraryUsageDescription": "Mit Inborn wählst du ein Foto aus, das der Assistent ansehen soll. Fotos werden auf diesem Gerät verkleinert und nie hochgeladen."
+    "NSCameraUsageDescription": "Inborn nutzt die Kamera, wenn du eine Seite fotografierst, um den Text darin zu lesen. Das Foto bleibt auf diesem Gerät.",
+    "NSPhotoLibraryUsageDescription": "Mit Inborn wählst du das Foto einer Seite aus, damit der Text darin gelesen wird. Das Foto bleibt auf diesem Gerät und wird nie hochgeladen."
   }
 }
