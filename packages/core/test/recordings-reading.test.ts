@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { askPlan, readAnswer, type AskSource } from "../src/recordings/ask";
 import { sourceLines } from "../src/recordings/notes";
-import { paperLines } from "../src/recordings/paper";
+import { pageAt, pageSource, paperLines } from "../src/recordings/paper";
+import { findOnPage } from "../src/recordings/findOnPage";
+import type { RecordingPaper } from "../src/recordings/types";
 import { joinRows, type TextPiece } from "../src/recordings/joinRows";
 import pages from "./fixtures/join-rows.json";
 
@@ -24,6 +26,57 @@ describe("tables on a photographed page", () => {
     const columns = all.find((p) => p.name.startsWith("two columns"))!.pieces;
     expect(joinRows(columns, "as read")).toBe("as read");
     expect(joinRows([{ text: "Dear Ms Novak,", x: 0.1, y: 0.1, width: 0.2, height: 0.015 }], "as read")).toBe("as read");
+  });
+});
+
+describe("a line on the picture of its page", () => {
+  const all = pages as { name: string; rows: string[][]; pieces: TextPiece[] }[];
+  const piece = (text: string, y: number, x = 0.1): TextPiece => ({ text, x, y, width: 0.35, height: 0.02 });
+
+  it("finds each row of a photographed table by its own cells", () => {
+    let rows = 0;
+    for (const page of all.filter((p) => p.rows.length)) {
+      const lines = paperLines([joinRows(page.pieces)]).map((l) => l.text);
+      for (const row of page.rows) {
+        const i = lines.findIndex((l) => l.toLowerCase().startsWith(row[0]!.toLowerCase()));
+        const found = findOnPage(lines, i, page.pieces);
+        expect(found.some((p) => p.text.toLowerCase().includes(row[0]!.toLowerCase().split(" ")[0]!)), `${page.name}: ${row[0]}`).toBe(true);
+        const middles = found.map((p) => p.y + p.height / 2);
+        expect(Math.max(...middles) - Math.min(...middles), `${page.name}: ${row[0]}`).toBeLessThan(0.09);
+        rows++;
+      }
+    }
+    expect(rows).toBeGreaterThan(10);
+  });
+
+  it("covers the printed lines a sentence runs over, and only those", () => {
+    const read = [piece("Dear Ms Novak,", 0.1), piece("Your appeal was heard on 4 May. The court has sus-", 0.2), piece("pended the order until 12 June and asks both sides", 0.23), piece("for their papers. Yours sincerely,", 0.26)];
+    const lines = paperLines([read.map((p) => p.text).join("\n")]).map((l) => l.text);
+    const i = lines.findIndex((l) => l.startsWith("The court"));
+    expect(findOnPage(lines, i, read)).toEqual(read.slice(1));
+    expect(findOnPage(lines, 0, read)).toEqual([read[0]]);
+  });
+
+  it("takes the fourth of four equal lines for the fourth, and reads Japanese by the character", () => {
+    const read = ["Ramipril", "1 tablet", "Bisoprolol", "1 tablet", "Atorvastatin", "1 tablet", "Aspirin", "1 tablet"].map((t, i) => piece(t, 0.1 + i * 0.05));
+    expect(findOnPage(read.map((p) => p.text), 7, read)).toEqual([read[7]]);
+    expect(findOnPage(read.map((p) => p.text), 1, read)).toEqual([read[1]]);
+    const ja = [piece("診療情報提供書", 0.1), piece("血圧は安定しています。次回は", 0.2), piece("六月に来院してください。", 0.24)];
+    expect(findOnPage(["診療情報提供書", "血圧は安定しています。", "次回は六月に来院してください。"], 2, ja)).toEqual([ja[1], ja[2]]);
+  });
+
+  it("says nothing when the line is not on the page", () => {
+    expect(findOnPage(["The rent is due in March."], 0, [piece("Dear Ms Novak,", 0.1), piece("Your appeal was heard.", 0.2)])).toEqual([]);
+    expect(findOnPage(["The rent is due."], 0, [])).toEqual([]);
+    expect(findOnPage(["***"], 0, [piece("Dear Ms Novak,", 0.1)])).toEqual([]);
+  });
+
+  it("knows which file a page was read from", () => {
+    const paper = (id: string, kind: RecordingPaper["kind"], firstPage: number, count: number): RecordingPaper => ({ id, recordingId: "r", kind, name: id, file: id, firstPage, pages: count, text: "", addedAt: 1 });
+    const papers = [paper("a", "photo", 1, 1), paper("b", "pdf", 2, 3), paper("c", "file", 5, 1)];
+    const at = (page: number) => { const s = pageSource(papers, page); return s && [s.paper.id, s.index]; };
+    expect([1, 2, 4, 5, 6].map(at)).toEqual([["a", 0], ["b", 0], ["b", 2], null, null]);
+    expect(pageAt(paperLines(["One.", "Two."])[1]!.startMs)).toBe(2);
   });
 });
 

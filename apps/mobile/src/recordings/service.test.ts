@@ -437,6 +437,7 @@ describe("RecordingsService", () => {
     expect(p.store.text.get(id)!.map((l) => [l.no, l.startMs])).toEqual([[1, 0], [2, 1], [3, 5000]]);
     const { papers } = await p.service.read(id);
     expect(papers.map((x) => [x.name, x.text, x.file.split(".")[1]])).toEqual([["Page 1", "", "jpg"], ["Page 2", "", "jpg"]]);
+    expect(papers.map((x) => [x.firstPage, x.pages])).toEqual([[1, 1], [2, 1]]);
     await p.service.rewrite(id, "de");
     expect(p.store.text.get(id)).toHaveLength(3);
     await p.service.remove(id);

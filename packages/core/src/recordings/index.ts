@@ -2,6 +2,7 @@ export * from "./types";
 export { appendLines, clock, isPhantom, lineAt, linesFromSlice, paragraphs, unloop, type HeardLine, type HeardSegment, type Paragraph, type SpeechSpan } from "./transcript";
 export * from "./paper";
 export { joinRows, type TextPiece } from "./joinRows";
+export { findOnPage } from "./findOnPage";
 export { finalMessages, FINAL_SCHEMA, mergeItems, partMessages, partSchema, PART_ANSWER_TOKENS, PART_TOKENS, planNotes, readJson, readPart, sourceLines, writeNotes, type NotesPart, type NotesPlan, type NotesSource, type PaperText, type WriteNotesOptions, type WrittenNotes } from "./notes";
 export { keepsFacts, needsModel, plainTidy, tidyLines, titleFrom, type CleanLine } from "./tidy";
 export * from "./forms";

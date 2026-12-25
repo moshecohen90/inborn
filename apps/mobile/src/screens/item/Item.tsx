@@ -3,8 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { clock, formOf, FORMS, isDictated, isPaper, type AskedLine, type FormId, type Recording, type TranscriptLine } from "@inborn/core";
-import { Icon, MIN_TOUCH, type IconName } from "@inborn/ui";
+import { clock, formOf, FORMS, isDictated, isPaper, pageAt, pageSource, type AskedLine, type FormId, type Recording, type TranscriptLine } from "@inborn/core";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Button, Segmented } from "../../components/shell/primitives";
@@ -27,6 +26,7 @@ import { Document } from "./Document";
 import { DownloadCard } from "./DownloadCard";
 import { FormChips } from "./FormChips";
 import { FormsSheet } from "./FormsSheet";
+import { HeaderButton } from "./HeaderButton";
 import { ItemMenu } from "./Menu";
 import { Notes } from "./Notes";
 import { PlayerBar } from "./PlayerBar";
@@ -99,14 +99,22 @@ function Item({ service, state, row, written, line }: ItemProps) {
     if (row.audio) player.seek(at.startMs);
   }, [lines, player, row.audio]);
 
-  /* The sound of the sentence is right here; a paper has only its text to show it in. */
+  /* The sound of the sentence is right here; a sentence of a paper is shown on its page. */
+  const router = useRouter();
+  const papers = written?.papers;
+  const pages = useMemo(
+    () => (paper && papers ? { shown: (page: number) => !!pageSource(papers, page), open: (page: number, no?: number) => router.push({ pathname: "/item/page", params: { id, page, ...(no ? { line: no } : {}) } }) } : undefined),
+    [paper, papers, id, router],
+  );
   const show = useCallback(
     (l: TranscriptLine) => {
       if (row.audio) return player.play(l.startMs);
       setMarked(l.no);
-      setTab("text");
+      const page = pageAt(l.startMs);
+      if (pages?.shown(page)) pages.open(page, l.no);
+      else setTab("text");
     },
-    [player, row.audio],
+    [player, row.audio, pages],
   );
   const showSource = (l: AskedLine) => {
     closeSheet();
@@ -200,7 +208,7 @@ function Item({ service, state, row, written, line }: ItemProps) {
       </View>
       <View style={styles.flex}>
         {!made ? (
-          <Transcript key="spoken" {...page} lines={lines} marked={marked} onCorrect={dictated ? undefined : (no, text) => void service.correct(id, no, text)} />
+          <Transcript key="spoken" {...page} lines={lines} marked={marked} pages={pages} onCorrect={dictated ? undefined : (no, text) => void service.correct(id, no, text)} />
         ) : form ? (
           <Document key={form.form} {...page} form={form} lines={lines} onEdit={(item, change) => void service.editForm(id, form.form, item, change)} />
         ) : dictated ? (
@@ -236,18 +244,8 @@ function useCutShort(service: RecordingsService, state: RecordingsState, id: str
   return cut;
 }
 
-function HeaderButton({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID: string }) {
-  const theme = useTheme();
-  return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.headerButton}>
-      <Icon name={icon} size={22} color={theme.text2} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  headerButton: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: "center", justifyContent: "center" },
   fixed: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
   head: { gap: 4 },
   footer: { paddingHorizontal: 16, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },

@@ -5,7 +5,7 @@ import { chooseFile } from "../../documents/chooseFile";
 import { createExtractors, nativeOcr } from "../../documents/extract";
 import { deleteFile, readHead, sizeOf, tempCopy } from "../../documents/files";
 import { isSound, ITEM_TYPES, pickedName } from "../../documents/office";
-import { pickPhoto } from "../../images/pick";
+import { pickPhoto, uprightPhoto } from "../../images/pick";
 import { afterSheetClose } from "../../lib/sheetHandover";
 import { useRecordings } from "../../recordings";
 import { hasWords, readPaper } from "../../recordings/readPaper";
@@ -111,6 +111,11 @@ export function usePaper({ importAudio, onItem }: { importAudio: (file: { uri: s
       const bytes = sizeOf(file.uri);
       const kind = assertImportable(name, bytes, readHead(file.uri, 64));
       copy = tempCopy(file.uri, name);
+      if (kind === "image") {
+        const whole = copy;
+        copy = await uprightPhoto(whole);
+        if (copy !== whole) deleteFile(whole);
+      }
       const { pages, language } = await readPaper({ uri: copy, name, kind, bytes }, { ...tools, signal: ac.signal, onPage: (page, all) => setReading({ name, page, pages: all }) });
       if (!pages.some(hasWords)) return setStage({ kind: "blankFile" });
       onItem(await service.addPaper([{ kind: kind === "image" ? "photo" : kind === "pdf" ? "pdf" : "file", name, uri: copy, pages }], language, name));

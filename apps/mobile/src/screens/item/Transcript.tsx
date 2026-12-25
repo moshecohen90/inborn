@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { lineAt, type Recording, type TranscriptLine } from "@inborn/core";
+import { lineAt, pageAt, type Recording, type TranscriptLine } from "@inborn/core";
 import { SheetItem } from "../../components/chat/Sheet";
 import { RenameField } from "../../components/shell/RenameField";
 import { MonoLabel } from "../../components/shell/primitives";
@@ -27,10 +27,17 @@ interface Props {
   onCorrect?: (no: number, text: string) => void;
   /** The clean text of a dictation: no minutes, doubtful sentences underlined, and any sentence can be taken out. */
   onStrike?: (no: number) => void;
+  /** A paper: which of its pages there is a picture of, and the way to it. */
+  pages?: ItemPages;
 }
 
-/** Every word, in step with the sound: a tap on a sentence plays it, a long press puts it right. */
-export function Transcript({ row, lines, player, marked, top, end, onLine, onCorrect, onStrike }: Props) {
+export interface ItemPages {
+  shown(page: number): boolean;
+  open(page: number): void;
+}
+
+/** Every word, in step with the sound: a tap on a sentence plays it or shows it on its page, a long press puts it right. */
+export function Transcript({ row, lines, player, marked, top, end, onLine, onCorrect, onStrike, pages }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const type = useType();
@@ -62,7 +69,7 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
     },
     [onLine],
   );
-  const renderItem = useCallback(({ item, index }: { item: TextBlock; index: number }) => <Block block={item} active={index === at ? active : null} prose={prose} onLine={play} onEdit={onCorrect ? setEditing : undefined} />, [at, active, prose, play, !onCorrect]);
+  const renderItem = useCallback(({ item, index }: { item: TextBlock; index: number }) => <Block block={item} active={index === at ? active : null} prose={prose} pages={pages} onLine={play} onEdit={onCorrect ? setEditing : undefined} />, [at, active, prose, pages, play, !onCorrect]);
   return (
     <>
       <FlatList
@@ -75,6 +82,7 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
           <View style={styles.top}>
             {top}
             {prose && lines.some((l) => l.check) ? <Text style={[type.caption, { color: theme.text2 }]}>{t("item.clean.check")}</Text> : null}
+            {pages && lines.some((l) => pages.shown(pageAt(l.startMs))) ? <Text style={[type.caption, { color: theme.text2 }]}>{t("item.page.tip")}</Text> : null}
           </View>
         }
         ListFooterComponent={<View style={styles.end}>{end}</View>}
@@ -123,16 +131,28 @@ interface BlockProps {
   block: TextBlock;
   active: number | null;
   prose: boolean;
+  pages?: ItemPages;
   onLine: (line: TranscriptLine) => void;
   onEdit?: (line: TranscriptLine) => void;
 }
 
-const Block = memo(function Block({ block, active, prose, onLine, onEdit }: BlockProps) {
+const Block = memo(function Block({ block, active, prose, pages, onLine, onEdit }: BlockProps) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const type = useType();
+  const page = pageAt(block.lines[0]!.startMs);
   return (
     <View style={styles.block}>
-      {block.place ? <MonoLabel>{block.place}</MonoLabel> : null}
+      {block.place ? (
+        <View style={styles.place}>
+          <MonoLabel>{block.place}</MonoLabel>
+          {pages?.shown(page) ? (
+            <Pressable testID={`show-page-${page}`} accessibilityRole="button" hitSlop={12} onPress={() => pages.open(page)}>
+              <Text style={[type.caption, { color: theme.accent }]}>{t("item.page.show")}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       <Text style={[type.body, { color: theme.text }]}>
         {block.lines.map((l) => (
           <Text key={l.no} testID={`line-${l.no}`} onPress={() => onLine(l)} onLongPress={onEdit && (() => onEdit(l))} style={[prose && l.check ? styles.check : null, l.no === active ? { backgroundColor: theme.surface2, color: theme.accent } : null]}>
@@ -149,5 +169,6 @@ const styles = StyleSheet.create({
   top: { gap: 24, paddingBottom: 24 },
   end: { gap: 16 },
   block: { gap: 4, paddingBottom: 18 },
+  place: { flexDirection: "row", alignItems: "center", gap: 12 },
   check: { textDecorationLine: "underline" },
 });

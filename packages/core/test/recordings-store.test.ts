@@ -141,7 +141,7 @@ describe("SqlRecordingStore", () => {
     await store.add(recording("b", 2));
     await store.commitLines("a", [line(1, "The roof costs 50% more."), line(2, "Fine.")], 3000, "en");
     await store.commitLines("b", [line(1, "Costs of the new Roof.")], 3000, "en");
-    await store.addPaper({ id: "p", recordingId: "a", kind: "photo", name: "Quote", file: "p.jpg", text: "4,200", addedAt: 3 });
+    await store.addPaper({ id: "p", recordingId: "a", kind: "photo", name: "Quote", file: "p.jpg", firstPage: 1, pages: 1, text: "4,200", addedAt: 3 });
     expect((await store.search(["roof"])).map((h) => [h.recordingId, h.line?.no ?? 0])).toEqual([
       ["a", 0],
       ["b", 1],

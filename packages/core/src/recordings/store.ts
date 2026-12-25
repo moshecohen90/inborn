@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS recording_papers (
   kind TEXT NOT NULL,
   name TEXT NOT NULL,
   file TEXT NOT NULL,
+  first_page INTEGER NOT NULL,
+  pages INTEGER NOT NULL,
   text TEXT NOT NULL,
   added_at INTEGER NOT NULL
 );
@@ -148,7 +150,7 @@ type RecordingRow = {
 type LineRow = { recording_id: string; no: number; start_ms: number; end_ms: number; text: string; edited: number; clean: string | null; doubt: number };
 type FormRow = { recording_id: string; form: FormId; items: string; model_id: string | null; created_at: number; covered_ms: number; parts: string | null };
 type NotesRow = { recording_id: string; summary: string; items: string; model_id: string; created_at: number; covered_ms: number };
-type PaperRow = { id: string; recording_id: string; kind: RecordingPaper["kind"]; name: string; file: string; text: string; added_at: number };
+type PaperRow = { id: string; recording_id: string; kind: RecordingPaper["kind"]; name: string; file: string; first_page: number; pages: number; text: string; added_at: number };
 
 const toRecording = (r: RecordingRow): Recording => ({
   id: r.id,
@@ -344,12 +346,12 @@ export class SqlRecordingStore implements RecordingStore {
   }
 
   async papers(id: string): Promise<RecordingPaper[]> {
-    const rows = await this.db.all<PaperRow>("SELECT * FROM recording_papers WHERE recording_id = ? ORDER BY added_at, id", [id]);
-    return rows.map((r) => ({ id: r.id, recordingId: r.recording_id, kind: r.kind, name: r.name, file: r.file, text: r.text, addedAt: r.added_at }));
+    const rows = await this.db.all<PaperRow>("SELECT * FROM recording_papers WHERE recording_id = ? ORDER BY added_at, first_page, id", [id]);
+    return rows.map((r) => ({ id: r.id, recordingId: r.recording_id, kind: r.kind, name: r.name, file: r.file, firstPage: r.first_page, pages: r.pages, text: r.text, addedAt: r.added_at }));
   }
 
   async addPaper(p: RecordingPaper): Promise<void> {
-    await this.db.run("INSERT OR REPLACE INTO recording_papers (id, recording_id, kind, name, file, text, added_at) VALUES (?, ?, ?, ?, ?, ?, ?)", [p.id, p.recordingId, p.kind, p.name, p.file, p.text, p.addedAt]);
+    await this.db.run("INSERT OR REPLACE INTO recording_papers (id, recording_id, kind, name, file, first_page, pages, text, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [p.id, p.recordingId, p.kind, p.name, p.file, p.firstPage, p.pages, p.text, p.addedAt]);
   }
 
   async removePaper(id: string): Promise<void> {

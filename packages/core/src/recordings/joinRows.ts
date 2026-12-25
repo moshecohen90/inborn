@@ -28,11 +28,8 @@ function tiltOf(pieces: readonly TextPiece[]): number {
   return best.tilt;
 }
 
-/**
- * The text of a photographed page with every table row on one line. Readers hand over a table column by column, and then nobody can
- * tell which dose belongs to which medicine. A page without a table comes back as the reader wrote it (`asRead`).
- */
-export function joinRows(pieces: readonly TextPiece[], asRead = pieces.map((p) => p.text).join("\n")): string {
+/** Pieces that stand on one printed line, from the top of the page down. */
+export function rowsOf(pieces: readonly TextPiece[]): TextPiece[][] {
   const tilt = tiltOf(pieces);
   const level = (p: TextPiece) => levelOf(p, tilt);
   const rows: TextPiece[][] = [];
@@ -41,11 +38,20 @@ export function joinRows(pieces: readonly TextPiece[], asRead = pieces.map((p) =
     if (row) row.push(p);
     else rows.push([p]);
   }
+  const fromRight = pieces.filter((p) => /[֐-ۿ]/u.test(p.text)).length * 2 > pieces.length;
+  return rows.map((r) => r.sort((a, b) => (fromRight ? b.x - a.x : a.x - b.x)));
+}
+
+/**
+ * The text of a photographed page with every table row on one line. Readers hand over a table column by column, and then nobody can
+ * tell which dose belongs to which medicine. A page without a table comes back as the reader wrote it (`asRead`).
+ */
+export function joinRows(pieces: readonly TextPiece[], asRead = pieces.map((p) => p.text).join("\n")): string {
+  const rows = rowsOf(pieces);
   const page = Math.max(...pieces.map((p) => p.x + p.width)) - Math.min(...pieces.map((p) => p.x));
   const shared = rows.filter((r) => r.length > 1);
   const columns = shared.filter((r) => Math.min(...r.map((p) => p.width)) > page * WIDE);
   if (columns.length * 2 >= shared.length) return asRead;
-  const fromRight = pieces.filter((p) => /[֐-ۿ]/u.test(p.text)).length * 2 > pieces.length;
   /* A row of a table is a thought of its own: the blank lines keep paperParagraphs from running it into the next one. */
-  return rows.map((r) => (r.length > 1 ? `\n${r.sort((a, b) => (fromRight ? b.x - a.x : a.x - b.x)).map((p) => p.text).join(" ")}\n` : r[0]!.text)).join("\n");
+  return rows.map((r) => (r.length > 1 ? `\n${r.map((p) => p.text).join(" ")}\n` : r[0]!.text)).join("\n");
 }

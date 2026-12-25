@@ -81,6 +81,9 @@ export interface RecordingPaper {
   name: string;
   /** File name inside the recordings folder. */
   file: string;
+  /** Which pages of the item this file holds; the first one is 1. */
+  firstPage: number;
+  pages: number;
   text: string;
   addedAt: number;
 }

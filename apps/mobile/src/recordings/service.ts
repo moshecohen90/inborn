@@ -379,7 +379,7 @@ export class RecordingsService {
     const had = r.durationMs / PAGE_MS;
     const lines = paperLines(pages, { pages: had, lines: last?.no ?? 0 });
     const durationMs = (had + pages.length) * PAGE_MS;
-    const sizes = await this.keep(id, sheets, false);
+    const sizes = await this.keep(id, sheets, had + 1);
     await this.d.store.commitLines(id, lines, durationMs, r.language);
     await this.d.store.patch(id, { durationMs, sizeBytes: r.sizeBytes + sizes });
     await this.first(id);
@@ -387,7 +387,7 @@ export class RecordingsService {
 
   /** A paper handed over at a recorded conversation: answers use it, and so do notes written from now on. */
   async attach(id: string, sheets: readonly Sheet[]): Promise<void> {
-    await this.keep(id, sheets, true);
+    await this.keep(id, sheets);
     this.edited();
   }
 
@@ -399,15 +399,17 @@ export class RecordingsService {
     this.edited();
   }
 
-  /** The files and their rows; the text of a paper that is its own item already stands in its lines. */
-  private async keep(id: string, sheets: readonly Sheet[], withText: boolean): Promise<number> {
+  /** The files and their rows. A paper that is its own item says from which page on; its text already stands in its lines. */
+  private async keep(id: string, sheets: readonly Sheet[], from?: number): Promise<number> {
     let bytes = 0;
+    let firstPage = from ?? 1;
     for (const s of sheets) {
       const paperId = newId();
       const file = `${paperId}.${/\.([a-z0-9]{2,5})$/i.exec(s.uri.split("?")[0]!)?.[1]?.toLowerCase() ?? (s.kind === "pdf" ? "pdf" : "jpg")}`;
       await this.d.files.adopt(s.uri, file);
       bytes += this.d.files.size(file);
-      await this.d.store.addPaper({ id: paperId, recordingId: id, kind: s.kind, name: s.name, file, text: withText ? s.pages.join("\n\n") : "", addedAt: this.d.now?.() ?? Date.now() });
+      await this.d.store.addPaper({ id: paperId, recordingId: id, kind: s.kind, name: s.name, file, firstPage, pages: s.pages.length, text: from ? "" : s.pages.join("\n\n"), addedAt: this.d.now?.() ?? Date.now() });
+      if (from) firstPage += s.pages.length;
     }
     return bytes;
   }
