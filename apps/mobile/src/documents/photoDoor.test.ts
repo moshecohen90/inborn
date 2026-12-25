@@ -30,34 +30,31 @@ const deps = (name: string, head: Uint8Array, readsPhotos: boolean) => {
 describe("F343 · a picture through the file door", () => {
   it("a picked JPEG is read like any document on a phone", async () => {
     const { d, imported } = deps("IMG_1234.jpg", JPEG, true);
-    await expect(runPick("pro", 0, d)).resolves.toEqual({ kind: "imported", id: "id-IMG_1234.jpg" });
+    await expect(runPick(d)).resolves.toEqual({ kind: "imported", id: "id-IMG_1234.jpg" });
     expect(imported).toEqual(["IMG_1234.jpg"]);
   });
 
   it("the magic bytes decide, not the name: a JPEG called 'scan' is refused where nothing can read it", async () => {
     const { d, imported } = deps("scan", JPEG, false);
-    await expect(runPick("pro", 0, d)).resolves.toEqual({ kind: "error", error: "unsupported" });
+    await expect(runPick(d)).resolves.toEqual({ kind: "error", error: "unsupported" });
     expect(imported).toEqual([]);
   });
 
   it("the complement: a PDF still goes into the library everywhere", async () => {
     const { d, imported } = deps("report.pdf", PDF, false);
-    await expect(runPick("pro", 0, d)).resolves.toEqual({ kind: "imported", id: "id-report.pdf" });
+    await expect(runPick(d)).resolves.toEqual({ kind: "imported", id: "id-report.pdf" });
     expect(imported).toEqual(["report.pdf"]);
   });
 
   it("a picture dropped on the desktop window is turned away by name, a PDF is not", () => {
-    const plan = planDrop([{ path: "/tmp/door.jpg", head: JPEG }, { path: "/tmp/report.pdf", head: PDF }], "pro");
-    expect(plan.rejected).toEqual([{ name: "door.jpg", reason: "unsupported" }]);
+    const plan = planDrop([{ path: "/tmp/door.jpg", head: JPEG }, { path: "/tmp/report.pdf", head: PDF }]);
+    expect(plan.rejected).toEqual(["door.jpg"]);
     expect(plan.accept.map((f) => f.name)).toEqual(["report.pdf"]);
   });
 
-  it("the camera and photo rows show only where a photo can be read, and pass the same free limit as a file", () => {
+  it("the camera and photo rows show only where a photo can be read", () => {
     const chat = readFileSync(join(__dirname, "../screens/Chat.tsx"), "utf8");
     expect(chat).toContain("{...(readsPhotos() ? { onPhoto: addPhoto } : {})}");
-    const door = chat.slice(chat.indexOf("const addPhoto = "), chat.indexOf("const micPhase"));
-    expect(door.indexOf('fileIntake(tier, docs.documents.length).kind === "paywall"')).toBeGreaterThan(0);
-    expect(door.indexOf('fileIntake(')).toBeLessThan(door.indexOf("attachPhoto(source)"));
     const docsScreen = readFileSync(join(__dirname, "../screens/documents/DocumentsScreen.tsx"), "utf8");
     expect(docsScreen).toContain('if (kind === "image" && !readsPhotos()) return setToast(t("documents.error.unsupported"))');
   });

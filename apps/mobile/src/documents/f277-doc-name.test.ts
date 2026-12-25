@@ -74,7 +74,7 @@ const androidPick = (name: string): { uri: string; name: string; displayName: st
 
 async function pickInto(library: InstanceType<typeof DocumentLibrary>, picked: { uri: string; name: string; displayName?: string }, text: string) {
   disk.set(normalize(picked.uri), text);
-  const outcome = await runPick("pro", 0, {
+  const outcome = await runPick({
     choose: async () => ({ uri: picked.uri, name: picked.name, text: async () => text }),
     nameOf: (f) => pickedFileName({ uriName: f.name, displayName: picked.displayName ?? null, mimeType: null, head: readHead(f.uri, 64) }),
     kindOf: (uri, name): DocKind => kindOf(name, readHead(uri, 64)),

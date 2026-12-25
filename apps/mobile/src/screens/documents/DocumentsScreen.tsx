@@ -5,8 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { radius } from "@inborn/ui";
-import { fileIntake, formatBytes, isSearchable, paywallFor, type DocumentRecord, type PaywallReason } from "@inborn/core";
-import { useEntitlement } from "../../licence";
+import { formatBytes, isSearchable, type DocumentRecord } from "@inborn/core";
 import { writeDevResult } from "../../adapters/devModel";
 import { ocrEngine } from "../../../modules/doc-extract";
 import { DEV_AUTOASK, DEV_AUTOINDEX } from "../../documents/devFlags";
@@ -15,8 +14,6 @@ import { devFileUri, sizeOf } from "../../documents/files";
 import { listClipping } from "../../lib/listClipping";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import { useDocuments } from "../../documents/hooks";
-import { FREE_PAGE_CAP } from "../../documents/library";
-import { freeDocumentLimit } from "../../documents/freeLimit";
 import { PICK_TYPES, pickedName, sniffPicked } from "../../documents/office";
 import { chooseFile } from "../../documents/chooseFile";
 import { planDrop } from "../../documents/dropped";
@@ -32,24 +29,16 @@ import { isolateName, nameLine } from "../../lib/fileNames";
 
 export interface DocumentsScreenProps {
   onClose: () => void;
-  /** Overrides the licence (tests, headless runs); Free attaches one file of up to 20 pages (spec §7.3). */
-  pro?: boolean;
-  /** The 2nd document is a §12.3 value moment: "Add file" opens the paywall instead. */
-  onUnlock?: (reason: PaywallReason) => void;
 }
 
 /** S40 Document library: documents with state, add file, ask about selected, details. */
-export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: DocumentsScreenProps) {
+export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const contentMax = useContentMaxWidth();
   const { library, state } = useDocuments();
   const { vault } = useVault();
-  const { tier, can } = useEntitlement();
-  const pro = proOverride ?? can("documents");
-  const addLocked = paywallFor(tier, { kind: "document", existing: state.documents.length }) && proOverride === undefined;
-  const freeLimit = proOverride === undefined ? freeDocumentLimit(tier, FREE_PAGE_CAP) : null;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [details, setDetails] = useState<DocumentRecord | null>(null);
   const [ask, setAsk] = useState<{ docs: DocumentRecord[]; auto?: string } | null>(null);
@@ -71,11 +60,11 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
 
   const importUri = useCallback(
     async (uri: string, name: string) => {
-      const doc = await library.importFile(uri, name, { pageCap: pro ? undefined : FREE_PAGE_CAP });
+      const doc = await library.importFile(uri, name);
       if (doc.status === "failed" || doc.status === "empty") setToast(t(`documents.error.${doc.error ?? doc.status}`, { defaultValue: doc.error ?? doc.status }));
       return doc;
     },
-    [library, pro, t],
+    [library, t],
   );
 
   /* Headless proof: import fixtures pushed into the document directory, then ask over them. The flags are bundle-time and never set for a store build, so a Release simulator build can run it too. */
@@ -109,21 +98,12 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
   };
 
   const pickAndImport = async () => {
-    if (addLocked) {
-      onUnlock?.("document");
-      return;
-    }
     try {
       const picked = await chooseFile(PICK_TYPES);
       if (!picked) return;
       const name = pickedName(picked.uri, picked.name);
       const kind = sniffPicked(picked.uri, name);
       if (kind === "image" && !readsPhotos()) return setToast(t("documents.error.unsupported"));
-      const verdict = fileIntake(tier, state.documents.length);
-      if (proOverride === undefined && verdict.kind === "paywall") {
-        onUnlock?.("document");
-        return;
-      }
       await importUri(picked.uri, name);
     } catch (e: unknown) {
       console.warn("[documents] pick", e);
@@ -140,20 +120,19 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
       try {
         const paths = takeDroppedPaths();
         const opened = (await Promise.all(paths.map(openDropped))).filter((o): o is NonNullable<typeof o> => o !== null);
-        const plan = planDrop(opened, proOverride === undefined ? tier : "pro", state.documents.length);
+        const plan = planDrop(opened);
         const byPath = new Map(opened.map((o) => [o.path, o.uri]));
         for (const file of plan.accept) {
           const uri = byPath.get(file.path);
           if (uri) await importUri(uri, file.name);
         }
         /* Say what was left out rather than letting a file vanish into the window (the drop is a gesture, not a dialog). */
-        if (plan.rejected.some((r) => r.reason === "over-free-limit")) onUnlock?.("document");
-        if (plan.rejected.length) setToast(t("documents.drop.skipped", { names: plan.rejected.map((r) => isolateName(r.name)).join(", ") }));
+        if (plan.rejected.length) setToast(t("documents.drop.skipped", { names: plan.rejected.map((name) => isolateName(name)).join(", ") }));
       } finally {
         importing.current = false;
       }
     })();
-  }, [waiting, importUri, onUnlock, proOverride, state.documents.length, t, tier]);
+  }, [waiting, importUri, t]);
 
   const toggle = (id: string) =>
     setSelected((s) => {
@@ -182,12 +161,11 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
           <Text style={[styles.headerBtnText, { color: theme.text2 }]}>{t("documents.close")}</Text>
         </Pressable>
         <Pressable testID="documents-add" accessibilityRole="button" onPress={pickAndImport} style={styles.headerBtn}>
-          <Text style={[styles.headerBtnText, styles.right, { color: addLocked ? theme.accent : theme.text }]}>{addLocked ? t("documents.addPro") : t("documents.add")}</Text>
+          <Text style={[styles.headerBtnText, styles.right, { color: theme.text }]}>{t("documents.add")}</Text>
         </Pressable>
       </View>
       <BannerSpacer />
       {state.documents.length ? <Text style={[styles.mono, styles.centered, { color: theme.text3 }]}>{t("documents.storage", { count: state.documents.length, size: formatBytes(totalBytes) })}</Text> : null}
-      {freeLimit ? <Text testID="documents-free-limit" style={[styles.limit, styles.centered, { color: theme.text2 }]}>{t("documents.freeLimit", freeLimit)}</Text> : null}
       {state.documents.length ? null : (
         <View testID="documents-empty" style={styles.empty}>
           <Text style={[styles.emptyTitle, { color: theme.text }]}>{t("documents.empty.title")}</Text>
@@ -280,7 +258,6 @@ const styles = StyleSheet.create({
   mono: { ...font("mono"), fontSize: 11, letterSpacing: 0.5 },
   /* A token longer than the window (a German compound, the pseudo locale) breaks inside the line instead of widening the page (F392). */
   centered: { textAlign: "center", paddingTop: 4, ...(Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as object) : null) },
-  limit: { ...font("sans"), fontSize: 12, paddingHorizontal: 12 },
   body: { ...font("sans"), fontSize: 14, lineHeight: 20 },
   list: { paddingHorizontal: 12, paddingBottom: 12, gap: 8, flexGrow: 1 },
   empty: { paddingVertical: 32, paddingHorizontal: 24, alignItems: "center", gap: 8 },

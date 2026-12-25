@@ -1,24 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { fileIntake } from "../src/licence";
 import { parseSharePayload } from "../src/chat/shareTarget";
 import { kindOf, pickedFileName } from "../src/rag/extract/sniff";
 
-/**
- * One gate for every door into the library. The share target used to import straight into `library.importFile`,
- * so a Free user could attach ten files (QA F72).
- */
-describe("fileIntake", () => {
-  it("Free gets exactly one attachment", () => {
-    expect(fileIntake("free", 0)).toEqual({ kind: "ok" });
-    expect(fileIntake("free", 1)).toEqual({ kind: "paywall", moment: "document" });
-  });
-  it("Pro lifts the file cap", () => {
-    expect(fileIntake("pro", 99)).toEqual({ kind: "ok" });
-  });
-});
-
 /** The payload shapes `parseSharePayload` really produces, named and sniffed the way the app does it. */
-describe("a shared-in file meets the same gate as a picked one", () => {
+describe("a shared-in file is read like a picked one", () => {
   const xlsxType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const kindOfShared = (raw: unknown) => {
     const payload = parseSharePayload(raw);

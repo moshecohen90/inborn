@@ -11,7 +11,7 @@
       "localizations" : [
         {
           "description" : "Documents + OCR, unlimited personas, voice, encrypted backup, keyboard, advanced controls.",
-          "displayName" : "Inborn Pro",
+          "displayName" : "Inborn Premium",
           "locale" : "en_US"
         }
       ],
@@ -26,7 +26,7 @@
       "localizations" : [
         {
           "description" : "Pro at the launch price, first 30 days.",
-          "displayName" : "Inborn Pro (launch)",
+          "displayName" : "Inborn Premium (launch)",
           "locale" : "en_US"
         }
       ],

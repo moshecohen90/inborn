@@ -1,32 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FEATURES, FEATURE_LIST, PAYWALL_BULLETS, UNBUILT_FEATURES, sellable } from "../src/licence";
+import { FEATURES, PAYWALL_BULLETS } from "../src/licence";
 
 const en = JSON.parse(readFileSync(join(__dirname, "../../i18n/locales/en.json"), "utf8")) as Record<string, string>;
 
-/** The paywall may only promise what this build ships (§2.3, §12.3): every line has a string. */
-describe("paywall bullets", () => {
-  it("every bullet has an en.json string for its tier", () => {
-    for (const b of PAYWALL_BULLETS.pro) expect(`paywall.pro.${b}` in en, `paywall.pro.${b}`).toBe(true);
+describe("what the paywall lists", () => {
+  it("every line says what Premium does and what Free already does", () => {
+    for (const f of Object.values(PAYWALL_BULLETS).flat()) {
+      expect(en[`paywall.pro.${f}`], f).toBeTruthy();
+      expect(en[`paywall.pro.${f}.sub`], f).toContain("Free");
+    }
   });
-  it("Pro is sellable, and it is the only tier a gate names", () => {
-    expect(sellable("pro")).toBe(true);
+  it("every gate is on exactly one list, so nothing is locked without being said", () => {
+    expect(Object.values(PAYWALL_BULLETS).flat().sort()).toEqual(Object.keys(FEATURES).sort());
+  });
+  it("Pro is the only tier a gate names", () => {
     expect(new Set(Object.values(FEATURES))).toEqual(new Set(["pro"]));
   });
-});
-
-/**
- * The §7 matrix has one machine-readable home, and a key in it is a promise. A key for a capability README declares cut
- * for 1.0 is deleted rather than left to rot: `apps/mobile/test/gates-wired.test.ts` proves the rest are called.
- */
-describe("the gate table carries no declared cuts", () => {
-  it("nothing on README's \"intentionally not built for 1.0\" list is still a gate key", () => {
+  it("nothing on README's \"intentionally not built for 1.0\" list is a gate key", () => {
     for (const cut of ["encryptedBackup", "deviceTransfer", "keyboardExtension", "lanConnection", "advancedControls", "gpuTuning", "speculativeDecoding", "multiModel", "compareModels", "localServer", "personaWidgets"]) expect(cut in FEATURES, cut).toBe(false);
-  });
-
-  it("every unbuilt key is a real key, and the built ones are not hidden in that list", () => {
-    for (const f of UNBUILT_FEATURES) expect(FEATURE_LIST, f).toContain(f);
-    for (const wired of ["documents", "proModels"]) expect(UNBUILT_FEATURES, wired).not.toContain(wired);
   });
 });

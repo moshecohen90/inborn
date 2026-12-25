@@ -6,7 +6,6 @@ import { emitShortcut } from "../lib/shortcuts";
 import { Chat } from "./Chat";
 import { resetEngine } from "../engine";
 import { getVault } from "../vault/store";
-import { openPaywall } from "../licence";
 
 /** The open chat, wired to the app: the first screen on the web and the desktop, one tap from Home on a phone. */
 export function ChatRoute({ onHome }: { onHome?: () => void }) {
@@ -27,7 +26,6 @@ export function ChatRoute({ onHome }: { onHome?: () => void }) {
       onOpenChats={() => (isWide(mode) ? emitShortcut("palette") : router.push("/chats"))}
       onChatCreated={s.chatCreated}
       onNewChat={s.newChat}
-      onOpenPaywall={openPaywall}
       onOpenStorage={() => router.push("/settings/storage")}
       onSwitchModel={(id) => {
         getVault().setDefault(id);
