@@ -34,8 +34,9 @@ internal object Recorder {
   const val RECORDING = "recording"
   const val PAUSED = "paused"
 
-  /** Below this the phone itself starts to fail, so the recording ends while it can still be saved. */
-  private const val MIN_FREE_BYTES = 40L * 1024 * 1024
+  /** Below this the phone itself starts to fail, so the recording ends while it can still be saved (also in index.ts). */
+  const val MIN_FREE_BYTES = 40L * 1024 * 1024
+  const val START_FREE_BYTES = 2 * MIN_FREE_BYTES
 
   @Volatile var state = IDLE
     private set
@@ -45,6 +46,9 @@ internal object Recorder {
     private set
   /** Another app (a call) holds the microphone: Android hands us zeros and never an error. */
   @Volatile var silenced = false
+    private set
+  /** How much of this recording is silence for that reason. */
+  @Volatile var silencedMs = 0L
     private set
   /** Why the last recording ended when it was not the user: "space" or "microphone". */
   @Volatile var endedBy: String? = null
@@ -58,25 +62,33 @@ internal object Recorder {
   @Synchronized
   fun start(context: Context, target: File, changed: () -> Unit) {
     check(state == IDLE) { "already recording" }
-    if (target.parentFile!!.usableSpace < MIN_FREE_BYTES * 2) throw IllegalStateException("space")
+    if (target.parentFile!!.usableSpace < START_FREE_BYTES) throw IllegalStateException("space")
     val min = AudioRecord.getMinBufferSize(Wav.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
     val mic = AudioRecord(MediaRecorder.AudioSource.MIC, Wav.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, Wav.RATE * 4))
     if (mic.state != AudioRecord.STATE_INITIALIZED) {
       mic.release()
       throw IllegalStateException("microphone")
     }
-    val out = FileOutputStream(target)
-    out.write(Wav.header(0))
-    mic.startRecording()
-    if (mic.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+    val out = try {
+      FileOutputStream(target)
+    } catch (e: Exception) {
+      mic.release()
+      throw e
+    }
+    try {
+      out.write(Wav.header(0))
+      mic.startRecording()
+      check(mic.recordingState == AudioRecord.RECORDSTATE_RECORDING)
+    } catch (e: Exception) {
       mic.release()
       out.close()
       target.delete()
-      throw IllegalStateException("microphone")
+      throw IllegalStateException("microphone", e)
     }
     file = target
     durationMs = 0
     silenced = false
+    silencedMs = 0
     endedBy = null
     state = RECORDING
     onChange = changed
@@ -84,6 +96,8 @@ internal object Recorder {
     worker = thread(name = "inborn-recorder", priority = Thread.MAX_PRIORITY) {
       try {
         pump(mic, out, target)
+      } catch (_: Exception) {
+        endedBy = "microphone"
       } finally {
         watch()
         try { mic.stop() } catch (_: Exception) {}
@@ -92,7 +106,12 @@ internal object Recorder {
         try { out.close() } catch (_: Exception) {}
         try { Wav.seal(target) } catch (_: Exception) {}
         try { durationMs = Wav.durationMs(target) } catch (_: Exception) {}
-        state = IDLE
+        /* Together, so that a Stop pressed at this moment finds either a recording to end or none at all. */
+        synchronized(Recorder) {
+          worker = null
+          silenced = false
+          state = IDLE
+        }
         notifyChange()
       }
     }
@@ -104,10 +123,8 @@ internal object Recorder {
 
   /** Blocks until the last buffer is on disk; the file is whole when this returns. */
   fun stop(): File? {
-    val t = worker ?: return file
-    state = STOPPING
+    val t = synchronized(this) { worker?.also { state = STOPPING } } ?: return file
     if (Thread.currentThread() !== t) t.join(4_000)
-    worker = null
     return file
   }
 
@@ -129,6 +146,7 @@ internal object Recorder {
     val frame = ShortArray(Wav.RATE / 10)
     val bytes = ByteBuffer.allocate(frame.size * 2).order(ByteOrder.LITTLE_ENDIAN)
     var written = 0L
+    var lost = 0L
     var ticks = 0
     var dead = 0
     while (state == RECORDING || state == PAUSED) {
@@ -149,6 +167,8 @@ internal object Recorder {
         continue
       }
       dead = 0
+      /* Pause was pressed while this one was being heard. */
+      if (state == PAUSED) continue
       bytes.clear()
       bytes.asShortBuffer().put(frame, 0, n)
       try {
@@ -159,6 +179,10 @@ internal object Recorder {
       }
       written += n * 2
       durationMs = written / Wav.BYTES_PER_MS
+      if (silenced) {
+        lost += n * 2
+        silencedMs = lost / Wav.BYTES_PER_MS
+      }
       listener?.onLevel(db(frame, n), durationMs)
       if (++ticks % 20 == 0) try { out.fd.sync() } catch (_: Exception) {}
       if (ticks % 100 == 0 && target.parentFile!!.usableSpace < MIN_FREE_BYTES) {
@@ -187,6 +211,8 @@ internal object Recorder {
       }
     }
     audio.registerAudioRecordingCallback(callback, Handler(Looper.getMainLooper()))
+    /* The callback tells only of changes, and the call may have been there first. */
+    callback.onRecordingConfigChanged(audio.activeRecordingConfigurations)
     return { audio.unregisterAudioRecordingCallback(callback) }
   }
 }

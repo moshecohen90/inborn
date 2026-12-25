@@ -6,16 +6,20 @@ import android.os.Handler
 import android.os.Looper
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class Words : Record {
   @Field val channel = ""
   @Field val recording = ""
+  @Field val silenced = ""
   @Field val paused = ""
   @Field val working = ""
   @Field val pause = ""
@@ -27,7 +31,8 @@ class Words : Record {
 class RecorderModule : Module() {
   private val main = Handler(Looper.getMainLooper())
   private var player: Player? = null
-  private val importRun = AtomicInteger()
+  private val imports = AtomicInteger()
+  private val decodes = AtomicInteger()
 
   override fun definition() = ModuleDefinition {
     Name("Recorder")
@@ -78,43 +83,60 @@ class RecorderModule : Module() {
     }
 
     /** After a crash: the header says how long the file was meant to be, the disk says how long it is. */
-    AsyncFunction("repair") { path: String ->
-      val file = fileOf(path)
-      if (Wav.dataBytes(file) > 0) Wav.seal(file)
-      Wav.durationMs(file).toDouble()
-    }
-
-    AsyncFunction("slice") { path: String, fromMs: Double, minMs: Double, maxMs: Double, last: Boolean, out: String ->
-      Slicer.cut(fileOf(path), fromMs.toLong(), minMs.toLong(), maxMs.toLong(), last, fileOf(out))
-        ?.let { mapOf("endMs" to it.endMs.toDouble(), "peakDb" to it.peakDb, "floorDb" to it.floorDb) }
-    }
-
-    AsyncFunction("peaks") { path: String, count: Int -> Slicer.peaks(fileOf(path), count) }
-
-    AsyncFunction("compress") { wav: String, m4a: String -> Codec.toM4a(fileOf(wav), fileOf(m4a)) }
-
-    AsyncFunction("importMedia") { uri: String, wav: String ->
-      val run = importRun.incrementAndGet()
-      val target = fileOf(wav)
-      target.parentFile?.mkdirs()
-      try {
-        Codec.toWav(context(), Uri.parse(uri), target, { importRun.get() != run }) { sendEvent("onImport", mapOf("share" to it)) }
-      } catch (e: Exception) {
-        throw CodedException(
-          when (e.message) { "no-audio" -> "ERR_NO_AUDIO"; "cancelled" -> "ERR_CANCELLED"; else -> "ERR_IMPORT" },
-          e.message ?: "could not read the file", e,
-        )
+    AsyncFunction("repair") Coroutine { path: String ->
+      aside {
+        val file = fileOf(path)
+        if (Wav.dataBytes(file) > 0) Wav.seal(file)
+        Wav.durationMs(file).toDouble()
       }
-      Wav.durationMs(target).toDouble()
     }
 
-    Function("cancelImport") { importRun.incrementAndGet(); Unit }
+    AsyncFunction("slice") Coroutine { path: String, fromMs: Double, minMs: Double, maxMs: Double, last: Boolean, out: String ->
+      aside {
+        Slicer.cut(fileOf(path), fromMs.toLong(), minMs.toLong(), maxMs.toLong(), last, fileOf(out))
+          ?.let { mapOf("endMs" to it.endMs.toDouble(), "peakDb" to it.peakDb) }
+      }
+    }
+
+    AsyncFunction("peaks") Coroutine { path: String, count: Int -> aside { Slicer.peaks(fileOf(path), count) } }
+
+    AsyncFunction("compress") Coroutine { wav: String, m4a: String -> aside { Codec.toM4a(fileOf(wav), fileOf(m4a)) } }
+
+    AsyncFunction("importMedia") Coroutine { uri: String, wav: String ->
+      toWav(imports, uri, wav) { sendEvent("onImport", mapOf("share" to it)) }
+    }
+
+    Function("cancelImport") { imports.incrementAndGet(); Unit }
+
+    AsyncFunction("decode") Coroutine { path: String, wav: String -> toWav(decodes, path, wav) {} }
+
+    Function("cancelDecode") { decodes.incrementAndGet(); Unit }
 
     Function("play") { path: String, fromMs: Double? -> onMain { it.play(fileOf(path).path, fromMs?.toInt()) } }
     Function("pausePlayer") { onMain { it.pause() } }
     Function("seek") { ms: Double -> onMain { it.seek(ms.toInt()) } }
     Function("setSpeed") { rate: Double -> onMain { it.speed(rate.toFloat()) } }
     Function("closePlayer") { onMain { it.close() } }
+  }
+
+  /** Off the one queue that the native modules share: that is where a Stop waits for its turn. */
+  private suspend fun <T> aside(run: () -> T): T = withContext(Dispatchers.IO) { run() }
+
+  private suspend fun toWav(runs: AtomicInteger, source: String, wav: String, progress: (Double) -> Unit): Double {
+    val run = runs.incrementAndGet()
+    return aside {
+      val target = fileOf(wav)
+      target.parentFile?.mkdirs()
+      try {
+        Codec.toWav(context(), Uri.parse(source), target, { runs.get() != run }, progress)
+      } catch (e: Exception) {
+        throw CodedException(
+          when (e.message) { "no-audio" -> "ERR_NO_AUDIO"; "cancelled" -> "ERR_CANCELLED"; "space" -> "ERR_SPACE"; else -> "ERR_IMPORT" },
+          e.message ?: "could not read the file", e,
+        )
+      }
+      Wav.durationMs(target).toDouble()
+    }
   }
 
   private fun onMain(run: (Player) -> Unit) {
@@ -134,10 +156,11 @@ class RecorderModule : Module() {
     "path" to Recorder.file?.path,
     "durationMs" to Recorder.durationMs.toDouble(),
     "silenced" to Recorder.silenced,
+    "silencedMs" to Recorder.silencedMs.toDouble(),
     "endedBy" to Recorder.endedBy,
   )
 
-  private fun texts(w: Words) = RecorderService.Texts(w.channel, w.recording, w.paused, w.working, w.pause, w.resume, w.stop)
+  private fun texts(w: Words) = RecorderService.Texts(w.channel, w.recording, w.silenced.ifEmpty { w.recording }, w.paused, w.working, w.pause, w.resume, w.stop)
 
   private fun context(): Context = appContext.reactContext?.applicationContext ?: throw CodedException("ERR_NO_CONTEXT", "no context", null)
 

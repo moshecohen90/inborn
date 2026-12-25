@@ -5,7 +5,8 @@ import os
 public class RecorderModule: Module {
   private let files = DispatchQueue(label: "com.inbornapp.recorder.files", qos: .userInitiated, attributes: .concurrent)
   private let working = Hold("inborn.writing")
-  private let importRun = OSAllocatedUnfairLock(initialState: 0)
+  private let imports = OSAllocatedUnfairLock(initialState: 0)
+  private let decodes = OSAllocatedUnfairLock(initialState: 0)
   private lazy var player = Player { [weak self] at, of, playing in
     self?.sendEvent("onPlayer", ["positionMs": at, "durationMs": of, "playing": playing])
   }
@@ -60,7 +61,7 @@ public class RecorderModule: Module {
 
     AsyncFunction("slice") { (path: String, fromMs: Double, minMs: Double, maxMs: Double, last: Bool, out: String) -> [String: Any]? in
       try Slicer.cut(Self.fileOf(path), fromMs: Int(fromMs), minMs: Int(minMs), maxMs: Int(maxMs), last: last, out: Self.fileOf(out))
-        .map { ["endMs": $0.endMs, "peakDb": $0.peakDb, "floorDb": $0.floorDb] }
+        .map { ["endMs": $0.endMs, "peakDb": $0.peakDb] }
     }.runOnQueue(files)
 
     AsyncFunction("peaks") { (path: String, count: Int) -> [Double] in
@@ -72,23 +73,14 @@ public class RecorderModule: Module {
     }
 
     AsyncFunction("importMedia") { (uri: String, wav: String) async throws -> Int in
-      let run = self.nextImport()
-      do {
-        let target = try Self.madeRoom(wav)
-        try await Codec.toWav(
-          Self.fileOf(uri), target, cancelled: { self.importRun.withLock { $0 } != run },
-          progress: { self.sendEvent("onImport", ["share": $0]) })
-        return try Wav.durationMs(target)
-      } catch Codec.Failure.noAudio {
-        throw Self.coded("ERR_NO_AUDIO", "no-audio")
-      } catch Codec.Failure.cancelled {
-        throw Self.coded("ERR_CANCELLED", "cancelled")
-      } catch {
-        throw Self.coded("ERR_IMPORT", "\(error)")
-      }
+      try await Self.toWav(self.imports, uri, wav) { self.sendEvent("onImport", ["share": $0]) }
     }
 
-    Function("cancelImport") { () -> Void in _ = nextImport() }
+    Function("cancelImport") { () -> Void in _ = Self.next(imports) }
+
+    AsyncFunction("decode") { (path: String, wav: String) async throws -> Int in try await Self.toWav(self.decodes, path, wav) { _ in } }
+
+    Function("cancelDecode") { () -> Void in _ = Self.next(decodes) }
 
     Function("play") { (path: String, fromMs: Double?) in onPlayer { try $0.play(Self.fileOf(path), fromMs.map { Int($0) }) } }
     Function("pausePlayer") { onPlayer { $0.pause() } }
@@ -115,10 +107,27 @@ public class RecorderModule: Module {
     }
   }
 
-  private func nextImport() -> Int {
-    importRun.withLock {
+  private static func next(_ runs: OSAllocatedUnfairLock<Int>) -> Int {
+    runs.withLock {
       $0 += 1
       return $0
+    }
+  }
+
+  private static func toWav(_ runs: OSAllocatedUnfairLock<Int>, _ source: String, _ wav: String, _ progress: @escaping (Double) -> Void) async throws -> Int {
+    let run = next(runs)
+    do {
+      let target = try madeRoom(wav)
+      try await Codec.toWav(fileOf(source), target, cancelled: { runs.withLock { $0 } != run }, progress: progress)
+      return try Wav.durationMs(target)
+    } catch Codec.Failure.noAudio {
+      throw coded("ERR_NO_AUDIO", "no-audio")
+    } catch Codec.Failure.cancelled {
+      throw coded("ERR_CANCELLED", "cancelled")
+    } catch Codec.Failure.space {
+      throw coded("ERR_SPACE", "space")
+    } catch {
+      throw coded("ERR_IMPORT", "\(error)")
     }
   }
 
@@ -126,7 +135,7 @@ public class RecorderModule: Module {
     let now = Recorder.shared.snapshot
     return [
       "state": now.phase.rawValue, "path": now.file?.path as Any? ?? NSNull(), "durationMs": now.durationMs, "silenced": now.silenced,
-      "endedBy": now.endedBy as Any? ?? NSNull(),
+      "silencedMs": now.silencedMs, "endedBy": now.endedBy as Any? ?? NSNull(),
     ]
   }
 

@@ -4,8 +4,8 @@ import Foundation
 enum Slicer {
   struct Slice {
     let endMs: Int
+    /// The loudest frame and no average, so a single quiet word is enough to raise it.
     let peakDb: Double
-    let floorDb: Double
   }
 
   private static let frameMs = 20
@@ -22,8 +22,7 @@ enum Slicer {
     if levels.isEmpty { return nil }
     let keep = last && left <= maxMs ? samples.count : quietest(levels, from: minMs / frameMs) * frame
     try Wav.write(out, samples[..<keep])
-    let sorted = levels.sorted()
-    return Slice(endMs: fromMs + keep * 1000 / Wav.rate, peakDb: sorted[sorted.count * 95 / 100], floorDb: sorted[sorted.count / 10])
+    return Slice(endMs: fromMs + keep * 1000 / Wav.rate, peakDb: levels[..<(keep / frame)].max()!)
   }
 
   static func db(_ samples: some Collection<Int16>) -> Double {

@@ -2,9 +2,10 @@ import AVFoundation
 
 /// The system's own codecs, both ways: a finished recording to a small .m4a, and any audio or video file to speech-model input.
 enum Codec {
-  enum Failure: Error { case noAudio, cancelled, system(OSStatus) }
+  enum Failure: Error { case noAudio, cancelled, space, system(OSStatus) }
 
   private static let bitrate: UInt32 = 48_000
+  private static let spaceCheckBytes = 4 * 1024 * 1024
   private static let work = DispatchQueue(label: "com.inbornapp.recorder.codec", qos: .userInitiated, attributes: .concurrent)
 
   static var pcm: AudioStreamBasicDescription {
@@ -69,13 +70,15 @@ enum Codec {
     try check(ExtAudioFileSetProperty(file, kExtAudioFileProperty_ConverterConfig, UInt32(MemoryLayout<UnsafeRawPointer?>.size), &changed))
   }
 
+  /// Throws `space` before the phone is so full that a recording beside it would end.
   static func toWav(_ source: URL, _ target: URL, cancelled: @escaping () -> Bool, progress: @escaping (Double) -> Void) async throws {
     let asset = AVURLAsset(url: source)
-    guard let track = try await asset.loadTracks(withMediaType: .audio).first else { throw Failure.noAudio }
+    let tracks = try await voices(asset)
+    if tracks.isEmpty { throw Failure.noAudio }
     let length = try await asset.load(.duration).seconds
     try await onWork {
       do {
-        try decode(asset, track, length, target, cancelled, progress)
+        try decode(asset, tracks, length, target, cancelled, progress)
         try Wav.seal(target)
       } catch {
         try? FileManager.default.removeItem(at: target)
@@ -84,27 +87,51 @@ enum Codec {
     }
   }
 
+  /// A call or an interview may keep each speaker on a track of its own. Other languages of a film are switched off in the
+  /// file, and a track with a fallback says the same as the fallback, in a format fewer can read.
+  private static func voices(_ asset: AVAsset) async throws -> [AVAssetTrack] {
+    let all = try await asset.loadTracks(withMediaType: .audio)
+    var voices: [AVAssetTrack] = []
+    for track in all {
+      let (isOn, isReadable) = try await track.load(.isEnabled, .isDecodable)
+      if isOn, isReadable, try await track.loadAssociatedTracks(ofType: .audioFallback).isEmpty { voices.append(track) }
+    }
+    return voices.isEmpty ? Array(all.prefix(1)) : voices
+  }
+
   private static func decode(
-    _ asset: AVAsset, _ track: AVAssetTrack, _ length: Double, _ target: URL, _ cancelled: () -> Bool, _ progress: (Double) -> Void
+    _ asset: AVAsset, _ tracks: [AVAssetTrack], _ length: Double, _ target: URL, _ cancelled: () -> Bool, _ progress: (Double) -> Void
   ) throws {
     let reader = try AVAssetReader(asset: asset)
-    let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+    let settings: [String: Any] = [
       AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: Wav.rate, AVLinearPCMBitDepthKey: 16,
       AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false,
-    ])
+    ]
+    let output = tracks.count == 1
+      ? AVAssetReaderTrackOutput(track: tracks[0], outputSettings: settings) : AVAssetReaderAudioMixOutput(audioTracks: tracks, audioSettings: settings)
     output.alwaysCopiesSampleData = false
     reader.add(output)
     let out = try Wav.create(target)
     defer { try? out.close() }
     guard reader.startReading() else { throw reader.error ?? Failure.system(kAudioFileUnspecifiedError) }
     defer { reader.cancelReading() }
+    var stereo = Stereo(rate: Wav.rate)
+    var unchecked = spaceCheckBytes
     var reported = 0.0
     var more = true
     while more {
       if cancelled() { throw Failure.cancelled }
       more = try autoreleasepool {
         guard let buffer = output.copyNextSampleBuffer() else { return false }
-        if let bytes = try buffer.dataBuffer?.dataBytes(), let format = buffer.formatDescription { try out.write(contentsOf: mix(bytes, weights(format))) }
+        if let bytes = try buffer.dataBuffer?.dataBytes(), let format = buffer.formatDescription {
+          let mono = mix(bytes, weights(format), &stereo)
+          unchecked += mono.count
+          if unchecked >= spaceCheckBytes {
+            unchecked = 0
+            if Recorder.freeBytes(target) < Recorder.startFreeBytes { throw Failure.space }
+          }
+          try out.write(contentsOf: mono)
+        }
         let at = buffer.presentationTimeStamp.seconds
         if length > 0, at - reported > 2 {
           reported = at
@@ -116,8 +143,9 @@ enum Codec {
     if reader.status != .completed { throw reader.error ?? Failure.system(kAudioFileUnspecifiedError) }
   }
 
-  private static func mix(_ bytes: Data, _ weights: [Float]) -> Data {
+  private static func mix(_ bytes: Data, _ usual: [Float], _ stereo: inout Stereo) -> Data {
     let all = [Int16](unsafeUninitializedCapacity: bytes.count / 2) { buffer, count in count = bytes.copyBytes(to: buffer) / 2 }
+    let weights = usual.count == 2 ? stereo.weights(all) : usual
     let channels = weights.count
     let mono = (0..<all.count / channels).map { i -> Int16 in
       var sum: Float = 0
