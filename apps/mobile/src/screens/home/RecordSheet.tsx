@@ -3,12 +3,13 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
+import { afterSheetClose } from "../../lib/sheetHandover";
 import { useTheme } from "../../lib/theme";
 import { useType } from "../../services/type";
 import type { RecordFlow } from "./useRecord";
 
 /** The one sheet between the tap and the recording: the people in the room, the microphone, the space. */
-export function RecordSheet({ flow }: { flow: RecordFlow }) {
+export function RecordSheet({ flow, visible, onOpenFile }: { flow: RecordFlow; visible: boolean; onOpenFile: () => void }) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
@@ -21,7 +22,7 @@ export function RecordSheet({ flow }: { flow: RecordFlow }) {
   const body = (key: string) => <Text style={[type.body, { color: theme.text2 }]}>{t(key)}</Text>;
   const title = !stage ? "" : stage.kind === "space" ? t("record.space.title", { count: stage.minutes }) : t(`record.${stage.kind}.title`);
   return (
-    <Sheet visible={stage !== null} onClose={close} title={title} testID="record-sheet">
+    <Sheet visible={visible && stage !== null} onClose={close} title={title} testID="record-sheet">
       {stage?.kind === "consent" ? (
         <>
           {body("record.consent.body")}
@@ -33,7 +34,7 @@ export function RecordSheet({ flow }: { flow: RecordFlow }) {
         <>
           {body("record.denied.body")}
           <Button testID="record-settings" title={t("record.denied.go")} onPress={leave(() => void Linking.openSettings())} />
-          <Button variant="secondary" title={t("home.openAudio")} onPress={leave(() => void flow.openAudio())} />
+          <Button variant="secondary" title={t("home.openFile")} onPress={leave(() => afterSheetClose(onOpenFile))} />
         </>
       ) : null}
       {stage?.kind === "space" ? (
@@ -58,7 +59,7 @@ export function RecordSheet({ flow }: { flow: RecordFlow }) {
       {stage?.kind === "failed" ? (
         <>
           {body("record.failed.body")}
-          <Button title={t("vault.retry")} onPress={flow.begin} />
+          <Button title={t("vault.retry")} onPress={flow.retry} />
         </>
       ) : null}
     </Sheet>

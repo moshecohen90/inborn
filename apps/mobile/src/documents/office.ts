@@ -1,8 +1,19 @@
 import { kindOf, pickedFileName, type DocKind } from "@inborn/core";
 import { contentMeta } from "../../modules/share-target";
 import { readHead } from "./files";
+import { PICK_TYPES } from "./pickTypes";
 
-export { PICK_TYPES } from "./pickTypes";
+export { PICK_TYPES };
+
+/** Everything that can become an item: a recording, a film with speech, a photo, a document. */
+export const ITEM_TYPES = ["audio/*", "video/*", "image/*", ...PICK_TYPES];
+
+const SOUND = /\.(m4a|mp3|wav|aac|ogg|oga|opus|flac|amr|3gpp?|wma|aiff?|caf|mp4|m4v|mov|mkv|webm)$/i;
+
+/** Sound to listen to rather than a page to read, by its name or by what the app it comes from says it is. */
+export function isSound(uri: string, name: string): boolean {
+  return SOUND.test(name) || /^(audio|video)\/|^application\/ogg$/.test(contentMeta(uri)?.mimeType ?? "");
+}
 
 /** Kind of a picked file before it is copied in. */
 export function sniffPicked(uri: string, name: string): DocKind {

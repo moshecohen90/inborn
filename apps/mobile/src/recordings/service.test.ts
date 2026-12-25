@@ -426,6 +426,27 @@ describe("RecordingsService", () => {
     expect([...p.disk.keys()]).toEqual([]);
   });
 
+  it("reads a thick document in, and writes its notes only when somebody asks", async () => {
+    const p = phone();
+    await p.up();
+    p.world.answer = async () => JSON.stringify({ title: "Something else", summary: "S.", items: [] });
+    const pages = Array.from({ length: 21 }, (_, i) => `Clause ${i + 1} says what the tenant has to do.`);
+    const id = await p.service.addPaper([{ kind: "file", name: "Harbour lease.docx", uri: "file:///tmp/a.docx", pages }], "en", "Harbour lease.docx");
+    await p.quiet();
+    expect([p.world.asked.length, p.store.written.has(id)]).toEqual([0, false]);
+    await p.service.writeNow(id);
+    await p.quiet();
+    expect(p.store.written.get(id)!.coveredMs).toBe(21 * 5000);
+    expect(p.store.rows.get(id)!.title).toBe("Harbour lease");
+  });
+
+  it("knows a dictation from a conversation", async () => {
+    const p = phone();
+    await p.up();
+    const id = await p.service.start("dictation");
+    expect(p.store.rows.get(id)!.origin).toBe("dictation");
+  });
+
   it("puts a paper beside a recording, where questions find it", async () => {
     const p = phone();
     await p.up();

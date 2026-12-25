@@ -1,5 +1,5 @@
 import { Directory, File, Paths } from "expo-file-system";
-import { resolveStoredPath, toStoredPath } from "@inborn/core";
+import { newId, resolveStoredPath, toStoredPath } from "@inborn/core";
 import { fileSha256 } from "../vault/hash";
 
 const DOCUMENTS_DIR = "documents";
@@ -77,6 +77,14 @@ export function copyIntoLibrary(sourceUri: string, id: string, name: string): st
   if (dest.exists) dest.delete();
   fileOf(sourceUri).copySync(dest);
   return storedDocPath(dest.uri);
+}
+
+/** A picked file under a name of our own, for readers that cannot open another app's address. The caller deletes it. */
+export function tempCopy(uri: string, name: string): string {
+  const ext = /\.[a-z0-9]{2,5}$/i.exec(name)?.[0].toLowerCase() ?? "";
+  const dest = new File(Paths.cache, `${newId()}${ext}`);
+  fileOf(uri).copySync(dest);
+  return dest.uri;
 }
 
 export const sha256Of = (uri: string): Promise<string> => fileSha256(fileOf(uri));

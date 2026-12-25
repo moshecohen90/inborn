@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { useTranslation } from "react-i18next";
 import { Icon, sealMark } from "@inborn/ui";
 import { useTheme } from "../../lib/theme";
 import { useType } from "../../services/type";
@@ -9,15 +8,14 @@ const OPEN = 0.2;
 const CLASP = (sealMark.claspFrom + sealMark.claspTo) / 2;
 
 /** The seal before it closes: the brand's own ring, open, waiting for what will be kept inside it. */
-export function RecordButton({ size, onPress }: { size: number; onPress: () => void }) {
+export function RecordButton({ size, label, onPress }: { size: number; label: string; onPress: () => void }) {
   const theme = useTheme();
   const type = useType();
-  const { t } = useTranslation();
   const stroke = Math.max(2, Math.round(size * sealMark.stroke));
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   return (
-    <Pressable testID="record" accessibilityRole="button" accessibilityLabel={t("home.record")} onPress={onPress} hitSlop={8} style={styles.button}>
+    <Pressable testID="record" accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={styles.button}>
       {({ pressed }) => (
         <>
           <View style={{ width: size, height: size, opacity: pressed ? 0.7 : 1 }}>
@@ -40,7 +38,7 @@ export function RecordButton({ size, onPress }: { size: number; onPress: () => v
               <Icon name="mic" size={Math.round(size * 0.32)} color={theme.text} />
             </View>
           </View>
-          <Text style={[type.heading, { color: theme.text }]}>{t("home.record")}</Text>
+          <Text style={[type.heading, { color: theme.text }]}>{label}</Text>
         </>
       )}
     </Pressable>

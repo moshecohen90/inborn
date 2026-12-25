@@ -1,6 +1,7 @@
 /** A recording and everything written from it. Times are milliseconds from the start of the audio; for a paper they are places on it (paper.ts). */
 
-export type RecordingOrigin = "mic" | "import" | "sample" | "paper";
+/** `dictation` is one person speaking what they want written; `mic` is a conversation the phone listened to. */
+export type RecordingOrigin = "mic" | "dictation" | "import" | "sample" | "paper";
 
 /** `recording` survives a crash: a row still in this state at launch is an interrupted recording to repair. */
 export type RecordingStage = "recording" | "transcribing" | "ready";
@@ -62,7 +63,7 @@ export interface RecordingNotes {
 export interface RecordingPaper {
   id: string;
   recordingId: string;
-  kind: "photo" | "pdf";
+  kind: "photo" | "pdf" | "file";
   name: string;
   /** File name inside the recordings folder. */
   file: string;

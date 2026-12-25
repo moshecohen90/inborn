@@ -33,11 +33,11 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
-  const { service, state, written } = useItem(id);
+  const { service, state, row, written } = useItem(id);
   const { ms, levels } = useLevel();
   /* The first long one is written up whole, so the half hour is not announced before it has been given. */
   const free = !!service && !!state?.gift && writtenLimit(service.tierOf(id)) !== null;
-  const first = state?.recordings.filter((r) => r.origin === "mic").length === 1;
+  const first = state?.recordings.filter((r) => r.origin === "mic" || r.origin === "dictation").length === 1;
   const lines = written?.lines.slice(-LAST_LINES) ?? [];
 
   const stop = async () => {
@@ -58,7 +58,7 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
       }
     >
       <View style={styles.body}>
-        <Text style={[type.bodySmall, styles.centred, { color: theme.text2 }]}>{t("record.reminder")}</Text>
+        {row?.origin === "mic" ? <Text style={[type.bodySmall, styles.centred, { color: theme.text2 }]}>{t("record.reminder")}</Text> : null}
         <View accessibilityLiveRegion="polite" style={styles.status}>
           <View style={[styles.dot, { backgroundColor: paused ? theme.text3 : theme.danger }]} />
           <Text style={[type.heading, { color: theme.text }]}>{t(paused ? "recorder.paused" : "recorder.recording")}</Text>

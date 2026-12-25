@@ -7,7 +7,7 @@ import { lockedMinutes, statusOf } from "./status";
 const MIN = 60_000;
 const row = (over: Partial<Recording> = {}): Recording => ({ id: "a", title: "Meeting", titleSource: "auto", origin: "mic", createdAt: 1, durationMs: 40 * MIN, audio: "a.m4a", sizeBytes: 1, stage: "ready", language: "en", transcribedMs: 30 * MIN, peaks: [], notesMs: null, openTasks: 0, ...over }) as Recording;
 const written = (lines = 1, notes = false): Written => ({ lines: Array.from({ length: lines }, (_, no) => ({ no, startMs: 0, endMs: 1, text: "x" })), notes: notes ? {} : null, draft: null, papers: [] }) as unknown as Written;
-const state = (over: Partial<Pick<RecordingsState, "work" | "held">> = {}) => ({ work: null, held: new Set<string>(), ...over }) as Pick<RecordingsState, "work" | "held">;
+const state = (over: Partial<Pick<RecordingsState, "work" | "held" | "asked">> = {}) => ({ work: null, held: new Set<string>(), asked: new Set<string>(), ...over }) as Pick<RecordingsState, "work" | "held" | "asked">;
 const READY: WriterView = { kind: "ready" };
 const OFFER: WriterView = { kind: "offer", id: "writer", bytes: 1 };
 const of = (r: Recording, w: Written | null, s = state(), tier: LicenceTier = "free", writer: WriterView = READY) => statusOf(r, w, s, tier, writer)?.kind ?? null;
@@ -28,6 +28,12 @@ describe("what an item says about itself", () => {
   it("Free is done with a long recording at its first 30 minutes; Premium goes on", () => {
     expect(of(row(), written())).toBe("next");
     expect(of(row(), written(), state(), "pro")).toBe("waiting");
+  });
+  it("leaves a thick paper alone until its notes are asked for", () => {
+    const thick = row({ origin: "paper", audio: null, durationMs: 21 * 5000, transcribedMs: 21 * 5000 });
+    expect(statusOf(thick, written(), state(), "free", READY)).toEqual({ kind: "thick", pages: 21 });
+    expect(of(thick, written(), state({ asked: new Set(["a"]) }))).toBe("next");
+    expect(of({ ...thick, durationMs: 20 * 5000, transcribedMs: 20 * 5000 }, written())).toBe("next");
   });
   it("offers the writer only while the notes are missing", () => {
     expect(of(row(), written(), state(), "free", OFFER)).toBe("writer");

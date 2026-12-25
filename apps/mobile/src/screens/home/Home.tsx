@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { clock, formatBytes } from "@inborn/core";
@@ -11,6 +11,7 @@ import { BannerSpacer } from "../../components/shell/bannerInset";
 import { MonoLabel } from "../../components/shell/primitives";
 import { RenameField } from "../../components/shell/RenameField";
 import { Sheet } from "../../components/shell/Sheet";
+import { readsPhotos } from "../../documents/extract";
 import { listClipping } from "../../lib/listClipping";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
@@ -20,9 +21,11 @@ import { useLevel } from "../../recordings/useLevel";
 import { useAppServices } from "../../services/AppServices";
 import { useType } from "../../services/type";
 import { ItemRow } from "./ItemRow";
+import { PaperSheet } from "./PaperSheet";
 import { RecordButton } from "./RecordButton";
 import { RecordSheet } from "./RecordSheet";
 import { rowMeta } from "./meta";
+import { usePaper } from "./usePaper";
 import { useRecord } from "./useRecord";
 
 /* The example makes room once there is something of one's own to look at. */
@@ -39,13 +42,25 @@ export function Home() {
   const { service, state } = useRecordings();
   const { meter } = useAppServices();
   const flow = useRecord();
+  /* A long file is ready when it is ready; whoever went elsewhere meanwhile is not pulled away from there. */
+  const inFront = useIsFocused();
+  const front = useRef(inFront);
+  useEffect(() => {
+    front.current = inFront;
+  }, [inFront]);
   const [menu, setMenu] = useState<{ id: string; renaming: boolean } | null>(null);
   const { pendingId, request, undo } = useUndo((id) => service?.remove(id));
   const open = useCallback((id: string) => router.push({ pathname: "/item/[id]", params: { id } }), [router]);
+  const paper = usePaper({ importAudio: flow.importAudio, onItem: (id) => front.current && open(id) });
   const openMenu = useCallback((id: string) => setMenu({ id, renaming: false }), []);
   if (!service || !state) return null;
 
-  const { live, work, importing } = state;
+  const { live, work } = state;
+  const arriving = state.importing
+    ? { name: state.importing.name, line: t("home.importing", { percent: Math.floor(state.importing.share * 100) }), cancel: service.cancelImport }
+    : paper.reading
+      ? { name: paper.reading.name, line: t("home.readingPages", { page: paper.reading.page, pages: paper.reading.pages }), cancel: paper.cancel }
+      : null;
   const own = state.recordings.filter((r) => r.origin !== "sample").length;
   const items = state.recordings.filter((r) => r.id !== pendingId && r.id !== live?.id && (r.origin !== "sample" || own < EXAMPLE_UNTIL));
   const fresh = own === 0;
@@ -63,21 +78,23 @@ export function Home() {
           <Text style={[type.body, styles.centred, { color: theme.text2 }]}>{t("home.sub")}</Text>
         </View>
       ) : null}
-      {live ? <LiveRecording paused={live.paused} onPress={() => router.push("/recording")} /> : <RecordButton size={fresh ? 120 : 88} onPress={flow.begin} />}
+      {live ? <LiveRecording paused={live.paused} onPress={() => router.push("/recording")} /> : <RecordButton size={fresh ? 120 : 88} label={t("home.dictate")} onPress={() => flow.begin("dictation")} />}
       {fresh ? <Text style={[type.bodySmall, styles.centred, { color: theme.text2 }]}>{t("home.airplane")}</Text> : null}
       <View style={styles.tiles}>
-        <Tile testID="open-audio" icon="waveform" label={t("home.openAudio")} disabled={!!importing} onPress={() => void flow.openAudio()} />
+        <Tile testID="record-talk" icon="users" label={t("home.recordTalk")} disabled={!!live} onPress={() => flow.begin("mic")} />
+        {readsPhotos() ? <Tile testID="scan-paper" icon="camera" label={t("home.scan")} onPress={paper.scan} /> : null}
+        <Tile testID="open-file" icon="file" label={t("home.openFile")} disabled={!!arriving} onPress={() => void paper.open()} />
         <Tile testID="open-chat" icon="message" label={t("home.ask")} onPress={() => router.push("/chat")} />
       </View>
-      {importing ? (
+      {arriving ? (
         <View testID="importing" style={[styles.importing, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
           <View style={styles.flex}>
             <Text numberOfLines={1} style={[type.body, { color: theme.text }]}>
-              {importing.name}
+              {arriving.name}
             </Text>
-            <Text style={[type.mono, { color: theme.text2 }]}>{t("home.importing", { percent: Math.floor(importing.share * 100) })}</Text>
+            <Text style={[type.mono, { color: theme.text2 }]}>{arriving.line}</Text>
           </View>
-          <IconButton testID="cancel-import" icon="x" label={t("chats.cancel")} onPress={() => service.cancelImport()} />
+          <IconButton testID="cancel-import" icon="x" label={t("chats.cancel")} onPress={arriving.cancel} />
         </View>
       ) : null}
       {items.length ? <MonoLabel style={styles.listLabel}>{t("home.list")}</MonoLabel> : null}
@@ -117,7 +134,8 @@ export function Home() {
           </Pressable>
         </View>
       ) : null}
-      <RecordSheet flow={flow} />
+      <RecordSheet flow={flow} visible={inFront} onOpenFile={() => void paper.open()} />
+      <PaperSheet flow={paper} visible={inFront} />
       <Sheet visible={!!chosen} onClose={closeMenu} title={chosen?.title} testID="item-menu">
         {chosen && menu.renaming ? (
           <RenameField
@@ -175,8 +193,8 @@ function Tile({ icon, label, onPress, disabled, testID }: { icon: IconName; labe
       onPress={onPress}
       style={({ pressed }) => [styles.tile, { borderColor: theme.border, backgroundColor: pressed ? theme.surface2 : theme.surface1, opacity: disabled ? 0.4 : 1 }]}
     >
-      <Icon name={icon} size={22} color={theme.text2} />
-      <Text style={[type.bodySmall, styles.centred, { color: theme.text }]}>{label}</Text>
+      <Icon name={icon} size={20} color={theme.text2} />
+      <Text style={[type.bodySmall, styles.flex, { color: theme.text }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -199,8 +217,8 @@ const styles = StyleSheet.create({
   top: { gap: 20, paddingTop: 24 },
   intro: { gap: 8 },
   centred: { textAlign: "center" },
-  tiles: { flexDirection: "row", gap: 12 },
-  tile: { flex: 1, minHeight: 76, alignItems: "center", justifyContent: "center", gap: 8, padding: 12, borderWidth: 1, borderRadius: radius.card },
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  tile: { flexGrow: 1, flexBasis: "45%", minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 1, borderRadius: radius.card },
   importing: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingVertical: 8, borderWidth: 1, borderRadius: radius.card },
   listLabel: { paddingTop: 8 },
   live: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: 10, minHeight: 56, paddingHorizontal: 20, borderWidth: 1, borderRadius: radius.pill },

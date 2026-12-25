@@ -68,7 +68,7 @@ function Item({ service, state, row, written, line }: ItemProps) {
   const { tier } = useEntitlement();
   const { id } = row;
   const paper = isPaper(row);
-  const own = row.origin === "mic" || row.origin === "import";
+  const own = row.origin !== "sample" && !paper;
   const itemTier = service.tierOf(id);
   const writer = useWriter();
   const listener = useListener(own ? row.language : null);
@@ -123,7 +123,7 @@ function Item({ service, state, row, written, line }: ItemProps) {
         <Text style={[type.mono, { color: theme.text2 }]}>{pageMeta(t, i18n.language, row)}</Text>
       </View>
       {cut ? <Card testID="cut-short" lines={[t(`item.cut.${cut}`, { time: clock(row.durationMs) })]} /> : null}
-      {status ? <StatusCard status={status} onRetry={() => void service.first(id)} /> : null}
+      {status ? <StatusCard status={status} onRetry={() => void service.first(id)} onWrite={() => void service.writeNow(id)} /> : null}
       {offersWriter ? null : ears}
     </>
   );
