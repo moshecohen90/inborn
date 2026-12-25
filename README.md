@@ -288,6 +288,9 @@ expo-modules-core's EventEmitter.swift in Swift 6 mode, Debug and Release alike)
 `ios/.xcode.env.local` so Metro inlines them at bundle time.
 
 ## iOS: Instant ships inside the app (D2, spec §5.4 / §6.1) — 6.9.2026
+**Superseded 25.12.2026:** no language model ships inside the app any more; the install carries only the speech files
+(`apps/mobile/speech-files.json`) and `withBundledModel.js` is gone.
+
 `apps/mobile/plugins/withBundledModel.js` copies each configured model from `INBORN_MODELS_DIR` (default `<repo>/.models`) into
 `ios/Inborn/Models/<id>.gguf` at prebuild and adds it to Copy Bundle Resources, so the store build carries `Inborn.app/instant.gguf`
 (532,517,120 bytes). Nothing is committed (`ios/` is ignored); a missing source file is skipped with a warning and the vault falls

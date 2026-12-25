@@ -155,8 +155,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     /* Image input (spec §7.1): photos are downscaled + EXIF-stripped on the device. (`microphonePermission: false` would strip RECORD_AUDIO from the whole app.) */
     ["expo-image-picker", { photosPermission: USAGE.NSPhotoLibraryUsageDescription, cameraPermission: USAGE.NSCameraUsageDescription }],
     ["expo-sqlite", { useSQLCipher: true }],
-    /* iOS ships Instant and its photo projector inside the app (D2): copied from INBORN_MODELS_DIR at prebuild into the bundle as `<id>.gguf`, never committed (plugins/withBundledModel.js). */
-    ["./plugins/withBundledModel", { models: BUNDLED_IOS_MODELS }],
     /* The small speech model and the pause detector ship inside the app on both platforms (speech-files.json): a first recording is written down with nothing to download. */
     "./plugins/withBundledSpeech",
     /* Pack sources come from INBORN_MODELS_DIR at prebuild (plugins/withAssetPacks.js); models are never committed. Asset names must equal the catalog `file` names: the vault looks the delivered pack up by them. */
@@ -176,29 +174,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
 });
 
-/* Catalog id → file in INBORN_MODELS_DIR; each id must carry a `bundled` delivery in the catalog (scripts/check-shipping-bundles.mjs gates the archive against it). */
-const BUNDLED_IOS_MODELS = { instant: "Qwen3.5-0.8B-Q4_K_M.gguf", "vision-qwen35": "mmproj-Qwen3.5-0.8B-F16.gguf" } as const;
-
-/* Tier keys match the catalog (§5.1); INBORN_PACKS="instant,fast" ships a subset (Play internal testing), unset = all. Pack names and asset names must match the catalog's play-asset-pack deliveries. */
+/* Tier keys for INBORN_PACKS="writer" (a subset for Play internal testing; unset = all). Pack names and asset names must match the catalog's play-asset-pack deliveries.
+   Every pack is on-demand: an install-time pack counts in the size the store shows, and a fast-follow one starts downloading before the user chose anything. */
 const ALL_PACKS = {
-  /* Instant comes with the install itself, as on iOS: the first chat never waits on a Play delivery (review 12.10: a device Play would not serve had no model at all). */
-  instant: [{ name: "inborn_model", deliveryType: "install-time", assets: { "Qwen3.5-0.8B-Q4_K_M.gguf": "Qwen3.5-0.8B-Q4_K_M.gguf" } }],
-  /* The rest is on-demand, never fast-follow: a fast-follow pack starts downloading after install before the user chose anything, and the app cannot stop it. */
-  fast: [{ name: "inborn_model_fast", deliveryType: "on-demand", assets: { "Qwen3.5-2B-Q4_K_M.gguf": "Qwen3.5-2B-Q4_K_M.gguf" } }],
-  /* Document index companion (spec §6.2): Play delivers it too, so the app still opens no socket. */
-  embed: [{ name: "inborn_model_embed", deliveryType: "on-demand", assets: { "multilingual-e5-large-instruct-Q6_K.gguf": "multilingual-e5-large-instruct-Q6_K.gguf" } }],
+  writer: [{ name: "inborn_model_writer", deliveryType: "on-demand", assets: { "Ternary-Bonsai-2-4B-Q2_0.gguf": "Ternary-Bonsai-2-4B-Q2_0.gguf" } }],
   /* The two better listeners; the smallest one is inside the app (withBundledSpeech). */
   parakeet: [{ name: "inborn_model_parakeet", deliveryType: "on-demand", assets: { "ggml-parakeet-tdt-0.6b-v3-q4_0.bin": "ggml-parakeet-tdt-0.6b-v3-q4_0.bin" } }],
   whisperSmall: [{ name: "inborn_model_whisper_small", deliveryType: "on-demand", assets: { "ggml-small-q5_1.bin": "ggml-small-q5_1.bin" } }],
-  /* Instant's projector: the vault fetches it together with Instant (src/vault/store.ts install), so the first photo after the first download is answered. */
-  vision: [{ name: "inborn_model_vision", deliveryType: "on-demand", assets: { "mmproj-Qwen3.5-0.8B-F16.gguf": "mmproj-Qwen3.5-0.8B-F16.gguf" } }],
-  /* Fast's projector: without it the release build (no INTERNET) cannot let Fast see a photo at all. */
-  visionFast: [{ name: "inborn_model_vision_fast", deliveryType: "on-demand", assets: { "mmproj-Qwen3.5-2B-F16.gguf": "mmproj-Qwen3.5-2B-F16.gguf" } }],
-  /* Play caps one pack at 1.5 GB, so each llama-gguf-split shard is its own pack; the vault links them into one directory (src/vault/playDelivery.ts). */
-  sharp: [
-    { name: "inborn_model_sharp", deliveryType: "on-demand", assets: { "Qwen3.5-4B-Q4_K_M-00001-of-00002.gguf": "Qwen3.5-4B-Q4_K_M-00001-of-00002.gguf" } },
-    { name: "inborn_model_sharp_2", deliveryType: "on-demand", assets: { "Qwen3.5-4B-Q4_K_M-00002-of-00002.gguf": "Qwen3.5-4B-Q4_K_M-00002-of-00002.gguf" } },
-  ],
 } as const;
 
 function selectedPacks() {

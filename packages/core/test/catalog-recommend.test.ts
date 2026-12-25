@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, adviseModel, detectUse, looksLikeCode, looksLikeMath, modelShortfall, rankModels, recommendModel, recommendationIsWeak, type CatalogModel, type DeviceProfile, type RecommendInput } from "../src/index";
+import { BUNDLED_MANIFEST, offeredOn, adviseModel, detectUse, looksLikeCode, looksLikeMath, modelShortfall, rankModels, recommendModel, recommendationIsWeak, type CatalogModel, type DeviceProfile, type RecommendInput } from "../src/index";
 
-const catalog = BUNDLED_MANIFEST.models;
+const catalog = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
 const byId = (id: string): CatalogModel => catalog.find((m) => m.id === id)!;
 const phone = (ramGB: number, pro = false): DeviceProfile => ({ ramGB, deviceClass: "phone", pro });
 const desktop = (ramGB: number): DeviceProfile => ({ ramGB, deviceClass: "desktop", pro: true });

@@ -3,6 +3,7 @@ export * from "./canonical";
 export * from "./signature";
 export * from "./manifest";
 export * from "./pick";
+export * from "./offer";
 export * from "./fit";
 export * from "./recommend";
 export * from "./install";

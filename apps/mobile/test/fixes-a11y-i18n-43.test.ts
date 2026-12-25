@@ -105,20 +105,12 @@ describe("Proof says 'not in the manifest' only where a manifest leaves the perm
     }
   });
 
-  it("the iOS line names Instant and its photo pack, which the app config bundles into the IPA", () => {
-    const config = readFileSync(join(__dirname, "../app.config.ts"), "utf8");
-    expect(config).toMatch(/BUNDLED_IOS_MODELS = \{ instant: "[^"]+", "vision-qwen35": "[^"]+" \}/);
-    const PACK: Record<string, string> = { en: "photo pack", de: "Foto-Paket", fr: "pack photo", es: "paquete de fotos", "pt-BR": "pacote de fotos", ja: "写真パック", ko: "사진 팩", "zh-Hant": "照片套件" };
+  it("the built-in line names no model: the install carries only the speech files, on both platforms", () => {
+    expect(readFileSync(join(__dirname, "../app.config.ts"), "utf8")).not.toContain("BUNDLED_IOS_MODELS");
     for (const l of LAUNCH_LOCALES) {
-      const line = locale(l)["proof.delivery.builtin"]!;
-      expect(line, l).toContain("Instant");
-      expect(line, l).toContain(PACK[l]);
+      expect(locale(l)["proof.delivery.builtin"], l).toBeTruthy();
+      expect(locale(l)["proof.delivery.builtin"], l).not.toMatch(/Instant|Fast|Sharp|Bonsai/);
     }
-  });
-
-  it("a later download does not hide the bundled line on iOS", () => {
-    const proof = readFileSync(join(SRC, "screens/Proof/Proof.tsx"), "utf8");
-    expect(proof).toContain('{Platform.OS === "ios" || !downloaded ? <Line text={Platform.OS === "android" ? t("proof.delivery.builtinPlay") : t("proof.delivery.builtin")}');
-    expect(proof).toContain('const downloaded = delivery?.status === "done" && delivery.source !== "bundled";');
+    expect(readFileSync(join(SRC, "screens/Proof/Proof.tsx"), "utf8")).toContain('<Line text={t("proof.delivery.builtin")} testID="proof-delivery-builtin" />');
   });
 });

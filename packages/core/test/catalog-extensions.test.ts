@@ -45,10 +45,10 @@ describe("F406 · the extension registry", () => {
     expect(extensionUrl(v, BUNDLED_MANIFEST.baseUrl)).toBe("https://models.inbornapp.com/v1/mmproj-Qwen3.5-0.8B-F16.gguf");
   });
 
-  it("ships the projector inside the iOS and Android apps and nowhere else; the index ships nowhere", () => {
+  it("no app package carries the projector or the index", () => {
     const v = findExtension("vision-qwen35")!;
     const e5 = findExtension("embed-e5")!;
-    expect(["ios", "android", "web", "desktop"].filter((p) => extensionBundledOn(v, p as never))).toEqual(["ios", "android"]);
+    expect(["ios", "android", "web", "desktop"].filter((p) => extensionBundledOn(v, p as never))).toEqual([]);
     expect(e5.bundledOn).toEqual([]);
   });
 

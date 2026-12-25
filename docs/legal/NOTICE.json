@@ -24,6 +24,12 @@
       "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue"
     },
     {
+      "id": "ternary-bonsai-2-4b", "group": "model", "name": "Ternary Bonsai 2 4B", "version": "GGUF Q2_0", "tier": "Writer",
+      "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf/blob/main/LICENSE",
+      "homepage": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf", "attribution": "Ternary Bonsai 2 by Prism ML, derived from Qwen3.5-4B, Copyright 2026 Alibaba Cloud, Apache License 2.0",
+      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue"
+    },
+    {
       "id": "qwen3.5-9b", "group": "model", "name": "Qwen3.5-9B", "version": "GGUF Q4_K_M", "tier": "Power",
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE",
       "homepage": "https://huggingface.co/Qwen/Qwen3.5-9B", "attribution": "Qwen3.5 by Alibaba Cloud (Qwen team), Apache License 2.0",

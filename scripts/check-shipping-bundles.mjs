@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 /**
  * Release gate: every shipping artifact present in this tree is free of the QA bridge (F299), and every store build
- * carries the models the catalog says it ships, byte for byte (F341): the iOS archive each `bundled` model as
- * `<App>.app/<id>.gguf`, the Android bundle the Play pack(s) of those same models, the first-run choice Play delivers
- * on demand. Instant's photo projector is one of them, so a build without it would answer the first photo with a
- * download offer.
+ * carries the models the catalog says it ships, byte for byte (F341): both platforms the speech files that come with the
+ * install, the iOS archive also each `bundled` model as `<App>.app/<id>.gguf`, the Android bundle every Play pack of the
+ * catalog, since a release build has no other way to bring one.
  *
  * scripts/check-qa-bridge.sh was run by hand by whoever remembered, so a future build could ship the bridge and
  * nothing would fail. This walks the artifact paths the builds actually write and runs that gate on each one, so
@@ -15,6 +14,7 @@
  *   node scripts/check-shipping-bundles.mjs <dir>      # gate one path (how the guard's own test watches it go red)
  *   node scripts/check-shipping-bundles.mjs --models <X.app|X.xcarchive|X.aab>   # the model gate alone, on one build
  *   INBORN_CATALOG=<manifest.json>                     # the catalog to gate against (tests); default: the bundled one
+ *   INBORN_SPEECH_FILES=<speech-files.json>            # the install's speech files (tests); default: apps/mobile's
  */
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -45,22 +45,21 @@ function expand({ path: rel, what, ext }) {
 
 const catalog = JSON.parse(readFileSync(process.env.INBORN_CATALOG || path.join(repo, "packages/core/src/catalog/manifest.json"), "utf8"));
 
-/** What each store build must carry: iOS every `bundled` model at the bundle root, Android the Play pack file(s) of the same models. */
+/** What each store build must carry beside the app: `bundled` models and speech files on iOS, every Play pack and the same speech files on Android. */
 function shippedModels() {
   const ios = [];
   const android = [];
   for (const m of catalog.models) {
     const parts = m.parts ?? [{ file: m.file, bytes: m.bytes, sha256: m.sha256 }];
-    const bundled = m.delivery.some((d) => d.kind === "bundled");
     for (const d of m.delivery) {
       if (d.kind === "bundled") ios.push({ id: m.id, entry: `${m.id}.gguf`, bytes: m.bytes, sha256: m.sha256 });
-      if (d.kind === "play-asset-pack" && bundled) {
+      if (d.kind === "play-asset-pack") {
         const part = parts.find((p) => p.file === d.file) ?? parts[0];
         android.push({ id: m.id, entry: `${d.pack}/assets/${d.file}`, bytes: part.bytes, sha256: part.sha256 });
       }
     }
   }
-  for (const f of JSON.parse(readFileSync(path.join(repo, "apps/mobile/speech-files.json"), "utf8"))) {
+  for (const f of JSON.parse(readFileSync(process.env.INBORN_SPEECH_FILES || path.join(repo, "apps/mobile/speech-files.json"), "utf8"))) {
     ios.push({ id: f.file, entry: f.file, bytes: f.bytes, sha256: f.sha256 });
     android.push({ id: f.file, entry: `base/assets/${f.file}`, bytes: f.bytes, sha256: f.sha256 });
   }

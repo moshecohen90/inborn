@@ -43,7 +43,7 @@ vi.mock("../../modules/asset-packs", () => ({
 }));
 
 const { PlayDelivery } = await import("./playDelivery");
-const instant = BUNDLED_MANIFEST.models.find((m) => m.id === "instant") as CatalogModel;
+const writer = BUNDLED_MANIFEST.models.find((m) => m.id === "writer") as CatalogModel;
 const packs = BUNDLED_MANIFEST.models.flatMap((m) => m.delivery.flatMap((d) => (d.kind === "play-asset-pack" ? [d.pack] : [])));
 
 beforeEach(() => {
@@ -53,32 +53,32 @@ beforeEach(() => {
 
 describe("PlayDelivery · Play's dialog approves only what the user tapped", () => {
   it("cancels every other pack waiting for the dialog before it opens", async () => {
-    states.set("inborn_model_fast", WAITING_FOR_WIFI).set("inborn_model_vision_fast", REQUIRES_USER_CONFIRMATION).set("inborn_model", REQUIRES_USER_CONFIRMATION);
-    await expect(new PlayDelivery(packs).deliver(instant, () => undefined)).rejects.toThrow("canceled");
+    states.set("inborn_model_parakeet", WAITING_FOR_WIFI).set("inborn_model_whisper_small", REQUIRES_USER_CONFIRMATION).set("inborn_model_writer", REQUIRES_USER_CONFIRMATION);
+    await expect(new PlayDelivery(packs).deliver(writer, () => undefined)).rejects.toThrow("canceled");
     const dialog = calls.indexOf("dialog");
     expect(dialog).toBeGreaterThan(-1);
-    expect(calls.slice(0, dialog)).toEqual(expect.arrayContaining(["cancel inborn_model_fast", "cancel inborn_model_vision_fast"]));
-    expect(calls).not.toContain("cancel inborn_model");
+    expect(calls.slice(0, dialog)).toEqual(expect.arrayContaining(["cancel inborn_model_parakeet", "cancel inborn_model_whisper_small"]));
+    expect(calls).not.toContain("cancel inborn_model_writer");
   });
 
   it("a request without a tap withdraws itself when Play wants a real download, and never opens the dialog", async () => {
-    await expect(new PlayDelivery(packs).deliver(instant, () => undefined, { silent: true })).rejects.toThrow("canceled");
-    expect(calls).toEqual(["fetch inborn_model", "cancel inborn_model"]);
+    await expect(new PlayDelivery(packs).deliver(writer, () => undefined, { silent: true })).rejects.toThrow("canceled");
+    expect(calls).toEqual(["fetch inborn_model_writer", "cancel inborn_model_writer"]);
   });
 
   it("holds a model only when Play reports every pack COMPLETED", async () => {
     const d = new PlayDelivery(packs);
-    expect(await d.heldOnDevice(instant)).toBe(false);
-    states.set("inborn_model", 4);
-    expect(await d.heldOnDevice(instant)).toBe(true);
-    states.set("inborn_model", WAITING_FOR_WIFI);
-    expect(await d.heldOnDevice(instant)).toBe(false);
+    expect(await d.heldOnDevice(writer)).toBe(false);
+    states.set("inborn_model_writer", 4);
+    expect(await d.heldOnDevice(writer)).toBe(true);
+    states.set("inborn_model_writer", WAITING_FOR_WIFI);
+    expect(await d.heldOnDevice(writer)).toBe(false);
   });
 
   it("leaves a pack Play is already downloading alone: the dialog cannot approve it", async () => {
-    states.set("inborn_model_fast", 2);
-    await expect(new PlayDelivery(packs).deliver(instant, () => undefined)).rejects.toThrow("canceled");
-    expect(calls).not.toContain("cancel inborn_model_fast");
+    states.set("inborn_model_parakeet", 2);
+    await expect(new PlayDelivery(packs).deliver(writer, () => undefined)).rejects.toThrow("canceled");
+    expect(calls).not.toContain("cancel inborn_model_parakeet");
   });
 });
 

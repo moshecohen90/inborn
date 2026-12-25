@@ -20,7 +20,7 @@
       "sha256": "56e4c6cfe73b0c82e3e82bc518d7591997e61d81f723fc41a586f4fa69ea2453",
       "path": "mmproj-Qwen3.5-0.8B-F16.gguf",
       "appliesTo": { "attachments": ["photo"], "mime": ["image/*"], "ext": [".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic", ".heif"], "features": ["chat-photos"], "models": ["instant"] },
-      "bundledOn": ["ios", "android"],
+      "bundledOn": [],
       "fallback": null
     },
     {

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, modelChoices, type CatalogModel, type DeviceProfile } from "@inborn/core";
+import { BUNDLED_MANIFEST, offeredOn, modelChoices, type CatalogModel, type DeviceProfile } from "@inborn/core";
 import { WEB_HERE, goodAtUses, recommendationKey } from "../../lib/modelSheetLines";
 
 /**
@@ -9,7 +9,7 @@ import { WEB_HERE, goodAtUses, recommendationKey } from "../../lib/modelSheetLin
  * The chip now opens the Model sheet. A unit test cannot render it in node, so the lines it prints are tested pure and
  * the wiring that puts it under the chip is asserted on the source.
  */
-const catalog = BUNDLED_MANIFEST.models;
+const catalog = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
 const byId = (id: string): CatalogModel => catalog.find((m) => m.id === id)!;
 const phone = (ramGB: number): DeviceProfile => ({ ramGB, deviceClass: "phone" });
 const choices = (over: { languageCode?: string | null; use?: "chat" | "code"; installed?: string[]; ramGB?: number } = {}) =>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, FIT_LANGUAGES, USE_CASES, chipClassFor, deviceRecommendation, goodAtAll, rankModels, recommendationIsWeak, weakestUse, type CatalogModel, type DeviceProfile, type RecommendInput } from "../src/index";
+import { BUNDLED_MANIFEST, offeredOn, FIT_LANGUAGES, USE_CASES, chipClassFor, deviceRecommendation, goodAtAll, rankModels, recommendationIsWeak, weakestUse, type CatalogModel, type DeviceProfile, type RecommendInput } from "../src/index";
 
-const catalog = BUNDLED_MANIFEST.models;
+const catalog = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
 const byId = (id: string): CatalogModel => catalog.find((m) => m.id === id)!;
 const phone = (ramGB: number): DeviceProfile => ({ ramGB, deviceClass: "phone" });
 const legacyPhone: DeviceProfile = { ramGB: 8, deviceClass: "phone", pro: true, chip: chipClassFor({ os: "android", ramGB: 8, chipName: "Snapdragon 845" }) };

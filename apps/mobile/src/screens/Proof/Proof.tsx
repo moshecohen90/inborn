@@ -70,8 +70,7 @@ export function Proof() {
             {downloaded && delivery ? (
               <Line mono={`${delivery.name} · ${formatModelBytes(delivery.totalBytes)}`} text={t(deliveryKey(delivery.source), { host: MODELS_HOST })} mark={deliveryHashChecked(delivery.source)} testID="proof-delivery" />
             ) : null}
-            {/* The iOS app itself carries Instant and its photo pack, so a later download must not hide that line. */}
-            {Platform.OS === "ios" || !downloaded ? <Line text={Platform.OS === "android" ? t("proof.delivery.builtinPlay") : t("proof.delivery.builtin")} testID="proof-delivery-builtin" /> : null}
+            <Line text={t("proof.delivery.builtin")} testID="proof-delivery-builtin" />
           </>
         )}
       </Section>

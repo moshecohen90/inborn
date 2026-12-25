@@ -210,7 +210,7 @@ export function VaultScreen({ onClose, onModelChanged, onUnlock, focus }: VaultS
   const hfPending = entries.filter((e) => e.hf && !installed(e));
   /* §7.8: the RECOMMENDED tag and the order inside each group follow the fit map for the chosen use + language on this device. */
   const room = vault.room();
-  const ranked = rankModels({ use: bestUses[0]!, uses: bestUses, languageCode: bestLanguage, device, installed: entries.filter((e) => e.state.kind === "ready").map((e) => e.model.id), catalog: vault.manifest.models, room });
+  const ranked = rankModels({ use: bestUses[0]!, uses: bestUses, languageCode: bestLanguage, device, installed: entries.filter((e) => e.state.kind === "ready").map((e) => e.model.id), catalog: vault.offered(), room });
   const rankOf = new Map(ranked.map((r, i) => [r.model.id, i]));
   const several = bestUses.length > 1;
   const anyGoodAtAll = ranked.some(goodAtAll);
@@ -220,7 +220,7 @@ export function VaultScreen({ onClose, onModelChanged, onUnlock, focus }: VaultS
   const byRank = (a: VaultEntry, b: VaultEntry) => (rankOf.get(a.model.id) ?? 99) - (rankOf.get(b.model.id) ?? 99);
   onDevice.sort(byRank);
   fits.sort(byRank);
-  const recommendInput = { use: bestUses[0]!, uses: bestUses, languageCode: bestLanguage, device, installed: [], catalog: vault.manifest.models, room };
+  const recommendInput = { use: bestUses[0]!, uses: bestUses, languageCode: bestLanguage, device, installed: [], catalog: vault.offered(), room };
   const top = deviceRecommendation(recommendInput);
   const spaceNote = recommendationRoomNote(recommendInput);
   /* With several uses and none good at all, the line under Best for says so; a RECOMMENDED tag would contradict it. */

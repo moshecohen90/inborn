@@ -948,7 +948,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
           .filter((e) => e.model.role === "chat" && !e.stray && e.state.kind === "ready")
           .map((e) => e.model.id);
         const turnUse = detectUse({ text: lastUser, personaId: persona.id, personaIcon: persona.icon, hasDocuments: docs.documents.length > 0 });
-        setPhotoAdvice(advisePhotoModel({ current: vault.model(model.id), use: turnUse, languageCode: detectLanguage(lastUser), device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.manifest.models, sees: modelHasVision }));
+        setPhotoAdvice(advisePhotoModel({ current: vault.model(model.id), use: turnUse, languageCode: detectLanguage(lastUser), device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.offered(), sees: modelHasVision }));
       }
       if (citations && isNotFoundReply(reply)) {
         reply = t("documents.notFound");
@@ -1420,7 +1420,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       .entries()
       .filter((e) => e.model.role === "chat" && !e.stray && e.state.kind === "ready")
       .map((e) => e.model.id);
-    return adviseModel({ current: vault.model(model.id), use, languageCode: adviceLanguage, device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.manifest.models });
+    return adviseModel({ current: vault.model(model.id), use, languageCode: adviceLanguage, device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.offered() });
   }, [lastUserText, model.id, use, adviceLanguage, tier]);
   const shownAdvice = useRef<string | null>(null);
   const adviceChat = chatRef.current ?? draftKey;
@@ -1474,7 +1474,7 @@ export function Chat({ store, chatId, incognito, onOpenChats, onChatCreated, per
       .entries()
       .filter((e) => e.model.role === "chat" && !e.stray && e.state.kind === "ready")
       .map((e) => e.model.id);
-    return betterForLanguage({ current: vault.model(model.id), use, languageCode: adviceLanguage, device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.manifest.models });
+    return betterForLanguage({ current: vault.model(model.id), use, languageCode: adviceLanguage, device: { ...vault.device, pro: tier !== "free" }, installed, catalog: vault.offered() });
   }, [adviceLanguage, model.id, use, browserPick, tier]);
   const personaName = persona.builtIn ? t(`persona.${persona.id.replace("builtin:", "")}`) : persona.name;
 

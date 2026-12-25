@@ -90,17 +90,17 @@ describe("F437 · the catalog and the registry agree on who sees", () => {
     expect(byId("sharp-phi").vision).toBe(false);
   });
 
-  it("the two new packs are the upstream F16 projectors, downloaded on demand everywhere, same bytes and hash as the catalog", () => {
+  it("the two new packs are the upstream F16 projectors, fetched over https on demand, same bytes and hash as the catalog", () => {
     expect(findExtension("vision-qwen35-2b")).toMatchObject({ file: "mmproj-Qwen3.5-2B-F16.gguf", bytes: FAST_PACK, sha256: "7035e9cb8d7c6a9681d07eef9a364783e86ea4cd73faab2eabb4f43a101830c7", path: "mmproj-Qwen3.5-2B-F16.gguf", bundledOn: [] });
     expect(findExtension("vision-qwen35-4b")).toMatchObject({ file: "mmproj-Qwen3.5-4B-F16.gguf", bytes: SHARP_PACK, sha256: "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864", path: "mmproj-Qwen3.5-4B-F16.gguf", bundledOn: [] });
     for (const id of ["vision-qwen35-2b", "vision-qwen35-4b"]) {
       expect(byId(id).role).toBe("vision");
       expect(byId(id).delivery.find((d) => d.kind === "https")).toEqual({ kind: "https", path: findExtension(id)!.file });
     }
-    /* Android has no INTERNET permission, so Fast's pack also comes as an on-demand Play pack; Sharp's is not shipped there. */
-    expect(byId("vision-qwen35-2b").delivery[0]).toEqual({ kind: "play-asset-pack", pack: "inborn_model_vision_fast", mode: "on-demand", file: "mmproj-Qwen3.5-2B-F16.gguf" });
-    expect(byId("vision-qwen35-4b").delivery).toHaveLength(1);
-    expect(findExtension("vision-qwen35")!.bundledOn).toEqual(["ios", "android"]);
+    for (const id of ["vision-qwen35", "vision-qwen35-2b", "vision-qwen35-4b"]) {
+      expect(byId(id).delivery).toHaveLength(1);
+      expect(findExtension(id)!.bundledOn).toEqual([]);
+    }
   });
 });
 

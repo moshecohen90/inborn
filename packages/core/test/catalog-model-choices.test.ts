@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, betterForLanguage, deviceRecommendation, modelChoices, pickDefault, recommendationRoomNote, type CatalogModel, type DeviceProfile, type ModelChoicesInput, type StorageRoom } from "../src/index";
+import { BUNDLED_MANIFEST, offeredOn, betterForLanguage, deviceRecommendation, modelChoices, pickDefault, recommendationRoomNote, type CatalogModel, type DeviceProfile, type ModelChoicesInput, type StorageRoom } from "../src/index";
 
-const catalog = BUNDLED_MANIFEST.models;
+const catalog = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
 const byId = (id: string): CatalogModel => catalog.find((m) => m.id === id)!;
 const phone = (ramGB: number): DeviceProfile => ({ ramGB, deviceClass: "phone" });
 const input = (over: Partial<ModelChoicesInput>): ModelChoicesInput => ({ use: "chat", languageCode: "en", device: phone(8), installed: ["instant"], currentId: "instant", catalog, ...over });

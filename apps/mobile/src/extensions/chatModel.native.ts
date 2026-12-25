@@ -10,7 +10,7 @@ export type SeeingModel = Pick<CatalogModel, "id" | "bytes" | "vision">;
 export const subscribeChatModels = (listener: () => void): (() => void) => getVault().subscribe(listener);
 
 /* A Pro model is never the way out for Free. */
-export const offeredChatModels = (pro: boolean): SeeingModel[] => getVault().manifest.models.filter((m) => m.role === "chat" && (pro || !m.proOnly));
+export const offeredChatModels = (pro: boolean): SeeingModel[] => getVault().offered().filter((m) => m.role === "chat" && (pro || !m.proOnly));
 
 export function chatModelState(id: string): ExtensionState {
   const vault = getVault();

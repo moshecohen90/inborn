@@ -1,6 +1,6 @@
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { BUNDLED_MANIFEST, adviseModel } from "@inborn/core";
+import { BUNDLED_MANIFEST, offeredOn, adviseModel } from "@inborn/core";
 
 /*
  * Round 127 (28.9 iPhone pass, free tier): documents on Instant showed "Install SHARP · 2.74 GB" as the card's only offer,
@@ -19,7 +19,7 @@ const { ModelAdviceCard } = await import("./ModelAdvice");
 const serverRenderer: string = "react-dom/server";
 const { renderToStaticMarkup } = (await import(serverRenderer)) as { renderToStaticMarkup: (el: ReactElement) => string };
 
-const catalog = BUNDLED_MANIFEST.models;
+const catalog = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
 const theme = new Proxy({}, { get: () => "#000" }) as never;
 const advice = (pro: boolean) =>
   adviseModel({ current: catalog.find((m) => m.id === "instant"), use: "documents", languageCode: "en", device: { ramGB: 6, deviceClass: "phone", pro }, installed: ["instant"], catalog })!;
