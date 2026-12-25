@@ -18,6 +18,7 @@ import { WebShell } from "../web/WebShell";
 import { useShareTarget } from "../share";
 import { useDocumentDrop } from "../documents/drop";
 import { queueDroppedPaths } from "../documents/dropQueue";
+import { chatPath, openChatRoute } from "../lib/chatPath";
 import { closeOpenSheets } from "../lib/openSheets";
 import { WideShell } from "../components/shell/WideShell";
 import { CommandPalette } from "../components/shell/CommandPalette";
@@ -70,7 +71,8 @@ function Shell() {
   const segments = useSegments();
   const fullBleed = segments[0] === "legal" || segments[0] === "lock";
   const wide = isWide(mode) && !fullBleed;
-  const sidebar = useSidebarOpen();
+  /* The sidebar lists chats: on a tablet they are one room of the app, so it stands only there. */
+  const sidebar = useSidebarOpen() && (chatPath() === "/" || segments[0] === "chat");
   const [palette, setPalette] = useState(false);
   useDesktopKeys(wide);
   useEffect(() => {
@@ -91,7 +93,7 @@ function Shell() {
   useShareTarget((payload) => {
     closeOpenSheets();
     openShared(payload);
-    if (router.canGoBack()) router.dismissTo("/");
+    openChatRoute(router);
   });
   /* §8.9: a file dropped anywhere on the desktop window is a document; the library screen takes it from here. */
   useDocumentDrop(

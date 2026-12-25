@@ -1,0 +1,139 @@
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import type { AskedLine } from "@inborn/core";
+import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
+import { SafetyCard } from "../../components/chat/SafetyCard";
+import { Sheet, SheetItem } from "../../components/chat/Sheet";
+import { shape } from "../../components/chat/styles";
+import { Button, MonoLabel } from "../../components/shell/primitives";
+import { useTheme } from "../../lib/theme";
+import type { RecordingsService } from "../../recordings/service";
+import { useWriter } from "../../recordings/useWriter";
+import { useType } from "../../services/type";
+import { Quote } from "../item/Quote";
+import { WriterCard } from "../item/WriterCard";
+import { useAsk, type Asked } from "./useAsk";
+
+/** What the questions are about: one recording, one paper, or everything that was kept. */
+export type AskScope = "talk" | "paper" | "all";
+
+const EXAMPLES: Record<AskScope, readonly string[]> = {
+  talk: ["ask.example.decided", "ask.example.mine", "ask.example.dates"],
+  paper: ["ask.example.want", "ask.example.when", "ask.example.cost"],
+  all: ["ask.example.decided", "ask.example.mine", "ask.example.dates"],
+};
+
+interface Props {
+  visible: boolean;
+  onClose: () => void;
+  service: RecordingsService;
+  ids: readonly string[];
+  scope: AskScope;
+  place: (line: AskedLine) => string;
+  /** The item a line is from, where the answer may stand on several. */
+  from?: (line: AskedLine) => string;
+  onSource: (line: AskedLine) => void;
+}
+
+/** A question about what was kept. Stays mounted while closed, so an answer is still there after its line was played. */
+export function AskSheet({ visible, onClose, service, ids, scope, place, from, onSource }: Props) {
+  const theme = useTheme();
+  const type = useType();
+  const { t } = useTranslation();
+  const writer = useWriter();
+  const { entries, ask, stop, busy } = useAsk(service, ids);
+  const [text, setText] = useState("");
+  const send = (question: string) => {
+    if (!question.trim() || busy) return;
+    setText("");
+    ask(question.trim());
+  };
+  return (
+    <Sheet visible={visible} onClose={onClose} title={t(scope === "all" ? "ask.all.title" : "ask.title")} testID="ask-sheet">
+      {writer.kind !== "ready" ? (
+        <View style={styles.body}>
+          <WriterCard view={writer} title={t("ask.writer")} arriving={t("ask.arriving")} />
+        </View>
+      ) : (
+        <View style={styles.body}>
+          <View style={[shape.field, styles.field, { backgroundColor: theme.well, borderColor: theme.border }]}>
+            <TextInput
+              testID="ask-input"
+              value={text}
+              onChangeText={setText}
+              onSubmitEditing={() => send(text)}
+              submitBehavior="submit"
+              returnKeyType="send"
+              multiline
+              placeholder={t("ask.placeholder")}
+              placeholderTextColor={theme.text3}
+              accessibilityLabel={t("ask.placeholder")}
+              style={[type.body, styles.input, { color: theme.text }]}
+            />
+            {busy ? (
+              <Round testID="ask-stop" icon="stop" label={t("recorder.stop")} onPress={stop} />
+            ) : (
+              <Round testID="ask-send" icon="arrowUp" label={t("ask.send")} disabled={!text.trim()} onPress={() => send(text)} />
+            )}
+          </View>
+          {entries.length ? (
+            entries.map((e) => <Answer key={e.key} entry={e} scope={scope} place={place} from={from} onSource={onSource} onRetry={() => send(e.question)} />)
+          ) : (
+            <View style={styles.examples}>
+              {EXAMPLES[scope].map((key) => (
+                <SheetItem key={key} testID={key} label={t(key)} onPress={() => send(t(key))} />
+              ))}
+            </View>
+          )}
+          {entries.some((e) => e.state === "done") ? <Text style={[type.caption, { color: theme.text3 }]}>{`${t("ask.notice")} ${t("ask.notSaved")}`}</Text> : null}
+        </View>
+      )}
+    </Sheet>
+  );
+}
+
+interface AnswerProps extends Pick<Props, "scope" | "place" | "from" | "onSource"> {
+  entry: Asked;
+  onRetry: () => void;
+}
+
+function Answer({ entry, scope, place, from, onSource, onRetry }: AnswerProps) {
+  const theme = useTheme();
+  const type = useType();
+  const { t } = useTranslation();
+  const [careSeen, setCareSeen] = useState(false);
+  const { state, text, sources, care } = entry;
+  const said = state === "none" ? t(`ask.none.${scope}`) : state === "failed" ? t("ask.failed") : state === "refused" ? t("chat.familySafe.refused") : state === "replaced" ? t("chat.familySafe.replaced") : text || t("ask.writing");
+  return (
+    <View testID="ask-answer" style={styles.answer}>
+      {care && !careSeen ? <SafetyCard resources={care} onDismiss={() => setCareSeen(true)} /> : null}
+      <MonoLabel>{entry.question}</MonoLabel>
+      <Text selectable aria-live="polite" style={[type.body, { color: text ? theme.text : theme.text2 }]}>
+        {said}
+      </Text>
+      {sources.map((l) => (
+        <Quote key={`${l.recordingId}-${l.no}`} testID={`source-${l.no}`} text={l.text} place={place(l)} from={from?.(l)} onPress={() => onSource(l)} />
+      ))}
+      {state === "failed" ? <Button testID="ask-retry" variant="secondary" title={t("vault.retry")} onPress={onRetry} /> : null}
+    </View>
+  );
+}
+
+function Round({ icon, label, onPress, disabled, testID }: { icon: "stop" | "arrowUp"; label: string; onPress: () => void; disabled?: boolean; testID: string }) {
+  const theme = useTheme();
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4} style={[styles.round, { backgroundColor: theme.ctaFill, opacity: disabled ? 0.4 : 1 }]}>
+      <Icon name={icon} size={18} color={theme.ctaText} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { paddingHorizontal: 12, gap: 20, paddingBottom: 8 },
+  field: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  input: { flex: 1, minHeight: 36, maxHeight: 120, paddingVertical: 6 },
+  round: { width: MIN_TOUCH - 8, height: MIN_TOUCH - 8, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  examples: { marginHorizontal: -12 },
+  answer: { gap: 10 },
+});

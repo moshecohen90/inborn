@@ -31,6 +31,8 @@ export interface Prefs {
   autoPower: boolean;
   neverAutoSwitch: boolean;
   wifiOnly: boolean;
+  /** Was asked once to tell the people in the room before recording them. */
+  toldAboutRecording: boolean;
   meter: MeterState;
 }
 
@@ -50,6 +52,7 @@ export const defaultPrefs = (now: number): Prefs => ({
   autoPower: true,
   neverAutoSwitch: false,
   wifiOnly: true,
+  toldAboutRecording: false,
   meter: { outBytes: 0, inBytes: 0, lastTx: 0, lastRx: 0, since: now },
 });
 

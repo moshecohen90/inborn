@@ -1,0 +1,30 @@
+import { PAGE_MS, clock, isPaper, pageAt, type Recording } from "@inborn/core";
+import type { RecordingsState } from "../../recordings/service";
+import { formatWhen } from "../../lib/when";
+
+type T = (key: string, options?: Record<string, unknown>) => string;
+
+const size = (t: T, r: Recording) => (isPaper(r) ? t("documents.pages", { count: Math.round(r.durationMs / PAGE_MS) }) : clock(r.durationMs));
+const join = (parts: (string | false | null)[]) => parts.filter(Boolean).join(" · ");
+
+/** What the worker is doing with this item right now, in a few words. */
+export function liveState(t: T, r: Recording, state: Pick<RecordingsState, "live" | "work">): string | null {
+  if (state.live?.id === r.id) return t(state.live.paused ? "recorder.paused" : "recorder.recording");
+  if (state.work?.id !== r.id) return null;
+  return state.work.step === "notes" ? t("home.meta.notes") : t("home.meta.writing", { percent: Math.floor(state.work.share * 100) });
+}
+
+/** One line under the title in the list: when, how long, and either what is happening or what is still to do. */
+export function rowMeta(t: T, locale: string, r: Recording, state: Pick<RecordingsState, "live" | "work">): string {
+  const live = liveState(t, r, state);
+  return join([r.origin === "sample" ? t("home.example") : formatWhen(r.createdAt, locale), r.stage !== "recording" && size(t, r), live ?? (r.openTasks > 0 && t("home.meta.tasks", { count: r.openTasks }))]);
+}
+
+/** The line under the title on the item page. A language we have no name for is left out. */
+export function pageMeta(t: T, locale: string, r: Recording): string {
+  const language = r.language ? t(`language.${r.language}`, { defaultValue: "" }) : "";
+  return join([r.origin === "sample" ? t("home.example") : new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(r.createdAt)), size(t, r), language]);
+}
+
+/** Where a line stands: the minute of a recording, the page of a paper. */
+export const placeIn = (t: T, r: Recording, ms: number): string => (isPaper(r) ? t("item.page", { page: pageAt(ms) }) : clock(ms));

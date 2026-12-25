@@ -110,7 +110,7 @@ describe("F346 · 'install X' lands on X's card", () => {
     expect(chat).toContain("<ExtensionHoldCard extensionId={EMBED_MODEL_ID}");
     expect(src("../../components/chat/ExtensionHoldCard.tsx")).toContain("installExtension(ext.id, userTap(ext.bytes))");
     expect(chat).not.toMatch(/onOpenVault\?\.\(\)/);
-    expect(src("../../app/index.tsx")).toContain('params: { focus } } : "/vault"');
+    expect(src("../ChatRoute.tsx")).toContain('params: { focus } } : "/vault"');
   });
   it("the size in the attach sheet comes from the catalog, not a typed '205 MB'", () => {
     expect(src("../Chat.tsx")).not.toContain('"205 MB"');

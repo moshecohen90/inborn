@@ -195,6 +195,8 @@ export interface ChatProps {
   /** Null until the first message creates the chat. */
   chatId: string | null;
   onOpenChats: () => void;
+  /** The way back to the recordings, where those are the first screen. */
+  onHome?: () => void;
   onChatCreated: (chatId: string) => void;
   /** Desktop menu / hardware keyboard (§14.4): ⌘N lands here when this screen is the one in front. */
   onNewChat?: () => void;
@@ -229,7 +231,7 @@ const NO_SNOOZE: readonly string[] = [];
 
 const CONTINUE_PROMPT = CONTINUE_INSTRUCTION;
 
-export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onOpenDocuments, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
+export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewChat, onOpenDocuments, onOpenPaywall, onOpenVault, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
   const type = useType();
   const fontScale = useFontScale();
   const { t, i18n } = useTranslation();
@@ -1692,9 +1694,16 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, onNewChat, onO
         {wide && sidebar ? (
           <View style={styles.headerBtn} />
         ) : (
-          <Pressable testID="open-chats" accessibilityRole="button" onPress={wide ? () => setSidebarOpen(true) : onOpenChats} hitSlop={8} style={styles.headerBtn}>
-            <Text style={[type.body, { color: theme.text2 }]}>{t("chats.title")}</Text>
-          </Pressable>
+          <View style={styles.headerStart}>
+            {onHome ? (
+              <Pressable testID="chat-home" accessibilityRole="button" accessibilityLabel={t("a11y.back")} onPress={onHome} style={styles.headerBtn}>
+                <Icon name="chevronLeft" size={24} color={theme.text2} />
+              </Pressable>
+            ) : null}
+            <Pressable testID="open-chats" accessibilityRole="button" onPress={wide ? () => setSidebarOpen(true) : onOpenChats} hitSlop={onHome ? undefined : 8} style={styles.headerBtn}>
+              <Text style={[type.body, { color: theme.text2 }]}>{t("chats.title")}</Text>
+            </Pressable>
+          </View>
         )}
         <View style={styles.sealWrap}>
           <Seal size={28} color={theme.sealed} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={busy || summarizing} label={sealLabel} />
@@ -2185,6 +2194,7 @@ const styles = StyleSheet.create({
   sealLabel: { flexShrink: 1 },
   overlayTop: { position: "absolute", top: 0, left: 0, right: 0 },
   overlayBottom: { position: "absolute", bottom: 0, left: 0, right: 0 },
+  headerStart: { flexDirection: "row", alignItems: "center" },
   headerBtn: { minWidth: 44, minHeight: 44, justifyContent: "center" },
   sealWrap: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
   centered: { textAlign: "center", paddingTop: 4, paddingHorizontal: 16 },
