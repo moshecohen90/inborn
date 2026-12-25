@@ -800,6 +800,7 @@
   "ask.writing": "답을 쓰는 중",
   "ask.notSaved": "답은 저장되지 않아요.",
   "ask.notice": "{device, select, phone {이 휴대폰} tablet {이 태블릿} computer {이 컴퓨터} other {이 기기}}에서 AI가 썼어요. 표시된 부분과 대조해 보세요.",
+  "ask.noSource": "이 답을 뒷받침하는 줄이 없어요. 쓰기 전에 직접 확인하세요.",
   "ask.writer": "보관한 내용에 대한 답",
   "ask.arriving": "파일이 도착하면 질문할 수 있어요.",
   "ask.example.decided": "무엇이 결정됐나요?",

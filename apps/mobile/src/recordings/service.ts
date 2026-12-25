@@ -450,10 +450,10 @@ export class RecordingsService {
     const out: AskSource[] = [];
     for (const r of this.state.recordings) {
       if (!ids.includes(r.id)) continue;
-      const { lines: all, papers } = await this.read(r.id);
+      const { lines: all, papers, notes } = await this.read(r.id);
       const lines = isDictated(r) ? all.filter((l) => l.clean).map((l) => ({ ...l, text: l.clean! })) : all;
       const attached = papers.filter((p) => p.text).map((p) => ({ name: p.name, text: p.text }));
-      if (lines.length || attached.length) out.push({ recordingId: r.id, title: r.title, when: this.d.dateTitle(r.createdAt), lines, papers: attached, paper: isPaper(r) });
+      if (lines.length || attached.length) out.push({ recordingId: r.id, title: r.title, when: this.d.dateTitle(r.createdAt), lines, papers: attached, paper: isPaper(r), notes: notes ? { summary: notes.summary, items: notes.items } : undefined });
     }
     return out;
   }

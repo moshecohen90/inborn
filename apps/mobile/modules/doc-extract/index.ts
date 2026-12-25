@@ -1,10 +1,13 @@
 import { requireOptionalNativeModule } from "expo";
+import type { TextPiece } from "@inborn/core";
 
 /** Page text from the native PDF stack: PDFKit on iOS, pdfbox-android on Android. */
 export interface NativePageText {
   text: string;
   /** No text layer on the page (a scan); the caller may render + OCR it. */
   needsOcr: boolean;
+  /** Its printed lines with their places, where `text` may be out of order (iOS). */
+  pieces?: TextPiece[];
 }
 
 export interface NativeOpened {
@@ -15,6 +18,8 @@ export interface NativeOpened {
 export interface NativeOcrResult {
   text: string;
   confidence: number;
+  /** What was found where; absent when only plain text came back (Hebrew on iOS). */
+  pieces?: TextPiece[];
 }
 
 interface NativeDocExtract {

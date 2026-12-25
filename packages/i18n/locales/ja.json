@@ -800,6 +800,7 @@
   "ask.writing": "答えを書いています",
   "ask.notSaved": "答えは保存されません。",
   "ask.notice": "{device, select, phone {このスマホ} tablet {このタブレット} computer {このパソコン} other {このデバイス}}でAIが書きました。表示された箇所と照らし合わせてください。",
+  "ask.noSource": "この答えの根拠になる行は見つかりません。使う前にご自身で確認してください。",
   "ask.writer": "残したものについての答え",
   "ask.arriving": "ファイルが届いたら質問できます。",
   "ask.example.decided": "何が決まった？",

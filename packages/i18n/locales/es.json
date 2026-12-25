@@ -800,6 +800,7 @@
   "ask.writing": "Escribiendo la respuesta",
   "ask.notSaved": "Las respuestas no se guardan.",
   "ask.notice": "Escrito por IA {device, select, phone {en este teléfono} tablet {en esta tableta} computer {en esta computadora} other {en este dispositivo}}. Compáralo con las líneas que se muestran.",
+  "ask.noSource": "Ninguna línea respalda esta respuesta. Compruébala antes de usarla.",
   "ask.writer": "Respuestas sobre lo que guardaste",
   "ask.arriving": "Podrás preguntar cuando el archivo esté aquí.",
   "ask.example.decided": "¿Qué se decidió?",

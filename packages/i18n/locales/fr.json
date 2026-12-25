@@ -800,6 +800,7 @@
   "ask.writing": "Rédaction de la réponse",
   "ask.notSaved": "Les réponses ne sont pas gardées.",
   "ask.notice": "Écrit par une IA {device, select, phone {sur ce téléphone} tablet {sur cette tablette} computer {sur cet ordinateur} other {sur cet appareil}}. À vérifier avec les lignes affichées.",
+  "ask.noSource": "Aucune ligne n'appuie cette réponse. Vérifiez-la avant de l'utiliser.",
   "ask.writer": "Des réponses sur ce que vous avez gardé",
   "ask.arriving": "Vous pourrez poser vos questions quand le fichier sera là.",
   "ask.example.decided": "Qu'est-ce qui a été décidé ?",

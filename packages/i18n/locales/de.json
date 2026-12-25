@@ -800,6 +800,7 @@
   "ask.writing": "Antwort wird geschrieben",
   "ask.notSaved": "Antworten werden nicht gespeichert.",
   "ask.notice": "Von KI {device, select, phone {auf diesem Telefon} tablet {auf diesem Tablet} computer {auf diesem Computer} other {auf diesem Gerät}} geschrieben. Prüf es an den gezeigten Stellen.",
+  "ask.noSource": "Keine Stelle belegt diese Antwort. Prüf sie selbst, bevor du sie verwendest.",
   "ask.writer": "Antworten zu dem, was du behalten hast",
   "ask.arriving": "Du kannst fragen, sobald die Datei da ist.",
   "ask.example.decided": "Was wurde beschlossen?",

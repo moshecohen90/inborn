@@ -115,6 +115,11 @@ function Answer({ entry, scope, place, from, onSource, onRetry }: AnswerProps) {
       {sources.map((l) => (
         <Quote key={`${l.recordingId}-${l.no}`} testID={`source-${l.no}`} text={l.text} place={place(l)} from={from?.(l)} onPress={() => onSource(l)} />
       ))}
+      {state === "done" && !sources.length ? (
+        <Text testID="ask-no-source" style={[type.bodySmall, { color: theme.text2 }]}>
+          {t("ask.noSource")}
+        </Text>
+      ) : null}
       {state === "failed" ? <Button testID="ask-retry" variant="secondary" title={t("vault.retry")} onPress={onRetry} /> : null}
     </View>
   );

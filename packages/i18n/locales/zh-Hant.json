@@ -800,6 +800,7 @@
   "ask.writing": "正在寫答案",
   "ask.notSaved": "答案不會儲存。",
   "ask.notice": "由 AI 在{device, select, phone {這支手機} tablet {這台平板} computer {這台電腦} other {這台裝置}}上撰寫。請對照列出的原句確認。",
+  "ask.noSource": "沒有任何一行可以佐證這個回答。使用前請自行核對。",
   "ask.writer": "根據你保留的內容回答",
   "ask.arriving": "檔案到了就可以提問。",
   "ask.example.decided": "決定了什麼？",

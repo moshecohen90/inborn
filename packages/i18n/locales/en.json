@@ -800,6 +800,7 @@
   "ask.writing": "Writing the answer",
   "ask.notSaved": "Answers are not saved.",
   "ask.notice": "Written by AI on this {device}. Check it against the lines shown.",
+  "ask.noSource": "No line backs this answer. Check it yourself before you use it.",
   "ask.writer": "Answers about what you kept",
   "ask.arriving": "You can ask when the file is here.",
   "ask.example.decided": "What was decided?",
