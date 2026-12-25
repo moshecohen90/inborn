@@ -577,7 +577,7 @@ Dictation is free for everyone and always runs on the device. Nothing opens a so
   `images_json`, IndexedDB, Tauri; contract test), `limits().imagesPerMessage`.
 - **Dictation** (`apps/mobile/src/voice/`): one tap on the mic → `expo-speech-recognition` with `requiresOnDeviceRecognition: true` when the
   phone has the pack for the locale, else (Android 12 and older, no pack, dictation switched off) whisper base takes over in the same tap.
-- **Whisper base + Silero VAD** ship inside the app (`apps/mobile/speech-files.json`, `scripts/fetch-speech.mjs`,
+- **Whisper base + Silero VAD** ship inside the app (`apps/mobile/speech-files.json`, `scripts/fetch-shipped-files.mjs`,
   `plugins/withBundledSpeech.js`; 61 MB): dictation and the first recording work with no download. The better listeners
   (`speech-parakeet`, `speech-whisper-small`) are on-demand catalog models used by `src/recordings`.
 - **Read aloud**: the message action now speaks through `expo-speech` sentence by sentence; "Stop reading" while it runs.

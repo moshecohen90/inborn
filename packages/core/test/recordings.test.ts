@@ -5,6 +5,7 @@ import {
   appendLines,
   askPlan,
   clock,
+  estimateRagTokens,
   exportRecording,
   FREE_WRITTEN_MS,
   isPhantom,
@@ -146,6 +147,11 @@ describe("notes", () => {
     expect(sourceLines("재시험은 12 월 2 일 아침 8 시에 이루어집니다", 2, exam)).toEqual([2]);
     expect(sourceLines("계산기와 신분증을 준비하세요", 3, exam)).toEqual([3]);
     expect(sourceLines("재시험은 12 월 5 일 저녁에 있습니다", 2, talk(["안녕하세요.", "반갑습니다."]))).toEqual([]);
+  });
+
+  it("drops an item that is only a line number", () => {
+    const part = readPart(JSON.stringify({ summary: "", items: [{ kind: "task", text: "324", line: 6 }, { kind: "task", text: "Book a blood test.", line: 6 }] }), visit);
+    expect(part.items.map((i) => i.text)).toEqual(["Book a blood test."]);
   });
 
   it("reads a reply cut off by its token cap", () => {
@@ -305,6 +311,17 @@ describe("questions", () => {
     expect(plan.refs.map((r) => r.recordingId)).toContain("b");
     expect(plan.refs.length).toBeLessThan(400);
     expect(askPlan("Zanzibar?", [{ ...source, lines: filler }], null)).toBeNull();
+  });
+
+  it("reads what was said around a match, in the same recording and within the budget", () => {
+    const chat = (n: number) => Array.from({ length: n }, (_, i) => `We talked for a while about the garden in week ${i}.`);
+    const quote = talk([...chat(300), "So, about the boiler.", "The plumber came on Monday.", "He wants nineteen hundred for it.", ...chat(300)]);
+    const plan = askPlan("What did we say about the boiler?", [{ ...source, lines: talk(chat(5)) }, { recordingId: "b", title: "House", when: "3 May", lines: quote }], "en", 1200)!;
+    expect(plan.refs.map((r) => r.text)).toContain("He wants nineteen hundred for it.");
+    expect(plan.refs.length).toBeGreaterThan(30);
+    expect(plan.refs.reduce((n, l) => n + estimateRagTokens(l.text) + 6, 0)).toBeLessThanOrEqual(1200);
+    const boiler = plan.refs.filter((r) => r.recordingId === "b").map((r) => r.no);
+    expect(boiler).toEqual([...boiler].sort((x, y) => x - y));
   });
 });
 

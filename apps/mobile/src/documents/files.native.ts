@@ -75,7 +75,7 @@ export function copyIntoLibrary(sourceUri: string, id: string, name: string): st
   const ext = name.includes(".") ? name.slice(name.lastIndexOf(".")).toLowerCase() : "";
   const dest = new File(documentsDir(), `${id}${ext}`);
   if (dest.exists) dest.delete();
-  fileOf(sourceUri).copy(dest);
+  fileOf(sourceUri).copySync(dest);
   return storedDocPath(dest.uri);
 }
 

@@ -1,7 +1,9 @@
 import { DocxExtractor, ExtractError, HtmlExtractor, TextFileExtractor, XlsxExtractor, type DocKind, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
+import { getLocales } from "expo-localization";
 import { closePdf, hasDocExtract, ocrEngine, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
 import { uprightPhoto } from "../images/pick";
 import { deleteFile, readBytes } from "./files";
+import { readInItsLanguage, scanLanguages } from "./scanLanguages";
 
 const reasonOf = (e: unknown): ExtractError => {
   const code = (e as { code?: string }).code ?? "";
@@ -58,7 +60,7 @@ export const readsPhotos = (): boolean => hasDocExtract();
 /** Every picture handed over is a temporary copy of one page, so it goes once it has been read. */
 const readAndDelete: Ocr["recognize"] = async (uri, languages) => {
   try {
-    return await recognizeText(uri, languages);
+    return await readInItsLanguage((asked) => recognizeText(uri, asked), languages, await ocrLanguages());
   } finally {
     deleteFile(uri);
   }
@@ -69,7 +71,7 @@ export function nativeOcr(): Ocr | null {
   if (!hasDocExtract()) return null;
   return {
     id: ocrEngine(),
-    languages: ocrLanguages,
+    languages: async () => scanLanguages(getLocales().map((l) => l.languageTag), await ocrLanguages()),
     recognize: readAndDelete,
   };
 }
