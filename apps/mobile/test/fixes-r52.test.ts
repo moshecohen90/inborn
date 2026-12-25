@@ -138,8 +138,10 @@ describe("F245, F252, F253, F254 · the rest of the review", () => {
     expect(docs).toMatch(/<View pointerEvents="none" style=\{styles\.titleWrap\}>/);
   });
 
-  it("the web paywall's bullets carry the same mark as the native card's", () => {
-    expect(source("screens/paywall/WebStoreBlock.tsx")).toMatch(/<Icon name="check"/);
+  it("the web paywall and the native card draw their lines from one component", () => {
+    expect(source("screens/paywall/WebStoreBlock.tsx")).toContain("<ValueLines");
+    expect(source("screens/paywall/PaywallScreen.tsx")).toContain("<ValueLines");
+    expect(source("screens/paywall/ValueLines.tsx")).toMatch(/<Icon name="check"/);
   });
 
   it("the proof screen draws its mark instead of a character no shipped face has", () => {
