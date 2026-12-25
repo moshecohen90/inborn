@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { clock, isPaper, type AskedLine, type Recording, type TranscriptLine } from "@inborn/core";
+import { clock, formOf, FORMS, isDictated, isPaper, type AskedLine, type FormId, type Recording, type TranscriptLine } from "@inborn/core";
 import { Icon, MIN_TOUCH, type IconName } from "@inborn/ui";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
@@ -18,16 +18,21 @@ import { useItem } from "../../recordings/useItem";
 import { useListener } from "../../recordings/useListener";
 import { usePlayer } from "../../recordings/usePlayer";
 import { useWriter } from "../../recordings/useWriter";
+import { useAppServices } from "../../services/AppServices";
 import { useType } from "../../services/type";
 import { AskSheet } from "../ask/AskSheet";
 import { pageMeta, placeIn } from "../home/meta";
 import { Card } from "./Card";
+import { Document } from "./Document";
 import { DownloadCard } from "./DownloadCard";
+import { FormChips } from "./FormChips";
+import { FormsSheet } from "./FormsSheet";
 import { ItemMenu } from "./Menu";
 import { Notes } from "./Notes";
 import { PlayerBar } from "./PlayerBar";
 import { ShareSheet } from "./ShareSheet";
 import { StatusCard } from "./StatusCard";
+import { cleanLines } from "./textBlocks";
 import { Transcript } from "./Transcript";
 import { lockedMinutes, statusOf } from "./status";
 
@@ -57,7 +62,8 @@ interface ItemProps {
   line: number | null;
 }
 
-type Tab = "notes" | "text";
+/** What was made of it, or every word as it was said. */
+type Tab = "made" | "text";
 
 function Item({ service, state, row, written, line }: ItemProps) {
   const theme = useTheme();
@@ -68,14 +74,18 @@ function Item({ service, state, row, written, line }: ItemProps) {
   const { tier } = useEntitlement();
   const { id } = row;
   const paper = isPaper(row);
+  const dictated = isDictated(row);
   const own = row.origin !== "sample" && !paper;
   const itemTier = service.tierOf(id);
   const writer = useWriter();
   const listener = useListener(own ? row.language : null);
   const player = usePlayer(row.audio ? service.path(row.audio) : null, row.durationMs);
-  const [tab, setTab] = useState<Tab>(line ? "text" : "notes");
+  const { prefs, updatePrefs } = useAppServices();
+  const [tab, setTab] = useState<Tab>(line === null || dictated ? "made" : "text");
+  /* A search result is a sentence: it is shown in the text, not in a document made of it. */
+  const [picked, setPicked] = useState<FormId | "base" | null>(line === null ? null : "base");
   const [marked, setMarked] = useState(line);
-  const [sheet, setSheet] = useState<"ask" | "share" | "menu" | null>(null);
+  const [sheet, setSheet] = useState<"ask" | "share" | "menu" | "forms" | null>(null);
   const [ids] = useState([id]);
   const cut = useCutShort(service, state, id);
   const closeSheet = () => setSheet(null);
@@ -103,7 +113,22 @@ function Item({ service, state, row, written, line }: ItemProps) {
     afterSheetClose(() => show(l));
   };
 
+  const forms = written?.forms ?? [];
+  const form = picked === "base" ? null : (forms.find((f) => f.form === picked) ?? forms.at(-1) ?? null);
+  const missing = paper || writer.kind === "none" || !lines.length ? [] : FORMS.filter((f) => !forms.some((x) => x.form === f.id));
+  const make = (id: FormId) => {
+    closeSheet();
+    setTab("made");
+    setPicked(id);
+    if (row.origin === "dictation" && prefs.dictationForm === null) updatePrefs({ dictationForm: id });
+    void service.askForm(row.id, id);
+  };
+
   const noted = !!written?.notes || !!written?.draft?.parts.length;
+  const tabbed = dictated ? !!lines.length : noted || !!forms.length;
+  const made = tabbed && tab === "made";
+  const base = t(dictated ? "form.clean" : "item.notes");
+  const clean = useMemo(() => (dictated ? cleanLines(lines) : lines), [dictated, lines]);
   const status = statusOf(row, written, state, itemTier, writer);
   const locked = lockedMinutes(row, itemTier);
   const gift = state.gift === id && tier === "free" && row.stage === "ready" && !status;
@@ -157,23 +182,31 @@ function Item({ service, state, row, written, line }: ItemProps) {
       <BannerSpacer />
       <View style={[styles.fixed, { maxWidth }]}>
         {row.audio ? <PlayerBar player={player} peaks={row.peaks} /> : null}
-        {noted ? (
+        {tabbed ? (
           <Segmented
             testID="item-tabs"
             options={[
-              { value: "notes", label: t("item.notes") },
-              { value: "text", label: t(paper ? "item.paper.text" : "item.section.transcript") },
+              { value: "made", label: forms.length ? t("item.document") : base },
+              { value: "text", label: t(paper ? "item.paper.text" : dictated ? "item.asSpoken" : "item.section.transcript") },
             ]}
             value={tab}
             onChange={setTab}
           />
         ) : null}
+        {made && dictated && !forms.length && missing.length ? <Button testID="make-form" variant="secondary" title={t("form.make")} onPress={() => setSheet("forms")} /> : null}
+        {made && (forms.length || (!dictated && missing.length)) ? (
+          <FormChips base={base} forms={forms.map((f) => f.form)} shown={form?.form ?? null} onShow={(f) => setPicked(f ?? "base")} onMore={missing.length ? () => setSheet("forms") : undefined} />
+        ) : null}
       </View>
       <View style={styles.flex}>
-        {noted && tab === "notes" ? (
-          <Notes {...page} written={written!} onTick={(item, done) => void service.tick(id, item, done)} onDrop={(item) => void service.dropItem(id, item)} />
+        {!made ? (
+          <Transcript key="spoken" {...page} lines={lines} marked={marked} onCorrect={dictated ? undefined : (no, text) => void service.correct(id, no, text)} />
+        ) : form ? (
+          <Document key={form.form} {...page} form={form} lines={lines} onEdit={(item, change) => void service.editForm(id, form.form, item, change)} />
+        ) : dictated ? (
+          <Transcript key="clean" {...page} lines={clean} marked={marked} onCorrect={(no, text) => void service.correct(id, no, text)} onStrike={(no) => void service.strike(id, no)} />
         ) : (
-          <Transcript {...page} lines={lines} marked={marked} onCorrect={(no, text) => void service.correct(id, no, text)} />
+          <Notes {...page} written={written!} onTick={(item, done) => void service.tick(id, item, done)} onDrop={(item) => void service.dropItem(id, item)} />
         )}
       </View>
       {lines.length && writer.kind !== "none" ? (
@@ -184,11 +217,15 @@ function Item({ service, state, row, written, line }: ItemProps) {
         </View>
       ) : null}
       <AskSheet visible={sheet === "ask"} onClose={closeSheet} service={service} ids={ids} scope={paper ? "paper" : "talk"} place={(l) => placeIn(t, row, l.startMs)} onSource={showSource} />
-      <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} />
-      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} writes={writer.kind === "ready"} />
+      <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={form} />
+      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={form} writes={writer.kind === "ready"} />
+      <FormsSheet visible={sheet === "forms"} onClose={closeSheet} title={t("form.make")} lead={leadGroup(prefs.dictationForm, forms[0]?.form)} without={forms.map((f) => f.form)} onPick={make} />
     </View>
   );
 }
+
+/** Whose forms come first: those of the profession chosen before. */
+const leadGroup = (standing: FormId | "clean" | null, made?: FormId) => (standing && standing !== "clean" ? formOf(standing) : made ? formOf(made) : null)?.group ?? null;
 
 /** Why the recording ended by itself, told once: on the page that opens after it. */
 function useCutShort(service: RecordingsService, state: RecordingsState, id: string): "space" | "microphone" | null {

@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useIsFocused, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { clock, formatBytes } from "@inborn/core";
+import { clock, formatBytes, formOf, type FormId } from "@inborn/core";
 import { Icon, MIN_TOUCH, radius, type IconName } from "@inborn/ui";
 import { Seal } from "../../components/Seal";
 import { SheetItem } from "../../components/chat/Sheet";
@@ -20,6 +20,7 @@ import { useRecordings } from "../../recordings";
 import { useLevel } from "../../recordings/useLevel";
 import { useAppServices } from "../../services/AppServices";
 import { useType } from "../../services/type";
+import { FormsSheet } from "../item/FormsSheet";
 import { ItemRow } from "./ItemRow";
 import { PaperSheet } from "./PaperSheet";
 import { RecordButton } from "./RecordButton";
@@ -40,7 +41,7 @@ export function Home() {
   const router = useRouter();
   const maxWidth = useContentMaxWidth();
   const { service, state } = useRecordings();
-  const { meter } = useAppServices();
+  const { meter, prefs, updatePrefs } = useAppServices();
   const flow = useRecord();
   /* A long file is ready when it is ready; whoever went elsewhere meanwhile is not pulled away from there. */
   const inFront = useIsFocused();
@@ -48,6 +49,7 @@ export function Home() {
   useEffect(() => {
     front.current = inFront;
   }, [inFront]);
+  const [choosing, setChoosing] = useState(false);
   const [menu, setMenu] = useState<{ id: string; renaming: boolean } | null>(null);
   const { pendingId, request, undo } = useUndo((id) => service?.remove(id));
   const open = useCallback((id: string) => router.push({ pathname: "/item/[id]", params: { id } }), [router]);
@@ -66,6 +68,11 @@ export function Home() {
   const fresh = own === 0;
   const chosen = menu && state.recordings.find((r) => r.id === menu.id);
   const closeMenu = () => setMenu(null);
+  const standing = prefs.dictationForm;
+  const stand = (dictationForm: FormId | "clean") => {
+    setChoosing(false);
+    updatePrefs({ dictationForm });
+  };
   const column = { width: "100%", maxWidth, alignSelf: "center" } as const;
 
   const top = (
@@ -79,6 +86,13 @@ export function Home() {
         </View>
       ) : null}
       {live ? <LiveRecording paused={live.paused} onPress={() => router.push("/recording")} /> : <RecordButton size={fresh ? 120 : 88} label={t("home.dictate")} onPress={() => flow.begin("dictation")} />}
+      {/* Chosen on the first dictation's own page; until then there is nothing to decide here. */}
+      {standing && !live ? (
+        <Pressable testID="standing-form" accessibilityRole="button" accessibilityLabel={t("home.form", { form: t(`form.${standing}`) })} onPress={() => setChoosing(true)} style={[styles.standing, { borderColor: theme.border }]}>
+          <Text style={[type.bodySmall, { color: theme.text2 }]}>{t(`form.${standing}`)}</Text>
+          <Icon name="chevronDown" size={16} color={theme.text3} />
+        </Pressable>
+      ) : null}
       {fresh ? <Text style={[type.bodySmall, styles.centred, { color: theme.text2 }]}>{t("home.airplane")}</Text> : null}
       <View style={styles.tiles}>
         <Tile testID="record-talk" icon="users" label={t("home.recordTalk")} disabled={!!live} onPress={() => flow.begin("mic")} />
@@ -136,6 +150,7 @@ export function Home() {
       ) : null}
       <RecordSheet flow={flow} visible={inFront} onOpenFile={() => void paper.open()} />
       <PaperSheet flow={paper} visible={inFront} />
+      <FormsSheet visible={choosing} onClose={() => setChoosing(false)} title={t("home.formTitle")} lead={standing && standing !== "clean" ? (formOf(standing)?.group ?? null) : null} chosen={standing} onPick={stand} onClean={() => stand("clean")} />
       <Sheet visible={!!chosen} onClose={closeMenu} title={chosen?.title} testID="item-menu">
         {chosen && menu.renaming ? (
           <RenameField
@@ -217,6 +232,7 @@ const styles = StyleSheet.create({
   top: { gap: 20, paddingTop: 24 },
   intro: { gap: 8 },
   centred: { textAlign: "center" },
+  standing: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 16, borderWidth: 1, borderRadius: radius.pill },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: { flexGrow: 1, flexBasis: "45%", minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 1, borderRadius: radius.card },
   importing: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingVertical: 8, borderWidth: 1, borderRadius: radius.card },

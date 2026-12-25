@@ -359,6 +359,53 @@ describe("exports", () => {
     expect(text).toContain("once a day, in the morning");
   });
 
+  const dictated: TranscriptLine[] = [
+    { ...visit[0]!, text: "Um, meeting with Mrs Hart.", clean: "Meeting with Mrs Hart." },
+    { ...visit[1]!, text: "New paragraph.", clean: "" },
+    { ...visit[2]!, text: "She wants to settle." },
+    { ...visit[3]!, text: "Limit is, no, 40,000 euros.", clean: "Limit is 40,000 euros." },
+  ];
+  const note = { ...input, recording: { ...input.recording, title: "Hart", origin: "dictation" as const }, notes: null, lines: dictated };
+
+  it("sends a dictation as the clean text, without a heading, times or a mark", () => {
+    const body = exportRecording(note, "text").body as string;
+    expect(body).toMatch(/^Hart\n[^\n]+\n\nMeeting with Mrs Hart\.\n\nShe wants to settle\. Limit is 40,000 euros\.\n$/);
+    expect(exportRecording(note, "srt").body).toContain("Um, meeting with Mrs Hart.");
+  });
+
+  const form = {
+    name: "Attendance note",
+    sections: [
+      { title: "Matter", items: [] },
+      { title: "Facts", items: [{ text: "Meeting with Mrs Hart.", lines: [1] }, { text: "She wants to settle.", lines: [2, 3] }, { text: "Limit is 40,000 euros.", lines: [9] }] },
+    ],
+  };
+
+  it("sends the document alone: headings that hold something, its sentences as prose", () => {
+    const body = exportRecording({ ...note, form }, "text").body as string;
+    expect(body).toContain("Hart\nAttendance note · ");
+    expect(body).toContain("Facts\nMeeting with Mrs Hart. She wants to settle.\n\nLimit is 40,000 euros.\n");
+    expect(body).not.toContain("Matter");
+    expect(body).not.toContain("Um,");
+    expect(body).not.toContain(words.aiNotice);
+  });
+
+  it("marks what a model wrote for people and for programs, and only that", () => {
+    const parts = (o: Parameters<typeof exportRecording>[0]) => unzipSync(exportRecording(o, "docx").body as Uint8Array);
+    const written = parts({ ...input, form });
+    expect(new TextDecoder().decode(written["docProps/custom.xml"]!)).toContain("trainedAlgorithmicMedia");
+    expect(new TextDecoder().decode(written["[Content_Types].xml"]!)).toContain("/docProps/custom.xml");
+    expect(documentXmlToText(new TextDecoder().decode(written["word/document.xml"]!))).toContain(words.aiNotice);
+    expect(exportRecording(input, "html").body).toContain("digitalsourcetype/trainedAlgorithmicMedia");
+    expect(parts({ ...note, form })["docProps/custom.xml"]).toBeUndefined();
+    expect(exportRecording(note, "html").body).not.toContain("digitalsourcetype");
+  });
+
+  it("joins Japanese sentences without a space", () => {
+    const lines = talk(["本日面談しました。", "期限は五月二日です。"]);
+    expect(exportRecording({ ...note, lines }, "text").body).toContain("本日面談しました。期限は五月二日です。");
+  });
+
   it("escapes the printed page and writes subtitles that never overlap", () => {
     expect(exportRecording(input, "html").body).toContain("<h1>Doctor &lt;visit&gt; &amp; tests</h1>");
     const srt = exportRecording({ ...input, lines: [{ no: 1, startMs: 0, endMs: 9000, text: "One" }, { no: 2, startMs: 3_661_040, endMs: 3_661_040, text: "Two" }] }, "srt").body as string;

@@ -39,6 +39,7 @@ export function useRecord(): RecordFlow {
   const [stage, setStage] = useState<RecordStage | null>(null);
   const starting = useRef(false);
   const kind = useRef<RecordKind>("dictation");
+  const form = prefs.dictationForm;
 
   const start = async (tightIsFine: boolean) => {
     if (!service || starting.current) return;
@@ -48,7 +49,7 @@ export function useRecord(): RecordFlow {
       if (!(await requestMicPermission())) return setStage({ kind: "denied" });
       const minutes = recordingMinutesLeft(freeDiskBytes());
       if (!tightIsFine && minutes > 0 && minutes < TIGHT_MINUTES) return setStage({ kind: "space", minutes });
-      await service.start(kind.current);
+      await service.start(kind.current, kind.current === "dictation" && form !== "clean" ? form : null);
       router.push("/recording");
     } catch (e: unknown) {
       const code = (e as { code?: string }).code;

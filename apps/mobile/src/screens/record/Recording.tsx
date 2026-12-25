@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { PermissionsAndroid, Platform, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { clock, writtenLimit } from "@inborn/core";
+import { clock, formOf, writtenLimit } from "@inborn/core";
 import { Button } from "../../components/shell/primitives";
 import { Screen } from "../../components/shell/Screen";
 import { useTheme } from "../../lib/theme";
@@ -10,6 +10,7 @@ import { useRecordings } from "../../recordings";
 import { useItem } from "../../recordings/useItem";
 import { useLevel } from "../../recordings/useLevel";
 import { useType } from "../../services/type";
+import { formOutline } from "../item/FormsSheet";
 
 const LAST_LINES = 3;
 
@@ -39,6 +40,7 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
   const free = !!service && !!state?.gift && writtenLimit(service.tierOf(id)) !== null;
   const first = state?.recordings.filter((r) => r.origin === "mic" || r.origin === "dictation").length === 1;
   const lines = written?.lines.slice(-LAST_LINES) ?? [];
+  const form = row?.formDue ? formOf(row.formDue) : null;
 
   const stop = async () => {
     await service?.stop();
@@ -59,6 +61,13 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
     >
       <View style={styles.body}>
         {row?.origin === "mic" ? <Text style={[type.bodySmall, styles.centred, { color: theme.text2 }]}>{t("record.reminder")}</Text> : null}
+        {/* What the document has room for, to speak along; nothing here is asked for or missed. */}
+        {form ? (
+          <View testID="recording-form" style={styles.form}>
+            <Text style={[type.bodySmall, type.strong, styles.centred, { color: theme.text }]}>{t(`form.${form.id}`)}</Text>
+            <Text style={[type.bodySmall, styles.centred, { color: theme.text2 }]}>{formOutline(t, form)}</Text>
+          </View>
+        ) : null}
         <View accessibilityLiveRegion="polite" style={styles.status}>
           <View style={[styles.dot, { backgroundColor: paused ? theme.text3 : theme.danger }]} />
           <Text style={[type.heading, { color: theme.text }]}>{t(paused ? "recorder.paused" : "recorder.recording")}</Text>
@@ -98,6 +107,7 @@ function Levels({ levels, color }: { levels: readonly number[]; color: string })
 const styles = StyleSheet.create({
   body: { alignItems: "center", gap: 20, paddingTop: 24 },
   centred: { textAlign: "center" },
+  form: { gap: 2 },
   status: { flexDirection: "row", alignItems: "center", gap: 10 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   time: { fontSize: 48, lineHeight: 56 },

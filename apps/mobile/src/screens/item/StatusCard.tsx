@@ -24,6 +24,12 @@ export function StatusCard({ status, onRetry, onWrite }: { status: ItemStatus; o
       return <Card testID="item-status" title={t("item.status.silent")} lines={[t("item.status.silentBody")]} />;
     case "writing":
       return <Card testID="item-status" title={t("item.status.writing", { percent: status.percent })} percent={status.percent} lines={[status.slow && t("item.status.slow"), t("item.status.parts"), leave]} />;
+    case "tidying":
+      return <Card testID="item-status" title={t("item.status.tidying", { percent: status.percent })} percent={status.percent} lines={[leave]} />;
+    case "form":
+      return <Card testID="item-status" title={t("item.status.form", { form: t(`form.${status.form}`), percent: status.percent })} percent={status.percent} lines={[status.slow && t("item.status.slow"), leave]} />;
+    case "formNext":
+      return <Card testID="item-status" title={t(`form.${status.form}`)} lines={[t("item.status.waiting")]} />;
     case "next":
       return <Card testID="item-status" title={t("item.status.next")} />;
     case "thick":
@@ -33,6 +39,6 @@ export function StatusCard({ status, onRetry, onWrite }: { status: ItemStatus; o
         </Card>
       );
     case "writer":
-      return <WriterCard view={status.view} title={t("item.writer.title")} arriving={t("item.writer.arriving")} />;
+      return <WriterCard view={status.view} title={status.form ? t(`form.${status.form}`) : t("item.writer.title")} arriving={t(status.form ? "item.writer.formArriving" : "item.writer.arriving")} />;
   }
 }

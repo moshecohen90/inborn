@@ -5,8 +5,8 @@ import type { WriterView } from "../../recordings/useWriter";
 import { lockedMinutes, statusOf } from "./status";
 
 const MIN = 60_000;
-const row = (over: Partial<Recording> = {}): Recording => ({ id: "a", title: "Meeting", titleSource: "auto", origin: "mic", createdAt: 1, durationMs: 40 * MIN, audio: "a.m4a", sizeBytes: 1, stage: "ready", language: "en", transcribedMs: 30 * MIN, peaks: [], notesMs: null, openTasks: 0, ...over }) as Recording;
-const written = (lines = 1, notes = false): Written => ({ lines: Array.from({ length: lines }, (_, no) => ({ no, startMs: 0, endMs: 1, text: "x" })), notes: notes ? {} : null, draft: null, papers: [] }) as unknown as Written;
+const row = (over: Partial<Recording> = {}): Recording => ({ id: "a", title: "Meeting", titleSource: "auto", origin: "mic", createdAt: 1, durationMs: 40 * MIN, audio: "a.m4a", sizeBytes: 1, stage: "ready", language: "en", transcribedMs: 30 * MIN, peaks: [], notesMs: null, openTasks: 0, untidy: false, formDue: null, forms: [], ...over }) as Recording;
+const written = (lines = 1, notes = false): Written => ({ lines: Array.from({ length: lines }, (_, no) => ({ no, startMs: 0, endMs: 1, text: "x" })), notes: notes ? {} : null, draft: null, forms: [], papers: [] }) as unknown as Written;
 const state = (over: Partial<Pick<RecordingsState, "work" | "held" | "asked">> = {}) => ({ work: null, held: new Set<string>(), asked: new Set<string>(), ...over }) as Pick<RecordingsState, "work" | "held" | "asked">;
 const READY: WriterView = { kind: "ready" };
 const OFFER: WriterView = { kind: "offer", id: "writer", bytes: 1 };
@@ -42,6 +42,21 @@ describe("what an item says about itself", () => {
   it("a phone that cannot write says so once, and keeps notes it already has", () => {
     expect(of(row(), written(), state(), "free", { kind: "none" })).toBe("writer");
     expect(of(row({ notesMs: 10 * MIN }), written(1, true), state(), "free", { kind: "none" })).toBeNull();
+  });
+  it("a dictation is readable at once: only a form is worth waiting for", () => {
+    const said = row({ origin: "dictation", untidy: true });
+    expect(of(said, written())).toBeNull();
+    expect(of(said, written(), state(), "free", OFFER)).toBeNull();
+    expect(statusOf(said, written(), state({ work: { id: "a", step: "tidy", share: 0.25 } }), "free", READY)).toEqual({ kind: "tidying", percent: 25 });
+    const asked = row({ origin: "dictation", formDue: "visit" });
+    expect(statusOf(asked, written(), state(), "free", READY)).toEqual({ kind: "formNext", form: "visit" });
+    expect(of(asked, written(), state({ held: new Set(["a"]) }))).toBe("held");
+    expect(statusOf(asked, written(), state(), "free", OFFER)).toEqual({ kind: "writer", view: OFFER, form: "visit" });
+    expect(statusOf(asked, written(), state({ work: { id: "a", step: "form", form: "visit", share: 0.5 } }), "free", READY)).toEqual({ kind: "form", form: "visit", percent: 50, slow: false });
+  });
+  it("a conversation gets its notes first, then the form asked for", () => {
+    expect(of(row({ formDue: "client" }), written())).toBe("next");
+    expect(of(row({ formDue: "client", notesMs: 30 * MIN }), written(1, true))).toBe("formNext");
   });
   it("a recording without a word says so", () => {
     expect(of(row(), written(0))).toBe("silent");

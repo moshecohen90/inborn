@@ -141,7 +141,8 @@ function Note({ item, lines, player, place, onLine, onTick, onHold }: NoteProps)
   );
 }
 
-function PlayedQuote({ line, place, player, onLine }: { line: TranscriptLine; place: string; player: ItemPlayer; onLine: (line: TranscriptLine) => void }) {
+/** A source sentence that lights up while the player is in it. */
+export function PlayedQuote({ line, place, player, onLine }: { line: TranscriptLine; place: string; player: ItemPlayer; onLine: (line: TranscriptLine) => void }) {
   const active = useSyncExternalStore(player.subscribe, () => {
     const { playing, positionMs } = player.getState();
     return playing && positionMs >= line.startMs && positionMs < line.endMs;
