@@ -30,7 +30,6 @@ import { deletePrefs, readPrefsRaw, writePrefsRaw } from "./prefsStore";
 import { applyTextScale, applyThemeMode } from "./theme";
 import { RETENTION_TICK_MS, runRetention } from "./retention";
 import { createBootGate } from "./bootGate";
-import { getWork } from "../work/store";
 
 /** `key` remounts the chat screen whenever a different conversation is opened. */
 export interface ActiveChat {
@@ -356,7 +355,6 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     forgetExtensions();
     await resetEngine();
     resetLibrary();
-    getWork().reset();
     bootGate.next();
     await lockRef.current?.refresh();
     deletePrefs();

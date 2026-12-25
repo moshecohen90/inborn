@@ -9,7 +9,7 @@ import { useAppServices } from "../../services/AppServices";
 import { Screen } from "../../components/shell/Screen";
 import { Row, Section } from "../../components/shell/primitives";
 import { useType } from "../../services/type";
-import { buildHash } from "../../work/appInfo";
+import { buildHash } from "../../lib/appInfo";
 
 const SUPPORT = "support@inbornapp.com";
 

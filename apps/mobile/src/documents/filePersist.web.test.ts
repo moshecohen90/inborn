@@ -114,7 +114,7 @@ vi.mock("./extract", async () => {
   });
   return { nativeOcr: () => null, createExtractors: () => [text] };
 });
-let prefs = { strict: false, attachments: {} as Record<string, string[]>, redactNames: [] as string[], redactDates: false };
+let prefs = { strict: false, attachments: {} as Record<string, string[]> };
 vi.mock("./prefs", () => ({ readPrefs: () => prefs, writePrefs: (p: typeof prefs) => void (prefs = p) }));
 
 async function settle(library: { state(): { documents: DocumentRecord[] } }): Promise<void> {

@@ -20,8 +20,6 @@ import {
   systemOf,
   withoutStrayMarkers,
   type RetrievalHit,
-  PASTE_OFFER_CHARS,
-  PRODUCTS,
   buildPrompt,
   followUpWindow,
   reworkedAnswer,
@@ -65,7 +63,6 @@ import {
   modelShortfall,
   limits,
   markdownToText,
-  fallbackPrice,
   paywallFor,
   planAnswerLength,
   planSummary,
@@ -116,8 +113,7 @@ import { UserMessage } from "../components/chat/UserMessage";
 import { Composer } from "../components/chat/Composer";
 import { chatBlockedByStorage, reportStorageFull } from "../services/storageFull";
 import { AttachSheet } from "../components/chat/AttachSheet";
-import { TemplatesSheet } from "../work";
-import { RedactBar, RedactSheet, fileRefusalKey, moveRedaction, pickIntoLibrary, planLibraryAttach, useRedaction, type PickOutcome } from "../documents";
+import { pickIntoLibrary, planLibraryAttach, type PickOutcome } from "../documents";
 import { ContextMeter } from "../components/chat/ContextMeter";
 import { ChromeBar, FloatingToolbar, liquidGlass } from "../components/shell/NativeChrome";
 import { BannerSpacer } from "../components/shell/bannerInset";
@@ -172,7 +168,7 @@ import { useKeyboardLift } from "../lib/keyboard";
 import { composerInset, scrollListToEnd } from "../lib/listEnd";
 import { useFontScale, useTheme } from "../lib/theme";
 import { afterSheetClose } from "../lib/sheetHandover";
-import { useEntitlement, useLicence } from "../licence";
+import { useEntitlement } from "../licence";
 import { FREE_PAGE_CAP as FREE_PAGE_CAP_SHARE, RAM_ATTACH_PREFIX, sharedName, sniffPicked, useDocumentContext, useDocuments } from "../documents";
 import { deviceNoun } from "../lib/deviceNoun";
 import { useAppServices } from "../services/AppServices";
@@ -253,8 +249,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
   /* §11.1 Guideline 1.2 / §11.2 AI-content: family-safe mode, on by default, switched in Settings → Chat. */
   const familySafe = useAppServices().prefs.contentSafety;
   const { tier, can } = useEntitlement();
-  const licence = useLicence();
-  const workPrice = (licence?.priceOf(PRODUCTS.work) ?? fallbackPrice(PRODUCTS.work)).display;
   const { engine, model } = getEngine();
   const inputRef = useRef<TextInput | null>(null);
   /* F27: the empty chat's TAB order was whatever Android's geometric focus search produced. It is declared here
@@ -331,9 +325,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
   /* "Remove the photo" on a held page: the next Send goes without the picture, the model told it cannot see the page. */
   const pageDeclined = useRef(false);
   const photoGating = useRef(false);
-  const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [redactOpen, setRedactOpen] = useState(false);
-  const [pasteOffer, setPasteOffer] = useState(false);
   const [pendingImages, setPendingImages] = useState<PickedImage[]>([]);
   const [preparingPhotos, setPreparingPhotos] = useState(0);
   const pendingImagesRef = useRef(pendingImages);
@@ -354,7 +345,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
   const draftKey = useRef(`${RAM_ATTACH_PREFIX}draft-${Date.now().toString(36)}`).current;
   const [docKey, setDocKey] = useState<string>(chatId ?? draftKey);
   const docs = useDocumentContext(docKey);
-  const redaction = useRedaction(docKey);
   const { library, state: libraryState } = useDocuments();
   const reindexLine = reindexNotice(reindexing, libraryState.documents);
   const nCtx = session.current?.nCtx ?? 4096;
@@ -379,9 +369,9 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
   };
 
   /* One refusal for every file door: the line that says what happened now, the paywall once the sheet is out of the way. */
-  const refuseFile = (moment: "document" | "office") => {
-    flash(t(fileRefusalKey(moment)));
-    afterSheetClose(() => onOpenPaywall?.(moment));
+  const refuseFile = () => {
+    flash(t("quick.filePro"));
+    afterSheetClose(() => onOpenPaywall?.("document"));
   };
 
   useEffect(() => {
@@ -506,7 +496,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
     chatRef.current = id;
     setChat(created);
     library.moveAttachments(draftKey, id);
-    moveRedaction(draftKey, id);
     setDocKey(id);
     onChatCreated(id);
     return id;
@@ -1297,10 +1286,10 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
       if (attach.length) {
         void (async () => {
           for (const name of attach) {
-            /* Through the same door a picked or shared file uses, so the driver cannot walk past the Free file cap or the Work formats. */
-            const verdict = fileIntake(tierRef.current, sniffPicked(new File(Paths.document, name).uri, name), docsRef.current.documents.length);
+            /* Through the same door a picked or shared file uses, so the driver cannot walk past the Free file cap. */
+            const verdict = fileIntake(tierRef.current, docsRef.current.documents.length);
             if (verdict.kind === "paywall") {
-              flash(t(fileRefusalKey(verdict.moment)));
+              flash(t("quick.filePro"));
               continue;
             }
             const doc = await library.importFile(new File(Paths.document, name).uri, name, {});
@@ -1324,19 +1313,19 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
     if (seed.kind === "files") {
       void (async () => {
         let attached = 0;
-        let blocked: "document" | "office" | null = null;
+        let blocked = false;
         const photos: string[] = [];
         for (const f of seed.files) {
-          /* The share sheet is a door into the library like any other: same tier gate, same format gate (QA F72). */
+          /* The share sheet is a door into the library like any other: same tier gate (QA F72). */
           const name = sharedName(f.uri, f.name, f.mimeType);
           const kind = sniffPicked(f.uri, name);
           if (kind === "image") {
             photos.push(f.uri);
             continue;
           }
-          const verdict = fileIntake(tier, kind, docs.documents.length + attached);
+          const verdict = fileIntake(tier, docs.documents.length + attached);
           if (verdict.kind === "paywall") {
-            blocked ??= verdict.moment;
+            blocked = true;
             continue;
           }
           const doc = await library.importFile(f.uri, name, { pageCap: tier === "free" ? FREE_PAGE_CAP_SHARE : undefined });
@@ -1349,7 +1338,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
         if (attached) flash(t("quick.filesAttached", { count: attached }));
         if (photos.length) await addPhotoFiles(photos);
         if (seed.text) setDraft(seed.text);
-        if (blocked) refuseFile(blocked);
+        if (blocked) refuseFile();
       })();
       return;
     }
@@ -1482,7 +1471,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
   const onPicked = (r: PickOutcome) => {
     /* Already inside the sheet hand-over, so the paywall opens now rather than after a second wait. */
     if (r.kind === "paywall") {
-      flash(t(fileRefusalKey(r.moment)));
+      flash(t("quick.filePro"));
       onOpenPaywall?.(r.moment);
     } else if (r.kind === "error") flash(t(`documents.error.${r.error}`, { defaultValue: r.error }));
     else if (r.kind === "imported") docs.attach(r.id);
@@ -1496,7 +1485,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
       void pickIntoLibrary(library, tier, docs.documents.length).then(onPicked, (e: unknown) => flash(errorText(e)));
     });
   };
-  /* The count is the sheet's to render; the tap also has to answer for the Work formats already in the library (QA F129). */
   const attachFromLibrary = (id: string) => {
     const picture = imageDocuments(libraryState.documents.filter((d) => d.id === id));
     if (picture.length) {
@@ -1506,7 +1494,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
     const verdict = planLibraryAttach(tier, libraryState.documents, id, docs.documents.length);
     if (verdict.kind === "ok") return docs.attach(id);
     setAttachOpen(false);
-    refuseFile(verdict.moment);
+    refuseFile();
   };
   const onMic = () => {
     if (readingId) void stopSpeaking().then(() => setReadingId(null));
@@ -1712,7 +1700,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
     requestAnimationFrame(once);
   };
   const following = () => follow.current || nearBottom.current;
-  /* An attached file, the Redact row or a hold card grows the floating composer; the end it now covers comes back into view once the padding lands. */
+  /* An attached file or a hold card grows the floating composer; the end it now covers comes back into view once the padding lands. */
   useEffect(() => {
     if (!liquidGlass || !bottomH || !following()) return;
     settleUntil.current = Date.now() + SETTLE_MS;
@@ -1958,7 +1946,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
           {docs.strict ? <Text style={[type.monoLabel, styles.strictTag, { color: theme.text3 }]}>{t("chat.attach.strict")}</Text> : null}
         </View>
       ) : null}
-      <RedactBar hasDraft={!!draft.trim()} pasteOffer={pasteOffer} active={redaction.active} reveal={redaction.reveal} onOpen={() => setRedactOpen(true)} onToggleReveal={() => redaction.setReveal(!redaction.reveal)} />
       <ContextMeter fullness={budget.fullness} />
       <Composer
         inputRef={inputRef}
@@ -1967,12 +1954,7 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
         onMic={onMic}
         mic={micPhase}
         value={draft}
-        onChange={(text) => {
-          /* A paste longer than PASTE_OFFER_CHARS (§7.3 Work) turns the Redact chip amber; typing never does. */
-          if (text.length - draft.length > PASTE_OFFER_CHARS) setPasteOffer(true);
-          else if (!text.trim()) setPasteOffer(false);
-          setDraft(text);
-        }}
+        onChange={setDraft}
         onSend={send}
         preparing={preparingPhotos}
         onStop={() => {
@@ -2051,9 +2033,9 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
         }
         renderItem={({ item }) =>
           item.role === "user" ? (
-            <UserMessage message={redaction.display(item)} onLongPress={() => setActionRow(item)} />
+            <UserMessage message={item} onLongPress={() => setActionRow(item)} />
           ) : (
-            <AssistantMessage row={redaction.display(item)} nCtx={nCtx} quant={quant} onLongPress={() => setActionRow(item)} onContinue={item.id === lastAssistant?.id ? () => void continueRow(item) : undefined} onRegenerate={item.id === lastAssistant?.id ? () => void regenerate(item) : undefined} onUnlock={() => onOpenPaywall?.("detailedStats")} />
+            <AssistantMessage row={item} nCtx={nCtx} quant={quant} onLongPress={() => setActionRow(item)} onContinue={item.id === lastAssistant?.id ? () => void continueRow(item) : undefined} onRegenerate={item.id === lastAssistant?.id ? () => void regenerate(item) : undefined} onUnlock={() => onOpenPaywall?.("detailedStats")} />
           )
         }
       />
@@ -2209,10 +2191,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
           afterSheetClose(() => onOpenDocuments?.());
         }}
         onPhoto={addPhoto}
-        onTemplates={() => {
-          setAttachOpen(false);
-          afterSheetClose(() => setTemplatesOpen(true));
-        }}
         photoDisabled={webPhotos ? !modelSees : !visionReady || !modelSees}
         onInstallVision={!webPhotos && modelSees && !visionReady && ownPack ? () => {
           setAttachOpen(false);
@@ -2222,23 +2200,6 @@ export function Chat({ store, chatId, onOpenChats, onChatCreated, personaId, onN
         photoNote={webPhotos && !modelSees && !seer ? t("chat.attach.photoWeb") : webPhotos && modelSees && !visionReady ? t("chat.attach.photoWebPack", { size: visionSize }) : !modelSees ? (seer ? t("chat.attach.noVision", { model: chipLabel(t, model.id), seer: seerLabel }) : t("chat.attach.noVisionHere", { model: chipLabel(t, model.id) })) : !visionReady ? t("chat.attach.visionMissing", { model: chipLabel(t, model.id), size: visionSize }) : tier === "free" ? t("chat.attach.photoFree") : undefined}
         {...(seer ? { onUseVisionModel: useSeer, visionModel: seerLabel } : {})}
         {...(webPhotos && !modelSees && !seer ? { onGetApp: getTheApp } : {})}
-      />
-      <TemplatesSheet visible={templatesOpen} onClose={() => setTemplatesOpen(false)} onInsert={(text) => setDraft((d) => (d.trim() ? `${d}\n\n${text}` : text))} />
-      <RedactSheet
-        visible={redactOpen}
-        onClose={() => setRedactOpen(false)}
-        text={draft}
-        chatKey={docKey}
-        locked={!can("redaction")}
-        price={workPrice}
-        onUnlock={() => {
-          setRedactOpen(false);
-          afterSheetClose(() => onOpenPaywall?.("redaction"));
-        }}
-        onApply={(text) => {
-          setDraft(text);
-          setPasteOffer(false);
-        }}
       />
       <Sheet visible={dictation.problem !== null} onClose={dictation.clearProblem} testID="mic-problem" scroll={false}>
         {dictation.problem?.kind === "permission" ? (

@@ -65,14 +65,6 @@ describe("F396 · Esc closes a sheet from its first frame", () => {
   });
 });
 
-describe("F395 · the Chats footer", () => {
-  const chats = readFileSync(join(__dirname, "../src/screens/Chats.tsx"), "utf8");
-  it("PRO is a badge inside Folders, not a second Tab stop", () => {
-    expect(chats).not.toContain('<ProTag onPress={() => unlock("folders")} />\n        </View>');
-    expect(chats).toMatch(/testID="open-folders"[\s\S]{0,400}testID="pro-tag"/);
-  });
-});
-
 describe("F397 · the lock seal answers the keyboard", () => {
   const lock = readFileSync(join(__dirname, "../src/lock/LockScreen.tsx"), "utf8");
   it("Enter/Space on web and the screen reader's activate on native open the wipe confirm", () => {

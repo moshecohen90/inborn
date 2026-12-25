@@ -45,15 +45,9 @@ describe("F197 · one pick sequence for every platform", () => {
     await expect(runPick("free", 0, d)).resolves.toMatchObject({ kind: "imported" });
   });
 
-  it("refuses a Work format after the pick, and never imports it", async () => {
-    const { d, calls } = deps({ picked: file("books.xlsx") });
-    await expect(runPick("pro", 0, d)).resolves.toEqual({ kind: "paywall", moment: "office" });
-    expect(calls.imported).toEqual([]);
-  });
-
-  it("lets Work import the same spreadsheet", async () => {
+  it("imports a spreadsheet on Free like any other first file", async () => {
     const { d } = deps({ picked: file("books.xlsx") });
-    await expect(runPick("work", 0, d)).resolves.toEqual({ kind: "imported", id: "id-books.xlsx" });
+    await expect(runPick("free", 0, d)).resolves.toEqual({ kind: "imported", id: "id-books.xlsx" });
   });
 
   it("reports a cancel as a cancel, not an error", async () => {
@@ -68,7 +62,8 @@ describe("F197 · one pick sequence for every platform", () => {
   });
 
   it("asks for the file's real name, not the URI's last segment", async () => {
-    const { d } = deps({ picked: { uri: "content://downloads/document:1000000028", name: "document:1000000028", text: async () => "" }, nameOf: () => "accounts.xlsx" });
-    await expect(runPick("pro", 0, d)).resolves.toEqual({ kind: "paywall", moment: "office" });
+    const { d, calls } = deps({ picked: { uri: "content://downloads/document:1000000028", name: "document:1000000028", text: async () => "" }, nameOf: () => "accounts.xlsx" });
+    await expect(runPick("pro", 0, d)).resolves.toMatchObject({ kind: "imported" });
+    expect(calls.imported).toEqual(["accounts.xlsx"]);
   });
 });

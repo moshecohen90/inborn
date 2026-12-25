@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { radius } from "@inborn/ui";
-import { PRODUCTS, fallbackPrice, fileIntake, formatBytes, formatModelBytes, isSearchable, paywallFor, type DocumentRecord, type PaywallReason } from "@inborn/core";
+import { fileIntake, formatBytes, formatModelBytes, isSearchable, paywallFor, type DocumentRecord, type PaywallReason } from "@inborn/core";
 import { useEntitlement, useLicence } from "../../licence";
 import { writeDevResult } from "../../adapters/devModel";
 import { ocrEngine } from "../../../modules/doc-extract";
@@ -53,10 +53,7 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
   const { library, state } = useDocuments();
   const { vault } = useVault();
   const { tier, can } = useEntitlement();
-  const licence = useLicence();
   const pro = proOverride ?? can("documents");
-  const [workMoment, setWorkMoment] = useState(false);
-  const workPrice = (licence?.priceOf(PRODUCTS.work) ?? fallbackPrice(PRODUCTS.work)).display;
   const addLocked = paywallFor(tier, { kind: "document", existing: state.documents.length }) && proOverride === undefined;
   /* §7.3: "answer only from my documents" and on-device OCR are both Pro rows; the headless override stands in for a licence. */
   const strictLocked = proOverride === undefined && !can("strictDocuments");
@@ -138,11 +135,9 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
       const name = pickedName(picked.uri, picked.name);
       const kind = sniffPicked(picked.uri, name);
       if (kind === "image") return setToast(t("documents.drop.photo", { names: isolateName(name) }));
-      /* Excel / HTML are Work (§7.3 row 8): the file is not copied in; the card below is the value moment (§12.3). */
-      const verdict = fileIntake(tier, kind, state.documents.length);
+      const verdict = fileIntake(tier, state.documents.length);
       if (proOverride === undefined && verdict.kind === "paywall") {
-        if (verdict.moment === "office") setWorkMoment(true);
-        else onUnlock?.("document");
+        onUnlock?.("document");
         return;
       }
       await importUri(picked.uri, name);
@@ -168,8 +163,7 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
           if (uri) await importUri(uri, file.name);
         }
         /* Say what was left out rather than letting a file vanish into the window (the drop is a gesture, not a dialog). */
-        if (plan.rejected.some((r) => r.reason === "work-only")) setWorkMoment(true);
-        else if (plan.rejected.some((r) => r.reason === "over-free-limit")) onUnlock?.("document");
+        if (plan.rejected.some((r) => r.reason === "over-free-limit")) onUnlock?.("document");
         const photos = plan.rejected.filter((r) => r.reason === "photo");
         const others = plan.rejected.filter((r) => r.reason !== "photo");
         if (others.length) setToast(t("documents.drop.skipped", { names: others.map((r) => isolateName(r.name)).join(", ") }));
@@ -233,22 +227,6 @@ export function DocumentsScreen({ onClose, pro: proOverride, onUnlock }: Documen
           <Text style={[styles.body, styles.centered, { color: theme.text2 }]}>{t("documents.empty.hint")}</Text>
         </View>
       )}
-      {workMoment ? (
-        <View testID="office-work-card" style={[styles.card, { backgroundColor: theme.surface1, borderColor: theme.accent }]}>
-          <Text style={[styles.label, { color: theme.accent }]}>{t("documents.office.eyebrow")}</Text>
-          <Text style={[styles.strictTitle, { color: theme.text }]}>{t("documents.office.title")}</Text>
-          <Text style={[styles.body, { color: theme.text }]}>{t("documents.office.explain")}</Text>
-          <Text style={[styles.mono, { color: theme.text2 }]}>{t("paywall.priceLine", { price: workPrice })}</Text>
-          <View style={styles.cardRow}>
-            <Pressable testID="office-work-unlock" accessibilityRole="button" onPress={() => onUnlock?.("office")} style={[styles.btn, styles.grow, { backgroundColor: theme.ctaFill }]}>
-              <Text style={[styles.btnText, { color: theme.ctaText }]}>{t("gate.unlockWork")}</Text>
-            </Pressable>
-            <Pressable testID="office-work-dismiss" accessibilityRole="button" onPress={() => setWorkMoment(false)} style={[styles.btn, styles.ghost, { borderColor: theme.border }]}>
-              <Text style={[styles.btnText, { color: theme.text2 }]}>{t("documents.office.notNow")}</Text>
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
       {embedderMissing ? (
         <View testID="embedder-card" style={[styles.card, { backgroundColor: theme.surface1, borderColor: theme.border }]}>
           <Text style={[styles.label, { color: theme.accent }]}>{t("documents.embedder.title")}</Text>

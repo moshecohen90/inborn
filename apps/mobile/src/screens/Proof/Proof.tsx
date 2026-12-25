@@ -17,7 +17,7 @@ import { Actions, Button, Mono, MonoLabel, Section } from "../../components/shel
 import { Sheet } from "../../components/shell/Sheet";
 import { font, useType } from "../../services/type";
 import { offlineKey } from "../../lib/offlineWording";
-import { buildHash, builtOn } from "../../work/appInfo";
+import { buildHash, builtOn } from "../../lib/appInfo";
 
 const EXODUS = "https://reports.exodus-privacy.eu.org/en/reports/search/com.inbornapp.mobile/";
 /* F51: the "Source code" link went to a private repository and 404'd for every user. There is no published

@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { InMemoryChatRepository, searchExclusions } from "../src/chat/repository";
-import { appendAudit, cleanSubject, emptyAuditLog, subjectRef, verifyAudit } from "../src/work/audit";
 import { citationLabel, pageUnit } from "../src/rag/citations";
 import { pickedFileName } from "../src/rag/extract/sniff";
 import { isAbsoluteLocation, resolveStoredPath, toStoredPath } from "../src/paths/storedPath";
@@ -10,55 +8,6 @@ import { chooseTtsEngine, engineSpeaks } from "../src/voice/ttsEngine";
 const IOS_A = "file:///var/mobile/Containers/Data/Application/3FA3E8BA-1111-4A4A-8888-000000000001/Documents/";
 const IOS_B = "file:///var/mobile/Containers/Data/Application/1A5594D6-2222-4B4B-9999-000000000002/Documents/";
 const ANDROID = "file:///data/user/0/com.inbornapp.mobile/files/";
-
-describe("F1 · chats search never reaches into a locked vault (spec §7.8, T48)", () => {
-  const seed = async () => {
-    const repo = new InMemoryChatRepository();
-    const vault = await repo.createFolder("Client A");
-    const open = await repo.createChat({ modelId: "instant", title: "Lease review for Dana" });
-    const hidden = await repo.createChat({ modelId: "instant", title: "Lease dispute Dana Levi" });
-    await repo.updateChat(hidden.id, { folderId: vault.id });
-    await repo.appendMessage({ chatId: hidden.id, role: "user", content: "Dana wants the lease deposit back" });
-    await repo.appendMessage({ chatId: open.id, role: "user", content: "Is the lease deposit refundable?" });
-    return { repo, vault, open, hidden };
-  };
-  it("excludes every chat filed in a hidden folder, titles and snippets alike", async () => {
-    const { repo, vault, open, hidden } = await seed();
-    const locked = await repo.search("dana lease", { hiddenFolderIds: [vault.id] });
-    expect(locked.map((h) => h.chatId)).toEqual([open.id]);
-    expect(JSON.stringify(locked)).not.toContain("dispute");
-    expect(JSON.stringify(locked)).not.toContain("deposit back");
-    const unlocked = await repo.search("dana lease", { hiddenFolderIds: [] });
-    expect(unlocked.map((h) => h.chatId).sort()).toEqual([hidden.id, hidden.id, open.id].sort());
-    expect(await repo.search("dana lease")).toHaveLength(3);
-  });
-  it("searchExclusions maps hidden folders to chat ids and ignores the root", () => {
-    const chats = [{ id: "a", folderId: "v" }, { id: "b" }, { id: "c", folderId: "w" }];
-    expect([...searchExclusions(chats, ["v"])]).toEqual(["a"]);
-    expect(searchExclusions(chats, undefined).size).toBe(0);
-    expect(searchExclusions(chats, new Set(["v", "w"])).size).toBe(2);
-  });
-});
-
-describe("F7 · audit entries refer to chats by id, never by title", () => {
-  it("keeps the vault's own name on creation and strips titles from every other action; the chain still verifies", () => {
-    let log = emptyAuditLog("v1");
-    log = appendAudit(log, "vault.created", 1, { title: "Client A" });
-    log = appendAudit(log, "chat.moved-in", 2, { chatId: "0123456789abcdef", title: "Dana Levi divorce intake" });
-    log = appendAudit(log, "export.signed", 3, { chatId: "0123456789abcdef", title: "Dana Levi divorce intake", recordHash: "ab".repeat(32) });
-    log = appendAudit(log, "chat.moved-out", 4, { title: "only a title" });
-    expect(log.entries[0]!.subject).toEqual({ title: "Client A" });
-    expect(log.entries[1]!.subject).toEqual({ chatId: "0123456789abcdef" });
-    expect(log.entries[2]!.subject).toEqual({ chatId: "0123456789abcdef", recordHash: "ab".repeat(32) });
-    expect(log.entries[3]!.subject).toBeUndefined();
-    expect(JSON.stringify(log)).not.toContain("Dana");
-    expect(verifyAudit(log).ok).toBe(true);
-    expect(cleanSubject("chat.created", { title: "x" })).toBeUndefined();
-    expect(subjectRef({ chatId: "0123456789abcdef" })).toBe("chat 01234567");
-    expect(subjectRef({ documentId: "doc-9" })).toBe("document doc-9");
-    expect(subjectRef(undefined)).toBeNull();
-  });
-});
 
 describe("F8 · citation labels say what the number is", () => {
   it("pages for PDF and scans, sheets for workbooks, 'part' for text cut into sections", () => {

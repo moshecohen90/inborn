@@ -8,7 +8,7 @@ export interface TierCardProps {
   offer: Offer;
   price: Price;
   theme: Theme;
-  /** The main card on this platform (Pro on phones, Work on desktop): CTA fill, larger price. */
+  /** The main card: CTA fill. */
   primary: boolean;
   busy: boolean;
   disabled: boolean;
@@ -19,15 +19,12 @@ export interface TierCardProps {
 export function TierCard({ offer, price, theme, primary, busy, disabled, onBuy }: TierCardProps) {
   const type = useType();
   const { t } = useTranslation();
-  const isWork = offer.tier === "work";
-  const cta = isWork ? (offer.variant === "upgrade" ? t("paywall.upgradeWork", { price: price.display }) : t("paywall.unlockWork", { price: price.display })) : t("paywall.unlockPro", { price: price.display });
+  const cta = t("paywall.unlockPro", { price: price.display });
   return (
     <View testID={`tier-${offer.productId}`} style={[styles.card, { borderColor: primary ? theme.text2 : theme.border, backgroundColor: theme.surface1 }]}>
-      {isWork ? <Text style={[type.monoLabel, { color: theme.accent }]}>{t("paywall.work.eyebrow")}</Text> : null}
       <View style={styles.head}>
-        <Text style={[type.monoLabel, styles.tier, { color: theme.text, fontSize: Math.round(15 * type.scale), lineHeight: Math.round(20 * type.scale) }]}>{isWork ? t("paywall.work.name") : t("paywall.pro.name")}</Text>
+        <Text style={[type.monoLabel, styles.tier, { color: theme.text, fontSize: Math.round(15 * type.scale), lineHeight: Math.round(20 * type.scale) }]}>{t("paywall.pro.name")}</Text>
         {offer.variant === "launch" ? <Text style={[type.monoLabel, styles.chip, { color: theme.accent, borderColor: theme.accent }]}>{t("paywall.launch")}</Text> : null}
-        {offer.variant === "upgrade" ? <Text style={[type.monoLabel, styles.chip, { color: theme.text2, borderColor: theme.border }]}>{t("paywall.upgradeTag")}</Text> : null}
       </View>
       <Text testID={`price-${offer.productId}`} style={[type.title, { color: theme.text }]}>
         {t("paywall.priceLine", { price: price.display })}

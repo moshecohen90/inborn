@@ -33,16 +33,15 @@ describe("planLibraryAttach (QA F129)", () => {
     expect(planLibraryAttach("free", library, "b", 1)).toEqual({ kind: "paywall", moment: "document" });
   });
 
-  it("keeps a work format behind the work tier even when the library already holds it", () => {
-    /* The file entered the library while the licence said work; the licence is asked again, not the library. */
-    expect(planLibraryAttach("pro", library, "sheet", 0)).toEqual({ kind: "paywall", moment: "office" });
-    expect(planLibraryAttach("pro", library, "page", 0)).toEqual({ kind: "paywall", moment: "office" });
-    expect(planLibraryAttach("work", library, "sheet", 3)).toEqual({ kind: "ok" });
+  it("an Excel file or a web page attaches like any document, on free too", () => {
+    expect(planLibraryAttach("free", library, "sheet", 0)).toEqual({ kind: "ok" });
+    expect(planLibraryAttach("free", library, "page", 0)).toEqual({ kind: "ok" });
+    expect(planLibraryAttach("free", library, "sheet", 1)).toEqual({ kind: "paywall", moment: "document" });
+    expect(planLibraryAttach("pro", library, "sheet", 3)).toEqual({ kind: "ok" });
   });
 
-  it("does not cap pro and work by count", () => {
+  it("does not cap pro by count", () => {
     expect(planLibraryAttach("pro", library, "b", 9)).toEqual({ kind: "ok" });
-    expect(planLibraryAttach("work", library, "b", 9)).toEqual({ kind: "ok" });
   });
 
   it("says ok for an id the library no longer has, so a stale row cannot block the chat", () => {
@@ -50,23 +49,15 @@ describe("planLibraryAttach (QA F129)", () => {
   });
 });
 
-/**
- * F199. The row's lock came from the count gate only, so on Free with nothing attached a `.xlsx` row rendered with no
- * PRO chip and refused when pressed. The sheet now asks the same call the tap makes.
- */
+/** F199. The row's lock and the tap ask the same call, so a row never looks open and then refuses. */
 describe("F199 · the attach row's lock is the verdict the tap will get", () => {
-  it("locks a work format on free with nothing attached, and names the work moment", () => {
-    expect(attachRowLock("free", library, "sheet", 0, false)).toEqual({ locked: true, moment: "office" });
-    expect(attachRowLock("pro", library, "page", 0, false)).toEqual({ locked: true, moment: "office" });
-  });
-
   it("locks the second file on free with the document moment", () => {
     expect(attachRowLock("free", library, "b", 1, false)).toEqual({ locked: true, moment: "document" });
   });
 
   it("leaves an allowed row open", () => {
     expect(attachRowLock("free", library, "a", 0, false)).toEqual({ locked: false, moment: null });
-    expect(attachRowLock("work", library, "sheet", 2, false)).toEqual({ locked: false, moment: null });
+    expect(attachRowLock("pro", library, "sheet", 2, false)).toEqual({ locked: false, moment: null });
   });
 
   it("never locks a row that is already attached: that tap detaches", () => {
@@ -76,7 +67,7 @@ describe("F199 · the attach row's lock is the verdict the tap will get", () => 
   });
 
   it("agrees with the tap on every row, tier and count", () => {
-    for (const tier of ["free", "pro", "work"] as const) {
+    for (const tier of ["free", "pro"] as const) {
       for (const d of library) {
         for (const count of [0, 1, 2]) {
           const verdict = planLibraryAttach(tier, library, d.id, count);

@@ -52,7 +52,7 @@ vi.mock("./files", () => ({
   sizeOf: (uri: string) => (files.get(uri) ?? "").length || 1,
   storedDocPath: (uri: string) => uri,
 }));
-let prefs = { strict: false, attachments: {} as Record<string, string[]>, redactNames: [] as string[], redactDates: false };
+let prefs = { strict: false, attachments: {} as Record<string, string[]> };
 vi.mock("./prefs", () => ({ readPrefs: () => prefs, writePrefs: (p: typeof prefs) => void (prefs = p) }));
 
 const { DocumentLibrary } = await import("./library");
@@ -81,7 +81,7 @@ beforeEach(async () => {
   hold = null;
   embedderMissing = false;
   embedderBroken = false;
-  prefs = { strict: false, attachments: {}, redactNames: [], redactDates: false };
+  prefs = { strict: false, attachments: {} };
 });
 
 describe("attachmentState: what the chat may answer from (QA F125/F126)", () => {

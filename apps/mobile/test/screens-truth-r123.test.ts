@@ -45,7 +45,6 @@ describe("F446 · Documents says what search does today", () => {
     const { freeDocumentLimit } = await import("../src/documents/freeLimit");
     expect(freeDocumentLimit("free", 20)).toEqual({ count: 1, pages: 20 });
     expect(freeDocumentLimit("pro", 20)).toBeNull();
-    expect(freeDocumentLimit("work", 20)).toBeNull();
     expect(en["documents.freeLimit"]).toBe("Free: {count, plural, one {# document} other {# documents}} of up to {pages} pages · Pro: no limit");
     const docs = read("screens/documents/DocumentsScreen.tsx");
     expect(docs).toContain("freeDocumentLimit(tier, FREE_PAGE_CAP)");

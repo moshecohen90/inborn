@@ -10,8 +10,8 @@ export interface CompareTableProps {
   owned?: LicenceTier;
 }
 
-/* 18 rows outrun every viewport, and RN has no `position: sticky` in its style types; on the web the header row keeps
-   FREE / PRO / WORK on screen while the page scrolls, which is the only reason the ticks mean anything (QA F225). */
+/* The rows outrun every viewport, and RN has no `position: sticky` in its style types; on the web the header row keeps
+   FREE / PRO on screen while the page scrolls, which is the only reason the ticks mean anything (QA F225). */
 const STICKY_HEAD: ViewStyle | null = Platform.OS === "web" ? ({ position: "sticky", top: 0, zIndex: 1 } as unknown as ViewStyle) : null;
 
 /** The web build has no OCR (documents/extract.ts), so its ✓ carries a footnote instead of a promise. */
@@ -23,7 +23,7 @@ function cellText(cell: CompareCell, t: (k: string) => string): string {
   return cell.kind === "yes" ? t("paywall.compare.yes") : t("paywall.compare.no");
 }
 
-/** The Free / Pro / Work table (spec §7.3). Every cell comes from `compareCell`, so it cannot promise what the gates refuse. */
+/** The Free / Pro table (spec §7.3). Every cell comes from `compareCell`, so it cannot promise what the gates refuse. */
 export function CompareTable({ theme, owned }: CompareTableProps) {
   const { t } = useTranslation();
   const type = useType();

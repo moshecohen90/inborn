@@ -11,7 +11,7 @@ export interface PickDeps {
 }
 
 /**
- * The order the "Add a file" door runs in, once for every platform: count gate → pick → kind gate → import.
+ * The order the "Add a file" door runs in, once for every platform: count gate → pick → import.
  *
  * It was written out twice, in `importPicker.ts` and `importPicker.web.ts`, and the two halves were policed by a
  * symbol-parity test rather than by anything that ran the gates (round 47). The platform split it existed for is
@@ -25,7 +25,7 @@ export async function runPick(tier: LicenceTier, attachedCount: number, deps: Pi
   const name = deps.nameOf(file);
   const kind = deps.kindOf(file.uri, name);
   if (kind === "image") return { kind: "photo", uri: file.uri, name };
-  const verdict = fileIntake(tier, kind, attachedCount);
+  const verdict = fileIntake(tier, attachedCount);
   if (verdict.kind === "paywall") return verdict;
   const doc = await deps.importFile(file.uri, name);
   if (doc.status === "failed" || doc.status === "empty") return { kind: "error", error: doc.error ?? doc.status };

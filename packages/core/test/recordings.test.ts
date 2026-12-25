@@ -226,7 +226,6 @@ describe("the free part", () => {
     expect(allowance("free", 32 * 60_000).lockedMs).toBe(0);
     expect(allowance("free", 75 * 60_000)).toEqual({ writtenMs: FREE_WRITTEN_MS, lockedMs: 45 * 60_000 });
     expect(allowance("pro", 75 * 60_000).lockedMs).toBe(0);
-    expect(allowance("work", 75 * 60_000).lockedMs).toBe(0);
   });
 });
 

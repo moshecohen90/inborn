@@ -66,7 +66,7 @@ vi.mock("./files", () => ({
   sizeOf: () => 1,
   storedDocPath: (uri: string) => uri,
 }));
-let prefs = { strict: true, attachments: {} as Record<string, string[]>, redactNames: [] as string[], redactDates: false };
+let prefs = { strict: true, attachments: {} as Record<string, string[]> };
 vi.mock("./prefs", () => ({ readPrefs: () => prefs, writePrefs: (p: typeof prefs) => void (prefs = p) }));
 
 const { DocumentLibrary } = await import("./library");
@@ -104,7 +104,7 @@ beforeEach(async () => {
   for (const d of await saved.listDocuments()) await saved.deleteDocument(d.id);
   files.clear();
   current = engine();
-  prefs = { strict: true, attachments: {}, redactNames: [], redactDates: false };
+  prefs = { strict: true, attachments: {} };
 });
 
 describe("F353 · a question during the post-update re-index", () => {

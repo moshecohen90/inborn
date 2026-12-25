@@ -39,7 +39,7 @@ describe("every gate key is asked by a screen", () => {
 
 /**
  * Every door into the document library asks the same question. The share target used to call `importFile` directly and
- * walked past both the Free file cap and the Work formats (QA F72).
+ * walked past the Free file cap (QA F72).
  */
 describe("the document intake doors", () => {
   const doors = ["documents/importPicker.ts", "documents/pickPlan.ts", "screens/Chat.tsx", "screens/documents/DocumentsScreen.tsx"];

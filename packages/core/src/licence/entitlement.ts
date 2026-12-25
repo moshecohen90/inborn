@@ -1,21 +1,24 @@
-import { GRACE_DAYS, LAUNCH_WINDOW_DAYS, PRODUCTS, USD_PRICES, type Entitlement, type EntitlementCache, type ProductId, type Store, type LicenceTier, type VerifiedPurchase } from "./types";
+import { GRACE_DAYS, LAUNCH_WINDOW_DAYS, PRODUCTS, TIER_OF_PRODUCT, USD_PRICES, type Entitlement, type EntitlementCache, type ProductId, type Store, type LicenceTier, type VerifiedPurchase } from "./types";
 
 const DAY_MS = 86_400_000;
 
-export const TIER_RANK: Record<LicenceTier, number> = { free: 0, pro: 1, work: 2 };
+export const TIER_RANK: Record<LicenceTier, number> = { free: 0, pro: 1 };
 export const tierAtLeast = (have: LicenceTier, want: LicenceTier): boolean => TIER_RANK[have] >= TIER_RANK[want];
 
 /** A purchase grants nothing once revoked or (Play) once the un-acknowledged window has produced a refund. */
 export const isGranting = (p: VerifiedPurchase): boolean => p.revokedAt === null;
 
-/** The highest tier among granting purchases, restricted to one store (decision D5: purchases never cross stores). */
+/**
+ * The tier of the first granting purchase, restricted to one store (purchases never cross stores). It is read from the
+ * product, not from the cached record: a record sealed by an older build can still say "work".
+ */
 export function tierOf(purchases: readonly VerifiedPurchase[], store?: Store): { tier: LicenceTier; purchase: VerifiedPurchase | null } {
   let best: VerifiedPurchase | null = null;
   for (const p of purchases) {
-    if (!isGranting(p) || (store && p.store !== store)) continue;
-    if (!best || TIER_RANK[p.tier] > TIER_RANK[best.tier] || (TIER_RANK[p.tier] === TIER_RANK[best.tier] && p.purchasedAt < best.purchasedAt)) best = p;
+    if (!isGranting(p) || (store && p.store !== store) || !(p.productId in TIER_OF_PRODUCT)) continue;
+    if (!best || p.purchasedAt < best.purchasedAt) best = p;
   }
-  return { tier: best?.tier ?? "free", purchase: best };
+  return { tier: best ? TIER_OF_PRODUCT[best.productId] : "free", purchase: best };
 }
 
 /**
@@ -48,21 +51,16 @@ export function launchPriceActive(now: number, launchAt: number | null | undefin
 
 export interface Offer {
   productId: ProductId;
-  tier: "pro" | "work";
-  /** True for `inborn.pro.launch` / `inborn.work.upgrade`, which the paywall labels. */
-  variant: "regular" | "launch" | "upgrade";
+  tier: "pro";
+  /** "launch" for `inborn.pro.launch`, which the paywall labels. */
+  variant: "regular" | "launch";
 }
 
-/**
- * Which products the paywall shows for the current tier (§10.7 #50): Free sees Pro (launch price inside the window) and
- * Work; Pro owners see only the Work upgrade; Work owners see nothing to buy.
- */
+/** Which products the paywall shows: Free sees Premium (launch price inside the window); an owner sees nothing to buy. */
 export function offersFor(tier: LicenceTier, now: number, launchAt: number | null | undefined, available: ReadonlySet<ProductId> | null = null): Offer[] {
   const has = (id: ProductId) => available === null || available.has(id);
-  if (tier === "work") return [];
-  if (tier === "pro") return has(PRODUCTS.workUpgrade) ? [{ productId: PRODUCTS.workUpgrade, tier: "work", variant: "upgrade" }] : [];
-  const pro: Offer = launchPriceActive(now, launchAt) && has(PRODUCTS.proLaunch) ? { productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch" } : { productId: PRODUCTS.pro, tier: "pro", variant: "regular" };
-  return [pro, { productId: PRODUCTS.work, tier: "work", variant: "regular" }];
+  if (tier === "pro") return [];
+  return launchPriceActive(now, launchAt) && has(PRODUCTS.proLaunch) ? [{ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch" }] : [{ productId: PRODUCTS.pro, tier: "pro", variant: "regular" }];
 }
 
 export interface Price {

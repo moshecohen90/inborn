@@ -123,7 +123,7 @@ describe("F93/F96 · every shipped text says source-available, the way docs/lega
      the licence is source-available, never "open source". `about.openSource` (the third-party licence screen)
      and this file's own quotations are the only places the words may appear. */
   const FORBIDDEN = /open[- ]source (?:core|client)|published (?:open[- ]source|core)|our open[- ]source|verify the claims in (?:this|the) (?:policy|source)|reproducible build|read in code rather than believed/i;
-  const WATCHED = [...LEGAL_MD.filter((f) => !f.endsWith("verification.md")), ...SITE_PAGES, "packages/core/src/work/statement.ts", "apps/site/build.mjs"];
+  const WATCHED = [...LEGAL_MD.filter((f) => !f.endsWith("verification.md")), ...SITE_PAGES, "apps/site/build.mjs"];
 
   it.each(WATCHED)("%s claims no source the reader cannot open", (file) => {
     const hit = FORBIDDEN.exec(read(file));

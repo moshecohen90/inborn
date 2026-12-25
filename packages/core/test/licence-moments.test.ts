@@ -15,13 +15,11 @@ describe("value moments (§12.3)", () => {
   it("gates Pro-only models and leaves the rest alone", () => {
     expect(paywallFor("free", { kind: "model", proOnly: true })).toBe(true);
     expect(paywallFor("free", { kind: "model", proOnly: false })).toBe(false);
-    expect(paywallFor("work", { kind: "model", proOnly: true })).toBe(false);
+    expect(paywallFor("pro", { kind: "model", proOnly: true })).toBe(false);
   });
-  it("answers per feature by tier: folders and memory are Pro, audit log is Work", () => {
+  it("answers per feature by tier: folders and memory are Pro", () => {
     expect(paywallFor("free", { kind: "feature", feature: "folders" })).toBe(true);
     expect(paywallFor("free", { kind: "feature", feature: "memory" })).toBe(true);
     expect(paywallFor("pro", { kind: "feature", feature: "exportAll" })).toBe(false);
-    expect(paywallFor("pro", { kind: "feature", feature: "auditLog" })).toBe(true);
-    expect(paywallFor("work", { kind: "feature", feature: "auditLog" })).toBe(false);
   });
 });

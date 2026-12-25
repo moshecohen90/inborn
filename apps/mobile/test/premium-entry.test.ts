@@ -53,12 +53,11 @@ describe("F146 · the second file in the attach sheet is a gate, not a free tick
   const chat = read("screens/Chat.tsx");
   const sheet = read("components/chat/AttachSheet.tsx");
   it("Chat asks the document moment before attaching", () => {
-    /* Round 37 moved the tap itself onto fileIntake, which also answers for the Work formats the library already holds (QA F129). */
     expect(chat).toContain("const verdict = planLibraryAttach(tier, libraryState.documents, id, docs.documents.length);");
     expect(chat).toContain('if (verdict.kind === "ok") return docs.attach(id);');
     /* One refusal for every file door (round 47): the line first, the paywall once the sheet is out of the way. */
-    expect(chat).toContain("refuseFile(verdict.moment)");
-    expect(chat).toContain("flash(t(fileRefusalKey(moment)))");
+    expect(chat).toContain("refuseFile()");
+    expect(chat).toContain('flash(t("quick.filePro"))');
   });
   it("Chat hands the sheet the licence and the same count the tap gates on (F199)", () => {
     expect(chat).toContain("tier={tier}");
@@ -69,9 +68,9 @@ describe("F146 · the second file in the attach sheet is a gate, not a free tick
     /* Which rows lock, and with which moment, is proven in src/documents/libraryAttach.test.ts (F199). */
     expect(sheet).toContain("attachRowLock(tier, documents, d.id, attachedCount, on)");
     expect(sheet).toContain("disabled={!ready && !on && !locked}");
-    expect(sheet).toContain("onPress={() => (locked ? onUnlock?.(why)");
-    expect(sheet).toContain("hint={locked && moment ? t(fileRefusalKey(moment))");
-    expect(sheet).toContain("<ProTag onPress={() => onUnlock?.(why)} />");
+    expect(sheet).toContain("onPress={() => (locked ? onUnlock?.(\"document\")");
+    expect(sheet).toContain('hint={locked ? t("quick.filePro")');
+    expect(sheet).toContain("<ProTag onPress={() => onUnlock?.(\"document\")} />");
   });
   it("the strict switch names its own reason rather than the sheet's", () => {
     expect(sheet).toContain('onUnlock?.("strictDocuments")');
@@ -182,20 +181,18 @@ describe("F292 · a press event can never become the paywall reason", () => {
     expect(defaulted.map((s) => s.path)).toEqual([]);
   });
 
-  it("ProTag and WorkTag call their handler with no arguments", () => {
-    for (const rel of ["components/chat/Sheet.tsx", "work/WorkTag.tsx"]) {
-      const src = read(rel);
-      expect(src, rel).toMatch(/onPress=\{\(\) => \(onPress \? onPress\(\) : openPaywall\(reason\)\)\}/);
-      /* `onPress ?? (…)` is the shape that forwarded the event: the prop went to Pressable unwrapped. */
-      expect(src, rel).not.toContain("onPress={onPress ??");
-    }
+  it("ProTag calls its handler with no arguments", () => {
+    const src = read("components/chat/Sheet.tsx");
+    expect(src).toMatch(/onPress=\{\(\) => \(onPress \? onPress\(\) : openPaywall\(reason\)\)\}/);
+    /* `onPress ?? (…)` is the shape that forwarded the event: the prop went to Pressable unwrapped. */
+    expect(src).not.toContain("onPress={onPress ??");
   });
 
   it("no tag is handed a bare handler that takes a parameter", () => {
     /* A zero-argument handler is safe (the tags drop the event); one that takes a parameter would receive it. */
     const bare: string[] = [];
     for (const { path, src } of sources) {
-      for (const m of src.matchAll(/<(?:Pro|Work)Tag[^>]*?onPress=\{(\w+)\}/g)) {
+      for (const m of src.matchAll(/<ProTag[^>]*?onPress=\{(\w+)\}/g)) {
         const name = m[1]!;
         const decl = new RegExp(`const ${name} = (?:async )?\\(([^)]*)\\)`).exec(src);
         if (decl && decl[1]!.trim()) bare.push(`${path}: ${name}(${decl[1]!.trim()})`);

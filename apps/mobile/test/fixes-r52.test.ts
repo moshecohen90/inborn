@@ -160,14 +160,7 @@ describe("F244, F248 · a browser reader is not offered what the browser cannot 
   });
 });
 
-describe("F249, F250 · no header over a list that cannot exist, no second empty state", () => {
-  /* F235 (fix-mosheai, round 50) reached this one first and the merge took its form; the guard holds the behaviour. */
-  it("the audit picker appears only once there is a vault to pick", () => {
-    const audit = source("screens/Work/AuditLog.tsx");
-    expect(audit).toMatch(/\{!picked \? \(\s*vaults\.length \? \(/);
-    expect(audit).toMatch(/<\/Section>\s*\) : null/);
-  });
-
+describe("F250 · no second empty state", () => {
   it("the documents readout gives way to the screen's own empty state", () => {
     const docs = source("screens/documents/DocumentsScreen.tsx");
     expect(docs).toMatch(/\{state\.documents\.length \? <Text[^>]*>\{t\("documents\.storage"/);

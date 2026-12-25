@@ -4,7 +4,7 @@ const { execSync } = require("node:child_process");
 const { readFileSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
 
-const BUILD_INFO_FILE = path.join(__dirname, "../src/work/buildInfo.generated.json");
+const BUILD_INFO_FILE = path.join(__dirname, "../src/lib/buildInfo.generated.json");
 
 function currentBuildInfo() {
   let commit = "unknown";

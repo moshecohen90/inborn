@@ -19,7 +19,7 @@ describe("F293 · the download door only stands in front of routes that need a m
   });
 
   it("still gates the chat, which is the screen the model answers in", () => {
-    for (const route of ["/", "/chats", "/documents", "/work/audit", "/onboarding"]) expect(needsModel(route), route).toBe(true);
+    for (const route of ["/", "/chats", "/documents", "/onboarding"]) expect(needsModel(route), route).toBe(true);
   });
 
   it("does not let a look-alike path through", () => {
@@ -53,7 +53,7 @@ describe("round 103 · the web starts with onboarding", () => {
   });
 
   it("deep links wait for onboarding, with or without a model", () => {
-    for (const p of ["/settings", "/documents", "/chats", "/vault", "/work/audit", "/lock", "/settings/about"]) {
+    for (const p of ["/settings", "/documents", "/chats", "/vault", "/lock", "/settings/about"]) {
       expect(webRoute(p, first), p).toEqual({ kind: "redirect", to: "/onboarding" });
       expect(webRoute(p, { ...first, ready: true }), p).toEqual({ kind: "redirect", to: "/onboarding" });
     }

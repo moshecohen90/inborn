@@ -1,4 +1,4 @@
-import { InMemoryChatRepository, isLibraryRepository, type ChatRepository, type LibraryRepository, type SearchOptions } from "./repository";
+import { InMemoryChatRepository, isLibraryRepository, type ChatRepository, type LibraryRepository } from "./repository";
 import type { Chat, ChatMessage, ChatPatch, MemoryFact, MessagePatch, NewChat, NewMessage, SearchHit } from "./types";
 
 export const MEMORY_ENABLED_KEY = "memory.enabled";
@@ -63,8 +63,8 @@ export class ChatStore implements ChatRepository {
     return this.persistent.deleteMessagesFrom(chatId, messageId);
   }
 
-  search(query: string, options?: SearchOptions): Promise<SearchHit[]> {
-    return this.persistent.search(query, options);
+  search(query: string): Promise<SearchHit[]> {
+    return this.persistent.search(query);
   }
 
   /** Facts the model may see for this chat: none when memory is off, persona-scoped otherwise. */

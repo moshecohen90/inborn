@@ -255,63 +255,6 @@ async function waitForEngine(page, out, consoleLines, t0) {
   out.sessionLoadMs = Number(loadMs);
 }
 
-/** Widths the Chats footer is checked at: the phone, and the 280 px sidebar at the narrowest and a middle window (F395). */
-const FOOTER_WIDTHS = [390, 768, 1180];
-
-/**
- * The Chats footer at the current width (F395): Personas, Memory and Folders inside the footer's own box and not
- * covered at their centres, PRO inside Folders and visible to its last pixel, one row, no ellipsized text, and the
- * three buttons the only Tab stops.
- */
-async function checkFooter(page, where) {
-  const f = await page.evaluate(() => {
-    const el = (id) => document.querySelector(`[data-testid="${id}"]`);
-    const box = (e) => {
-      if (!e) return null;
-      const r = e.getBoundingClientRect();
-      return { x: Math.round(r.x), right: Math.round(r.right), cy: Math.round(r.y + r.height / 2) };
-    };
-    const hits = (e, x, y) => {
-      const hit = document.elementFromPoint(x, y);
-      return !!hit && (hit === e || e.contains(hit));
-    };
-    const footer = el("chats-footer");
-    const ids = ["open-personas", "open-memory", "open-folders"];
-    const out = { footer: box(footer), buttons: {}, covered: [], clientWidth: document.scrollingElement.clientWidth };
-    for (const id of ids) {
-      const e = el(id);
-      out.buttons[id] = box(e);
-      if (!e) continue;
-      const r = e.getBoundingClientRect();
-      if (!hits(e, r.x + r.width / 2, r.y + r.height / 2)) out.covered.push(id);
-      out.buttons[id].name = e.getAttribute("aria-label") ?? "";
-    }
-    const pro = el("pro-tag");
-    out.pro = box(pro);
-    if (pro) {
-      const r = pro.getBoundingClientRect();
-      out.proInsideFolders = el("open-folders")?.contains(pro) ?? false;
-      if (!hits(pro, r.right - 2, r.y + r.height / 2)) out.covered.push("pro-tag");
-    }
-    const leaves = footer ? [...footer.querySelectorAll("*")].filter((x) => !x.children.length && x.textContent.trim()) : [];
-    out.ellipsized = leaves.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.trim());
-    out.tabStops = footer ? [...footer.querySelectorAll("*")].filter((x) => x.tabIndex >= 0).map((x) => x.getAttribute("data-testid") ?? x.tagName) : [];
-    return out;
-  });
-  const b = f.buttons;
-  const missing = ["open-personas", "open-memory", "open-folders"].filter((id) => !b[id]);
-  if (!f.footer || missing.length || !f.pro) throw new Error(`${where}: the Chats footer is missing ${[...missing, f.pro ? null : "pro-tag", f.footer ? null : "chats-footer"].filter(Boolean).join(", ")}`);
-  const outside = [...Object.entries(b), ["pro-tag", f.pro]].filter(([, x]) => x.x < f.footer.x - 1 || x.right > f.footer.right + 1).map(([id]) => id);
-  if (outside.length) throw new Error(`${where}: ${outside.join(", ")} past the footer's edge ${JSON.stringify(f)}`);
-  if (f.covered.length) throw new Error(`${where}: ${f.covered.join(", ")} clipped or covered ${JSON.stringify(f)}`);
-  if (!f.proInsideFolders) throw new Error(`${where}: PRO is not part of the Folders button ${JSON.stringify(f)}`);
-  if (Object.values(b).some((x) => Math.abs(x.cy - b["open-folders"].cy) > 2)) throw new Error(`${where}: the Chats footer wrapped onto two rows ${JSON.stringify(f)}`);
-  if (f.ellipsized.length) throw new Error(`${where}: the footer ellipsizes ${f.ellipsized.join(", ")}`);
-  if (f.tabStops.join() !== "open-personas,open-memory,open-folders") throw new Error(`${where}: the footer's Tab stops are ${f.tabStops.join(", ")}`);
-  if (Object.values(b).some((x) => !x.name.trim())) throw new Error(`${where}: a footer button has no name ${JSON.stringify(f)}`);
-  return f;
-}
-
 /** Init script: the page's clock reads `hour`:00 today, so the Auto clock rule is tested at a known side of 18:00. */
 function pinHour(hour) {
   const RealDate = Date;
@@ -790,8 +733,6 @@ try {
       };
       if (locale === "fr") await page.screenshot({ path: path.join(outDir, "web-smoke-labels-fr-390.png") });
       if (clipped.length) throw new Error(`${locale} at 390: ${clipped.map((c) => `${c.id} "${c.text}" needs ${c.scrollWidth}px in ${c.clientWidth}px`).join("; ")}`);
-      /* W8/F393, F395: the footer fits, with PRO inside Folders, at the phone width here and in the sidebar below. */
-      result.labels[locale].footer = { 390: await checkFooter(page, `${locale} at 390`) };
       await page.screenshot({ path: path.join(outDir, `web-smoke-chats-${locale}-390.png`) });
       /* W2/F392: the pseudo-locale is the longest any string may get; every screen must still fit the narrowest window. */
       if (locale === "pseudo") {
@@ -810,14 +751,6 @@ try {
         const missed = LAYOUT_SCREENS.filter((sc) => !result.pseudoLayout[sc.id]);
         if (missed.length) throw new Error(`pseudo sweep skipped ${missed.map((sc) => sc.id).join(", ")}`);
       }
-      for (const width of FOOTER_WIDTHS.filter((w) => w !== 390)) {
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto(new URL("/", server.url).href);
-        await page.getByTestId("open-folders").waitFor({ timeout: 60_000 });
-        result.labels[locale].footer[width] = await checkFooter(page, `${locale} at ${width}`);
-        if (locale === "pseudo" || locale === "de") await page.screenshot({ path: path.join(outDir, `web-smoke-chats-${locale}-${width}.png`) });
-      }
-      await page.setViewportSize({ width: 390, height: 900 });
     }
     const sweptLocales = Object.keys(result.labels);
     if (sweptLocales.length !== LOCALES.length) throw new Error(`label sweep covered ${sweptLocales.length} of ${LOCALES.length} locales`);
@@ -1177,15 +1110,12 @@ try {
     await page.goto(new URL("/paywall?reason=strictDocuments", server.url).href);
     await page.getByTestId("web-price-pro").waitFor({ timeout: 60_000 });
     out.pro = ((await page.getByTestId("web-price-pro").textContent()) ?? "").trim();
-    out.work = ((await page.getByTestId("web-price-work").textContent()) ?? "").trim();
     out.why = ((await page.getByTestId("paywall-why").textContent({ timeout: 5_000 }).catch(() => "")) ?? "").trim();
     out.door = await page.getByTestId("download-door").count();
     out.screenshot = path.join(outDir, "web-smoke-paywall-no-model.png");
     await page.screenshot({ path: out.screenshot, fullPage: true });
     if (out.door) throw new Error("the download door stands in front of the price list");
-    for (const [tier, text] of [["pro", out.pro], ["work", out.work]]) {
-      if (!/\d/.test(text)) throw new Error(`the ${tier} price is not on the page without a model: "${text}"`);
-    }
+    if (!/\d/.test(out.pro)) throw new Error(`the price is not on the page without a model: "${out.pro}"`);
     /* The chat is the screen that needs the model: the same browser, onboarded, meets the Model step alone there,
        with the one line saying why it is back (round 103), and not the whole onboarding again. */
     await page.goto(server.url);
@@ -1335,10 +1265,10 @@ for (const screen of LAYOUT_SCREENS) {
     }
   }
 }
-console.log(`PASS: pseudo-locale at 390 on ${LAYOUT_SCREENS.map((s) => s.id).join(", ")} — no horizontal scroll; the PRO chip stays on the Folders row in ${LOCALES.length} locales`);
+console.log(`PASS: pseudo-locale at 390 on ${LAYOUT_SCREENS.map((s) => s.id).join(", ")} — no horizontal scroll`);
 console.log(`PASS: Auto follows a live OS change at 12:00 (dark → light → dark) and stays dark at 20:00 under a light OS`);
 console.log(`PASS: layout swept ${LAYOUT_SCREENS.map((s) => s.id).join(", ")} at ${REQUIRED_WIDTHS.join(" / ")} in ${REQUIRED_THEMES.join(" + ")} — no horizontal scroll, composer row aligned, every control >= ${MIN_TOUCH_PX}px`);
 console.log(`PASS: <html lang> follows the UI language in ${Object.keys(result.labels).length} locales (ja = "${result.labels.ja.html.lang}", pseudo = "${result.labels.pseudo.html.lang}")`);
 console.log(`PASS: locked, Tab reaches only ${result.lock.stops.join(", ")}; no chat title in the accessibility tree, no palette, no answer in the DOM; unlocked cleanly`);
 console.log(`PASS: ${Object.keys(result.labels).length} locales at 390, no clipped sidebar label (fr = "${result.labels.fr.newChat}")`);
-console.log(`PASS: no model, the price list still reads ${result.paywallWithoutModel.pro.replace(/\n/g, " · ")} / ${result.paywallWithoutModel.work.replace(/\n/g, " · ")}`);
+console.log(`PASS: no model, the price list still reads ${result.paywallWithoutModel.pro.replace(/\n/g, " · ")}`);

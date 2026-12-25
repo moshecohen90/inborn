@@ -32,20 +32,20 @@ export function paywallFor(tier: LicenceTier, moment: ValueMoment): boolean {
  * Why the paywall opened. The same id keys the one-line "why" the screen shows (`paywall.why.<reason>`), so the tap
  * that was refused and the sentence the person reads can never drift apart.
  */
-export type PaywallReason = ValueMoment["kind"] | Feature | "office" | "photos";
+export type PaywallReason = ValueMoment["kind"] | Feature | "photos";
 
 /**
- * Three features are the same refusal as a moment and shipped the same sentence under a second key in every locale.
+ * Two features are the same refusal as a moment and shipped the same sentence under a second key in every locale.
  * The moment id wins, so there is one string to write and one to translate (round 47).
  */
-const FEATURE_ALIAS: Partial<Record<Feature, PaywallReason>> = { unlimitedPersonas: "persona", proModels: "model", officeIngest: "office" };
+const FEATURE_ALIAS: Partial<Record<Feature, PaywallReason>> = { unlimitedPersonas: "persona", proModels: "model" };
 
 export function reasonOf(moment: ValueMoment): PaywallReason {
   return moment.kind === "feature" ? FEATURE_ALIAS[moment.feature] ?? moment.feature : moment.kind;
 }
 
 /**
- * Every reason a screen can open the paywall with. The two that are not a `ValueMoment` are the Work file formats
- * (`fileIntake`'s "office") and the Free photos-per-message cap, which is a `limits()` row rather than a gate.
+ * Every reason a screen can open the paywall with. The one that is not a `ValueMoment` is the Free photos-per-message
+ * cap, which is a `limits()` row rather than a gate.
  */
-export const PAYWALL_REASONS: readonly PaywallReason[] = ["persona", "document", "model", "office", "photos", ...FEATURE_LIST.filter((f) => !UNBUILT_FEATURES.includes(f) && !(f in FEATURE_ALIAS))];
+export const PAYWALL_REASONS: readonly PaywallReason[] = ["persona", "document", "model", "photos", ...FEATURE_LIST.filter((f) => !UNBUILT_FEATURES.includes(f) && !(f in FEATURE_ALIAS))];

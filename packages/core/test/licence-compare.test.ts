@@ -5,19 +5,19 @@ import { COMPARE_APP_ONLY, COMPARE_ROWS, COMPARE_TIERS, PAYWALL_REASONS, can, co
 
 const en = JSON.parse(readFileSync(join(__dirname, "../../i18n/locales/en.json"), "utf8")) as Record<string, string>;
 
-describe("Free / Pro / Work table (§7.3)", () => {
+describe("Free / Pro table (§7.3)", () => {
   it("every row ships in this build, so the table promises nothing we do not have", () => {
     for (const row of COMPARE_ROWS) expect(compareRowShips(row), row.id).toBe(true);
   });
   it("every row and column has an en.json label", () => {
     expect(COMPARE_ROWS.map((r) => r.id).filter((id) => !(`paywall.compare.row.${id}` in en))).toEqual([]);
-    for (const k of ["title", "free", "pro", "work", "yes", "no", "unlimited"]) expect(`paywall.compare.${k}` in en, k).toBe(true);
+    for (const k of ["title", "free", "pro", "yes", "no", "unlimited"]) expect(`paywall.compare.${k}` in en, k).toBe(true);
   });
   it("row ids are unique", () => {
     expect(new Set(COMPARE_ROWS.map((r) => r.id)).size).toBe(COMPARE_ROWS.length);
   });
-  it("shows the three tiers in Free → Pro → Work order", () => {
-    expect(COMPARE_TIERS).toEqual(["free", "pro", "work"]);
+  it("shows the two tiers in Free → Pro order", () => {
+    expect(COMPARE_TIERS).toEqual(["free", "pro"]);
   });
   it("a cell never contradicts the gate the screens ask", () => {
     for (const row of COMPARE_ROWS) {
@@ -42,10 +42,6 @@ describe("Free / Pro / Work table (§7.3)", () => {
     expect(COMPARE_APP_ONLY).toContain("ocr");
     expect("paywall.compare.appOnly" in en).toBe(true);
   });
-  it("Work is worth its column: rows Pro does not have", () => {
-    const workOnly = COMPARE_ROWS.filter((r) => compareCell(r, "work").kind === "yes" && compareCell(r, "pro").kind === "no");
-    expect(workOnly.map((r) => r.id)).toEqual(["vaults", "redaction", "office", "audit", "signed"]);
-  });
 });
 
 describe("why the paywall opened", () => {
@@ -55,12 +51,11 @@ describe("why the paywall opened", () => {
     expect(reasonOf({ kind: "persona", existing: 3 })).toBe("persona");
     expect(reasonOf({ kind: "model", proOnly: true })).toBe("model");
   });
-  /* F201: three features are the same refusal as a moment; they shipped the same sentence twice in every locale. */
+  /* F201: two features are the same refusal as a moment; they shipped the same sentence twice in every locale. */
   it("a feature that is the same refusal as a moment answers with the moment's reason", () => {
     expect(reasonOf({ kind: "feature", feature: "unlimitedPersonas" })).toBe("persona");
     expect(reasonOf({ kind: "feature", feature: "proModels" })).toBe("model");
-    expect(reasonOf({ kind: "feature", feature: "officeIngest" })).toBe("office");
-    for (const f of ["unlimitedPersonas", "proModels", "officeIngest"] as const) expect(PAYWALL_REASONS).not.toContain(f);
+    for (const f of ["unlimitedPersonas", "proModels"] as const) expect(PAYWALL_REASONS).not.toContain(f);
   });
   it("no two reasons ship the same sentence, so there is nothing to drift", () => {
     const byText = new Map<string, string[]>();
@@ -82,7 +77,7 @@ describe("why the paywall opened", () => {
       if (r === "document") expect(paywallFor("free", { kind: "document", existing: 1 })).toBe(true);
       else if (r === "persona") expect(paywallFor("free", { kind: "persona", existing: 3 })).toBe(true);
       else if (r === "model") expect(paywallFor("free", { kind: "model", proOnly: true })).toBe(true);
-      else if (r === "office" || r === "photos") expect(limits("free").filesPerChat).toBeLessThan(Infinity);
+      else if (r === "photos") expect(limits("free").filesPerChat).toBeLessThan(Infinity);
       else expect(paywallFor("free", { kind: "feature", feature: r as Feature }), r).toBe(true);
     }
   });

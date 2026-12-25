@@ -51,7 +51,7 @@ vi.mock("./files", () => ({
   sizeOf: () => 100,
   storedDocPath: (uri: string) => uri,
 }));
-let prefs = { strict: true, attachments: {} as Record<string, string[]>, redactNames: [] as string[], redactDates: false };
+let prefs = { strict: true, attachments: {} as Record<string, string[]> };
 vi.mock("./prefs", () => ({ readPrefs: () => prefs, writePrefs: (p: typeof prefs) => void (prefs = p) }));
 
 const { DocumentLibrary } = await import("./library");
@@ -89,7 +89,7 @@ beforeEach(async () => {
   opened.length = 0;
   embedded.length = 0;
   embedDelay = 0;
-  prefs = { strict: true, attachments: {}, redactNames: [], redactDates: false };
+  prefs = { strict: true, attachments: {} };
 });
 
 describe("F465 · an update rebuilds only what changed", () => {

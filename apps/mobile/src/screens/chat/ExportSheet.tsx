@@ -1,9 +1,6 @@
-import { useState } from "react";
 import { Platform } from "react-native";
 import { useTranslation } from "react-i18next";
 import { exportChat, paywallFor, type Chat, type ChatStore, type ExportFile, type ExportFormat, type PaywallReason } from "@inborn/core";
-import { useWork, useWorkGate, WorkTag, type SignedExportFiles } from "../../work";
-import { appVersion } from "../../work/appInfo";
 import { shareFile } from "../../lib/share";
 import { modelNames } from "../../lib/models";
 import { useEntitlement } from "../../licence";
@@ -27,9 +24,6 @@ export function ExportSheet({ chat, onClose, store, onUnlock, onExported }: Prop
   const { t } = useTranslation();
   const { tier } = useEntitlement();
   const allLocked = paywallFor(tier, { kind: "feature", feature: "exportAll" });
-  const { work } = useWork();
-  const gate = useWorkGate();
-  const [signed, setSigned] = useState<SignedExportFiles | null>(null);
   /* A browser download has no share sheet to show it happened; native share sheets are their own confirmation. */
   const deliver = (file: ExportFile, dialogTitle: string) =>
     afterSheetClose(() =>
@@ -37,24 +31,6 @@ export function ExportSheet({ chat, onClose, store, onUnlock, onExported }: Prop
         if (ok && Platform.OS === "web") onExported?.(t("export.downloaded", { file: file.filename }));
       }),
     );
-  /* One record per sheet opening: the readable copy shares the same hash and signature as the .json just sent. */
-  const runSigned = async (readable: boolean) => {
-    if (!chat) return;
-    if (gate.signedLocked) {
-      onClose();
-      afterSheetClose(() => onUnlock?.("signedExport"));
-      return;
-    }
-    let files = signed;
-    if (!files) {
-      const folders = chat.folderId ? await store.library.listFolders() : [];
-      files = await work.signedExport(chat, await store.listMessages(chat.id), appVersion(), folders.find((f) => f.id === chat.folderId)?.name);
-      setSigned(files);
-    }
-    const f = files;
-    onClose();
-    deliver(readable ? { filename: `${f.baseName}.md`, mimeType: "text/markdown", body: f.markdown } : { filename: `${f.baseName}.json`, mimeType: "application/json", body: f.json }, t("export.signedDialog", { title: chat.title || t("newChat.title") }));
-  };
   const run = async (format: ExportFormat) => {
     if (!chat) return;
     const messages = await store.listMessages(chat.id);
@@ -80,8 +56,6 @@ export function ExportSheet({ chat, onClose, store, onUnlock, onExported }: Prop
         <SheetItem key={f} testID={`export-${f}`} label={t(`export.${f}`)} hint={t(`export.${f}Hint`)} onPress={() => void run(f)} />
       ))}
       <SheetItem testID="export-all" label={t("export.all")} hint={t("export.allHint")} onPress={() => void runAll()} trailing={allLocked ? <ProTag onPress={() => void runAll()} /> : undefined} />
-      <SheetItem testID="export-signed" label={t("export.signed")} hint={gate.signedLocked ? t("work.moment.signed", { price: gate.price }) : t("export.signedHint")} onPress={() => void runSigned(false)} trailing={gate.signedLocked ? <WorkTag onPress={() => void runSigned(false)} /> : undefined} />
-      {signed && !gate.signedLocked ? <SheetItem testID="export-signed-readable" label={t("export.signedReadable")} hint={`${signed.baseName}.md`} onPress={() => void runSigned(true)} /> : null}
     </Sheet>
   );
 }

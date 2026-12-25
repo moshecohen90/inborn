@@ -95,10 +95,4 @@ describe("item 17 · desktop height is not phone rhythm on the low-traffic scree
     expect(src).toContain("rows.length ? null : styles.listEmpty");
     expect(src).toContain('listEmpty: { justifyContent: "center" }');
   });
-  it("the audit log uses the centred card while it is only a chooser, and shows no chooser with nothing to choose", () => {
-    const src = read("screens/Work/AuditLog.tsx");
-    expect(src).toContain("card={!picked}");
-    expect(src).toContain("vaults.length ? (");
-    expect(src).not.toContain("{!picked ? (\n        <Section");
-  });
 });

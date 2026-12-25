@@ -51,7 +51,7 @@ describe("responsive surfaces", () => {
 
   it("routes stacked page actions through the one wrapper that caps them (F110)", () => {
     expect(read("components/shell/primitives.tsx")).toContain("useActionMaxWidth");
-    for (const file of ["screens/Proof/Proof.tsx", "screens/Work/AuditLog.tsx", "screens/Work/Statement.tsx", "screens/Work/VerifyRecord.tsx", "screens/vault/VaultEntry.web.tsx", "screens/documents/DocumentsScreen.tsx"]) {
+    for (const file of ["screens/Proof/Proof.tsx", "screens/vault/VaultEntry.web.tsx", "screens/documents/DocumentsScreen.tsx"]) {
       expect(read(file), file).toContain("<Actions");
     }
   });

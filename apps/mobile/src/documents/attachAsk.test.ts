@@ -35,7 +35,7 @@ vi.mock("./files", () => ({
   sizeOf: (uri: string) => (files.get(uri) ?? "").length || 1,
   storedDocPath: (uri: string) => uri,
 }));
-let prefs = { strict: false, attachments: {} as Record<string, string[]>, redactNames: [] as string[], redactDates: false };
+let prefs = { strict: false, attachments: {} as Record<string, string[]> };
 vi.mock("./prefs", () => ({ readPrefs: () => prefs, writePrefs: (p: typeof prefs) => void (prefs = p) }));
 
 const { DocumentLibrary } = await import("./library");
@@ -62,7 +62,7 @@ async function attachNotes(library: Library, chat = "chat") {
 
 beforeEach(async () => {
   embedderMissing = false;
-  prefs = { strict: false, attachments: {}, redactNames: [], redactDates: false };
+  prefs = { strict: false, attachments: {} };
   for (const d of await saved.listDocuments()) await saved.deleteDocument(d.id);
 });
 
