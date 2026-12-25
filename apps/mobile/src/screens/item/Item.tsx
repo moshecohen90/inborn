@@ -43,8 +43,8 @@ import { Transcript } from "./Transcript";
 import { lockedMinutes, statusOf } from "./status";
 import { WordSheet } from "./WordSheet";
 
-/** One recording or paper: its sound, what came of it, and every word. `line` is where a search led. */
-export function ItemScreen({ id, line }: { id: string; line: number | null }) {
+/** One recording or paper: its sound, what came of it, and every word. `line` is where a search led, `spoken` when it found it in the words as they were said. */
+export function ItemScreen({ id, line, spoken }: { id: string; line: number | null; spoken: boolean }) {
   const theme = useTheme();
   const router = useRouter();
   const { service, state, row, written } = useItem(id);
@@ -58,7 +58,7 @@ export function ItemScreen({ id, line }: { id: string; line: number | null }) {
   }, [live, gone, router]);
   if (!service) return <Redirect href="/" />;
   if (!state || !row || live) return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
-  return <Item service={service} state={state} row={row} written={written} line={line} />;
+  return <Item service={service} state={state} row={row} written={written} line={line} spoken={spoken} />;
 }
 
 interface ItemProps {
@@ -67,12 +67,13 @@ interface ItemProps {
   row: Recording;
   written: Written | null;
   line: number | null;
+  spoken: boolean;
 }
 
 /** What was made of it, or every word as it was said. */
 type Tab = "made" | "text";
 
-function Item({ service, state, row, written, line }: ItemProps) {
+function Item({ service, state, row, written, line, spoken }: ItemProps) {
   const theme = useTheme();
   const type = useType();
   const insets = useSafeAreaInsets();
@@ -88,7 +89,7 @@ function Item({ service, state, row, written, line }: ItemProps) {
   const listener = useListener(own ? row.language : null);
   const player = usePlayer(row.audio ? service.path(row.audio) : null, row.durationMs);
   const { prefs, updatePrefs } = useAppServices();
-  const [tab, setTab] = useState<Tab>(line === null || dictated ? "made" : "text");
+  const [tab, setTab] = useState<Tab>(line === null || (dictated && !spoken) ? "made" : "text");
   /* A search result is a sentence: it is shown in the text, not in a document made of it. */
   const [picked, setPicked] = useState<FormId | "base" | null>(line === null ? null : "base");
   const [marked, setMarked] = useState(line);
