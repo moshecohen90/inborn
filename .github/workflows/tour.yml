@@ -1,0 +1,77 @@
+name: tour
+on:
+  push:
+    branches: [relaunch-tour]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env: { APP_VARIANT: development, EXPO_PUBLIC_QA: "1", EXPO_PUBLIC_DEV_RAM_GB: "8" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/fetch-shipped-files.mjs
+      - run: pnpm --filter @inborn/mobile exec expo prebuild -p android --no-install
+      - run: ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=x86_64
+        working-directory: apps/mobile/android
+      - uses: actions/upload-artifact@v4
+        with: { name: tour-apk, path: "apps/mobile/android/app/build/outputs/apk/release/*.apk", retention-days: 3 }
+  walk:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: en, locale: en }
+          - { name: de, locale: de }
+          - { name: es, locale: es }
+          - { name: fr, locale: fr }
+          - { name: ja, locale: ja }
+          - { name: ko, locale: ko }
+          - { name: pt-BR, locale: pt-BR }
+          - { name: zh-Hant, locale: zh-Hant }
+          - { name: de-large, locale: de, scale: "1.3" }
+          - { name: en-tablet, locale: en, scale: "1.0", size: "1600x2560@320" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4 }
+      - uses: actions/download-artifact@v4
+        with: { name: tour-apk, path: apk }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q && sudo apt-get install -yq imagemagick
+          mv apk/*.apk app.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 60
+        env: { APK: app.apk }
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 6144M
+          disk-size: 10G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -no-audio
+          script: |
+            node tour/tour.mjs "${{ matrix.name }}" "${{ matrix.locale }}" "${{ matrix.scale || '1.0' }}" "${{ matrix.size }}"
+            killall -INT crashpad_handler || true
+      - if: ${{ always() }}
+        run: |
+          cd shots
+          for t in light dark; do ls *-$t-*.png > /dev/null 2>&1 && montage -label '%t' *-$t-*.png -tile 6x3 -geometry 400x+8+8 -background '#888' sheet-${{ matrix.name }}-$t.jpg || true; done
+          mkdir -p ../sheets && mv sheet-*.jpg ../sheets/ || true; ls ../sheets
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with: { name: "sheets-${{ matrix.name }}", path: sheets, retention-days: 7 }
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ matrix.name }}", path: shots, retention-days: 7 }
