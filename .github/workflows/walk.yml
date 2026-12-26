@@ -4,9 +4,9 @@ name: walk
 on:
   workflow_dispatch:
     inputs:
-      walk: { type: choice, options: [tour, live, store], default: tour }
+      walk: { type: choice, options: [tour, live, store, site], default: tour }
       names:
-        description: 'Which walks, as JSON; empty = all. tour: ["en","de-large","en-tablet"], live: ["en-doctor"], store: ["en"]'
+        description: 'Which walks, as JSON; empty = all. tour: ["en","de-large","en-tablet"], live: ["en-doctor"], store, site: ["en"]'
         type: string
         default: ""
       apk_run: { description: "Use the builds of this earlier run", type: string, default: "" }

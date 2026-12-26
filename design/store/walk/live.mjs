@@ -38,7 +38,7 @@ await finish(async () => {
     }
   }
   if (job.talk) {
-    const seen = await stage("notes", [go(`item/${talk}`), wait("item"), pause(1200), press("open-menu"), wait("item-menu"), press("item-conversation"), pause(2500), press("item-write"), pause(2000)], (s) => !s.has("item-status") && s.has("item-notes"), 150);
+    const seen = await stage("notes", [go(`item/${talk}`), wait("item"), pause(1200), press("open-menu"), wait("item-menu"), press("item-conversation"), pause(2500), press("doc-base"), pause(1000)], (s) => !s.has("item-status") && s.has("item-notes"), 150);
     log(texts(seen, /^(item-heading|item-notes|item-points|item-left-out)$/));
   }
 });

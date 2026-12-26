@@ -151,6 +151,9 @@ export const sheet = (open, id, n) => [press(open), wait(id), pause(500), shot(n
 /* A status bar with nothing in it but 9:41; a change of screen size brings the real one back. */
 export const quietBar = () => sh("settings put global sysui_demo_allowed 1; am broadcast -a com.android.systemui.demo -e command enter; am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941; am broadcast -a com.android.systemui.demo -e command notifications -e visible false; am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false");
 
+/** The phone's own bar: the demo bar cannot show the airplane. */
+export const realBar = () => sh("am broadcast -a com.android.systemui.demo -e command exit");
+
 export async function setUp() {
   adb("root"); await sleep(3000); adb("wait-for-device");
   adb("install", "-r", "-g", process.env.APK);
