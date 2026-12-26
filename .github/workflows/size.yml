@@ -1,0 +1,29 @@
+name: size
+on:
+  push:
+    branches: [relaunch-size]
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/fetch-shipped-files.mjs
+      - run: pnpm --filter @inborn/mobile exec expo prebuild -p android --no-install
+      - run: ./gradlew --no-daemon :app:bundleRelease
+        working-directory: apps/mobile/android
+      - run: |
+          curl -fsSL -o bt.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          A=$(ls apps/mobile/android/app/build/outputs/bundle/release/*.aab); ls -l $A
+          java -jar bt.jar build-apks --bundle=$A --output=app.apks --ks=apps/mobile/android/app/debug.keystore --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android
+          for l in en de ja; do echo "{\"supportedAbis\":[\"arm64-v8a\"],\"supportedLocales\":[\"$l\"],\"screenDensity\":420,\"sdkVersion\":34}" > d-$l.json; echo "SIZE $l"; java -jar bt.jar get-size total --apks=app.apks --device-spec=d-$l.json; done
+          mkdir x && java -jar bt.jar extract-apks --apks=app.apks --output-dir=x --device-spec=d-en.json && ls -l x
+          for f in x/*.apk; do echo "== $f"; unzip -v $f | awk 'NR>3 && $3>200000 {print $3, $1, $8}' | sort -rn | head -45; done
+          BUNDLETOOL=bt.jar bash scripts/check-android-permissions.sh $A || true
+          bash scripts/check-android-bundle.sh $A || true
