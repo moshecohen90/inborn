@@ -273,6 +273,7 @@ describe("sections named aloud", () => {
   });
   it("leave a decimal that begins with its point whole", () => {
     expect(headingOf("Plan .5 mg daily.", formOf("visit")!, "en")).toEqual({ section: "plan", rest: ".5 mg daily." });
+    expect(headingOf("接下來的計畫，amlodipine 增加到 5 毫克。", formOf("visit")!, "zh")).toEqual({ section: "plan", rest: "Amlodipine 增加到 5 毫克。" });
   });
   it("are not printed twice", () => {
     const [line] = lines("Plan: start amlodipine 5 milligrams.");
