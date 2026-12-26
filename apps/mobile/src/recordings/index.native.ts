@@ -12,6 +12,7 @@ import { openKeyedDb } from "../storage/keyedDb";
 import { getVault } from "../vault/store";
 import { setRecordings } from "./current";
 import { getEars } from "./ears";
+import { examples } from "./examples";
 import { recordingFiles } from "./files";
 import { RecordingsService } from "./service";
 import { toTraditional } from "./traditional";
@@ -73,6 +74,7 @@ async function start(mic: NonNullable<typeof recorder>): Promise<() => Promise<v
       inTheirScript: (text) => (readsTraditional() ? toTraditional(text) : text),
     });
     await service.load();
+    await service.addExamples(examples).catch((e: unknown) => console.warn("[recordings] examples", e));
   } catch (e: unknown) {
     await db.close();
     throw e;

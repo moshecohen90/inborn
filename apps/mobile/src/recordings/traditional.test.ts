@@ -9,6 +9,7 @@ describe("Chinese in the characters the reader uses", () => {
     ["房东说钥匙在屋里", "房東說鑰匙在屋裡"],
     ["押金是18,000元，还没退。", "押金是18,000元，還沒退。"],
     ["皇后大道以后再说", "皇后大道以後再說"],
+    ["押金是用转账付的，账单在这里。", "押金是用轉帳付的，帳單在這裡。"],
   ])("%s", (heard, shown) => {
     expect(toTraditional(heard)).toBe(shown);
   });
