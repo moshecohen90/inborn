@@ -2,7 +2,7 @@ import { evidenceTerms } from "../rag/citations";
 import { amountsOf } from "./facts";
 import { breaksOf, withMarks } from "./spoken";
 import { findCue, speaksOfItself, takeBack } from "./takeBack";
-import { CJK } from "./transcript";
+import { CJK, sentences } from "./transcript";
 import type { TranscriptLine } from "./types";
 
 /** A dictated line as it should read on paper. "" when it was only a command, or was taken back by the speaker. */
@@ -146,7 +146,7 @@ const TITLE_CHARS = 56;
 /** A dictation nobody named is called by how it begins. */
 export function titleFrom(clean: readonly CleanLine[]): string {
   const first = clean.find((c) => evidenceTerms(c.text).size > 1)?.text ?? clean.find((c) => c.text)?.text ?? "";
-  const sentence = bare(/^.+?[.!?。！？](?=\s|$|\p{L})/u.exec(first)?.[0] ?? first);
+  const sentence = bare(sentences(first)[0] ?? "");
   const most = CJK.test(sentence) ? TITLE_CHARS / 2 : TITLE_CHARS;
   if (sentence.length <= most) return sentence;
   const cut = sentence.slice(0, most);

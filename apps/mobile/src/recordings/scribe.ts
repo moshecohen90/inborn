@@ -1,4 +1,4 @@
-import { appendLines, linesFromSlice, type HeardSegment, type Recording, type RecordingStore, type SpeechSpan } from "@inborn/core";
+import { appendLines, linesFromSlice, pauseIn, type HeardSegment, type Recording, type RecordingStore, type SpeechSpan } from "@inborn/core";
 
 /** The speech models read about half a minute at a time; the cut lands in the quietest moment of the last few seconds. */
 export const SLICE_MIN_MS = 20_000;
@@ -18,6 +18,10 @@ export interface Heard {
 export interface Ears {
   /** Speech in a slice; empty when nobody spoke. */
   speech(path: string): Promise<SpeechSpan[]>;
+  /** Asked before `hear` by a listener that cannot tell the language itself; null when `hear` will tell. */
+  tongue(path: string, signal: AbortSignal): Promise<{ language: string; sure: boolean } | null>;
+  /** Whether a long pause inside a slice can make it stop there and lose the rest without a word. */
+  stopsAtPauses(language: string | null): boolean;
   /** Rejects soon after `signal` aborts. */
   hear(path: string, language: string | null, speech: SpeechSpan[], signal: AbortSignal): Promise<Heard>;
 }
@@ -61,23 +65,34 @@ export async function transcribe(o: ScribeOptions): Promise<number> {
     const limit = o.limitMs();
     if (limit !== null && at >= limit) break;
     const live = o.live();
-    const slice = await o.slice(at, SLICE_MIN_MS, SLICE_MAX_MS, !live);
+    let slice = await o.slice(at, SLICE_MIN_MS, SLICE_MAX_MS, !live);
     if (!slice) {
       if (!live) break;
       await o.more(at + SLICE_MAX_MS);
       continue;
     }
-    const speech = slice.peakDb < SILENT_PEAK_DB ? [] : await o.ears.speech(slice.path);
+    let speech = slice.peakDb < SILENT_PEAK_DB ? [] : await o.ears.speech(slice.path);
     if (o.signal.aborted) break;
-    const heard = speech.length ? await o.ears.hear(slice.path, language, speech, o.signal) : null;
+    /* Asked of the whole slice: a few words before a pause are not enough to tell a language by. */
+    const told = language || !speech.length ? null : await o.ears.tongue(slice.path, o.signal);
     if (o.signal.aborted) break;
-    if (heard?.language && !language) {
-      same = heard.language === guess ? same + 1 : 1;
-      guess = heard.language;
+    const tongue = language ?? told?.language ?? null;
+    const pause = o.ears.stopsAtPauses(tongue) ? pauseIn(speech) : null;
+    const first = pause === null ? null : await o.slice(at, pause, pause, !live);
+    if (first) {
+      slice = first;
+      speech = speech.filter((s) => s.startMs < first.endMs - at);
+    }
+    const heard = speech.length ? await o.ears.hear(slice.path, tongue, speech, o.signal) : null;
+    if (o.signal.aborted) break;
+    const sure = told ? told.sure && told.language : heard?.language;
+    if (sure && !language) {
+      same = sure === guess ? same + 1 : 1;
+      guess = sure;
       if (same >= SAME_LANGUAGE) language = guess;
     }
     const said = heard ? linesFromSlice(heard.segments, at, heard.speech) : [];
-    const spoken = heard?.language ?? language;
+    const spoken = heard?.language ?? tongue;
     const lines = appendLines(last, o.spell ? said.map((l) => ({ ...l, text: o.spell!(l.text, spoken) })) : said);
     at = slice.endMs;
     await o.store.commitLines(id, lines, at, language);

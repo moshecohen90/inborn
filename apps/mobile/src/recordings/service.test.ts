@@ -161,6 +161,8 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
     },
     ears: {
       speech: async () => [{ startMs: 0, endMs: 5000 }],
+      tongue: async () => null,
+      stopsAtPauses: () => false,
       hear: async (_p, language, speech, signal): Promise<Heard> => {
         world.loadedEars = true;
         world.hearing++;

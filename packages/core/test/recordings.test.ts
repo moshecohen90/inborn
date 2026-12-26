@@ -13,6 +13,7 @@ import {
   leftOut,
   lineAt,
   linesFromSlice,
+  pauseIn,
   carryOver,
   mergeItems,
   PAGE_MS,
@@ -46,6 +47,21 @@ const visit = talk([
   "Let's meet again on Thursday the 14th at 9:30.",
   "Thank you, doctor.",
 ]);
+
+describe("the first long pause in a slice", () => {
+  const spans = (...at: [number, number][]) => at.map(([startMs, endMs]) => ({ startMs, endMs }));
+
+  it("is where a slice is cut, in its middle; a breath between sentences is none", () => {
+    expect(pauseIn(spans([200, 4000], [4700, 9000], [10_400, 15_000]))).toBe(9700);
+    expect(pauseIn(spans([200, 4000], [4900, 9000]))).toBeNull();
+    expect(pauseIn(spans([3000, 9000]))).toBeNull();
+    expect(pauseIn([])).toBeNull();
+  });
+
+  it("a cough before it stays with the words that follow", () => {
+    expect(pauseIn(spans([100, 500], [3000, 9000], [11_000, 12_000]))).toBe(10_000);
+  });
+});
 
 describe("transcript lines", () => {
   it("places the sentences of one long segment on the speech, not on the silence before it", () => {

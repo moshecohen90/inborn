@@ -1,5 +1,5 @@
 export * from "./types";
-export { appendLines, clock, isPhantom, lineAt, linesFromSlice, paragraphs, unloop, type HeardLine, type HeardSegment, type Paragraph, type SpeechSpan } from "./transcript";
+export { appendLines, clock, isPhantom, lineAt, linesFromSlice, paragraphs, pauseIn, unloop, type HeardLine, type HeardSegment, type Paragraph, type SpeechSpan } from "./transcript";
 export * from "./paper";
 export { joinRows, type TextPiece } from "./joinRows";
 export { findOnPage } from "./findOnPage";

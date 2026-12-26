@@ -10,7 +10,7 @@ export function found(line: Pick<TranscriptLine, "text" | "clean">, words: strin
 
 /** The lines found in a recording come right under it, so its name is said once. */
 export function byRecording(hits: readonly RecordingHit[]): RecordingHit[] {
-  const groups = new Map<string, RecordingHit[]>();
-  for (const h of hits) groups.set(h.recordingId, [...(groups.get(h.recordingId) ?? []), h]);
-  return [...groups.values()].flat();
+  const together = new Map<string, RecordingHit[]>();
+  for (const h of hits) together.set(h.recordingId, [...(together.get(h.recordingId) ?? []), h]);
+  return [...together.values()].flat();
 }

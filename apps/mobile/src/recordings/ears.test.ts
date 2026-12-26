@@ -72,9 +72,23 @@ describe("who listens", () => {
   it("the small model says which language it is first, and leaves before the better one loads", async () => {
     ready.set(COHERE_ID, "/models/words.gguf");
     whisperHears = "ko";
-    expect((await hear(null, "네.")).language).toBe("ko");
+    expect(await getEars().tongue("/x/slice.wav", never())).toEqual({ language: "ko", sure: true });
+    await hear("ko", "네.");
     expect(log.indexOf("whisper gone")).toBeLessThan(log.indexOf("cohere /models/words.gguf"));
     expect(log).toContain("asked file:///x/slice.wav ko");
+  });
+
+  it("alone, the small model tells the language while it listens", async () => {
+    expect(await getEars().tongue("/x/slice.wav", never())).toBeNull();
+    expect(log).toEqual([]);
+    expect((await getEars().hear("/x/slice.wav", null, SPEECH, never())).language).toBe("en");
+  });
+
+  it("only the better listener loses its place at a pause", () => {
+    expect(getEars().stopsAtPauses("en")).toBe(false);
+    ready.set(COHERE_ID, "/models/words.gguf");
+    expect(getEars().stopsAtPauses("en")).toBe(true);
+    expect(getEars().stopsAtPauses("he")).toBe(false);
   });
 
   it("a language it does not know stays with Whisper", async () => {
@@ -84,11 +98,12 @@ describe("who listens", () => {
   });
 
   it("a language nobody here would speak is heard again in the phone's own, and does not count", async () => {
-    ready.set(COHERE_ID, "/models/words.gguf");
     whisperHears = "cy";
-    const heard = await hear(null, "Guten Tag.");
+    const heard = await getEars().hear("/x/slice.wav", null, SPEECH, never());
     expect(heard.language).toBeNull();
-    expect(log).toContain("asked file:///x/slice.wav de");
+    expect(heard.segments[0]?.text).toBe("whisper de");
+    ready.set(COHERE_ID, "/models/words.gguf");
+    expect(await getEars().tongue("/x/slice.wav", never())).toEqual({ language: "de", sure: false });
   });
 });
 

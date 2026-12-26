@@ -68,6 +68,12 @@ async function finished<R>(run: Transcribing<R>, signal: AbortSignal): Promise<R
   }
 }
 
+/** A language nobody here would speak was misheard: the phone's own is the better guess. */
+function judged(language: string): { language: string; sure: boolean } {
+  const phone = getLocales().flatMap((l) => l.languageCode ?? []);
+  return phone[0] && !believable(language, phone) ? { language: phone[0], sure: false } : { language, sure: true };
+}
+
 const spansOf = (segments: { text: string; t0: number; t1: number }[]) => segments.map((s) => ({ text: s.text, startMs: s.t0 * 10, endMs: s.t1 * 10 }));
 
 async function openCohere(decoder: string): Promise<LlamaContext> {
@@ -94,14 +100,23 @@ class PhoneEars implements Ears {
   }
 
   /** Cohere does not say which language it heard, so the small model listens first until the language is settled. */
+  async tongue(path: string, signal: AbortSignal): Promise<{ language: string; sure: boolean } | null> {
+    if (!installed(COHERE_ID)) return null;
+    const { language } = await this.hearWhisper(path, null, signal);
+    return language ? judged(language) : null;
+  }
+
+  stopsAtPauses(language: string | null): boolean {
+    return !!language && COHERE_LANGUAGES.has(language) && !!installed(COHERE_ID);
+  }
+
   async hear(path: string, language: string | null, speech: SpeechSpan[], signal: AbortSignal): Promise<Heard> {
     const cohere = installed(COHERE_ID);
     if (language && cohere && COHERE_LANGUAGES.has(language)) return { segments: await this.hearCohere(cohere, path, language, speech, signal), speech, language };
     const heard = await this.hearWhisper(path, language, signal);
-    const phone = getLocales().flatMap((l) => l.languageCode ?? []);
+    const told = !language && heard.language ? judged(heard.language) : null;
     /* Heard again in the phone's language, and left out of the count that settles it (scribe.ts). */
-    if (!language && phone[0] && heard.language && !believable(heard.language, phone)) return { ...(await this.hear(path, phone[0], speech, signal)), language: null };
-    if (!language && heard.language && cohere && COHERE_LANGUAGES.has(heard.language)) return this.hear(path, heard.language, speech, signal);
+    if (told && !told.sure) return { ...(await this.hear(path, told.language, speech, signal)), language: null };
     return { ...heard, speech };
   }
 

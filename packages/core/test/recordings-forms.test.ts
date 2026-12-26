@@ -88,6 +88,7 @@ describe("titleFrom", () => {
     expect(titleFrom(clean("", "OK.", "Meeting with the tenant about the boiler. He was late."))).toBe("Meeting with the tenant about the boiler");
     expect(titleFrom(clean("Mrs Alvarez came in today because of a swollen left knee that started two weeks ago."))).toBe("Mrs Alvarez came in today because of a swollen left…");
     expect(titleFrom(clean("昨日より右膝の痛みがあり、階段の昇り降りで特に強くなるとのことで来院された患者さんです。")).length).toBeLessThanOrEqual(29);
+    expect(titleFrom(clean("Besprechung mit Frau Sabine Krüger am 9. November. Neues Mandat."))).toBe("Besprechung mit Frau Sabine Krüger am 9. November");
     expect(titleFrom([])).toBe("");
   });
 });

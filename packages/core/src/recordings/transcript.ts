@@ -108,6 +108,22 @@ function momentAt(share: number, segment: SpeechSpan, speech: readonly SpeechSpa
   return spans[spans.length - 1]!.endMs;
 }
 
+/** From here on a pause can make the better listener stop and drop what follows (measured: models.md, section 9). */
+const LONG_PAUSE_MS = 1000;
+/** A cough before a pause is not heard by itself: asked about next to nothing, a speech model invents words. */
+const SAID_MS = 1500;
+
+/** The middle of the first long pause in a slice with something said before it, null without one. */
+export function pauseIn(speech: readonly SpeechSpan[]): number | null {
+  let said = 0;
+  for (const [i, span] of speech.entries()) {
+    const next = speech[i + 1];
+    said += span.endMs - span.startMs;
+    if (next && said >= SAID_MS && next.startMs - span.endMs >= LONG_PAUSE_MS) return Math.round((span.endMs + next.startMs) / 2);
+  }
+  return null;
+}
+
 /**
  * One slice of audio as transcript lines. Cohere answers a slice with a single segment, so its sentences are placed
  * by their share of the speech the voice detector heard; whisper's own segment times are kept.
