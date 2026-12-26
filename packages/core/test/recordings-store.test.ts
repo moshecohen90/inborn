@@ -127,7 +127,7 @@ describe("SqlRecordingStore", () => {
     expect(await store.get("a")).toMatchObject({ formDue: null, forms: [] });
     await store.commitLines("a", [line(1, "Knee pain."), line(2, "Rest.")], 5000, "en");
     expect(await store.get("a")).toMatchObject({ formDue: "visit", forms: [] });
-    const visit = { ...asked, form: "visit" as const, createdAt: 1, modelId: "writer", coveredMs: 5000, items: [{ id: "x", section: "plan", text: "", lines: [2] }] };
+    const visit = { ...asked, form: "visit" as const, createdAt: 1, writtenAt: 9, modelId: "writer", coveredMs: 5000, items: [{ id: "x", section: "plan", text: "", lines: [2] }] };
     await store.putForm(visit);
     await store.putForm({ ...asked, form: "referral", createdAt: 2, parts: [[{ section: "reason", text: "Knee pain.", lines: [1] }]] });
     expect(await store.get("a")).toMatchObject({ formDue: "referral", forms: ["visit"] });

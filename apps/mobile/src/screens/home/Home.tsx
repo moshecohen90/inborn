@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { clock, formatBytes, formOf, type FormId } from "@inborn/core";
 import { Icon, MIN_TOUCH, radius, type IconName } from "@inborn/ui";
+import { releaseShared } from "../../../modules/share-target";
 import { Seal } from "../../components/Seal";
 import { SheetItem } from "../../components/chat/Sheet";
 import { BannerSpacer } from "../../components/shell/bannerInset";
@@ -93,7 +94,11 @@ export function Home() {
     arrivalsTaken();
     /* Whose it is, only the person knows: the folder that happens to be open belongs to somebody else. */
     setOpened(null);
-    for (const f of arrivals) taking.current = taking.current.then(() => paper.take({ uri: f.uri, name: sharedName(f.uri, f.name, f.mimeType), mimeType: f.mimeType }, null));
+    for (const f of arrivals)
+      taking.current = taking.current
+        .then(() => paper.take({ uri: f.uri, name: sharedName(f.uri, f.name, f.mimeType), mimeType: f.mimeType }, null))
+        .finally(() => releaseShared(f.uri))
+        .then(undefined, (e: unknown) => console.warn("[arrival]", e));
   }, [arrivals, busy]);
   const openMenu = useCallback((id: string) => setMenu({ id, renaming: false }), []);
   if (!service || !state) return null;

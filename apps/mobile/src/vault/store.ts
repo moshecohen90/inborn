@@ -162,7 +162,7 @@ export class VaultStore {
       let located = this.delivery.locate(model);
       /* A verified install that still lives in Play's pack (made before adopt()) moves into the vault and leaves Play. */
       if (rec?.via === "play" && located && !rec.loading && !rec.quarantined) {
-        const own = this.delivery.adopt?.(model);
+        const own = await this.delivery.adopt?.(model);
         if (own && onDiskBytes(model, own) === rec.bytes) {
           void this.delivery.release?.(model, own);
           located = own;

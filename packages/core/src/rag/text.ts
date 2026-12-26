@@ -90,3 +90,8 @@ export function words(s: string): string[] {
 }
 
 export const isWhitespaceOnly = (s: string): boolean => !/\S/u.test(s);
+
+const letters = (s: string): number => s.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+
+/** Which text a page with a picture gets: OCR only when it found clearly more than the few words that are printed on it, for printed words have no misread letters. */
+export const betterReading = (printed: string, seen: string): string => (letters(seen) > letters(printed) * 1.5 ? seen : printed);

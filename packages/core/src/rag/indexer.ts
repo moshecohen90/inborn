@@ -7,6 +7,7 @@ import { DEFAULT_CHUNK, chunkPage, chunkingOf, type ChunkOptions } from "./chunk
 import { forDocuments, indexModelOf } from "./embedder";
 import { countInstructionLines } from "./injection";
 import { LEXICAL_INDEX_ID } from "./overview";
+import { betterReading } from "./text";
 import { detectScript } from "./tokens";
 import type { Chunk, DocumentRecord, Embedder, EmbeddingStore, IndexProgress, Ocr, OpenedDocument } from "./types";
 
@@ -87,9 +88,9 @@ export async function indexDocument(o: IndexOptions): Promise<DocumentRecord> {
           report("ocr");
           const image = await o.ocr.render(p);
           if (cancelled()) throw new IndexCancelled();
-          text = (await o.ocr.engine.recognize(image, o.ocr.languages)).text;
-          if (text.trim()) doc.ocrPages++;
-        } else blankPages++;
+          text = betterReading(page.text, (await o.ocr.engine.recognize(image, o.ocr.languages)).text);
+          if (text !== page.text) doc.ocrPages++;
+        } else if (!text.trim()) blankPages++;
       }
       const { text: normalized, chunks } = chunkPage(text, o.chunk);
       if (!chunks.length) {

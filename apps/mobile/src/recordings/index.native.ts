@@ -21,6 +21,7 @@ const t = (key: string) => i18next.t(key);
 const words = () => ({
   channel: t("recorder.channel"),
   recording: t("recorder.recording"),
+  silenced: t("record.silenced"),
   paused: t("recorder.paused"),
   working: t("recorder.working"),
   pause: t("recorder.pause"),

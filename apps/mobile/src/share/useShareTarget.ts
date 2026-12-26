@@ -34,4 +34,3 @@ export function readSeedParam(search: string): string | null {
 }
 
 export const finishProcessText = (_text: string | null): boolean => false;
-export const canReplaceProcessText = (): boolean => false;

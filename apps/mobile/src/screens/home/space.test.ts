@@ -17,8 +17,9 @@ it("the limit is the one both recorders hold", () => {
   const recorder = join(__dirname, "../../../modules/recorder");
   const kotlin = readFileSync(join(recorder, "android/src/main/java/com/inbornapp/recorder/Recorder.kt"), "utf8");
   const swift = readFileSync(join(recorder, "ios/Recorder.swift"), "utf8");
-  expect(kotlin).toContain("usableSpace < MIN_FREE_BYTES * 2");
+  expect(kotlin).toContain("usableSpace < START_FREE_BYTES");
   expect(kotlin).toMatch(/MIN_FREE_BYTES = 40L? \* 1024 \* 1024/);
+  expect(kotlin).toContain("START_FREE_BYTES = 2 * MIN_FREE_BYTES");
   expect(swift).toContain("minFreeBytes = 40 * 1024 * 1024");
-  expect(swift).toContain("minFreeBytes * 2");
+  expect(swift).toContain("startFreeBytes = 2 * minFreeBytes");
 });

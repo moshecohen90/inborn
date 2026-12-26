@@ -97,7 +97,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
   let mic: RecorderState = IDLE;
   let listen: Parameters<RecordingsDeps["onMic"]>[0] | null = null;
   const log: string[] = [];
-  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), says: null as string[] | null, asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
+  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, says: null as string[] | null, asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
   const deps: RecordingsDeps = {
     store,
     mic: {
@@ -125,7 +125,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
         const left = (disk.get(p) ?? 0) - from;
         if (left <= 0 || (left < max && !last)) return null;
         disk.set(out, Math.min(left, max));
-        return { endMs: from + Math.min(left, max), peakDb: -20, floorDb: -60 };
+        return { endMs: from + Math.min(left, max), peakDb: -20 };
       },
       peaks: async () => [0.5],
       compress: async (wav, m4a) => void disk.set(m4a, disk.get(wav)!),
@@ -136,6 +136,19 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
         return ms;
       },
       cancelImport: () => undefined,
+      decode: async (from, to) => {
+        world.decoding++;
+        try {
+          const ms = disk.get(from);
+          if (ms === undefined || world.unreadable.has(from)) throw Object.assign(new Error("no audio"), { code: "ERR_NO_AUDIO" });
+          await world.decode();
+          disk.set(to, ms);
+          return ms;
+        } finally {
+          world.decoding--;
+        }
+      },
+      cancelDecode: () => void log.push("cancel decode"),
     },
     onMic: (l) => {
       listen = l;
@@ -206,8 +219,8 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
       listen?.level(at);
     },
     /** The phone ends the recording by itself, or the notification's Stop button does. */
-    ends(endedBy: RecorderState["endedBy"]) {
-      const was = mic;
+    ends(endedBy: RecorderState["endedBy"], silencedMs = 0) {
+      const was = { ...mic, silencedMs };
       mic = IDLE;
       listen?.state({ ...was, state: "idle", endedBy });
     },
@@ -560,6 +573,75 @@ describe("RecordingsService", () => {
     await p.quiet();
     expect(p.store.rows.get(id)).toMatchObject({ language: "de", stage: "ready", transcribedMs: 40_000 });
     expect([p.store.text.get(id)!.length, p.store.text.get(id)![0]!.text !== heard![0]!.text]).toEqual([2, true]);
+  });
+
+  it("says that the sound is being read again, and that it could not be", async () => {
+    const p = phone({ model: null });
+    await p.up();
+    p.disk.set("content://a", 40_000);
+    const id = await p.service.importAudio("content://a", "a.mp3");
+    await p.quiet();
+    let read = () => undefined as void;
+    p.world.decode = () => new Promise((resolve) => (read = resolve));
+    const asked = p.service.rewrite(id, "de");
+    await vi.waitFor(() => expect(p.world.decoding).toBe(1));
+    expect(p.service.getState().again).toEqual({ id, failed: false });
+    p.world.unreadable.add(`/r/${id}.m4a`);
+    read();
+    await asked;
+    expect(p.service.getState().again).toBeNull();
+    await p.quiet();
+    await p.service.rewrite(id, "fr").catch(() => undefined);
+    expect(p.service.getState().again).toEqual({ id, failed: true });
+    p.service.seenAgain(id);
+    expect(p.service.getState().again).toBeNull();
+  });
+
+  it("reads one kept sound at a time and stops only the reading that was called off", async () => {
+    const p = phone({ model: null });
+    await p.store.putState("gift", "an earlier one");
+    await p.up();
+    p.disk.set("content://a", 3_600_000);
+    p.disk.set("content://b", 40_000);
+    const long = await p.service.importAudio("content://a", "a.mp3");
+    const other = await p.service.importAudio("content://b", "b.mp3");
+    await p.quiet();
+    const opens: (() => void)[] = [];
+    let most = 0;
+    p.world.decode = () => new Promise((resolve) => (most = Math.max(most, p.world.decoding), opens.push(resolve)));
+    /* Premium arrives: the rest of the long one is written, from its kept sound. */
+    p.world.tier = "pro";
+    p.service.look();
+    await vi.waitFor(() => expect(opens).toHaveLength(1));
+    const asked = p.service.rewrite(other, "de");
+    await vi.waitFor(() => expect(p.log.filter((x) => x === "cancel decode")).toHaveLength(1));
+    expect(opens).toHaveLength(1);
+    opens[0]!();
+    await vi.waitFor(() => expect(opens).toHaveLength(2));
+    p.world.decode = async () => undefined;
+    opens[1]!();
+    await asked;
+    await p.quiet();
+    expect(most).toBe(1);
+    expect(p.log.filter((x) => x === "cancel decode")).toHaveLength(1);
+    expect(p.store.rows.get(other)).toMatchObject({ language: "de", transcribedMs: 40_000 });
+    expect(p.store.rows.get(long)).toMatchObject({ transcribedMs: 3_600_000 });
+  });
+
+  it("keeps how long another app had the microphone after the recording ended", async () => {
+    const p = phone();
+    await p.up();
+    const id = await p.service.start();
+    p.speak(60_000);
+    p.ends(null, 20_000);
+    expect(p.service.getState().cutShort).toEqual({ id, reason: null, silencedMs: 20_000 });
+    await p.quiet();
+    await p.service.start();
+    expect(p.service.getState().cutShort).toBeNull();
+    p.speak(60_000);
+    p.ends(null, 400);
+    expect(p.service.getState().cutShort).toBeNull();
+    await p.quiet();
   });
 
   it("shows the old notes until the new ones are there, with the ticks and what was taken out", async () => {

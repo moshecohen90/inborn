@@ -129,7 +129,7 @@ export function usePaper({ add, from = 0, importAudio }: Options): PaperFlow {
         if (copy !== whole) deleteFile(whole);
       }
       const { pages, language } = await readPaper({ uri: copy, name, kind, bytes }, { ...tools, signal: ac.signal, onPage: (page, all) => setReading({ name, page, pages: all }) });
-      if (!pages.some(hasWords)) return setStage({ kind: "blankFile" });
+      if (!pages.some(Boolean)) return setStage({ kind: "blankFile" });
       await add([{ kind: kind === "image" ? "photo" : kind === "pdf" ? "pdf" : "file", name, uri: copy, pages }], language, name, folder);
     } catch (e: unknown) {
       if (ac.signal.aborted) return;

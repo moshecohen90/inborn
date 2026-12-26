@@ -7,8 +7,8 @@ import { lockedMinutes, statusOf } from "./status";
 const MIN = 60_000;
 const row = (over: Partial<Recording> = {}): Recording => ({ id: "a", title: "Meeting", titleSource: "auto", origin: "mic", createdAt: 1, durationMs: 40 * MIN, audio: "a.m4a", sizeBytes: 1, stage: "ready", language: "en", transcribedMs: 30 * MIN, peaks: [], notesMs: null, openTasks: 0, untidy: false, formDue: null, forms: [], ...over }) as Recording;
 const written = (lines = 1, notes = false): Written => ({ lines: Array.from({ length: lines }, (_, no) => ({ no, startMs: 0, endMs: 1, text: "x" })), notes: notes ? {} : null, draft: null, forms: [], papers: [] }) as unknown as Written;
-type Work = Pick<RecordingsState, "work" | "held" | "asked" | "stopped">;
-const state = (over: Partial<Work> = {}): Work => ({ work: null, held: new Set(), asked: new Set(), stopped: new Set(), ...over });
+type Work = Pick<RecordingsState, "work" | "held" | "asked" | "stopped" | "again">;
+const state = (over: Partial<Work> = {}): Work => ({ work: null, held: new Set(), asked: new Set(), stopped: new Set(), again: null, ...over });
 const READY: WriterView = { kind: "ready" };
 const OFFER: WriterView = { kind: "offer", id: "writer", bytes: 1 };
 const of = (r: Recording, w: Written | null, s = state(), tier: LicenceTier = "free", writer: WriterView = READY) => statusOf(r, w, s, tier, writer)?.kind ?? null;
@@ -17,6 +17,14 @@ describe("what an item says about itself", () => {
   it("says nothing while it is still recording, or before its text was read", () => {
     expect(of(row({ stage: "recording" }), null)).toBeNull();
     expect(of(row(), null)).toBeNull();
+  });
+  it("offers another try for a recording whose file could not be read after a crash", () => {
+    expect(of(row({ stage: "recording" }), null, state({ held: new Set(["a"]) }))).toBe("held");
+  });
+  it("says that it is being read again, until that failed", () => {
+    expect(of(row({ notesMs: 30 * MIN }), written(1, true), state({ again: { id: "a", failed: false } }))).toBe("rereading");
+    expect(of(row({ notesMs: 30 * MIN }), written(1, true), state({ again: { id: "a", failed: true } }))).toBeNull();
+    expect(of(row({ notesMs: 30 * MIN }), written(1, true), state({ again: { id: "b", failed: false } }))).toBeNull();
   });
   it("shows the work that runs on it, never a full hundred", () => {
     expect(statusOf(row(), written(), state({ work: { id: "a", step: "transcript", share: 1 } }), "free", READY)).toEqual({ kind: "transcribing", percent: 99 });

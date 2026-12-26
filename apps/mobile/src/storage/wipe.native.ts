@@ -5,6 +5,7 @@ import { keepOnWipe } from "@inborn/core";
 import { DB_NAME } from "./schema";
 import { wipeSecureItems } from "./secureItems";
 import { closeRagStore } from "../documents/db";
+import { clearShareInbox } from "../../modules/share-target";
 
 export interface WipeOptions {
   /** Also delete model files the user imported or the dev path pushed (Play-delivered packs belong to Play). */
@@ -23,6 +24,7 @@ export async function wipe(opts: WipeOptions): Promise<WipeReport> {
   await closeRagStore();
   await SQLite.deleteDatabaseAsync(DB_NAME).catch(() => undefined);
   await wipeSecureItems((item) => SecureStore.deleteItemAsync(item, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }));
+  await clearShareInbox().catch((e: unknown) => console.warn("[wipe] shared files", e));
   for (const dir of [new Directory(Paths.document), new Directory(Paths.cache)]) {
     if (!dir.exists) continue;
     for (const entry of dir.list()) {

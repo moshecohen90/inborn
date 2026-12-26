@@ -4,6 +4,8 @@ import type { WriterView } from "../../recordings/useWriter";
 
 export type ItemStatus =
   | { kind: "transcribing"; percent: number }
+  /** Its sound is being read to write it out again. */
+  | { kind: "rereading" }
   /** Its turn has not come yet. */
   | { kind: "waiting" }
   /** It failed, or the phone stopped it; what was written so far is kept. */
@@ -25,8 +27,10 @@ export type ItemStatus =
   | { kind: "writer"; view: Exclude<WriterView, { kind: "ready" }>; form?: FormId };
 
 /** The one thing worth saying about an item that is not finished; null when there is nothing left to wait for. */
-export function statusOf(row: Recording, written: Written | null, state: Pick<RecordingsState, "work" | "held" | "asked" | "stopped">, tier: LicenceTier, writer: WriterView): ItemStatus | null {
-  if (row.stage === "recording") return null;
+export function statusOf(row: Recording, written: Written | null, state: Pick<RecordingsState, "work" | "held" | "asked" | "stopped" | "again">, tier: LicenceTier, writer: WriterView): ItemStatus | null {
+  /* Its file could not be read after the app was closed mid-recording. */
+  if (row.stage === "recording") return state.held.has(row.id) ? { kind: "held" } : null;
+  if (state.again?.id === row.id && !state.again.failed) return { kind: "rereading" };
   const { work } = state;
   const idle = state.stopped.has(row.id) ? "stopped" : state.held.has(row.id) ? "held" : null;
   if (work?.id === row.id) {

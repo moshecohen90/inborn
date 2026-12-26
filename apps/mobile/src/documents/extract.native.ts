@@ -1,6 +1,6 @@
 import { DocxExtractor, ExtractError, HtmlExtractor, joinRows, TextFileExtractor, XlsxExtractor, type DocKind, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
 import { getLocales } from "expo-localization";
-import { closePdf, hasDocExtract, ocrEngine, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
+import { closePdf, hasDocExtract, isScan, ocrEngine, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
 import { uprightPhoto } from "../images/pick";
 import { deleteFile, readBytes } from "./files";
 import { readInItsLanguage, scanLanguages } from "./scanLanguages";
@@ -31,7 +31,7 @@ export class NativePdfExtractor implements TextExtractor {
       pages: opened.pages,
       page: async (index) => {
         const r = await pageText(id, index);
-        return { page: index + 1, text: joinRows(r.pieces ?? [], r.text), needsOcr: r.needsOcr };
+        return { page: index + 1, text: joinRows(r.pieces ?? [], r.text), needsOcr: isScan(r) };
       },
       /* Tesseract misreads small print that Vision still reads. */
       render: (index) => renderPage(id, index, ocrEngine() === "tesseract" ? 4 : 2),

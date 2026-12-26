@@ -5,7 +5,9 @@ import { TRANSLATION_LANGUAGES, isDictated, isPaper, reportText, type ChatMessag
 import { ReportSheet } from "../../components/chat/ReportSheet";
 import { Sheet, SheetItem } from "../../components/chat/Sheet";
 import { Button } from "../../components/shell/primitives";
+import { NotSaved } from "../../components/shell/NotSaved";
 import { RenameField } from "../../components/shell/RenameField";
+import { useSaving } from "../../lib/saving";
 import { afterSheetClose } from "../../lib/sheetHandover";
 import { shareFile } from "../../lib/share";
 import { useTheme } from "../../lib/theme";
@@ -36,6 +38,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
   const { t } = useTranslation();
   const { store } = useAppServices();
   const [stage, setStage] = useState<Stage>("menu");
+  const { failed, save, forget } = useSaving();
   const [reported, setReported] = useState<ChatMessage | null>(null);
   const { id, title } = row;
   const made = form ? { ...form, summary: "" } : isDictated(row) ? null : (written?.notes ?? null);
@@ -43,10 +46,13 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
   const close = () => {
     onClose();
     setStage("menu");
+    forget();
   };
-  const act = (run: () => Promise<void>) => () => {
+  const act = (run: () => Promise<void>) => () => void save(run, close);
+  /* The page tells how reading the sound goes, and when it could not be read. */
+  const rewrite = (language: string | null) => () => {
     close();
-    void run().catch((e: unknown) => console.warn("[item]", e));
+    void service.rewrite(id, language).catch((e: unknown) => console.warn("[item]", e));
   };
   const report = () => {
     if (!made?.modelId) return;
@@ -100,9 +106,9 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
         {stage === "language" ? (
           <>
             <View style={styles.body}>{say(t("item.rewrite.body"))}</View>
-            <SheetItem testID="language-auto" label={t("item.rewrite.auto")} onPress={act(() => service.rewrite(id, null))} />
+            <SheetItem testID="language-auto" label={t("item.rewrite.auto")} onPress={rewrite(null)} />
             {TRANSLATION_LANGUAGES.map(({ code, name }) => (
-              <SheetItem key={code} testID={`language-${code}`} label={t(`language.${code}`, { defaultValue: name })} onPress={act(() => service.rewrite(id, code))} />
+              <SheetItem key={code} testID={`language-${code}`} label={t(`language.${code}`, { defaultValue: name })} onPress={rewrite(code)} />
             ))}
           </>
         ) : null}
@@ -113,6 +119,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
             <Button variant="link" title={t("chats.cancel")} onPress={close} />
           </View>
         ) : null}
+        <NotSaved shown={failed} />
       </Sheet>
       {reported ? <ReportSheet message={reported} onClose={() => setReported(null)} onSave={saveReport} onEmail={emailReport} /> : null}
     </>

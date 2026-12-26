@@ -13,6 +13,8 @@ export function StatusCard({ status, onRetry, onWrite, onStop }: { status: ItemS
   switch (status.kind) {
     case "transcribing":
       return <Card testID="item-status" title={t("home.meta.writing", { percent: status.percent })} percent={status.percent} lines={[leave]}>{stop}</Card>;
+    case "rereading":
+      return <Card testID="item-status" title={t("home.meta.writing", { percent: 0 })} percent={0} lines={[leave]} />;
     case "waiting":
       return <Card testID="item-status" title={t("item.status.waiting")} lines={[t("item.status.waitingBody")]} />;
     case "held":

@@ -58,6 +58,10 @@ export interface Microphone {
   compress(wav: string, m4a: string): Promise<void>;
   importMedia(uri: string, wav: string): Promise<number>;
   cancelImport(): void;
+  /** A kept sound as WAV again; tells nobody and is not what `cancelImport` stops. */
+  decode(path: string, wav: string): Promise<number>;
+  /** Stops every decode that runs. */
+  cancelDecode(): void;
 }
 
 export interface RecordingFiles {
@@ -141,8 +145,10 @@ export interface RecordingsState {
   /** `slow`: by the parts done so far, this phone needs more than a few minutes for the rest. */
   work: { id: string; step: WorkStep; form?: FormId; share: number; slow?: boolean } | null;
   importing: { name: string; share: number; folder: string | null } | null;
-  /** The last recording ended without the user; cleared by `seen()`. */
-  cutShort: { id: string; reason: "space" | "microphone" } | null;
+  /** The last recording ended without the user (`reason`), or another app had the microphone for `silencedMs` of it; cleared by `seen()`. */
+  cutShort: { id: string; reason: "space" | "microphone" | null; silencedMs: number } | null;
+  /** The sound of this one is being read to write it out again; `failed`: it could not be, and the text stayed. */
+  again: { id: string; failed: boolean } | null;
   /** Work on these stopped with an error or was cut by the phone; it starts again when the app comes back to the front. */
   held: ReadonlySet<string>;
   /** Thick papers whose notes somebody asked for. */
@@ -183,7 +189,7 @@ const onPaper = (l: TranscriptLine, language: string | null): TranscriptLine =>
  * the rows alone (how far the transcript and the notes reach), so whatever was interrupted continues at the next launch.
  */
 export class RecordingsService {
-  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, learned: [], revision: 0 };
+  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, again: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, learned: [], revision: 0 };
   private readonly listeners = new Set<() => void>();
   private readonly once = new Set<string>();
   private readonly offMic: () => void;
@@ -202,6 +208,7 @@ export class RecordingsService {
   private readonly away = new Set<string>();
   /** Their audio is already unpacked in the cache. */
   private readonly decoded = new Set<string>();
+  private decoding: Promise<unknown> = Promise.resolve();
   private left: { rows: Recording[]; names: string[] } = { rows: [], names: [] };
 
   constructor(private readonly d: RecordingsDeps) {
@@ -285,7 +292,7 @@ export class RecordingsService {
         return true;
       }
       const wav = isWav(name) ? path : this.d.files.temp(againName(id));
-      const durationMs = isWav(name) ? await this.d.mic.repair(path) : await this.d.mic.importMedia(path, wav);
+      const durationMs = isWav(name) ? await this.d.mic.repair(path) : await this.decode(path, wav);
       if (durationMs < 1000) this.d.files.remove(name);
       else {
         const peaks = await this.d.mic.peaks(wav, PEAKS).catch(() => []);
@@ -304,6 +311,7 @@ export class RecordingsService {
   async close(): Promise<void> {
     this.closed = true;
     this.d.mic.cancelImport();
+    this.d.mic.cancelDecode();
     if (this.state.live) await this.d.mic.stop().catch(() => undefined);
     this.cancelJob();
     await this.opening?.catch(() => undefined);
@@ -361,11 +369,12 @@ export class RecordingsService {
   private settle(s: RecorderState): Promise<void> {
     const live = this.state.live;
     if (!live) return this.settling ?? Promise.resolve();
+    const silencedMs = s.silencedMs ?? 0;
     /* The length goes in at once: the worker measures what is left of this recording by it. */
     this.set({
       live: null,
       recordings: this.state.recordings.map((r) => (r.id === live.id ? { ...r, durationMs: s.durationMs } : r)),
-      ...(s.endedBy ? { cutShort: { id: live.id, reason: s.endedBy } } : {}),
+      ...(s.endedBy || silencedMs >= 1000 ? { cutShort: { id: live.id, reason: s.endedBy, silencedMs } } : {}),
     });
     this.settling = (async () => {
       this.keepAwake();
@@ -684,14 +693,19 @@ export class RecordingsService {
     const audio = this.state.recordings.find((r) => r.id === id)?.audio;
     if (!audio) return;
     await this.leave(id);
+    /* Another item's sound may be being read; this one was asked for. */
+    this.cancelJob();
+    this.set({ again: { id, failed: false } });
     try {
       /* The old text goes only once the sound could be read. */
       if (!isWav(audio)) {
-        await this.d.mic.importMedia(this.d.files.path(audio), this.d.files.temp(againName(id)));
+        await this.decode(this.d.files.path(audio), this.d.files.temp(againName(id)));
         this.decoded.add(id);
       }
       await this.d.store.clearLines(id, language);
+      this.set({ again: null });
     } catch (e: unknown) {
+      this.set({ again: { id, failed: true } });
       this.decoded.delete(id);
       this.d.files.removeTemp(againName(id));
       this.free(id);
@@ -778,6 +792,10 @@ export class RecordingsService {
   }
 
   seen = (): void => this.set({ cutShort: null });
+  /** Leaving the page: a failure was read there, and a reading under way goes on. */
+  seenAgain = (id: string): void => {
+    if (this.state.again?.id === id && this.state.again.failed) this.set({ again: null });
+  };
 
   // ── the worker ───────────────────────────────────────────────────────────
 
@@ -871,7 +889,7 @@ export class RecordingsService {
     /* Only a finished recording is .m4a; more of it is written when Premium arrives or the language is corrected. */
     const decoded = isWav(r.audio) ? null : againName(id);
     try {
-      if (decoded && !this.decoded.delete(id)) await this.d.mic.importMedia(this.d.files.path(r.audio), this.d.files.temp(decoded));
+      if (decoded && !this.decoded.delete(id)) await this.decode(this.d.files.path(r.audio), this.d.files.temp(decoded), job.ac.signal);
       const source = decoded ? this.d.files.temp(decoded) : this.d.files.path(r.audio);
       const target = () => {
         const now = this.state.recordings.find((x) => x.id === id);
@@ -990,7 +1008,7 @@ export class RecordingsService {
     if (!f) return;
     const kept = f.items.filter((i) => i.edited);
     const fresh = filled.items.filter((i) => !kept.some((k) => k.lines[0] === i.lines[0])).map((i) => ({ ...i, id: newId(), ...(isDictated(r) && { text: "" }) }));
-    await this.d.store.putForm({ ...f, items: [...kept, ...fresh], modelId, coveredMs: r.transcribedMs, parts: undefined });
+    await this.d.store.putForm({ ...f, items: [...kept, ...fresh], modelId, coveredMs: r.transcribedMs, writtenAt: this.d.now?.() ?? Date.now(), parts: undefined });
     await this.name(id, filled.title);
   }
 
@@ -1032,6 +1050,22 @@ export class RecordingsService {
       coveredMs,
     });
     await this.name(id, written.title);
+  }
+
+  /** One at a time: the recorder stops all decodes together, and a cancelled one must not take another item's with it. */
+  private decode(path: string, wav: string, signal?: AbortSignal): Promise<number> {
+    const run = this.decoding.then(async () => {
+      if (this.closed || signal?.aborted) throw Object.assign(new Error("cancelled"), { code: "ERR_CANCELLED" });
+      const stop = () => this.d.mic.cancelDecode();
+      signal?.addEventListener("abort", stop, { once: true });
+      try {
+        return await this.d.mic.decode(path, wav);
+      } finally {
+        signal?.removeEventListener("abort", stop);
+      }
+    });
+    this.decoding = run.catch(() => undefined);
+    return run;
   }
 
   private moreAudio(untilMs: number, signal: AbortSignal): Promise<void> {

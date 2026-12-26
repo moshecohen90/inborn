@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS recording_forms (
   model_id TEXT,
   created_at INTEGER NOT NULL,
   covered_ms INTEGER NOT NULL,
+  written_at INTEGER,
   parts TEXT,
   PRIMARY KEY (recording_id, form)
 );
@@ -157,7 +158,7 @@ type RecordingRow = {
   forms: string | null;
 };
 type LineRow = { recording_id: string; no: number; start_ms: number; end_ms: number; text: string; edited: number; clean: string | null; doubt: number };
-type FormRow = { recording_id: string; form: FormId; items: string; model_id: string | null; created_at: number; covered_ms: number; parts: string | null };
+type FormRow = { recording_id: string; form: FormId; items: string; model_id: string | null; created_at: number; covered_ms: number; written_at: number | null; parts: string | null };
 type NotesRow = { recording_id: string; summary: string; items: string; model_id: string; created_at: number; covered_ms: number };
 type PaperRow = { id: string; recording_id: string; kind: RecordingPaper["kind"]; name: string; file: string; first_page: number; pages: number; added_at: number };
 
@@ -284,7 +285,7 @@ export class SqlRecordingStore implements RecordingStore {
     await this.db.batch([
       ...["recording_lines", "recording_notes", "recording_drafts"].map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })),
       /* What was asked for stays asked for, and is written again from the new lines. */
-      { sql: "UPDATE recording_forms SET items = '[]', parts = NULL, model_id = NULL, covered_ms = 0 WHERE recording_id = ?", params: [id] },
+      { sql: "UPDATE recording_forms SET items = '[]', parts = NULL, model_id = NULL, covered_ms = 0, written_at = NULL WHERE recording_id = ?", params: [id] },
       { sql: "UPDATE recordings SET transcribed_ms = 0, language = ?, stage = 'transcribing', corrected_at = NULL WHERE id = ?", params: [language, id] },
     ]);
   }
@@ -309,18 +310,20 @@ export class SqlRecordingStore implements RecordingStore {
       modelId: r.model_id,
       createdAt: r.created_at,
       coveredMs: r.covered_ms,
+      ...(r.written_at === null ? {} : { writtenAt: r.written_at }),
       ...(r.parts ? { parts: JSON.parse(r.parts) as RecordingForm["parts"] } : {}),
     }));
   }
 
   async putForm(f: RecordingForm): Promise<void> {
-    await this.db.run("INSERT OR REPLACE INTO recording_forms (recording_id, form, items, model_id, created_at, covered_ms, parts) VALUES (?, ?, ?, ?, ?, ?, ?)", [
+    await this.db.run("INSERT OR REPLACE INTO recording_forms (recording_id, form, items, model_id, created_at, covered_ms, written_at, parts) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
       f.recordingId,
       f.form,
       JSON.stringify(f.items),
       f.modelId,
       f.createdAt,
       f.coveredMs,
+      f.writtenAt ?? null,
       f.parts ? JSON.stringify(f.parts) : null,
     ]);
   }

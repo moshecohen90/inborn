@@ -102,6 +102,7 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
   const [ids] = useState([id]);
   const folders = useMemo(() => foldersOf(state.recordings), [state.recordings]);
   const cut = useCutShort(service, state, id);
+  useEffect(() => () => service.seenAgain(id), [service, id]);
   const closeSheet = () => setSheet(null);
   const more = usePaper({ add: (sheets) => service.addPages(id, sheets), from: row.durationMs / PAGE_MS });
 
@@ -155,6 +156,9 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
   const base = t(dictated ? "form.clean" : "item.notes");
   const clean = useMemo(() => (dictated ? cleanLines(lines) : lines), [dictated, lines]);
   const status = statusOf(row, written, state, itemTier, writer);
+  /* What the model wrote does not follow a correction by itself; a dictation shows the corrected sentences themselves. */
+  const writtenAt = made && !dictated ? (form ? form.writtenAt : written?.notes?.createdAt) : undefined;
+  const stale = writtenAt !== undefined && row.correctedAt !== undefined && writtenAt < row.correctedAt;
   const locked = lockedMinutes(row, itemTier);
   const gift = state.gift === id && tier === "free" && row.stage === "ready" && !status;
   /* One offer at a time at the top: the notes first, they are what the recording was made for. */
@@ -180,8 +184,14 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
           </Pressable>
         )}
       </View>
-      {cut ? <Card testID="cut-short" lines={[t(`item.cut.${cut}`, { time: clock(row.durationMs) })]} /> : null}
-      {status ? <StatusCard status={status} onRetry={() => void service.first(id)} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
+      {cut ? <Card testID="cut-short" lines={[cut.reason && t(`item.cut.${cut.reason}`, { time: clock(row.durationMs) }), cut.silencedMs >= 1000 && t("item.cut.silenced", { time: clock(cut.silencedMs) })]} /> : null}
+      {state.again?.id === id && state.again.failed ? <Card testID="not-read" lines={[t("item.rewrite.failed")]} /> : null}
+      {status ? <StatusCard status={status} onRetry={() => (row.stage === "recording" ? service.look() : void service.first(id))} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
+      {stale && !status ? (
+        <Card testID="item-stale" lines={[t("item.stale")]}>
+          {writer.kind === "ready" ? <Button testID="item-write-again" variant="link" title={t(form ? "item.menu.renewForm" : "item.menu.renew")} onPress={() => void (form ? service.askForm(id, form.form) : service.renewNotes(id))} /> : null}
+        </Card>
+      ) : null}
       {offersWriter ? null : ears}
     </>
   );
@@ -273,9 +283,9 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
 /** Whose forms come first: those of the profession chosen before. */
 const leadGroup = (standing: FormId | "clean" | null, made?: FormId) => (standing && standing !== "clean" ? formOf(standing) : made ? formOf(made) : null)?.group ?? null;
 
-/** Why the recording ended by itself, told once: on the page that opens after it. */
-function useCutShort(service: RecordingsService, state: RecordingsState, id: string): "space" | "microphone" | null {
-  const [cut] = useState(state.cutShort?.id === id ? state.cutShort.reason : null);
+/** Why the recording ended by itself and how much of it was not heard, told once: on the page that opens after it. */
+function useCutShort(service: RecordingsService, state: RecordingsState, id: string): RecordingsState["cutShort"] {
+  const [cut] = useState(state.cutShort?.id === id ? state.cutShort : null);
   useEffect(() => {
     if (cut) service.seen();
   }, [cut, service]);

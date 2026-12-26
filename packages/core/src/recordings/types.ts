@@ -115,6 +115,8 @@ export interface RecordingForm {
   createdAt: number;
   /** The transcript length it was written from; 0 while it is only asked for. */
   coveredMs: number;
+  /** When it was last written; absent while it is only asked for. */
+  writtenAt?: number;
   /** What a conversation has given so far, part by part, so an interruption costs one part. */
   parts?: Omit<FormItem, "id">[][];
 }

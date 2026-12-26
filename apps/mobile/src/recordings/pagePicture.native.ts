@@ -1,7 +1,7 @@
 import { Image } from "react-native";
 import { getLocales } from "expo-localization";
 import type { RecordingPaper, TextPiece } from "@inborn/core";
-import { closePdf, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
+import { closePdf, isScan, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
 import { deleteFile } from "../documents/files";
 import { readInItsLanguage, scanLanguages } from "../documents/scanLanguages";
 import type { PagePicture } from "./pagePicture";
@@ -29,7 +29,8 @@ export async function openPage(paper: RecordingPaper, index: number, path: strin
     const pdf = await openPdf(path);
     try {
       uri = await renderPage(pdf.id, index, PDF_SCALE);
-      printed = (await pageText(pdf.id, index).catch(() => null))?.pieces;
+      const text = await pageText(pdf.id, index).catch(() => null);
+      printed = text && !isScan(text) ? text.pieces : undefined;
     } finally {
       await closePdf(pdf.id).catch(() => undefined);
     }
