@@ -326,7 +326,8 @@ function opens(code: string, { goesOn, loose }: Tongue, name: string): RegExp | 
   if (code === "ko") return new RegExp(`^\\s*${name}${KO_RUN}`, "iu");
   if (code === "ja") return new RegExp(`^\\s*${name}${JA_RUN}`, "iu");
   if (goesOn === null) return null;
-  return new RegExp(`^\\s*(?!(?:${loose ?? "\\d"})\\s)${name}\\s+(?!(?:${goesOn})(?![\\p{L}]))(?=\\p{L})`, "iu");
+  /* "A routine check in two weeks" is no assessment: a single letter needs its pause. */
+  return new RegExp(`^\\s*(?!\\p{L}\\s|(?:${loose ?? "\\d"})\\s)${name}\\s+(?!(?:${goesOn})(?![\\p{L}]))(?=\\p{L})`, "iu");
 }
 
 function findersOf(form: Form, language: string | null): Finder[] {

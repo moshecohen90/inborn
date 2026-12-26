@@ -271,6 +271,34 @@ describe("sections named aloud", () => {
     const out = await placeDictation(formOf("visit")!, said, whole(said), { language: "en", complete: async () => filed(said, { 1: "complaint", 2: "other", 3: "complaint" }) });
     expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 1], ["plan", 3]]);
   });
+  it("are not a single letter that begins a sentence", async () => {
+    const said = lines("Her knee hurts.", "On exam, the knee is swollen.", "A routine check in two weeks is enough.");
+    const out = await placeDictation(formOf("visit")!, said, whole(said), { language: "en", complete: async () => filed(said, { 1: "complaint", 2: "measured_or_seen", 3: "next_step" }) });
+    expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 1], ["objective", 2], ["plan", 3]]);
+  });
+  const letter = async (id: FormId, language: string, kinds: Record<number, string>, ...texts: string[]) => {
+    const said = lines(...texts);
+    const out = await placeDictation(formOf(id)!, said, whole(said), { language, complete: async () => filed(said, kinds) });
+    return readForm({ recordingId: "a", form: id, items: out!.items.map((i, n) => ({ ...i, id: String(n), text: "" })), modelId: null, createdAt: 1, coveredMs: 1 }, said, language).items.map((i) => [i.section, i.text]);
+  };
+  it("for a visit note stay out of the referral letter made from it", async () => {
+    const said = ["Linda Harris, 58, here about her blood pressure.", "On exam, the first reading was 154 over 92.", "Assessment high blood pressure, still above goal.", "Plan refer to cardiology within two weeks.", "Going back to her history, she is allergic to penicillin."];
+    expect(await letter("referral", "en", { 1: "who_and_why", 2: "measured_or_seen", 3: "asks_colleague", 4: "asks_colleague", 5: "earlier_or_medicine" }, ...said)).toEqual([
+      ["reason", "Linda Harris, 58, here about her blood pressure."],
+      ["history", "She is allergic to penicillin."],
+      ["findings", "The first reading was 154 over 92."],
+      ["findings", "High blood pressure, still above goal."],
+      ["request", "Refer to cardiology within two weeks."],
+    ]);
+  });
+  it("for an attendance note stay out of the client's letter", async () => {
+    const said = ["Besprechung mit Frau Krüger.", "Die Kündigung kam am 5. November.", "Wir reichen die Klage ein.", "Nachtrag zum Sachverhalt.", "Der Betrieb hat 40 Mitarbeiter."];
+    expect(await letter("client", "de", { 1: "subject", 2: "news", 3: "we_will", 4: "earlier", 5: "earlier" }, ...said)).toEqual([["background", said[0]], ["background", said[4]], ["progress", said[1]], ["next", said[2]]]);
+  });
+  it("in a letter dictated as a letter are its own", async () => {
+    const said = ["Referral for Ms Merrow, who cannot wear her work gloves.", "On examination the scar is closed.", "Would you see her for scar sensitivity?", "One extra bit of history, she tried a bigger glove.", "A routine slot is fine."];
+    expect((await letter("referral", "en", { 1: "who_and_why", 2: "measured_or_seen", 3: "asks_colleague", 4: "earlier_or_medicine", 5: "asks_colleague" }, ...said)).map(([at]) => at)).toEqual(["reason", "history", "findings", "request", "request"]);
+  });
   it("leave a decimal that begins with its point whole", () => {
     expect(headingOf("Plan .5 mg daily.", formOf("visit")!, "en")).toEqual({ section: "plan", rest: ".5 mg daily." });
     expect(headingOf("接下來的計畫，amlodipine 增加到 5 毫克。", formOf("visit")!, "zh")).toEqual({ section: "plan", rest: "Amlodipine 增加到 5 毫克。" });

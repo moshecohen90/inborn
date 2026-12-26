@@ -3,7 +3,7 @@ import type { Message } from "../llm/types";
 import { evidenceTerms, sourceShare } from "../rag/citations";
 import { numbersOf, sameFacts, turns } from "./facts";
 import { placeMessages, placeSchema, sectionOf, lineKey, UNPLACED } from "./filing";
-import { headed, isGreeting, isIdle, isOwnName, isSignOff, namesMeeting } from "./headings";
+import { type Headed, headed, isGreeting, isIdle, isOwnName, isSignOff, namesMeeting } from "./headings";
 import { around, nearTo, planNotes, readJson, sourceLines, tidy } from "./notes";
 import { plainTidy, titleFrom, type CleanLine } from "./tidy";
 import { turnedRound } from "./turned";
@@ -78,6 +78,38 @@ export const FORMS: readonly Form[] = [
 
 export const formOf = (id: string): Form | null => FORMS.find((f) => f.id === id) ?? null;
 
+/** The note a letter is made from, and where in the letter each part of the note can go; the likeliest first. */
+const NOTE_OF: Partial<Record<FormId, readonly [FormId, Record<string, readonly string[]>]>> = {
+  client: ["attendance", { matter: ["background"], facts: ["background", "progress"], advice: ["next", "background"], instructions: ["progress", "next"], actions: ["next"] }],
+  referral: ["visit", { subjective: ["history", "reason"], objective: ["findings"], assessment: ["findings", "reason"], plan: ["request", "history"] }],
+};
+
+interface Spoken extends Headed {
+  /** The headings are those of the note, so none of them is ever repeated in the letter. */
+  note?: true;
+}
+
+/** The sections the speaker named: the form's own, or in a letter those of the note it is made from. */
+function spokenSections(form: Form, lines: readonly TranscriptLine[], language: string | null): Spoken {
+  const own = headed(form, lines, language);
+  const [id, into] = NOTE_OF[form.id] ?? [];
+  const note = id && formOf(id);
+  if (!note || !into) return own;
+  const said = headed(note, lines, language);
+  if (namedIn(said) <= namedIn(own)) return own;
+  const out: Spoken = { ...said, under: new Map(), rest: new Map(), open: new Map(), whole: false, note: true };
+  /* "One more thing about the facts" is a remark, two headings are the order of a note. */
+  if (namedIn(said) < 2) return out;
+  for (const [no, at] of said.under) {
+    const may = [at, ...(said.open.get(no) ?? [])].flatMap((s) => into[s] ?? [UNPLACED]);
+    out.under.set(no, may[0]!);
+    out.open.set(no, new Set(may));
+  }
+  return { ...out, rest: said.rest };
+}
+
+const namedIn = ({ names, first, under }: Headed) => new Set([...names, ...first].map((no) => under.get(no))).size;
+
 export interface FilledForm {
   title: string;
   items: Omit<FormItem, "id">[];
@@ -119,7 +151,7 @@ const inOrder = (form: Form, items: Said[]): Said[] => {
  */
 export function placeByName(form: Form, lines: readonly TranscriptLine[], clean: readonly CleanLine[], language: string | null, sure = false): FilledForm | null {
   const kept = speakable(lines, clean, language);
-  const { under, names, rest, open, whole } = headed(form, kept, language);
+  const { under, names, rest, open, whole } = spokenSections(form, kept, language);
   if (!whole || (sure && open.size)) return null;
   const said = kept.filter((l) => !names.has(l.no));
   return { title: titleFrom(said.map((l) => ({ no: l.no, text: rest.get(l.no) ?? l.text })), language), items: inOrder(form, said.map((l) => placedItem(l, under.get(l.no)!))) };
@@ -145,7 +177,7 @@ const LETTERS: ReadonlySet<string> = new Set(["client", "referral"]);
 export async function placeDictation(form: Form, lines: readonly TranscriptLine[], clean: readonly CleanLine[], o: FillOptions): Promise<FilledForm | null> {
   const kept = speakable(lines, clean, o.language);
   if (!kept.length) return null;
-  const { under, rest, names, first, open } = headed(form, kept, o.language);
+  const { under, rest, names, first, open } = spokenSections(form, kept, o.language);
   const firstNamed = Math.min(...names, ...first);
   /* "No allergies." is as short as "Good morning, everyone.", and only one of them may be left out. */
   const empty = (text: string) => isIdle(text, o.language) || (!LETTERS.has(form.id) && isGreeting(text, o.language));
@@ -305,13 +337,13 @@ export async function writeTalkForm(
 export function readForm(form: RecordingForm, lines: readonly TranscriptLine[], language: string | null): RecordingForm {
   const at = new Map(lines.map((l) => [l.no, l]));
   const known = formOf(form.form);
-  const named = known && headed(known, lines.map((l) => ({ ...l, text: l.clean ?? l.text })), language);
+  const named = known && spokenSections(known, lines.map((l) => ({ ...l, text: l.clean ?? l.text })), language);
   const items = form.items.flatMap((i): FormItem[] => {
     if (i.text) return [i];
     const line = at.get(i.lines[0] ?? 0);
     if (!line) return [];
     /* "Plan: start amlodipine" stands under the heading Plan already. */
-    const text = (named?.under.get(line.no) === i.section && named.rest.get(line.no)) || (line.clean ?? line.text);
+    const text = ((named?.note || named?.under.get(line.no) === i.section) && named?.rest.get(line.no)) || (line.clean ?? line.text);
     return text ? [{ ...i, text, ...(line.check ? { check: true as const } : {}), ...(line.edited ? { edited: true as const } : {}) }] : [];
   });
   return { ...form, items };
