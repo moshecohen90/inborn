@@ -406,10 +406,10 @@ const legalLabel = (l, route) => t(l, `ui.legal.${route.slice(1)}`);
 export const TOKENS = ["PRICE", "SIZE_APP", "SIZE_WRITER", "SIZE_EARS_EU", "SIZE_EARS_ASIA", "WRITER_PHONES", "DATE", "BADGES", "IPHONE_LINE", "EXAMPLE", "QR", "LANGUAGE_ROWS", "COMPUTER"];
 
 /** Two locales read a dollar price with a comma; the amount and the currency stay the ones the store charges in the US. */
-/** The same file size as each language writes it: a decimal comma where the language has one, octets in French. */
+/** The same file size as each language writes it: a decimal comma where the language has one, octets in French, never split over two lines. */
 const size = (l, text) => {
   const number = new Intl.NumberFormat(l.code).format(1.5).includes(",") ? text.replace(/(\d)\.(\d)/, "$1,$2") : text;
-  return l.code === "fr" ? number.replace(/([MG])B$/, "$1o") : number;
+  return (l.code === "fr" ? number.replace(/([MG])B$/, "$1o") : number).replace(" ", "\u00a0");
 };
 const price = (l) => new Intl.NumberFormat(l.code, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol" }).format(Number(FACTS.PRICE_USD));
 
