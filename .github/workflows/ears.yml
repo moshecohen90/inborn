@@ -1,0 +1,47 @@
+name: ears
+on:
+  push:
+    branches: [relaunch-joined]
+permissions:
+  contents: read
+jobs:
+  ears:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [en_us, es_419, pt_br, de_de, fr_fr, ja_jp, ko_kr, cmn_hans_cn]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4 }
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg cmake build-essential
+      - uses: actions/cache@v4
+        with: { path: models, key: ears-models-1 }
+      - run: |
+          mkdir -p models && cd models
+          get() { [ -f "$1" ] || curl -fsSL --retry 5 -o "$1" "$2"; }
+          get engine.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13679/llama-b13679-bin-ubuntu-arm64.tar.gz
+          H=https://huggingface.co
+          get dec4.gguf $H/ggml-org/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2.0-nano-Q4_K_M.gguf
+          get dec8.gguf $H/ggml-org/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2.0-nano-Q8_0.gguf
+          get enc8.gguf $H/ggml-org/cohere-transcribe-2.0-nano-GGUF/resolve/main/mmproj-cohere-transcribe-2.0-nano-Q8_0.gguf
+          get small.bin $H/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin
+          get turbo.bin $H/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+          get vad.bin $H/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin
+          get pk.bin $H/ggml-org/parakeet-GGUF/resolve/main/ggml-parakeet-tdt-0.6b-v3-q4_0.bin
+          echo "1a9c91079c10384b5ad18241e50f1cb27e546dd3f5f351cce790170c9bf27801  engine.tgz
+          06cc8df4a3f2d942a55f90120b2091003933d8d79f5a5daa4e1b77edc3691161  dec4.gguf
+          f74c2d3aad7fd4d21a35d4f073c52f773174f23f08e45714310defbc5ca711b7  dec8.gguf
+          8d63b09ac86cea21f190e35a3e7dabd0a1357499590fa9c7984c6e72c51ef90c  enc8.gguf
+          ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb  small.bin
+          aa7fe2f5fb47d863ca23e8b1d490632d63a2599f515268b6d6bd656158dad45e  pk.bin
+          2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987  vad.bin" | sed 's/^ *//' | sha256sum -c
+          ls -l; mkdir -p ../engine && tar -xzf engine.tgz -C ../engine --strip-components=1
+      - run: python3 -I ears/fetch.py audio ${{ matrix.set }}
+      - run: mkdir -p ears/talks && node ears/run.mjs && mkdir -p out/ref && cp audio/*.txt out/ref/
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with: { name: "ears-${{ matrix.set }}", path: "out/", retention-days: 7 }
+
