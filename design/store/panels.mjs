@@ -54,10 +54,11 @@ const accented = (html, accent) => {
   return at < 0 ? html : `${html.slice(0, at)}<span class="acc">${word}</span>${html.slice(at + word.length)}`;
 };
 
-/* The part of each phone screen that matters, as fractions of the capture's height. Tablets show the whole screen. */
+/* The part of each phone screen that matters, as fractions of the capture's height. A tablet's own bar of other apps stays out. */
 const REGION = {
   ios: { dictation: [0.09, 0.9], proof: [0.061, 0.73], ask: [0.09, 0.9], transcript: [0.09, 0.9], folders: [0.09, 0.9], consent: [0.3, 1] },
   android: { dictation: [0.095, 0.9], proof: [0.035, 0.8], ask: [0.09, 0.9], transcript: [0.095, 0.9], folders: [0.06, 0.9], consent: [0.3, 1] },
+  "android-tablet": { dictation: [0.045, 0.9], proof: [0.045, 0.6], ask: [0.045, 0.7], transcript: [0.045, 0.7], folders: [0.045, 0.7], consent: [0.045, 0.7] },
 };
 
 const ICONS = {
@@ -94,7 +95,7 @@ export function panel({ set, locale, screen, headline, subline, accent, image, i
   const px = (n) => `${Math.round(n * U)}px`;
   const cjk = locale in CJK;
   const copyW = set.tablet ? Math.round(w * 0.8) : w - Math.round(180 * U);
-  const [from, to] = (!set.tablet && REGION[src]?.[screen]) || [0, 1];
+  const [from, to] = REGION[src]?.[screen] ?? [0, 1];
   return `<!doctype html><html><head><meta charset="utf-8"><style>${fontCss()}
 html,body{margin:0;width:${w}px;height:${h}px;overflow:hidden}*{box-sizing:border-box}
 body{background:radial-gradient(80% 40% at 50% 0%,#FFFBF5,rgba(255,251,245,0) 70%),radial-gradient(70% 40% at 50% 100%,#EADFCF,rgba(234,223,207,0) 70%),#F4EEE5}

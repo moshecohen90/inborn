@@ -148,6 +148,9 @@ export const go = (url) => ({ op: "deeplink", url: `inborn://${url}` });
 export const pause = (ms) => ({ op: "sleep", ms });
 export const sheet = (open, id, n) => [press(open), wait(id), pause(500), shot(n), press(`${id}-close`), pause(600)];
 
+/* A status bar with nothing in it but 9:41; a change of screen size brings the real one back. */
+export const quietBar = () => sh("settings put global sysui_demo_allowed 1; am broadcast -a com.android.systemui.demo -e command enter; am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941; am broadcast -a com.android.systemui.demo -e command notifications -e visible false; am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false");
+
 export async function setUp() {
   adb("root"); await sleep(3000); adb("wait-for-device");
   adb("install", "-r", "-g", process.env.APK);
@@ -158,6 +161,6 @@ export async function setUp() {
   sh("settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
   sh("settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 1");
   sh("cmd connectivity airplane-mode enable");
-  sh("settings put global sysui_demo_allowed 1; am broadcast -a com.android.systemui.demo -e command enter; am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941; am broadcast -a com.android.systemui.demo -e command notifications -e visible false; am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false");
+  quietBar();
   adb("logcat", "-c");
 }

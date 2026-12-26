@@ -1,7 +1,7 @@
 // The six store pictures from the real app: a lawyer's dictation, a photographed letter and a voice message of one client, read and answered by the real models.
 import { execFileSync } from "node:child_process";
 import { copyFileSync } from "node:fs";
-import { go, locale, log, paper, pause, press, run, sh, shot, sleep, talkOf, wait } from "./kit.mjs";
+import { go, launch, locale, log, paper, pause, press, quietBar, run, sh, shot, sleep, talkOf, wait } from "./kit.mjs";
 import { finish, look, question, ready, share, stage, texts } from "./real.mjs";
 
 const CLIENTS = {
@@ -47,9 +47,11 @@ await finish(async () => {
     const source = [...(await look()).keys()].find((k) => /^source-\d+$/.test(k));
     if (source) await run("page", [press(source), pause(2500), shot("page")], "store");
   });
-  /* The same six on a tablet: Play shows its own set for them. */
+  /* The same six on a tablet: Play shows its own set for them. Opened anew, because the app asks once whether it is on a phone. */
   sh("wm size 1600x2560; wm density 320");
   await sleep(4000);
+  quietBar();
+  await launch();
   await views(async () => {
     await question(letter, ask, "ask-tablet");
     await run("ask-shot-tablet", [pause(600), shot("ask-tablet")], "store");
