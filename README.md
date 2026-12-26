@@ -3955,7 +3955,8 @@ composer's hand-off and the `?q=` link now lead somewhere. Round 44's "not done"
 - **`_redirects` is dropped, not forwarded.** The web build writes the Pages rule `/* /index.html 200`; Cloudflare
   rejects it here with `400 100324 Invalid _redirects configuration: Line 1: Infinite loop detected in this rule`,
   because `not_found_handling: single-page-application` already is that rule. The file stays out of the manifest too,
-  so neither origin serves it.
+  so neither origin serves it. **Since December 2026** the web build writes none, and the site's own `_redirects` (301s
+  from the pages that are gone) is forwarded as `assets.config._redirects`.
 - **Proven live, not locally.** 14 site paths `200` with the right content types, `/no-such-page` `404`, `www` `301`
   to the apex with path and query kept, the app shell `200` on `/`, `/?q=hello` and an SPA route, the 3.8 MB bundle
   and the 8.1 MB `wllama.wasm` both `200`, and the three proxied DNS records written by the custom-domain calls. Full
