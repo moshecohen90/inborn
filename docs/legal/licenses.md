@@ -46,16 +46,27 @@ Not in the default catalogue and why (spec §11.4): Gemma ≤3 / 3n / EmbeddingG
 | PdfBox-Android | 2.0.27.0 | Apache-2.0 | Copyright 2014 The Apache Software Foundation; Tom Roush. https://github.com/TomRoush/PdfBox-Android | Android only; NOTICE file kept |
 | SQLCipher (via expo-sqlite `useSQLCipher: true`) | bundled in expo-sqlite 57.0.2 | BSD-2-Clause | Copyright (c) 2025, ZETETIC LLC. https://github.com/sqlcipher/sqlcipher/blob/master/LICENSE.md | Notice + disclaimer in docs/Licences screen; "Zetetic" name not used to endorse |
 | SQLite | bundled | Public domain | | No obligation |
-| sqlite-vec | planned | MIT OR Apache-2.0 | Alex Garcia | choose MIT |
-| libsodium | planned (export format) | ISC | Frank Denis | notice |
 | React Native | 0.86.3 | MIT | Meta Platforms, Inc. | ships four privacy manifests (see app-privacy-details) |
 | Hermes | bundled with RN | MIT | Meta | |
-| Expo SDK modules (expo, expo-file-system, expo-sqlite, expo-secure-store, expo-local-authentication, expo-localization, expo-crypto, expo-asset, expo-constants, expo-status-bar) | 57.x | MIT | 650 Industries, Inc. (Expo) | |
+| Expo SDK modules, incl. expo-router | 57.x | MIT | 650 Industries, Inc. (Expo) | |
 | react-native-safe-area-context | 5.7.0 | MIT | Th3rd Wave | |
 | react-native-web | 0.21.2 | MIT | Nicolas Gallagher | web only |
+| react-native-svg | 15.15.4 | MIT | Copyright (c) 2015-2016 Horcrux |  |
+| react-native-screens | 4.26.2 | MIT | Copyright (c) 2018 Software Mansion |  |
+| react-native-gesture-handler | 2.32.0 | MIT | Copyright (c) 2016 Software Mansion |  |
+| react-native-reanimated / react-native-worklets | 4.5.1 / 0.10.1 | MIT | Copyright (c) 2016 Software Mansion |  |
+| expo-iap | 5.5.0 | MIT | Copyright (c) 2025 hyochan |  |
+| expo-share-intent | 8.0.1 | MIT | Copyright (c) 2023 Evan Bacon | iOS only |
+| expo-speech-recognition | 57.0.0 | MIT | Copyright (c) 2024 jamsch |  |
+| whisper.rn | 0.7.4 | MIT | Copyright (c) 2023 Jhen-Jie Hong |  |
+| react-native-audio-pcm-stream (@fugood) | 1.1.4 | MIT | Copyright (c) 2020 Qi Xi |  |
+| @noble/ciphers / curves / hashes / ed25519 | 1.3.0 / 1.9.7 / 1.8.0 / 2.3.0 | MIT | Copyright (c) 2019-2022 Paul Miller |  |
+| fflate | 0.8.2 | MIT | Copyright (c) 2023 Arjun Barrett |  |
+| FormatJS intl polyfills (getcanonicallocales, locale, pluralrules) | 3.2.11 / 5.3.10 / 6.3.13 | MIT | Copyright (c) 2023 FormatJS |  |
+| buffer | 6.0.3 | MIT | Copyright (c) Feross Aboukhadijeh, and other contributors. |  |
+| pdf.js (web only) | 5.4.149 | Apache-2.0 | Copyright Mozilla Foundation, Apache License 2.0 | web only |
 | Tauri (crate + CLI) | 2.x | MIT OR Apache-2.0 | Tauri Programme within The Commons Conservancy | desktop; run `cargo license` in `apps/desktop/src-tauri` at each desktop release to list Rust crates (tree not installed in this worktree) |
-| Play Asset Delivery (`com.google.android.play:asset-delivery` 2.3.0) and Play Billing 9.x | Android | Android SDK licence (Google) | Google | proprietary but redistributable in apps; the SDK terms already accepted by the developer account |
-| ML Kit Text Recognition (bundled model) | planned | Google APIs ToS | Google | on-device bundle; proprietary, allowed in closed apps |
+| Play Asset Delivery (`com.google.android.play:asset-delivery` 2.3.0) and Play Billing 9.1.0 | Android | Android SDK licence (Google) | Google | proprietary but redistributable in apps; the SDK terms already accepted by the developer account |
 | Fonts: IBM Plex Sans (Regular/Medium/SemiBold), IBM Plex Mono (Regular/Medium) | Plex Sans 3.005, Plex Mono 2.005, from the official IBM/plex GitHub releases (`fonts/complete/ttf` + `woff2`) | SIL OFL 1.1 | IBM | Bundled in `apps/mobile/assets/fonts` (native, expo-font) and `apps/mobile/public/fonts` (web + desktop, `@font-face`, same origin only) with `LICENSE-OFL.txt` beside the files; attribution; may not be sold on their own |
 | Icons: Lucide (14 vector paths) | lucide main, 6.9.2026, copied into `packages/ui/src/icons/paths.ts` | ISC | Lucide Contributors (portions Feather, Cole Bemis, MIT) | Keep the notice `packages/ui/src/icons/LICENSE-lucide.txt`; no other obligation |
 

@@ -13,6 +13,7 @@ import { readsPhotos } from "../../documents/extract";
 import { deleteFile, devFileUri, sizeOf } from "../../documents/files";
 import { listClipping } from "../../lib/listClipping";
 import { afterSheetClose } from "../../lib/sheetHandover";
+import { useLargeText } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import { useUndo } from "../../lib/useUndo";
 import { useDocuments } from "../../documents/hooks";
@@ -39,6 +40,7 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const contentMax = useContentMaxWidth();
+  const largeText = useLargeText();
   const { library, state } = useDocuments();
   const { pending, leaving, failed: notDeleted, request, undo } = useUndo((id) => library.remove(id));
   const documents = state.documents.filter((d) => d.id !== pending && !leaving.includes(d.id));
@@ -163,9 +165,11 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
       <View style={[styles.stack, { maxWidth: contentMax }]}>
       <View style={styles.header}>
         {/* "Schließen" and "Datei hinzufügen" are never the same width, so a title between them drifts (QA F245); it is centred on the bar instead. */}
-        <View pointerEvents="none" style={styles.titleWrap}>
-          <Text numberOfLines={1} style={[styles.title, { color: theme.text }]}>{t("documents.title")}</Text>
-        </View>
+        {largeText ? null : (
+          <View pointerEvents="none" style={styles.titleWrap}>
+            <Text numberOfLines={1} style={[styles.title, { color: theme.text }]}>{t("documents.title")}</Text>
+          </View>
+        )}
         <Pressable testID="documents-close" accessibilityRole="button" onPress={onClose} style={styles.headerBtn}>
           <Text style={[styles.headerBtnText, { color: theme.text2 }]}>{t("documents.close")}</Text>
         </Pressable>
@@ -173,6 +177,7 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
           <Text style={[styles.headerBtnText, styles.right, { color: theme.text }]}>{t("documents.add")}</Text>
         </Pressable>
       </View>
+      {largeText ? <Text style={[styles.title, { color: theme.text }]}>{t("documents.title")}</Text> : null}
       <BannerSpacer />
       {documents.length ? <Text style={[styles.mono, styles.centered, { color: theme.text3 }]}>{t("documents.storage", { count: documents.length, size: formatBytes(totalBytes) })}</Text> : null}
       {documents.length ? null : (
@@ -199,20 +204,22 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
           />
         )}
       />
-      <View style={[styles.footer, { borderColor: theme.border, paddingBottom: insets.bottom + 12 }]}>
-        <Actions>
-        <Pressable
-          testID="documents-ask-selected"
-          accessibilityRole="button"
-          disabled={!selected.size}
-          onPress={askSelected}
-          style={[styles.btn, { backgroundColor: selected.size ? theme.ctaFill : theme.surface2 }]}
-        >
-          <Text style={[styles.btnText, { color: selected.size ? theme.ctaText : theme.text3 }]}>{t("documents.askSelected", { count: selected.size })}</Text>
-        </Pressable>
-        </Actions>
-        <Text style={[styles.mono, styles.centered, { color: theme.text3 }]}>{t("documents.onDevice")}</Text>
-      </View>
+      {documents.length ? (
+        <View style={[styles.footer, { borderColor: theme.border, paddingBottom: insets.bottom + 12 }]}>
+          <Actions>
+            <Pressable
+              testID="documents-ask-selected"
+              accessibilityRole="button"
+              disabled={!selected.size}
+              onPress={askSelected}
+              style={[styles.btn, { backgroundColor: selected.size ? theme.ctaFill : theme.surface2 }]}
+            >
+              <Text style={[styles.btnText, { color: selected.size ? theme.ctaText : theme.text3 }]}>{t("documents.askSelected", { count: selected.size })}</Text>
+            </Pressable>
+          </Actions>
+          <Text style={[styles.mono, styles.centered, { color: theme.text3 }]}>{t("documents.onDevice")}</Text>
+        </View>
+      ) : null}
       </View>
       {toast ? (
         <View style={[styles.toast, { backgroundColor: theme.surface2, borderColor: theme.border }]}>

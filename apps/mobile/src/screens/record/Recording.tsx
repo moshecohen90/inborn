@@ -70,7 +70,7 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
           {clock(ms)}
         </Text>
         <Levels levels={levels} color={paused ? theme.text3 : theme.text} />
-        <Text style={[type.body, styles.centred, { color: silenced ? theme.danger : theme.text2 }]}>{t(silenced ? "record.silenced" : "record.lock")}</Text>
+        {silenced || !paused ? <Text style={[type.body, styles.centred, { color: silenced ? theme.danger : theme.text2 }]}>{t(silenced ? "record.silenced" : "record.lock")}</Text> : null}
         {lines.length ? (
           <View style={[styles.lines, { borderTopColor: theme.border }]}>
             {lines.map((l) => (

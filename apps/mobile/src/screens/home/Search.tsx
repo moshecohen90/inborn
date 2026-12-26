@@ -17,7 +17,7 @@ import { useType } from "../../services/type";
 import { AskRow } from "../ask/AskRow";
 import { AskSheet } from "../ask/AskSheet";
 import { Quote } from "../item/Quote";
-import { found } from "./found";
+import { byRecording, found } from "./found";
 import { placeIn, rowMeta } from "./meta";
 
 /** Every word that was kept, and one question to all of it. */
@@ -46,6 +46,7 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
     return r ? placeIn(t, r, l.startMs) : "";
   };
   const column = { width: "100%", maxWidth, alignSelf: "center" } as const;
+  const rows = useMemo(() => byRecording(hits ?? []), [hits]);
   const empty = !query.trim() ? t("search.start") : failed ? t("vault.error.unknown") : hits && !hits.length ? t("chats.noResults") : null;
   return (
     <View testID="search" style={[styles.flex, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
@@ -68,16 +69,16 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
       </View>
       <FlatList
         {...listClipping}
-        data={hits ?? []}
+        data={rows}
         keyExtractor={(h) => `${h.recordingId}-${h.line?.no ?? "title"}`}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={empty ? <Text style={[type.body, styles.empty, { color: theme.text2 }]}>{empty}</Text> : null}
-        renderItem={({ item: { recordingId, line } }) => {
+        renderItem={({ item: { recordingId, line }, index }) => {
           const row = byId.get(recordingId);
           if (!row) return null;
           if (!line) return <TitleHit row={row} meta={rowMeta(t, i18n.language, row, { live, work })} onPress={() => open(row.id, null)} />;
           const { text, spoken } = found(line, words, isDictated(row));
-          return <Quote testID={`hit-${line.no}`} text={text} place={placeIn(t, row, line.startMs)} from={row.title} onPress={() => open(row.id, line.no, spoken)} />;
+          return <Quote testID={`hit-${line.no}`} text={text} place={placeIn(t, row, line.startMs)} from={rows[index - 1]?.recordingId === recordingId ? undefined : row.title} onPress={() => open(row.id, line.no, spoken)} />;
         }}
         contentContainerStyle={[styles.list, column, { paddingBottom: insets.bottom + 24 }]}
       />
