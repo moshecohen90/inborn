@@ -27,6 +27,10 @@ describe("tables on a photographed page", () => {
     expect(joinRows(columns, "as read")).toBe("as read");
     expect(joinRows([{ text: "Dear Ms Novak,", x: 0.1, y: 0.1, width: 0.2, height: 0.015 }], "as read")).toBe("as read");
   });
+  it("does not take a date on the right and an address on the left for a page that leans", () => {
+    const letter = all.find((p) => p.name.startsWith("a letter"))!.pieces;
+    expect(joinRows(letter).split("\n").filter(Boolean)).toEqual(letter.map((p) => p.text));
+  });
 });
 
 describe("a line on the picture of its page", () => {

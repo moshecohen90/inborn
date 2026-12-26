@@ -138,13 +138,9 @@ class DocExtractModule : Module() {
           val bitmap = android.graphics.BitmapFactory.decodeFile(path(imageUri).absolutePath) ?: throw ExtractException("ERR_IMAGE", "cannot decode image")
           val lit = evenLight(bitmap)
           bitmap.recycle()
-          api.setImage(lit)
-          val text = api.utF8Text ?: ""
-          val confidence = api.meanConfidence()
-          val pieces = textPieces(api, lit.width, lit.height)
-          api.clear()
+          val read = readPhoto(api, lit)
+          promise.resolve(mapOf("text" to read.text, "confidence" to read.confidence, "pieces" to read.pieces()))
           lit.recycle()
-          promise.resolve(mapOf("text" to text, "confidence" to confidence / 100.0, "pieces" to pieces))
         } catch (e: ExtractException) {
           promise.reject(e.code, e.message, e)
         } catch (e: Throwable) {

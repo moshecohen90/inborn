@@ -5,6 +5,8 @@ export interface TextPiece {
   y: number;
   width: number;
   height: number;
+  /** Degrees the photo leans clockwise. The box is then the one on the straight page, around the same centre of the page. */
+  lean?: number;
 }
 
 /** Running text in two columns has two wide pieces side by side; a table row has a narrow one. */
@@ -15,13 +17,21 @@ const TILT = 0.1;
 const apart = (a: TextPiece, b: TextPiece) => a.x + a.width <= b.x || b.x + b.width <= a.x;
 const levelOf = (p: TextPiece, tilt: number) => p.y + p.height / 2 - tilt * (p.x + p.width / 2);
 
+/** The most this photo can be tilted: the box of a wide line grows taller with the tilt, and half the smallest box is still letters. */
+function mostTilt(pieces: readonly TextPiece[]): number {
+  const letters = Math.min(...pieces.map((p) => p.height)) / 2;
+  return Math.min(TILT, ...pieces.map((p) => (p.height - letters) / p.width));
+}
+
 /** The tilt at which the most pieces stand level with a neighbour. A few thousandths too much, and a dose joins the wrong medicine. */
 function tiltOf(pieces: readonly TextPiece[]): number {
+  const most = mostTilt(pieces);
   const pairs = pieces.flatMap((a, i) => pieces.slice(i + 1).filter((b) => apart(a, b) && Math.abs(levelOf(a, 0) - levelOf(b, 0)) < TILT).map((b) => [a, b] as const));
   let best = { tilt: 0, score: 0 };
   for (let step = 0; step <= 100; step++) {
     /* From straight outwards, so an even score keeps the smaller tilt. */
     const tilt = (step % 2 ? 1 : -1) * Math.ceil(step / 2) * (TILT / 50);
+    if (Math.abs(tilt) > most) break;
     const score = pairs.reduce((sum, [a, b]) => sum + Math.max(0, 1 - Math.abs(levelOf(a, tilt) - levelOf(b, tilt)) / (Math.min(a.height, b.height) / 3)), 0);
     if (score > best.score * 1.02) best = { tilt, score };
   }
