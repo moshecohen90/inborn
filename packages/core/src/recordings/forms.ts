@@ -1,7 +1,8 @@
 import { languageNameOf } from "../chat/detectLanguage";
 import type { Message } from "../llm/types";
 import { evidenceTerms, sourceShare } from "../rag/citations";
-import { sameFacts } from "./facts";
+import { hasCjk } from "../rag/text";
+import { sameFacts, turnsRound } from "./facts";
 import { placeMessages, placeSchema, sectionOf, lineKey, UNPLACED } from "./filing";
 import { headed, isSignOff } from "./headings";
 import { around, planNotes, readJson, sourceLines, tidy, titleOf } from "./notes";
@@ -125,8 +126,15 @@ export interface FillOptions {
   signal?: AbortSignal;
 }
 
-/** A title in the dictation's own words; a small model also answers "Dictation", "German" or the line it has just read. */
-const itsOwn = (title: string, lines: readonly TranscriptLine[]) => !lines.some((l) => title.startsWith(`${l.no} `)) && sourceShare([...evidenceTerms(title)], lines.map((l) => l.text)) >= 0.5;
+const OPENING = 4;
+
+/** All its words come from the opening, where the speaker says what this is about, and none from a "no …": words mixed from further on can name a symptom the patient does not have. */
+function itsOwn(title: string, lines: readonly Pick<TranscriptLine, "no" | "text">[], language: string | null): boolean {
+  if (lines.some((l) => title.startsWith(`${l.no} `))) return false;
+  const said = lines.slice(0, OPENING).map((l) => l.text).filter((t) => !turnsRound(t, language));
+  /* CJK terms are pairs of characters, and joining two words makes a pair nobody said. */
+  return sourceShare([...evidenceTerms(title)], said) >= (hasCjk(title) ? 0.8 : 1);
+}
 
 /* A heading said aloud ("Plan."), or "that's all": nothing a reader would miss. */
 const idle = (text: string) => evidenceTerms(text).size < 3 && !/\d/.test(text);
@@ -162,8 +170,10 @@ export async function placeDictation(form: Form, lines: readonly TranscriptLine[
   }
   if (!answered) return null;
   const items = kept.filter((l) => !names.has(l.no) && (placed.get(l.no) !== UNPLACED || !idle(l.text))).map((l) => placedItem(l, placed.get(l.no)!));
-  const about = kept.filter((l) => !names.has(l.no) && placed.get(l.no) !== UNPLACED).map((l) => ({ no: l.no, text: rest.get(l.no) ?? l.text }));
-  return { title: itsOwn(title, kept) ? title : titleFrom(about), items: inOrder(form, items) };
+  const own = kept.filter((l) => !names.has(l.no)).map((l) => ({ no: l.no, text: rest.get(l.no) ?? l.text }));
+  const about = own.filter((l) => placed.get(l.no) !== UNPLACED);
+  const opens = own.slice(0, 2).some((l) => l.no === about[0]?.no) ? about : own.filter((l) => !idle(l.text));
+  return { title: itsOwn(title, own, o.language) ? title : titleFrom(opens.length ? opens : own), items: inOrder(form, items) };
 }
 
 const slices = <T>(all: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size));

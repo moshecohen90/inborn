@@ -122,6 +122,12 @@ describe("placeDictation", () => {
     for (const title of ["Dictation", "English", "other", "2 She has had headaches", "Visit note"]) expect([title, await titled(title)]).toEqual([title, "Start Amlodipine 5 milligrams"]);
     expect(await titled("Headaches for two weeks")).toBe("Headaches for two weeks");
   });
+  it("is not called by something the speaker ruled out, nor by words mixed from further on", async () => {
+    const dizzy = lines("Back about the room spinning since yesterday.", "No ringing in the ears.", "Worse lying on the right.", "Settles in half a minute.", "Ears look normal.", "Likely positional vertigo.");
+    const titled = async (title: string) => (await placeDictation(form, dizzy, whole(dizzy), { language: "en", complete: async () => filed(dizzy, { 1: "complaint", 3: "complaint" }, title) }))!.title;
+    for (const title of ["Ringing in the ears", "Spinning from vertigo"]) expect(await titled(title)).toBe("Back about the room spinning since yesterday");
+    expect(await titled("Room spinning since yesterday")).toBe("Room spinning since yesterday");
+  });
   it("asks the model only about what the speaker did not settle", async () => {
     const mixed = lines("Tom Baker, sixty two, high blood pressure.", "Pressure today 150 over 90.", "Assessment, hypertension, not at target.", "Plan, increase amlodipine to ten milligrams.", "Back in four weeks.");
     const out = await placeDictation(form, mixed, whole(mixed), { language: "en", complete: async () => filed(mixed, { 1: "treatment", 2: "measured_or_seen", 3: "complaint", 4: "complaint", 5: "complaint" }) });
