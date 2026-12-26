@@ -1,8 +1,8 @@
 diff --git a/android/src/main/java/com/rnllama/RNLlama.java b/android/src/main/java/com/rnllama/RNLlama.java
-index 060305f7e9261de4355552843a7ad72f7958e2f9..b372e9d1ec2f1ae832470819c1fbcb4a089b73db 100644
+index 060305f7e9261de4355552843a7ad72f7958e2f9..bad93c144f22b4696163edfb39a6050cdadba144 100644
 --- a/android/src/main/java/com/rnllama/RNLlama.java
 +++ b/android/src/main/java/com/rnllama/RNLlama.java
-@@ -252,13 +252,9 @@ public class RNLlama {
+@@ -252,13 +252,14 @@ public class RNLlama {
          }
        }
  
@@ -10,8 +10,12 @@ index 060305f7e9261de4355552843a7ad72f7958e2f9..b372e9d1ec2f1ae832470819c1fbcb4a
 -        // Fallback to generic JNI
 -        System.loadLibrary("rnllama_jni");
 -        loadedLib = "rnllama_jni";
--      }
 +      /* Inborn ships no generic pair (plugins/withReleaseSize.js); each JNI library already links its own engine. */
++      /* Intel Chromebooks and emulators also list arm64, which they only translate. */
++      if (!jniLoaded && isX86_64() && tryLoadLibrary("rnllama_jni_x86_64")) {
++        jniLoaded = true;
++        loadedLib = "rnllama_jni_x86_64";
+       }
 +      if (!jniLoaded) throw new UnsatisfiedLinkError("no engine library for this CPU");
  
 -      System.loadLibrary("rnllama");

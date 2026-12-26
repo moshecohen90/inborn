@@ -15,7 +15,7 @@ patchedDependencies:
     hash: 0794db2805abb43f770292fea9afbd80a85726082d33709237182a8d1568f133
     path: patches/expo-modules-jsi@57.0.7.patch
   llama.rn@0.13.1:
-    hash: 34bb58921f9aa8257c7787ad07b1ea25c9e199ddf35fa56ce71d9b0e6ff22cc7
+    hash: f2d9fc469aa9548e2fe8fd88018d4b092e51ea2932d010f43d6b8417b941fd24
     path: patches/llama.rn@0.13.1.patch
 
 importers:
@@ -168,7 +168,7 @@ importers:
         version: 26.4.1(typescript@5.9.3)
       llama.rn:
         specifier: 0.13.1
-        version: 0.13.1(patch_hash=34bb58921f9aa8257c7787ad07b1ea25c9e199ddf35fa56ce71d9b0e6ff22cc7)(react-native@0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
+        version: 0.13.1(patch_hash=f2d9fc469aa9548e2fe8fd88018d4b092e51ea2932d010f43d6b8417b941fd24)(react-native@0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
       pdfjs-dist:
         specifier: 5.4.149
         version: 5.4.149
@@ -8732,7 +8732,7 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  llama.rn@0.13.1(patch_hash=34bb58921f9aa8257c7787ad07b1ea25c9e199ddf35fa56ce71d9b0e6ff22cc7)(react-native@0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3):
+  llama.rn@0.13.1(patch_hash=f2d9fc469aa9548e2fe8fd88018d4b092e51ea2932d010f43d6b8417b941fd24)(react-native@0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3):
     dependencies:
       react: 19.2.3
       react-native: 0.86.3(@babel/core@7.29.7)(@react-native/metro-config@0.86.3(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3)
