@@ -976,36 +976,30 @@ Verified: `plutil -lint` on the plist, `NOTICE.json` parses; license inventory f
 - Docs: one "not built" list above, privacy policy §3 web row says the model is served from the page's own origin, the store README documents
   `voice_lines`.
 
-## Store screenshots (spec §13.3) — status 7.10.2026
-`design/store/` renders the six store screens per language from the real app, not mockups:
+## Store screenshots and walks in an emulator
+The six store pictures come from the real app, read and answered by the real models, not from mockups. The workflow
+`.github/workflows/walk.yml` (started by hand) builds the QA variant (`com.inbornapp.mobile.qa`, `EXPO_PUBLIC_QA=1`) and drives it in an
+Android emulator through the in-app bridge (`apps/mobile/src/qa`), with the scripts in `design/store/walk/`:
+
+| `walk` | What it does | Result |
+|---|---|---|
+| `tour` | Every screen, day and night, in the eight languages, with large letters and on a tablet | `sheets-<name>`, `tour-<name>` |
+| `live` | A sound shared in, heard, cleaned, made into documents, asked about; a paper and a photographed page | `live-<name>`: pictures, `report.json` with times and memory |
+| `store` | One client's dictation, letter and voice message, phone and tablet | `store-<locale>` |
+
+`names` limits a run to some walks, `apk_run` reuses the builds of an earlier run. Then, on a computer:
 ```
-node design/store/build.mjs            # Android store build (Proof only) + Android QA AAB + iOS QA simulator app
-node design/store/capture.mjs --avd=<avd>   # iPhone 17 Pro Max + iPad Pro 13" (M5), iOS 26.2 simulators + an Android 13 emulator, 8 locales
-node design/store/compose.mjs          # design/store/out/<apple|play>/<locale>/<set>/NN-<screen>.png, out/play/icon-512.png, out/preview.html
-node design/store/upload-asc.mjs --dry-run   # App Store Connect: replace the screenshot sets of version 1.0 (see the file head)
-INBORN_PLAY_SA_KEYCHAIN=store-reviews:play-service-account node design/store/upload-play.mjs --dry-run   # Play listing graphics, one edit
+# the captures go to design/store/raw/<android|android-tablet|ios|ipad>/<locale>/<screen>.png
+PLAYWRIGHT_CORE_DIR=<node_modules with playwright-core> node design/store/compose.mjs [--locale=en] [--set=play-phone]
+node design/store/upload-asc.mjs --dry-run
+INBORN_PLAY_SA_KEYCHAIN=store-reviews:play-service-account node design/store/upload-play.mjs --dry-run
 ```
-- Copy comes from `docs/store/listing.<locale>.json` (`screenshots[]`; the feature graphic uses `google.short_description`), the
-  eyebrow from the app's own `onboarding.sealed.label`. Fonts in `design/store/fonts/` (gitignored, OFL, from the IBM/plex
-  releases): IBM Plex Sans + Mono, Plex Sans JP / KR / TC for ja / ko / zh-Hant.
-- The app is the QA variant (`com.inbornapp.mobile.qa`, `EXPO_PUBLIC_QA=1`, bundle embedded, no Metro) driven by the in-app QA
-  bridge (`apps/mobile/src/qa`): scripts in `Documents/qa/in`, screenshots acknowledged under `Documents/qa/ack`, the same
-  transport as `scripts/ios-qa.mjs`. The lease PDF goes in through the dev `attach:` door (`EXPO_PUBLIC_AUTOPROMPT=file`).
-- Models: each locale runs on the model the vault recommends for chat in its language (`MODEL_FOR` in capture.mjs): Fast for
-  en/fr/es/pt-BR/zh-Hant, Sharp (Pro, via the bridge's `setTier`) for de/ja/ko, where Fast is "Basic" and says so on screen.
-  On iOS the gguf files are copied into `Documents/models` and the vault adopts them at boot after the SHA-256 check; on
-  Android the AAB carries the Instant, Fast, Sharp, photo and index packs and is installed with `bundletool --local-testing`, so
-  the vault sees Play Asset Delivery (a plain sideloaded APK shows "Google Play is not available here"). That needs an AVD with
-  about 6 GB free on /data (`--avd`), and `BUNDLETOOL=<bundletool-all.jar>`. Simulators report the Mac's RAM, so the QA build
-  takes `EXPO_PUBLIC_DEV_RAM_GB` (12 on iOS, 8 on Android) as the device's.
-- Android runs in real airplane mode with its real status bar (SystemUI demo mode cannot draw the airplane glyph; the clock is
-  set to 09:41 and the battery to full, unplugged, through the emulator console); its Proof screen comes from the store build after a clean
-  uninstall (no INTERNET permission, OUT 0 B). The iOS simulator has no airplane glyph: cellular is hidden and Wi-Fi shows as not
-  connected. The paywall is always captured from a free launch of its own.
-- Sets: Apple 6.9" 1320×2868 and 6.5" 1284×2778 (both from the 6.9" capture), iPad 13" 2064×2752 (real iPad capture); Play
-  phone 1080×1920, 7" 1200×1920 and 10" 1600×2560 (the phone capture on a tablet canvas), feature graphic 1024×500, hi-res
-  icon 512×512 from `apps/mobile/assets/icon.png`.
-- Only the English set, the icon and `out/preview.html` are committed; the other locales stay on disk for the upload scripts.
+- Copy comes from `docs/store/listing.<locale>.json` (`screenshots[]`; the feature graphic uses `google.short_description`). Fonts in
+  `design/store/fonts/` (gitignored, OFL, from the IBM/plex releases): IBM Plex Sans + Mono, Plex Sans JP / KR / TC.
+- The people, letters and talks in the pictures are invented: `design/store/walk/papers/`, `apps/mobile/assets/examples/`.
+- The iPhone simulator app is built with `node design/store/build.mjs`; `apps/mobile/ios-tests/ScreenshotDriverUITests.swift` taps in it.
+- Sets: Apple 6.9" 1320×2868 and 6.5" 1284×2778, iPad 13" 2064×2752; Play phone 1080×1920, 7" 1200×1920 and 10" 1600×2560, feature
+  graphic 1024×500, hi-res icon 512×512 from `apps/mobile/assets/icon.png`.
 
 ## QA bug fixes round 4b (`docs/qa/qa-run-2026-09-06.md` B7–B13, B17) — branch `fixes-r4b`
 - **B7 wipe** deletes every Keychain / Keystore item: `src/storage/secureItems.ts` is the single list (db key, lock passcode) that the
@@ -1649,8 +1643,6 @@ The launch set of `docs/research/launch-languages-2026-09.md` §1 is eight langu
   here reads vowel-final in Korean, so `chat.modelWeak` and the two battery lines take `는`, the three keys whose argument can
   be an imported GGUF name take the `은(는)` variable form, and `chat.modelAdvice.best`, `desktop.update.available` and
   `vault.import.unsupportedArch` were rewritten so no particle follows a placeholder at all.
-- **Not done here**: `design/store/compose.mjs` has no Korean or Traditional Chinese font. `design/store/capture.mjs` now carries the ko and
-  zh-Hant prompt fixtures, but composing those two locales needs IBM Plex Sans KR and TC in `design/store/fonts/` first.
 - **Collides with `fixes-r12`, which is not on `main` yet**: that branch edits two values in all seven existing locale files, and it
   branched before ko and zh-Hant existed, so whoever merges both must add the same two edits here or the ICU test goes red.
   `vault.details.languages` loses "Good" (ja becomes 言語) → ko `"언어"`, zh-Hant `"語言"`. `onboarding.model.fast` becomes

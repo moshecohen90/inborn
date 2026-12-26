@@ -1,0 +1,100 @@
+name: walk
+# Started by hand: the QA build walked in an emulator. tour = a picture of every screen, day and night; live = the whole
+# chain with the real models; store = the captures design/store/compose.mjs turns into the store pictures.
+on:
+  workflow_dispatch:
+    inputs:
+      walk: { type: choice, options: [tour, live, store], default: tour }
+      names:
+        description: 'Which walks, as JSON; empty = all. tour: ["en","de-large","en-tablet"], live: ["en-doctor"], store: ["en"]'
+        type: string
+        default: ""
+      apk_run: { description: "Use the builds of this earlier run", type: string, default: "" }
+permissions: { contents: read, actions: read }
+jobs:
+  apk:
+    if: ${{ !inputs.apk_run }}
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { kind: "${{ fromJSON(inputs.walk == 'tour' && '[\"plain\"]' || '[\"plain\",\"avx2\"]') }}" } }
+    env: { APP_VARIANT: development, EXPO_PUBLIC_QA: "1", EXPO_PUBLIC_DEV_RAM_GB: "8" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/fetch-shipped-files.mjs
+      - run: pnpm --filter @inborn/mobile exec expo prebuild -p android --no-install
+      # The engine's stock x86 library uses no AVX, which makes hours of an emulator; same source, wider instructions.
+      - if: ${{ matrix.kind == 'avx2' }}
+        run: |
+          cd apps/mobile/node_modules/llama.rn/android/src/main
+          sed -i 's/-march=x86-64;-mtune=generic;-msse4.2;-mpopcnt/-march=x86-64-v3;-mtune=generic/' CMakeLists.txt rnllama/CMakeLists.txt
+          grep -n 'x86-64-v3' CMakeLists.txt rnllama/CMakeLists.txt
+      - run: ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=x86_64 ${{ matrix.kind == 'avx2' && '-PrnllamaBuildFromSource=true' || '' }}
+        working-directory: apps/mobile/android
+      - uses: actions/upload-artifact@v4
+        with: { name: "apk-${{ matrix.kind }}", path: "apps/mobile/android/app/build/outputs/apk/release/*.apk", retention-days: 3 }
+  walk:
+    needs: apk
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env: { APK: plain.apk }
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(inputs.names || (inputs.walk == 'tour' && '["en","de","es","fr","ja","ko","pt-BR","zh-Hant","de-large","en-tablet"]' || inputs.walk == 'live' && '["en-doctor","en-lawyer","de-lawyer","ja-doctor"]' || '["en","de","es","fr","ja","ko","pt-BR","zh-Hant"]')) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "apk-*", path: apk, run-id: "${{ inputs.apk_run || github.run_id }}", github-token: "${{ github.token }}" }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg imagemagick
+          for k in plain avx2; do find apk/apk-$k -name '*.apk' -exec mv {} $k.apk \; || true; done; ls -l *.apk
+      - if: ${{ inputs.walk != 'tour' }}
+        uses: actions/cache@v4
+        with: { path: models, key: live-models-1 }
+      - if: ${{ inputs.walk != 'tour' }}
+        run: |
+          mkdir -p models && cd models
+          get() { [ -f "$1" ] || curl -fsSL --retry 5 -o "$1" "https://huggingface.co/$2/resolve/main/$1"; }
+          C=cohere-transcribe-2.0-nano-Q8_0.gguf; B=Ternary-Bonsai-2-4B-Q2_0.gguf
+          get $C ggml-org/cohere-transcribe-2.0-nano-GGUF
+          get mmproj-$C ggml-org/cohere-transcribe-2.0-nano-GGUF
+          get $B prism-ml/Ternary-Bonsai-2-4B-gguf
+          sha256sum -c <<< "f74c2d3aad7fd4d21a35d4f073c52f773174f23f08e45714310defbc5ca711b7  $C
+          8d63b09ac86cea21f190e35a3e7dabd0a1357499590fa9c7984c6e72c51ef90c  mmproj-$C
+          64a5183b44921bdb5ac4a6f5f92007821d6ebe5c66997d3c147fd214ab9433d4  $B"
+      # `-qemu -cpu host` passes AVX2 through; the crash handler outlives the emulator and would keep the step open for hours.
+      - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 330
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 7168M
+          disk-size: 14G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -no-audio -qemu -cpu host
+          script: |
+            node design/store/walk/${{ inputs.walk }}.mjs "${{ matrix.name }}"
+            killall -INT crashpad_handler || true
+      - if: ${{ always() && inputs.walk == 'tour' }}
+        run: |
+          mkdir -p sheets && cd shots
+          for t in light dark; do montage -label '%t' *-$t-*.png -tile 6x3 -geometry 400x+8+8 -background '#888' ../sheets/${{ matrix.name }}-$t.jpg || true; done
+      - if: ${{ always() && inputs.walk == 'tour' }}
+        uses: actions/upload-artifact@v4
+        with: { name: "sheets-${{ matrix.name }}", path: sheets, retention-days: 7 }
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with: { name: "${{ inputs.walk }}-${{ matrix.name }}", path: shots, retention-days: 7 }

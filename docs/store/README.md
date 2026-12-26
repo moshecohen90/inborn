@@ -146,8 +146,9 @@ Six frames per locale, headline plus subline, in the order of aso-pro.md section
 iPhone. `sublinePlay`, where present, replaces it in the Play images only: frame 2 says there
 that the app has no Internet permission. `accent` is the word of the headline the design
 sets apart. Use an invented lawyer or adviser in the captures, and do not show the home list
-or the form chips, because they show the two forms for doctors. Feed the lines to
-`design/store/compose.mjs`; the captures themselves have to be made again for these screens.
+or the form chips, because they show the two forms for doctors. The captures
+come from the `store` walk (README.md, "Store screenshots and walks in an emulator"); `design/store/compose.mjs`
+sets them under these lines.
 
 ## Pushing the text
 
