@@ -106,4 +106,13 @@ describe("PlayDelivery · the vault owns what Play delivered", () => {
     expect(d.locate(writer)).toBeNull();
     expect(calls).toContain(`delete ${writer.file}`);
   });
+
+  it("counts a finished pack of a model whose other pack is still missing", () => {
+    const d = new PlayDelivery();
+    const [first] = modelParts(SPLIT);
+    expect(d.held(SPLIT)).toBe(0);
+    onDisk.add(`${PLAY}/inborn_model_sharp/31/31/assets/${first!.file}`);
+    expect(d.locate(SPLIT)).toBeNull();
+    expect(d.held(SPLIT)).toBe(first!.bytes);
+  });
 });

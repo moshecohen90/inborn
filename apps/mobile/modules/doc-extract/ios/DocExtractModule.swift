@@ -130,7 +130,7 @@ public class DocExtractModule: Module {
           promise.reject("ERR_RENDER", "cannot encode page")
           return
         }
-        let out = FileManager.default.temporaryDirectory.appendingPathComponent("doc-extract-\(id.prefix(8))-\(index).png")
+        let out = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("doc-extract-\(id.prefix(8))-\(index).png")
         do {
           try png.write(to: out)
           promise.resolve(out.absoluteString)

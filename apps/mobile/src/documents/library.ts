@@ -123,6 +123,7 @@ export class DocumentLibrary {
   private progress = new Map<string, IndexProgress>();
   private jobs = new Map<string, Job>();
   private queue: string[] = [];
+  private current: { id: string; done: Promise<void> } | null = null;
   private running = false;
   private listeners = new Set<() => void>();
   private prefs: DocumentPrefs = readPrefs();
@@ -340,12 +341,16 @@ export class DocumentLibrary {
         const id = this.queue.shift()!;
         const job = this.jobs.get(id);
         if (!job) continue;
-        await this.runJob(id, job);
+        const done = this.runJob(id, job);
+        this.current = { id, done };
+        await done;
+        this.current = null;
         this.jobs.delete(id);
         /* The job outlives its last commit, so a turn waiting on "nothing is being read any more" needs this one. */
         this.notify();
       }
     } finally {
+      this.current = null;
       this.running = false;
     }
   }
@@ -412,14 +417,20 @@ export class DocumentLibrary {
   }
 
   private commit(doc: DocumentRecord): void {
+    if (!this.docs.has(doc.id)) return;
     this.docs.set(doc.id, doc);
     void this.store?.putDocument(doc);
     this.notify();
   }
 
   cancel(id: string): void {
-    this.jobs.get(id)?.abort.abort();
+    const job = this.jobs.get(id);
+    job?.abort.abort();
+    if (!job || this.current?.id === id) return;
     this.queue = this.queue.filter((q) => q !== id);
+    this.jobs.delete(id);
+    const doc = this.docs.get(id);
+    if (doc) this.commit({ ...doc, status: "cancelled" });
   }
 
   /** Resumes a cancelled/failed document from its committed page. */
@@ -428,13 +439,19 @@ export class DocumentLibrary {
   }
 
   async remove(id: string): Promise<void> {
-    this.cancel(id);
     const doc = this.docs.get(id);
     this.docs.delete(id);
+    this.cancel(id);
     this.progress.delete(id);
     for (const chatId of Object.keys(this.prefs.attachments)) this.detach(chatId, id);
     deleteFile(doc?.uri);
     await this.store?.deleteDocument(id);
+    /* The read under way saves its last page before it stops, which would bring the document back. */
+    if (this.current?.id === id) {
+      this.notify();
+      await this.current.done.catch(() => undefined);
+      await this.store?.deleteDocument(id);
+    }
     this.retriever?.invalidate();
     this.notify();
   }

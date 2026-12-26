@@ -54,6 +54,19 @@ describe("text files", () => {
   it("turns CSV rows into header: value lines", () => {
     expect(csvToText("name,price\nWidget,10\nGadget,20")).toBe("Row 1: name: Widget; price: 10\nRow 2: name: Gadget; price: 20");
     expect(csvToText("a\tb\n1\t2")).toBe("Row 1: a: 1; b: 2");
+    expect(csvToText("a;b;c, d\n1;2,5;3")).toBe("Row 1: a: 1; b: 2,5; c, d: 3");
+  });
+
+  it("keeps a sum with a comma, a line break or a quote mark in its own cell", () => {
+    expect(csvToText('Amount,Status\r\n"1,200",Paid\r\n')).toBe("Row 1: Amount: 1,200; Status: Paid");
+    expect(csvToText('Client,Note\nMarsh,"Called twice.\nSaid ""by Friday""."\n\nReed,ok')).toBe('Row 1: Client: Marsh; Note: Called twice. Said "by Friday".\nRow 2: Client: Reed; Note: ok');
+    expect(csvToText('Item,Size\nPipe,5" wide')).toBe('Row 1: Item: Pipe; Size: 5" wide');
+  });
+
+  it("never puts a value under the wrong column name", () => {
+    expect(csvToText("Amount,Status\n1,200,Paid")).toBe("Row 1: 1, 200, Paid");
+    const broken = 'Amount,Status\n"1,200,Paid\n300,Open';
+    expect(csvToText(broken)).toBe(broken);
   });
 });
 

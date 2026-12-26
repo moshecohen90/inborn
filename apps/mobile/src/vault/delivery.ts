@@ -40,6 +40,8 @@ export interface ModelDelivery {
   remove(model: CatalogModel): Promise<void>;
   /** Where the delivered file is right now, if it is (used by the boot scan). */
   locate(model: CatalogModel): string | null;
+  /** Bytes of this model already on the phone, whole parts and a broken-off one: only the rest needs room. */
+  held?(model: CatalogModel): number;
 }
 
 export interface DeliveryContext {

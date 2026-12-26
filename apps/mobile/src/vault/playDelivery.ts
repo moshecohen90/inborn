@@ -113,6 +113,16 @@ export class PlayDelivery implements ModelDelivery {
     return true;
   }
 
+  held(model: CatalogModel): number {
+    if (this.owned(model)) return model.bytes;
+    const here = modelParts(model).filter((part) => {
+      const pack = packsOf(model).find((p) => p.file === part.file);
+      const dir = pack ? getPackPath(pack.pack) : null;
+      return dir && new File(`file://${dir}`, part.file).exists;
+    });
+    return here.reduce((sum, part) => sum + part.bytes, 0);
+  }
+
   async deliver(model: CatalogModel, emit: (e: InstallEvent) => void, opts: DeliverOptions = {}): Promise<string> {
     try {
       return await this.deliverPacks(model, emit, opts.silent === true);

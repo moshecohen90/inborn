@@ -219,3 +219,37 @@ describe("F302 · a document with no readable text is its own state", () => {
     expect(planDocsTurn(state)).toEqual({ kind: "refuse", messageKey: "documents.notRead" });
   });
 });
+
+describe("removing and stopping while a document is being read", () => {
+  const release = () => {
+    const go = hold as unknown as () => void;
+    hold = null;
+    go();
+  };
+
+  it("a removed document does not come back with the page that was under way", async () => {
+    const library = new DocumentLibrary();
+    hold = () => undefined;
+    const doc = await attach(library, "chat-1", "lease.txt", "the deposit is 1,050");
+    await new Promise((r) => setTimeout(r, 10));
+    const removed = library.remove(doc.id);
+    release();
+    await removed;
+    expect(library.state().documents).toEqual([]);
+    expect(await saved.listDocuments()).toEqual([]);
+  });
+
+  it("a document stopped while it waits its turn says so, and can be read later", async () => {
+    const library = new DocumentLibrary();
+    hold = () => undefined;
+    await attach(library, "chat-1", "first.txt", "one");
+    const second = await attach(library, "chat-1", "second.txt", "two");
+    library.cancel(second.id);
+    const status = () => library.state().documents.find((d) => d.id === second.id)?.status;
+    expect(status()).toBe("cancelled");
+    library.resume(second.id);
+    release();
+    await settle(library);
+    expect(status()).toBe("indexed");
+  });
+});

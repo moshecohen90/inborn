@@ -283,7 +283,8 @@ export class VaultStore {
       const plan = this.manifestStatus.ok ? this.delivery.plan(model) : null;
       /* A model the install itself brought (Android install-time pack) is unpacked without a tap: no byte crosses the network. */
       const shipped = plan?.via === "bundled";
-      if (!shipped && (this.record.installs[model.id]?.via !== "play" || plan?.via !== "play")) continue;
+      const wanted = this.record.installs[model.id]?.via === "play" || this.record.asked?.[model.id];
+      if (!shipped && (!wanted || plan?.via !== "play")) continue;
       if (await this.delivery.heldOnDevice?.(model).catch(() => false)) void this.deliverModel(model.id, true);
     }
   }
@@ -304,7 +305,7 @@ export class VaultStore {
     if (!this.delivery.dropUnrequested) return;
     const requested = new Set<string>();
     for (const model of this.manifest.models) {
-      if (!this.record.installs[model.id] && !this.record.downloads[model.id]) continue;
+      if (!this.record.installs[model.id] && !this.record.downloads[model.id] && !this.record.asked?.[model.id]) continue;
       for (const d of model.delivery) if (d.kind === "play-asset-pack") requested.add(d.pack);
     }
     const dropped = await this.delivery.dropUnrequested(requested, this.record.swept !== PLAY_SWEEP).catch(() => [] as string[]);
@@ -372,6 +373,7 @@ export class VaultStore {
         total += fileSize(file);
       }
       this.record.installs[model.id] = { file: model.file, bytes: total, sha256: model.sha256, via, installedAt: Date.now() };
+      delete this.record.asked?.[model.id];
       if (this.missing === model.id) this.missing = null;
       /* A default left by an earlier version steps back once a model this version offers has arrived. */
       const current = this.record.defaultModelId ? this.manifest.models.find((m) => m.id === this.record.defaultModelId) : undefined;
@@ -541,7 +543,22 @@ export class VaultStore {
   /** `tap`: the user's tap on a button that named the size; a fetch whose pack content changed is a real download (S02). */
   async install(id: string, tap: UserTap): Promise<InstallState> {
     if (!isUserTap(tap)) throw new Error(`install ${id} without a user tap`);
+    if (this.model(id)) {
+      this.record.asked = { ...this.record.asked, [id]: true };
+      this.persist();
+    }
     return this.deliverModel(id, false);
+  }
+
+  private forgetAsked(id: string): void {
+    if (!this.record.asked?.[id]) return;
+    delete this.record.asked[id];
+    this.persist();
+  }
+
+  private neededBytes(model: CatalogModel): number {
+    const missing = model.bytes - (this.delivery.held?.(model) ?? 0);
+    return missing > 0 ? requiredFreeBytes(missing) : 0;
   }
 
   private async deliverModel(id: string, silent: boolean): Promise<InstallState> {
@@ -549,7 +566,7 @@ export class VaultStore {
     if (!model) throw new Error(`unknown model ${id}`);
     const plan = this.manifestStatus.ok ? this.delivery.plan(model) : null;
     if (!plan) return this.set2(id, { kind: "failed", via: "https", error: "no-delivery", retryable: false });
-    const state = this.dispatch(id, { type: "request", via: plan.via, requiredBytes: requiredFreeBytes(model.bytes), freeBytes: freeDiskBytes() });
+    const state = this.dispatch(id, { type: "request", via: plan.via, requiredBytes: this.neededBytes(model), freeBytes: freeDiskBytes() });
     if (state.kind !== "delivering") return state;
     await this.lanes.acquire(id, model.bytes);
     if (this.state(id).kind !== "delivering") return this.state(id);
@@ -575,10 +592,13 @@ export class VaultStore {
       if (e instanceof PausedError) return this.dispatch(id, { type: "pause" });
       if (e instanceof NoSpaceError || isNoSpaceError(e)) {
         reportStorageFull();
-        return this.dispatch(id, { type: "no-space", requiredBytes: requiredFreeBytes(model.bytes), freeBytes: freeDiskBytes() });
+        return this.dispatch(id, { type: "no-space", requiredBytes: this.neededBytes(model), freeBytes: freeDiskBytes() });
       }
       const msg = errorText(e);
-      if (msg === "canceled") return this.dispatch(id, { type: "cancel" });
+      if (msg === "canceled") {
+        if (!silent) this.forgetAsked(id);
+        return this.dispatch(id, { type: "cancel" });
+      }
       /* Play cannot serve this build at all (QA F26): the row says so in its own words, instead of a raw Play message behind a Try again that can never work. */
       if (msg === "play-unavailable") return this.dispatch(id, { type: "error", error: "no-delivery", retryable: false });
       return this.dispatch(id, { type: "error", error: msg, retryable: true });
@@ -648,6 +668,7 @@ export class VaultStore {
 
   async cancel(id: string): Promise<void> {
     const m = this.model(id);
+    this.forgetAsked(id);
     if (m) await this.delivery.cancel(m);
     this.dispatch(id, { type: "cancel" });
     this.lanes.release(id);
@@ -672,6 +693,7 @@ export class VaultStore {
     } else {
       if (model) await this.delivery.remove(model);
       delete this.record.installs[id];
+      delete this.record.asked?.[id];
       delete this.record.hf[id];
     }
     if (this.record.defaultModelId === id) delete this.record.defaultModelId;

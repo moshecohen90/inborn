@@ -1,5 +1,5 @@
 import { Directory, File, Paths } from "expo-file-system";
-import type { SqlDriver, SqlValue } from "@inborn/core";
+import type { RepairOutcome, SqlDriver, SqlValue } from "@inborn/core";
 import type * as SQLite from "expo-sqlite";
 
 /** A WAL database is three files; moving the main one without its journal loses the last commits. */
@@ -10,6 +10,36 @@ const QUARANTINE = ".corrupt-";
 const sqliteDir = (): Directory => new Directory(Paths.document, "SQLite");
 
 const partsOf = (name: string): File[] => PARTS.map((suffix) => new File(sqliteDir(), `${name}${suffix}`));
+
+/* A crash between "put aside" and "marked in the new database" would make every recording look like a leftover. */
+const repairMark = (name: string): File => new File(sqliteDir(), `${name}.repairing`);
+
+export function markRepair(name: string, outcome: RepairOutcome): void {
+  try {
+    repairMark(name).write(JSON.stringify(outcome));
+  } catch (e: unknown) {
+    console.warn("[storage] repair mark not written", e);
+  }
+}
+
+export function pendingRepair(name: string): RepairOutcome | null {
+  const mark = repairMark(name);
+  if (!mark.exists) return null;
+  try {
+    return JSON.parse(mark.textSync()) as RepairOutcome;
+  } catch {
+    return { kind: "started-fresh", copied: 0, lost: 0, quarantined: "" };
+  }
+}
+
+export function clearRepair(name: string): void {
+  try {
+    const mark = repairMark(name);
+    if (mark.exists) mark.delete();
+  } catch (e: unknown) {
+    console.warn("[storage] repair mark not cleared", e);
+  }
+}
 
 export function deleteDatabaseFiles(name: string): void {
   for (const file of partsOf(name)) {

@@ -604,6 +604,7 @@ describe("RecordingsService", () => {
     p.disk.set("/r/letter.jpg", 7);
     p.disk.set("/t/a.again.wav", 1);
     p.disk.set("/t/old.slice.wav", 1);
+    p.disk.set("/t/doc-extract-1a2b-0.png", 1);
     p.world.unreadable.add("/r/c.m4a");
     await p.store.putState("repaired", "all");
     await p.up();

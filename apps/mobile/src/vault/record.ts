@@ -43,6 +43,8 @@ export interface VaultRecord {
   downloads: Record<string, DownloadPauseState & { etag?: string }>;
   /** The Play-record sweep this install already ran (store.PLAY_SWEEP). */
   swept?: number;
+  /** Models the user tapped for that are not here yet: Play may finish them after the app was closed. */
+  asked?: Record<string, true>;
 }
 
 /* Fresh maps on every call: a shared empty record would bring back whatever was recorded into it before a wipe. */

@@ -287,7 +287,7 @@ export class RecordingsService {
       else if (repaired === null || isSound(name)) this.d.files.remove(name);
     }
     if (repaired === "all" && all) await this.d.store.putState("repaired", "papers");
-    for (const name of this.d.files.tempNames()) if (name.endsWith(againName("")) || name.endsWith(sliceName(""))) this.d.files.removeTemp(name);
+    for (const name of this.d.files.tempNames()) if (name.endsWith(againName("")) || name.endsWith(sliceName("")) || name.startsWith("doc-extract-")) this.d.files.removeTemp(name);
     await this.refresh();
     this.pump();
   }
