@@ -6,6 +6,7 @@ import {
   appendLines,
   askPlan,
   clock,
+  closeUp,
   estimateRagTokens,
   exportRecording,
   FREE_WRITTEN_MS,
@@ -108,6 +109,14 @@ describe("transcript lines", () => {
     expect(heard("タバコは吸いません次の診察は4週間後です血圧の記録を持ってきてもらいます")).toEqual(["タバコは吸いません。", "次の診察は4週間後です。", "血圧の記録を持ってきてもらいます"]);
     expect(heard("家賃は月8万5千円、敷金は15万円、失礼しました、17万円を預けています")).toEqual(["家賃は月8万5千円、敷金は15万円、失礼しました、17万円を預けています"]);
     for (const whole of ["佐藤さんは契約書を持っていますが家賃の領収書はまだ見つかっていないと話していて来週もう一度探すとのこと", "大家さんから返事がありませんので来週の月曜日に内容証明を送ることにして写しを佐藤さんにも渡すとのこと"]) expect(heard(whole)).toEqual([whole]);
+  });
+
+  it("closes up the numbers the writer sets apart, only where print does", () => {
+    expect(closeUp("家賃は月 8 万 5000 円、10 月 31 日まで", "ja")).toBe("家賃は月8万5000円、10月31日まで");
+    expect(closeUp("押金 36,000 元，每天 5 mg", "zh-Hant")).toBe("押金36,000元，每天5 mg");
+    expect(closeUp("계약은 2022 년 10 월부터, 보증금 5 천만 원, 월세 60 만 원", "ko")).toBe("계약은 2022년 10월부터, 보증금 5천만 원, 월세 60만 원");
+    expect(closeUp("The rent is 1,050 pounds for 2 rooms", "en")).toBe("The rent is 1,050 pounds for 2 rooms");
+    expect(closeUp("10 月 31 日", null)).toBe("10 月 31 日");
   });
 
   it("gives Chinese and Japanese the marks of their script, and leaves the comma inside a number", () => {

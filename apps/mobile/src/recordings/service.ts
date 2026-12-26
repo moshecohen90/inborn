@@ -3,6 +3,7 @@ import {
   applyWords,
   carryOver,
   cleanByCode,
+  closeUp,
   formOf,
   isDictated,
   isPaper,
@@ -943,7 +944,7 @@ export class RecordingsService {
         live,
         more: (untilMs) => this.moreAudio(untilMs, job.ac.signal),
         limitMs: () => (cut = live() ? this.liveLimit() : target()),
-        spell: (text, language) => applyWords(language === "zh" ? (this.d.inTheirScript?.(text) ?? text) : text, this.state.learned),
+        spell: (text, language) => applyWords(this.inScript(text, language), this.state.learned),
         signal: job.ac.signal,
         onProgress: (ms) => {
           this.keepAwake();
@@ -1002,7 +1003,13 @@ export class RecordingsService {
     if (title && now?.titleSource !== "user") await this.d.store.patch(id, { title, titleSource: "written" });
   }
 
-  private completeFor = (job: Job) => (messages: Message[], schema: Record<string, unknown>, maxTokens: number) => this.d.writer.complete(messages, schema, maxTokens, job.ac.signal);
+  private inScript = (text: string, language: string | null): string => (language?.startsWith("zh") ? (this.d.inTheirScript?.(text) ?? text) : text);
+
+  /** What the writer wrote, the way it is printed here: its Chinese comes in either kind of characters, often both in one reply. */
+  asPrinted = (text: string, language: string | null): string => closeUp(this.inScript(text, language), language);
+
+  private completeFor = (job: Job, language: string | null) => async (messages: Message[], schema: Record<string, unknown>, maxTokens: number) =>
+    (await this.d.writer.complete(messages, schema, maxTokens, job.ac.signal)).replace(/"(?:[^"\\]|\\.)*"/g, (s) => this.asPrinted(s, language));
 
   private async fill(job: Job): Promise<void> {
     const { id } = job;
@@ -1021,7 +1028,7 @@ export class RecordingsService {
     }
     /* Read again at every write: sentences can be moved, and the form dropped, while it is being written. */
     const now = async () => (await this.d.store.forms(id)).find((f) => f.form === form.id);
-    const o = { complete: this.completeFor(job), language: r.language, signal: job.ac.signal };
+    const o = { complete: this.completeFor(job, r.language), language: r.language, signal: job.ac.signal };
     const talk = async () =>
       writeTalkForm(form, lines, {
         ...o,
@@ -1055,7 +1062,7 @@ export class RecordingsService {
     const already = draft?.coveredMs === coveredMs ? draft.parts : [];
     const startedAt = Date.now();
     const written = await writeNotes(lines, {
-      complete: this.completeFor(job),
+      complete: this.completeFor(job, r.language),
       language: r.language,
       durationMs: r.durationMs,
       source: isPaper(r) ? "paper" : "talk",

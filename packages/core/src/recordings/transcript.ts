@@ -18,6 +18,20 @@ export type HeardLine = Omit<TranscriptLine, "no">;
 /* Lines read as speech: long enough to make sense alone, short enough to tap and hear. */
 const LINE_CHARS = 180;
 const LINE_MS = 14_000;
+
+const HAN_KANA = "[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}]";
+const APART: Record<string, RegExp> = {
+  ja: new RegExp(`(?<=\\d) +(?=${HAN_KANA})|(?<=${HAN_KANA}) +(?=\\d)`, "gu"),
+  zh: new RegExp(`(?<=\\d) +(?=${HAN_KANA})|(?<=${HAN_KANA}) +(?=\\d)`, "gu"),
+  ko: /(?<=\d) +(?=(?:년|월|일|시|분|주|개월|명|회|원|만|천|백|억|세|건))/gu,
+};
+
+/** "8 万 5000 円", "10 월 31 일": the writer sets numbers apart the way English does, print in these languages does not. */
+export const closeUp = (text: string, language: string | null): string => {
+  const apart = APART[(language ?? "").toLowerCase().split("-")[0]!];
+  return apart ? text.replace(apart, "") : text;
+};
+
 /* CJK has no spaces and carries more per character. */
 export const CJK = /[぀-ヿ一-鿿가-힯]/u;
 

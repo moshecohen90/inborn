@@ -209,6 +209,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
     tier: () => world.tier,
     words: () => ({ channel: "", recording: "", paused: "", working: "", pause: "", resume: "", stop: "" }),
     dateTitle: (at) => `at ${at}`,
+    inTheirScript: (text) => text.replaceAll("约", "約").replaceAll("议", "議"),
     now: () => world.now++,
   };
   const make = () => new RecordingsService(deps);
@@ -547,6 +548,16 @@ describe("RecordingsService", () => {
     await later.open();
     await p.quiet(later);
     expect(p.store.written.has(id)).toBe(true);
+  });
+
+  it("puts what the writer wrote into the reader's characters and closes up its numbers", async () => {
+    const p = phone();
+    await p.up();
+    p.world.answer = async () => JSON.stringify({ title: "租约争议", summary: "押金 36,000 元。", items: [{ kind: "date", text: "租約在 9 月 30 日結束", lines: [1] }] });
+    const id = await p.service.addPaper([{ kind: "photo", name: "IMG_1.jpg", uri: "file:///tmp/1.jpg", pages: ["租約在9月30日結束。押金36,000元。"] }], "zh");
+    await p.quiet();
+    expect(p.store.rows.get(id)!.title).toBe("租約争議");
+    expect(p.store.written.get(id)!.summary).toBe("押金36,000元。");
   });
 
   it("reads a thick document in, and writes its notes only when somebody asks", async () => {
