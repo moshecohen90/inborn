@@ -38,6 +38,8 @@ interface Props {
 }
 
 export interface ItemPages {
+  /** Those no word could be read on. */
+  unread: readonly number[];
   shown(page: number): boolean;
   open(page: number): void;
 }
@@ -61,7 +63,7 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onScr
     setEditing(null);
     forget();
   };
-  const blocks = useMemo(() => textBlocks(row, lines, (ms) => placeIn(t, row, ms), prose), [row, lines, t, prose]);
+  const blocks = useMemo(() => textBlocks(row, lines, (ms) => placeIn(t, row, ms), prose, pages?.unread), [row, lines, t, prose, pages]);
   const playing = useSyncExternalStore(player.subscribe, () => player.getState().playing);
   const heard = useSyncExternalStore(player.subscribe, () => {
     const { playing: on, positionMs } = player.getState();
@@ -186,7 +188,7 @@ const Block = memo(function Block({ block, active, prose, pages, onLine, onEdit 
   const { t } = useTranslation();
   const theme = useTheme();
   const type = useType();
-  const page = pageAt(block.lines[0]!.startMs);
+  const page = block.page ?? pageAt(block.lines[0]!.startMs);
   return (
     <View style={styles.block}>
       {block.place ? (
@@ -199,6 +201,7 @@ const Block = memo(function Block({ block, active, prose, pages, onLine, onEdit 
           ) : null}
         </View>
       ) : null}
+      {block.lines.length ? null : <Text style={[type.body, { color: theme.text2 }]}>{t("scan.blank.title")}</Text>}
       <Text style={[type.body, { color: theme.text }]}>
         {block.lines.map((l) => (
           <Text

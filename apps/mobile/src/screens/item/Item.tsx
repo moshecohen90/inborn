@@ -38,6 +38,7 @@ import { PlayerBar } from "./PlayerBar";
 import { ReadFailed } from "./ReadFailed";
 import { ShareSheet } from "./ShareSheet";
 import { StatusCard } from "./StatusCard";
+import { unreadPages } from "./textBlocks";
 import { Transcript } from "./Transcript";
 import { ViewChips, type ItemView } from "./ViewChips";
 import { lockedMinutes, statusOf } from "./status";
@@ -120,10 +121,11 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   /* The sound of the sentence is right here; a sentence of a paper is shown on its page. */
   const router = useRouter();
   const papers = written?.papers;
-  const pages = useMemo(
-    () => (paper && papers ? { shown: (page: number) => !!pageSource(papers, page), open: (page: number, no?: number) => router.push({ pathname: "/item/page", params: { id, page, ...(no ? { line: no } : {}) } }) } : undefined),
-    [paper, papers, id, router],
-  );
+  const pages = useMemo(() => {
+    if (!paper || !papers) return undefined;
+    const shown = (page: number) => !!pageSource(papers, page);
+    return { shown, unread: unreadPages(row, lines, shown), open: (page: number, no?: number) => router.push({ pathname: "/item/page", params: { id, page, ...(no ? { line: no } : {}) } }) };
+  }, [paper, papers, row, lines, id, router]);
   const show = useCallback(
     (l: TranscriptLine) => {
       if (row.audio) return player.play(l.startMs);
@@ -186,6 +188,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       </View>
       {cut ? <Card testID="cut-short" lines={[cut.reason && t(`item.cut.${cut.reason}`, { time: clock(row.durationMs) }), cut.silencedMs >= 1000 && t("item.cut.silenced", { time: clock(cut.silencedMs) })]} /> : null}
       {unread ? <ReadFailed onRetry={onReadAgain} /> : null}
+      {made && pages?.unread.length ? <Card testID="unread-pages" lines={[`${pages.unread.map((page) => t("item.page", { page })).join(", ")}: ${t("scan.blank.title")}`]} /> : null}
       {again?.failed ? <Card testID="not-read" lines={[t("item.rewrite.failed")]} /> : null}
       {status ? <StatusCard status={status} onRetry={() => (row.stage === "recording" ? service.look() : void service.first(id))} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
       {stale && !status ? (

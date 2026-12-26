@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cleanLines, PAGE_MS, paperLines, type Recording, type TranscriptLine } from "@inborn/core";
-import { textBlocks } from "./textBlocks";
+import { textBlocks, unreadPages } from "./textBlocks";
 
 const row = (over: Partial<Recording> = {}) => ({ id: "a", origin: "mic", audio: "a.m4a", ...over }) as Recording;
 const line = (no: number, startMs: number, text = `Line ${no}.`, over: Partial<TranscriptLine> = {}): TranscriptLine => ({ no, startMs, endMs: startMs + 4000, text, ...over });
@@ -20,6 +20,13 @@ describe("the text of an item, as it is read", () => {
   it("names a page of a paper once", () => {
     const lines = paperLines(["First.\n\nSecond.", "Third."]);
     expect(textBlocks(row({ origin: "paper", audio: null }), lines, place).map((b) => b.place)).toEqual(["@0", null, `@${PAGE_MS}`]);
+  });
+  it("says where a page of a scan could not be read, in its place", () => {
+    const lines = paperLines(["First.", "", "Third.", ""]);
+    const paper = row({ origin: "paper", audio: null, durationMs: 4 * PAGE_MS });
+    expect(unreadPages(paper, lines, () => true)).toEqual([2, 4]);
+    expect(unreadPages(paper, lines, (page) => page < 4)).toEqual([2]);
+    expect(textBlocks(paper, lines, place, false, [2, 4]).map((b) => [b.place, b.lines.length])).toEqual([["@0", 1], [`@${PAGE_MS}`, 0], [`@${2 * PAGE_MS}`, 1], [`@${3 * PAGE_MS}`, 0]]);
   });
 });
 

@@ -1,9 +1,10 @@
 import { DocxExtractor, ExtractError, HtmlExtractor, joinRows, TextFileExtractor, XlsxExtractor, type DocKind, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
+import { i18next } from "@inborn/i18n";
 import { getLocales } from "expo-localization";
 import { closePdf, hasDocExtract, isScan, ocrEngine, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
 import { uprightPhoto } from "../images/pick";
 import { deleteFile, readBytes } from "./files";
-import { readInItsLanguage, scanLanguages } from "./scanLanguages";
+import { isReadable, readInItsLanguage, scanLanguages } from "./scanLanguages";
 
 const reasonOf = (e: unknown): ExtractError => {
   const code = (e as { code?: string }).code ?? "";
@@ -62,6 +63,8 @@ export const readsPhotos = (): boolean => hasDocExtract();
 const readAndDelete: Ocr["recognize"] = async (uri, languages) => {
   try {
     const read = await readInItsLanguage((asked) => recognizeText(uri, asked), languages, await ocrLanguages());
+    /* Vision counts in coarse steps, so only Tesseract's own figure can tell a guess from a reading. */
+    if ((read.engine ?? ocrEngine()) === "tesseract" && !isReadable(read)) return { ...read, text: "", pieces: [] };
     return { ...read, text: joinRows(read.pieces ?? [], read.text) };
   } finally {
     deleteFile(uri);
@@ -73,7 +76,7 @@ export function nativeOcr(): Ocr | null {
   if (!hasDocExtract()) return null;
   return {
     id: ocrEngine(),
-    languages: async () => scanLanguages(getLocales().map((l) => l.languageTag), await ocrLanguages()),
+    languages: async () => scanLanguages([i18next.language, ...getLocales().map((l) => l.languageTag)], await ocrLanguages()),
     recognize: readAndDelete,
   };
 }

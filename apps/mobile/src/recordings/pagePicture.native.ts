@@ -1,4 +1,5 @@
 import { Image } from "react-native";
+import { i18next } from "@inborn/i18n";
 import { getLocales } from "expo-localization";
 import type { RecordingPaper, TextPiece } from "@inborn/core";
 import { closePdf, isScan, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
@@ -17,7 +18,7 @@ const places = new Map<string, TextPiece[]>();
 
 async function readPlaces(uri: string): Promise<TextPiece[]> {
   const available = await ocrLanguages();
-  const read = await readInItsLanguage((asked) => recognizeText(uri, asked), scanLanguages(getLocales().map((l) => l.languageTag), available), available);
+  const read = await readInItsLanguage((asked) => recognizeText(uri, asked), scanLanguages([i18next.language, ...getLocales().map((l) => l.languageTag)], available), available);
   return read.pieces ?? [];
 }
 

@@ -20,6 +20,8 @@ export interface NativeOpened {
 export interface NativeOcrResult {
   text: string;
   confidence: number;
+  /** What read this picture, where one phone has two readers (iOS). */
+  engine?: string;
   /** What was found where; absent when only plain text came back (Hebrew on iOS). */
   pieces?: TextPiece[];
 }
