@@ -94,7 +94,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
         ) : null}
         {stage === "rename" ? (
           <View style={styles.body}>
-            <RenameField testID="item-title" value={title} onCancel={close} onSave={(text) => act(() => service.rename(id, text))()} />
+            <RenameField testID="item-title" value={title} onCancel={close} onSave={(text) => service.rename(id, text).then(close)} />
           </View>
         ) : null}
         {stage === "language" ? (

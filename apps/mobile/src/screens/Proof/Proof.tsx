@@ -38,13 +38,14 @@ export function Proof() {
   const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "0.0.1";
   const build = Application.nativeBuildVersion ?? "web";
   const log = networkLog.list();
+  const bytes = (n: number) => (meter.measured ? formatBytes(n) : t("storage.durable.state.unknown"));
   const downloaded = delivery?.status === "done" && delivery.source !== "bundled";
 
   return (
     <Screen header={{ back: true, seal: { state: sealState, label: sealLabel } }} testID="proof">
       <View testID="proof-readout" style={[styles.readout, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
         <ReadoutRow label={sealLabel} color={sealColor} value={t("proof.sinceInstall", { days: daysSince(meter.since, Date.now()) })} />
-        <ReadoutRow label={t("proof.outIn", { out: formatBytes(meter.out), in: formatBytes(meter.in) })} value={t("proof.connections", { count: meter.connections })} testID="proof-meter" />
+        <ReadoutRow label={t("proof.outIn", { out: bytes(meter.out), in: bytes(meter.in) })} value={t("proof.connections", { count: meter.connections })} testID="proof-meter" />
         {meter.kind !== "counter" ? <Text style={[styles.note, { color: theme.text3 }]}>{Platform.OS === "web" ? t("proof.meter.web") : t("proof.meter.ios")}</Text> : null}
       </View>
 

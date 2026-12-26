@@ -65,6 +65,7 @@ export function AirplaneTest({ onDone, doneLabel }: { onDone: () => void; doneLa
 
   const outSince = start.current ? meter.out - start.current.out : 0;
   const inSince = start.current ? meter.in - start.current.in : 0;
+  const bytes = (n: number) => (meter.measured ? formatBytes(n) : t("storage.durable.state.unknown"));
   const modelName = engine.model.id.toUpperCase();
   const busy = phase === "loading" || phase === "streaming";
 
@@ -137,13 +138,15 @@ export function AirplaneTest({ onDone, doneLabel }: { onDone: () => void; doneLa
       ) : null}
       <View style={[styles.readout, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
         <Mono testID="airplane-meter" color={theme.text}>
-          {t("proof.outIn", { out: formatBytes(outSince), in: formatBytes(inSince) })}
+          {t("proof.outIn", { out: bytes(outSince), in: bytes(inSince) })}
         </Mono>
-        <Text style={[styles.note, { color: theme.text3 }]}>
-          {meter.kind === "counter" ? t("airplane.meter.counter") : meter.kind === "log" && Platform.OS === "web" ? t("airplane.meter.web") : t("airplane.meter.ios")}
-        </Text>
+        {meter.measured ? (
+          <Text style={[styles.note, { color: theme.text3 }]}>
+            {meter.kind === "counter" ? t("airplane.meter.counter") : meter.kind === "log" && Platform.OS === "web" ? t("airplane.meter.web") : t("airplane.meter.ios")}
+          </Text>
+        ) : null}
       </View>
-      {phase === "done" ? (
+      {phase === "done" && (net.offline || (meter.measured && outSince === 0)) ? (
         <Text testID="airplane-verdict" style={[type.bodySmall, { color: net.offline ? theme.sealed : theme.text2 }]}>
           {net.offline ? t(offlineKey("airplane.keepIt")) : t(offlineKey("airplane.stillZero"))}
         </Text>

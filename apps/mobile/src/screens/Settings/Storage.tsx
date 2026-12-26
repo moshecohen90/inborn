@@ -23,9 +23,10 @@ export function Storage() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const router = useRouter();
-  const { store, storageKind, prefs, updatePrefs } = useAppServices();
+  const { store, storageKind, prefs, updatePrefs, chatsDeleted } = useAppServices();
   const [sizes, setSizes] = useState<StorageSizes | null>(null);
   const [confirmChats, setConfirmChats] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [wipeOpen, setWipeOpen] = useState(false);
   const [tick, setTick] = useState(0);
   const remeasure = useCallback(() => setTick((n) => n + 1), []);
@@ -43,10 +44,20 @@ export function Storage() {
   }, [tick]);
 
   const deleteChats = async () => {
-    const chats = await store.listChats();
-    for (const c of chats) await store.deleteChat(c.id);
-    setConfirmChats(false);
-    remeasure();
+    try {
+      const ids = (await store.listChats()).map((c) => c.id);
+      await store.deleteChats(ids);
+      chatsDeleted(ids);
+      setConfirmChats(false);
+      remeasure();
+    } catch (e: unknown) {
+      console.warn("[storage] delete chats", e);
+      setFailed(true);
+    }
+  };
+  const askChats = () => {
+    setFailed(false);
+    setConfirmChats(true);
   };
   const size = (n: number | null | undefined) => (n === null || n === undefined ? "—" : formatBytes(n));
 
@@ -73,11 +84,12 @@ export function Storage() {
         <Text testID="auto-delete-sub" style={[type.bodySmall, { color: theme.text3 }]}>
           {prefs.autoDeleteDays ? t("settings.security.autoDelete.on", { count: prefs.autoDeleteDays }) : t("settings.security.autoDelete.off")}
         </Text>
-        <Row testID="storage-delete-chats" label={t("storage.deleteChats")} onPress={() => setConfirmChats(true)} danger chevron />
+        <Row testID="storage-delete-chats" label={t("storage.deleteChats")} onPress={askChats} danger chevron />
         <Row testID="storage-delete-all" label={t("storage.deleteEverything")} sub={t("wipe.row")} onPress={() => setWipeOpen(true)} danger chevron />
       </Section>
       <Sheet visible={confirmChats} onClose={() => setConfirmChats(false)} title={t("storage.deleteChats")}>
         <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("storage.deleteChats.explain")}</Text>
+        {failed ? <Text testID="storage-delete-failed" accessibilityLiveRegion="polite" style={[type.bodySmall, { color: theme.danger }]}>{t("vault.error.unknown")}</Text> : null}
         <Button title={t("storage.deleteChats")} variant="danger" onPress={() => void deleteChats()} />
         <Button title={t("chats.cancel")} variant="link" onPress={() => setConfirmChats(false)} />
       </Sheet>

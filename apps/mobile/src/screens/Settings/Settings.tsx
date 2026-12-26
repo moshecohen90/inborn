@@ -156,6 +156,7 @@ export function Settings() {
           value={prefs.clipboardExpirySec}
           onChange={(s) => updatePrefs({ clipboardExpirySec: s })}
         />
+        {Platform.OS === "web" ? null : <Text style={[type.caption, { color: theme.text3 }]}>{t("settings.security.clipboard.sub")}</Text>}
       </Section>
 
       <Section title={t("settings.chat")}>

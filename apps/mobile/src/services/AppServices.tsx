@@ -3,10 +3,13 @@ import { AppState, Platform } from "react-native";
 import { getLocales } from "expo-localization";
 import { i18next, initI18n } from "@inborn/i18n";
 import { deviceNoun } from "../lib/deviceNoun";
+import { drafts } from "../lib/drafts";
 import { forgetPausedChat } from "../lib/pausedTurn";
-import { resetLibrary, retireLibrary } from "../documents/library";
+import { getLibrary, resetLibrary, retireLibrary } from "../documents/library";
 import { closeRecordings, getRecordings, openRecordings } from "../recordings";
-import { setClipboardExpiry } from "../lib/clipboard";
+import { setClipboardExpiry, watchClipboardReturn } from "../lib/clipboard";
+import { textFile } from "../lib/share";
+import { captionOf } from "../share/caption";
 import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload } from "@inborn/core";
 import { prepareEngine, type Engine } from "../adapters";
 import { getEngine, hasSessionOverride, isGenerating, resetEngine, subscribeActivity, subscribeEngineState } from "../engine";
@@ -55,6 +58,8 @@ export interface Meter {
   in: number;
   connections: number;
   kind: MeterKind;
+  /** False while Android's own counter gives no reading: the totals are then the last known ones, not a measurement. */
+  measured: boolean;
   since: number;
 }
 
@@ -75,7 +80,7 @@ export interface AppServices {
   openChat(chat: Chat): void;
   newChat(): void;
   chatCreated(id: string): void;
-  chatDeleted(id: string): void;
+  chatsDeleted(ids: readonly string[]): void;
   /** Bumped when chats vanish outside the drawer (auto-delete): a mounted drawer refreshes its list. */
   chatsVersion: number;
   /** A share-sheet / "Ask Inborn" item (§7.7, S43): text starts a fresh chat; true for files, which become items of the list on the first screen. */
@@ -205,6 +210,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
   useEffect(() => {
     setClipboardExpiry(prefs.clipboardExpirySec);
   }, [prefs.clipboardExpirySec]);
+  useEffect(watchClipboardReturn, []);
 
   useEffect(() => {
     if (prefs.locale && i18next.isInitialized && i18next.language !== prefs.locale) void i18next.changeLanguage(prefs.locale);
@@ -240,6 +246,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
         .then((ids) => {
           if (!ids.length) return;
           if (__DEV__) console.log(`[retention] deleted ${ids.length} chat(s) older than ${days} day(s): ${ids.join(", ")}`);
+          drafts.forget(ids);
           setChatsVersion((v) => v + 1);
         })
         .catch((e: unknown) => console.warn("[retention]", e))
@@ -275,12 +282,14 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     };
   }, [generation]);
 
+  const [counterReads, setCounterReads] = useState(() => meterKind() !== "counter" || sample() !== null);
   // Exit meter: fold the kernel counter into lifetime totals while in the foreground; persist at most every 5 s.
   useEffect(() => {
     if (meterKind() !== "counter") return;
     const tick = () => {
       if (AppState.currentState !== "active") return;
       const s = sample();
+      setCounterReads(!!s);
       if (!s) return;
       const before = prefsRef.current.meter;
       const after = accumulate(before, s);
@@ -347,22 +356,23 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     const fresh = defaultPrefs(Date.now());
     writePrefsRaw(fresh);
     setPrefs(fresh);
+    drafts.clear();
     setActive({ id: null, key: 0 });
     setBooted(null);
     setGeneration((g) => g + 1);
   }, []);
 
-  const lock = useAppLock({ prefs: prefs.lock, onWipe: () => void wipeAll({ models: false }) });
+  const lock = useAppLock({ prefs: prefs.lock, onWipe: () => wipeAll({ models: false }) });
   lockRef.current = lock;
 
   const meter = useMemo<Meter>(() => {
     const kind = meterKind();
     const totals = networkLog.totals();
-    if (kind === "counter") return { out: prefs.meter.outBytes, in: prefs.meter.inBytes, connections: totals.connections, kind, since: prefs.installedAt };
+    if (kind === "counter") return { out: prefs.meter.outBytes, in: prefs.meter.inBytes, connections: totals.connections, kind, measured: counterReads, since: prefs.installedAt };
     const web = sample();
-    return { out: totals.out, in: Math.max(totals.in, web?.rx ?? 0), connections: totals.connections, kind, since: prefs.installedAt };
+    return { out: totals.out, in: Math.max(totals.in, web?.rx ?? 0), connections: totals.connections, kind, measured: true, since: prefs.installedAt };
     // logTick re-runs this when the session log grows.
-  }, [prefs.meter, prefs.installedAt, networkLog, logTick]);
+  }, [prefs.meter, prefs.installedAt, networkLog, logTick, counterReads]);
 
   const value = useMemo<AppServices | null>(() => {
     if (!booted) return null;
@@ -379,24 +389,41 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       meter,
       active,
       openChat: (chat) => setActive((a) => ({ id: chat.id, key: a.key + 1 })),
-      newChat: () => setActive((a) => ({ id: null, key: a.key + 1 })),
+      newChat: () => {
+        const files = drafts.forgetNew();
+        if (files) getLibrary().detachAll(files);
+        setActive((a) => ({ id: null, key: a.key + 1 }));
+      },
       chatCreated: (id) => {
         setActive((a) => ({ ...a, id }));
         /* A chats list that stays mounted beside the chat (the §8.9 sidebar) has to see the new row; the pushed drawer reloads on mount anyway. */
         setChatsVersion((v) => v + 1);
       },
       openShared: (payload) => {
-        const items = payload.kind === "files" && !!getRecordings();
-        if (items) setArrivals((q) => [...q, ...payload.files]);
-        else setActive((a) => ({ id: null, key: a.key + 1, seed: payload }));
-        return items;
+        if (payload.kind !== "files" || !getRecordings()) {
+          setActive((a) => ({ id: null, key: a.key + 1, seed: payload }));
+          return false;
+        }
+        setArrivals((q) => [...q, ...payload.files]);
+        const caption = captionOf(payload);
+        if (caption) {
+          try {
+            const file = textFile(caption.filename, caption.body);
+            setArrivals((q) => [...q, file]);
+          } catch (e: unknown) {
+            console.warn("[share] caption", e);
+          }
+        }
+        return true;
       },
       arrivals,
       arrivalsTaken: () => setArrivals([]),
       seedConsumed: () => setActive((a) => (a.seed ? { ...a, seed: undefined } : a)),
-      chatDeleted: (id) => {
-        forgetPausedChat(id);
-        setActive((a) => (a.id === id ? { id: null, key: a.key + 1 } : a));
+      chatsDeleted: (ids) => {
+        ids.forEach(forgetPausedChat);
+        drafts.forget(ids);
+        setActive((a) => (a.id !== null && ids.includes(a.id) ? { id: null, key: a.key + 1 } : a));
+        setChatsVersion((v) => v + 1);
       },
       chatsVersion,
       modelChanged: () => setBooted((b) => (b ? { ...b, engine: getEngine() } : b)),

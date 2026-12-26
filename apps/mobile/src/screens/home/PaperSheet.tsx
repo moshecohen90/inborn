@@ -11,7 +11,7 @@ export function PaperSheet({ flow, visible }: { flow: PaperFlow; visible: boolea
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
-  const { stage, close, scan } = flow;
+  const { stage, close, scan, discard } = flow;
   const title = !stage
     ? ""
     : stage.kind === "reading"
@@ -22,7 +22,9 @@ export function PaperSheet({ flow, visible }: { flow: PaperFlow; visible: boolea
           ? t("scan.blank.title")
           : stage.kind === "denied"
             ? t("scan.denied.title")
-            : t("scan.failed.title");
+            : stage.kind === "unsaved"
+              ? t("share.saveFailed")
+              : t("scan.failed.title");
   const body = (text: string, lines?: number) => (
     <Text numberOfLines={lines} style={[type.body, { color: theme.text2 }]}>
       {text}
@@ -40,6 +42,13 @@ export function PaperSheet({ flow, visible }: { flow: PaperFlow; visible: boolea
           {body(stage.preview, 4)}
           <Button testID="scan-done" title={t("airplane.done")} onPress={close} />
           <Button testID="scan-next" variant="secondary" title={t("scan.next")} onPress={scan} />
+        </>
+      ) : null}
+      {stage?.kind === "unsaved" ? (
+        <>
+          {body(t("scan.read", { count: stage.pages }))}
+          <Button testID="scan-save-again" title={t("vault.retry")} onPress={close} />
+          <Button testID="scan-discard" variant="link" title={t("chats.delete")} onPress={discard} />
         </>
       ) : null}
       {stage?.kind === "blank" ? (

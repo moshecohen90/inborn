@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { ExpiringClipboard, type Pasteboard } from "./clipboardExpiry";
 
@@ -12,6 +12,7 @@ const web: Pasteboard = {
   read: async () => {
     const read = webClipboard()?.readText;
     if (!read) return null;
+    if (!document.hasFocus()) return "";
     try {
       return await read.call(webClipboard());
     } catch {
@@ -28,7 +29,12 @@ const native: Pasteboard = {
   write: async (t) => {
     await Clipboard.setStringAsync(t);
   },
-  read: () => Clipboard.getStringAsync(),
+  read: async () => {
+    if (AppState.currentState !== "active") return "";
+    const text = await Clipboard.getStringAsync();
+    /* iOS answers "" when the person refused the paste question, which must not be asked again; Android when another window has the focus. */
+    return text === "" && Platform.OS === "ios" ? null : text;
+  },
   clear: async () => {
     await Clipboard.setStringAsync("");
   },
@@ -39,5 +45,17 @@ const clipboard = new ExpiringClipboard(Platform.OS === "web" ? web : native);
 
 /** S52 › Security › clipboard expiry: 0 = Off, otherwise clear the pasteboard this many seconds after a copy. */
 export const setClipboardExpiry = (seconds: number): void => clipboard.setExpiry(seconds);
+
+/** Clears a copy that ran out while the app was away, as soon as the pasteboard can be read again. */
+export function watchClipboardReturn(): () => void {
+  const back = () => clipboard.resume();
+  if (Platform.OS === "web") {
+    window.addEventListener("focus", back);
+    return () => window.removeEventListener("focus", back);
+  }
+  /* Android reads the pasteboard only with window focus, which comes after "active". */
+  const sub = Platform.OS === "android" ? AppState.addEventListener("focus", back) : AppState.addEventListener("change", (s) => (s === "active" ? back() : undefined));
+  return () => sub.remove();
+}
 
 export const copyText = (text: string): Promise<void> => clipboard.copy(text);

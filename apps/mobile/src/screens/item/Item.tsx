@@ -43,8 +43,8 @@ import { Transcript } from "./Transcript";
 import { lockedMinutes, statusOf } from "./status";
 import { WordSheet } from "./WordSheet";
 
-/** One recording or paper: its sound, what came of it, and every word. `line` is where a search led. */
-export function ItemScreen({ id, line }: { id: string; line: number | null }) {
+/** One recording or paper: its sound, what came of it, and every word. `line` is where a search led, `spoken` when it found it in the words as they were said. */
+export function ItemScreen({ id, line, spoken }: { id: string; line: number | null; spoken: boolean }) {
   const theme = useTheme();
   const router = useRouter();
   const { service, state, row, written } = useItem(id);
@@ -58,7 +58,7 @@ export function ItemScreen({ id, line }: { id: string; line: number | null }) {
   }, [live, gone, router]);
   if (!service) return <Redirect href="/" />;
   if (!state || !row || live) return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
-  return <Item service={service} state={state} row={row} written={written} line={line} />;
+  return <Item service={service} state={state} row={row} written={written} line={line} spoken={spoken} />;
 }
 
 interface ItemProps {
@@ -67,12 +67,13 @@ interface ItemProps {
   row: Recording;
   written: Written | null;
   line: number | null;
+  spoken: boolean;
 }
 
 /** What was made of it, or every word as it was said. */
 type Tab = "made" | "text";
 
-function Item({ service, state, row, written, line }: ItemProps) {
+function Item({ service, state, row, written, line, spoken }: ItemProps) {
   const theme = useTheme();
   const type = useType();
   const insets = useSafeAreaInsets();
@@ -88,14 +89,16 @@ function Item({ service, state, row, written, line }: ItemProps) {
   const listener = useListener(own ? row.language : null);
   const player = usePlayer(row.audio ? service.path(row.audio) : null, row.durationMs);
   const { prefs, updatePrefs } = useAppServices();
-  const [tab, setTab] = useState<Tab>(line === null || dictated ? "made" : "text");
+  const [tab, setTab] = useState<Tab>(line === null || (dictated && !spoken) ? "made" : "text");
   /* A search result is a sentence: it is shown in the text, not in a document made of it. */
   const [picked, setPicked] = useState<FormId | "base" | null>(line === null ? null : "base");
   const [marked, setMarked] = useState(line);
+  /* Notes that arrive meanwhile are a tab further; they do not take the text away from whoever reads or corrects it. */
+  const stay = useCallback(() => setTab("text"), []);
   const [sheet, setSheet] = useState<"ask" | "share" | "menu" | "forms" | "folder" | null>(null);
   const [word, setWord] = useState<LearnedWord | null>(null);
   /* The sheet the correction was typed in is still closing. */
-  const learn = (corrected: Promise<LearnedWord | null>) => void corrected.then((w) => w && afterSheetClose(() => setWord(w)));
+  const learn = (corrected: Promise<LearnedWord | null>) => corrected.then((w) => void (w && afterSheetClose(() => setWord(w))));
   const [ids] = useState([id]);
   const folders = useMemo(() => foldersOf(state.recordings), [state.recordings]);
   const cut = useCutShort(service, state, id);
@@ -147,6 +150,8 @@ function Item({ service, state, row, written, line }: ItemProps) {
   const noted = !!written?.notes || !!written?.draft?.parts.length;
   const tabbed = dictated ? !!lines.length : noted || !!forms.length;
   const made = tabbed && tab === "made";
+  /* Sharing, writing again and deleting are about what is on the screen. */
+  const shownForm = made ? form : null;
   const base = t(dictated ? "form.clean" : "item.notes");
   const clean = useMemo(() => (dictated ? cleanLines(lines) : lines), [dictated, lines]);
   const status = statusOf(row, written, state, itemTier, writer);
@@ -228,11 +233,11 @@ function Item({ service, state, row, written, line }: ItemProps) {
       </View>
       <View style={styles.flex}>
         {!made ? (
-          <Transcript key="spoken" {...page} lines={lines} marked={marked} pages={pages} onCorrect={dictated ? undefined : (no, text) => void service.correct(id, no, text)} />
+          <Transcript key="spoken" {...page} lines={lines} marked={marked} pages={pages} onUse={stay} onCorrect={dictated ? undefined : (no, text) => service.correct(id, no, text)} />
         ) : form ? (
           <Document key={form.form} {...page} form={form} lines={lines} onEdit={(item, change) => learn(service.editForm(id, form.form, item, change))} />
         ) : dictated ? (
-          <Transcript key="clean" {...page} lines={clean} marked={marked} onCorrect={(no, text) => learn(service.correct(id, no, text))} onStrike={(no) => void service.strike(id, no)} />
+          <Transcript key="clean" {...page} lines={clean} marked={marked} onCorrect={(no, text) => learn(service.correct(id, no, text))} onStrike={(no) => service.strike(id, no)} />
         ) : (
           <Notes {...page} written={written!} onTick={(item, done) => void service.tick(id, item, done)} onDrop={(item) => void service.dropItem(id, item)} />
         )}
@@ -245,11 +250,11 @@ function Item({ service, state, row, written, line }: ItemProps) {
         </View>
       ) : null}
       <AskSheet visible={sheet === "ask"} onClose={closeSheet} service={service} ids={ids} scope={paper ? "paper" : "talk"} place={(l) => placeIn(t, row, l.startMs)} onSource={showSource} />
-      <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={form} />
-      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={form} writes={writer.kind === "ready"} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
+      <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} />
+      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} writes={writer.kind === "ready"} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
       <PaperSheet flow={more} visible={sheet === null && !word} />
       <FormsSheet visible={sheet === "forms"} onClose={closeSheet} title={t("form.make")} lead={leadGroup(prefs.dictationForm, forms[0]?.form)} without={forms.map((f) => f.form)} onPick={make} />
-      <FolderSheet visible={sheet === "folder"} onClose={closeSheet} folders={folders} chosen={row.folder} onPick={(folder) => void service.putFolder(id, folder)} />
+      <FolderSheet visible={sheet === "folder"} onClose={closeSheet} folders={folders} chosen={row.folder} onPick={(folder) => service.putFolder(id, folder)} />
       <WordSheet
         word={word}
         onAlways={(w) => {
