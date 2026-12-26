@@ -308,9 +308,10 @@ export function readForm(form: RecordingForm, lines: readonly TranscriptLine[], 
   const items = form.items.flatMap((i): FormItem[] => {
     if (i.text) return [i];
     const line = at.get(i.lines[0] ?? 0);
-    const said = line && (line.clean ?? line.text);
+    if (!line) return [];
+    const said = line.clean ?? line.text;
     /* "Plan: start amlodipine" stands under the heading Plan already. */
-    const named = said && known ? headingOf(said, known, language) : null;
+    const named = known ? headingOf(said, known, language) : null;
     const text = named?.rest && named.section === i.section ? named.rest : said;
     return text ? [{ ...i, text, ...(line.check ? { check: true as const } : {}), ...(line.edited ? { edited: true as const } : {}) }] : [];
   });

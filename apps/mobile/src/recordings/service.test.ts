@@ -925,7 +925,7 @@ describe("RecordingsService", () => {
     expect((await p.service.read(named)).forms[0]!.items.map((i) => [i.section, i.text])).toEqual([["subjective", "Her knee hurts."], ["assessment", "A sprain."], ["plan", "Rest for two weeks."]]);
     expect(p.store.filled[0]).toMatchObject({ modelId: null, coveredMs: 75_000 });
     const plain = await dictate(p, SAID, "attendance");
-    expect([p.store.filled.length, p.store.rows.get(plain)!.formDue, p.world.asked]).toEqual([1, "attendance", []]);
+    expect([(await p.store.get(plain))!.formDue, p.service.getState().held.size, p.world.asked]).toEqual(["attendance", 0, []]);
   });
 
   it("holds a form the model could not fill, and leaves a silent dictation alone", async () => {
