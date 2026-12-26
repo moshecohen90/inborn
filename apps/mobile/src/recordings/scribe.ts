@@ -60,6 +60,7 @@ export async function transcribe(o: ScribeOptions): Promise<number> {
   let language = o.recording.language;
   let guess: string | null = null;
   let same = 0;
+  let judgedTo = 0;
   let last = await o.store.lastLine(id);
   while (!o.signal.aborted) {
     const limit = o.limitMs();
@@ -71,6 +72,7 @@ export async function transcribe(o: ScribeOptions): Promise<number> {
       await o.more(at + SLICE_MAX_MS);
       continue;
     }
+    let asked = slice.endMs;
     let speech = slice.peakDb < SILENT_PEAK_DB ? [] : await o.ears.speech(slice.path);
     if (o.signal.aborted) break;
     /* Asked of the whole slice: a few words before a pause are not enough to tell a language by. */
@@ -82,13 +84,16 @@ export async function transcribe(o: ScribeOptions): Promise<number> {
     if (first) {
       slice = first;
       speech = speech.filter((s) => s.startMs < first.endMs - at);
+      if (!told) asked = first.endMs;
     }
     const heard = speech.length ? await o.ears.hear(slice.path, tongue, speech, o.signal) : null;
     if (o.signal.aborted) break;
     const sure = told ? told.sure && told.language : heard?.language;
-    if (sure && !language) {
+    /* After a cut the next slice holds much of the same sound: one opinion, not two. */
+    if (sure && !language && at >= judgedTo) {
       same = sure === guess ? same + 1 : 1;
       guess = sure;
+      judgedTo = asked;
       if (same >= SAME_LANGUAGE) language = guess;
     }
     const said = heard ? linesFromSlice(heard.segments, at, heard.speech) : [];

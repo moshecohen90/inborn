@@ -108,7 +108,7 @@ function momentAt(share: number, segment: SpeechSpan, speech: readonly SpeechSpa
   return spans[spans.length - 1]!.endMs;
 }
 
-/** From here on a pause can make the better listener stop and drop what follows (measured: models.md, section 9). */
+/** From here on a pause can make the better listener stop and drop what follows. */
 const LONG_PAUSE_MS = 1000;
 /** A cough before a pause is not heard by itself: asked about next to nothing, a speech model invents words. */
 const SAID_MS = 1500;

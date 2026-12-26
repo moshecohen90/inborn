@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+import { cleanByCode, formOf, lineKey, placeDictation, type FormId, type TranscriptLine } from "../src/recordings";
+import { isGreeting, isIdle, namesMeeting } from "../src/recordings/headings";
+
+const lines = (...texts: string[]): TranscriptLine[] => texts.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4000, text }));
+const wrong = (rule: (text: string, language: string) => boolean, language: string, want: boolean, said: string[]) => said.filter((text) => rule(text, language) !== want);
+
+describe("what may be left out of a document", () => {
+  it.each<[string, boolean, string[]]>([
+    ["en", true, ["Dear Mr Pellan,", "Dear Mr Pellan of Pellan and Sons,", "Hello.", "Good morning, everyone.", "Dear Sir or Madam,", "Dear Dr. O'Brien,", "Dear colleague,", "Hello Peter, how are you?", "Dear Jo, I hope you are well."]],
+    ["en", false, ["Hello Mrs Carter, stop warfarin today.", "Dear me, the wound is open.", "Hi fever.", "Good morning stiffness for an hour.", "Hello Peter, how are you sleeping?", "Good morning, no fever."]],
+    ["de", true, ["Sehr geehrte Frau Lindner,", "Liebe Kollegin,", "Guten Tag.", "Sehr geehrte Damen und Herren,", "Sehr geehrter Herr Dr. von Stein,", "Lieber Kollege Weber,", "Hallo Frau Krüger, wie geht es Ihnen?"]],
+    ["de", false, ["Liebe Frau Kern, Marcumar absetzen.", "Guten Morgen, Blutdruck 150 zu 90.", "Hallo Frau Kern, bitte Marcumar absetzen."]],
+    ["es", true, ["Estimado doctor Ruiz:", "Buenas tardes.", "Estimada señora Morales:", "Querida colega,", "Hola, Patricia, ¿cómo está?"]],
+    ["es", false, ["Buenas tardes, presión 150 sobre 90.", "Buenas noches de sueño."]],
+    ["fr", true, ["Cher confrère,", "Madame, Monsieur,", "Bonjour.", "Bonjour docteur,", "Chère Madame Lambert,", "Madame,", "Monsieur le docteur Petit,", "Cher Monsieur,", "Bonjour Claire, comment allez-vous ?"]],
+    ["fr", false, ["Le loyer est cher.", "Madame Lambert, 54 ans, lombalgie aiguë.", "Monsieur Petit a payé 1 200 euros.", "Madame Lambert.", "Docteur Petit propose une opération."]],
+    ["pt", true, ["Prezada doutora Alves,", "Bom dia.", "Caro colega,", "Olá, dona Márcia.", "Oi, Rafael, tudo bem?", "Olá, dona Márcia.", "Oi, Rafael. Tudo bem?"]],
+    ["pt", false, ["Cara com hematoma à direita.", "Boa noite de sono.", "Oi, Rafael, tudo bem com a perna?"]],
+    ["ja", true, ["石田様、いつもお世話になっております。", "こんにちは。"]],
+    ["ja", false, ["11月9日こんにちは。", "痛みはありません。"]],
+    ["ko", true, ["안녕하세요, 이사님.", "안녕하세요.", "안녕하십니까, 김민수 님."]],
+    ["ko", false, ["안녕하세요, 알레르기는 없습니다."]],
+    ["zh", true, ["林小姐您好。", "您好，"]],
+    ["zh", false, ["病人今天很好。"]],
+  ])("a greeting in %s holds nothing but names: %s", (language, want, said) => {
+    expect(wrong(isGreeting, language, want, said)).toEqual([]);
+  });
+  it.each<[string, boolean, string[]]>([
+    ["en", true, ["OK.", "Okay, let me see.", "Right, start.", "Start dictation.", "So, all right.", "…", "That's all, thank you.", "Well, one moment."]],
+    ["en", false, ["No.", "Yes.", "Right.", "Good.", "No allergies.", "Not yet.", "Left.", "None.", "Stable.", "So no fever.", "Start aspirin."]],
+    ["de", true, ["Okay.", "Also, Moment.", "Start Diktat.", "Diktat.", "Mal sehen.", "So, fertig."]],
+    ["de", false, ["Nein.", "Ja.", "Gut.", "Keine Allergien.", "Beginn gestern.", "Der Vertrag ist fertig."]],
+    ["es", true, ["Vale.", "A ver.", "Bueno, empiezo.", "Listo, gracias."]],
+    ["es", false, ["No.", "Sí.", "Bien.", "Sin fiebre.", "Inicio ayer."]],
+    ["fr", true, ["Alors, voyons.", "D'accord.", "Début de la dictée.", "Voilà, terminé.", "C'est terminé."]],
+    ["fr", false, ["Non.", "Oui.", "Bon.", "Début hier.", "Pas de fièvre.", "Le traitement est terminé."]],
+    ["pt", true, ["Então, vamos lá.", "Ok.", "Pode encerrar."]],
+    ["pt", false, ["Não.", "Sim.", "Bom.", "Sem febre.", "Pode encerrar o contrato."]],
+    ["ja", true, ["はい、始めます。", "ええと。", "それでは、録音を開始します。", "了解です。"]],
+    ["ja", false, ["はい。", "いいえ。", "なし。", "発熱なし。"]],
+    ["ko", true, ["네, 시작하겠습니다.", "잠시만요.", "통화 여기까지.", "녹음은 여기까지입니다."]],
+    ["ko", false, ["네.", "아니요.", "없음."]],
+    ["zh", true, ["好的。", "那，開始吧。", "等一下。", "好，先這樣。"]],
+    ["zh", false, ["好。", "沒有。", "對。", "無過敏。", "先這樣處理傷口。"]],
+  ])("words in %s that say nothing, and never a short answer: %s", (language, want, said) => {
+    expect(wrong(isIdle, language, want, said)).toEqual([]);
+  });
+  it.each<[string, boolean, string[]]>([
+    ["en", true, ["Attendance on Helen Carter at our office, 9 November.", "Appointment of 9 November with Mrs Lambert."]],
+    ["en", false, ["File the claim by 26 November.", "Call the landlord on Monday."]],
+    ["de", true, ["Besprechung mit Frau Krüger am 9. November."]],
+    ["de", false, ["Klage einreichen bis 26. November."]],
+    ["fr", true, ["Rendez-vous avec Mme Lambert le 9 novembre."]],
+    ["es", true, ["Reunión con Patricia Morales."]],
+    ["pt", true, ["Atendimento de Márcia Oliveira."]],
+    ["ja", true, ["佐藤美咲様との面談、11月9日。"]],
+    ["ko", true, ["한지영 의뢰인 상담, 11월 9일."]],
+    ["zh", true, ["黃淑芬會談，11月9日。"]],
+  ])("a meeting named in %s: %s", (language, want, said) => {
+    expect(wrong(namesMeeting, language, want, said)).toEqual([]);
+  });
+});
+
+describe("a correction said over two lines", () => {
+  it.each<[string, string[]]>([
+    ["en", ["Ramipril 5 milligrams in the morning, no, sorry.", "In the evening she takes a statin."]],
+    ["en", ["Allergy to penicillin, no.", "Allergy to latex, yes."]],
+    ["en", ["Pain on the left: no.", "Pain on the right: yes."]],
+    ["en", ["Metoprolol 50 in the morning, no.", "Metoprolol 25 in the evening."]],
+    ["en", ["Metoprolol 50 in the morning? No.", "Metoprolol 25 in the evening."]],
+    ["en", ["Any pain at night?", "No.", "In the morning."]],
+    ["en", ["3 children, no.", "2 pets."]],
+    ["de", ["Schmerzen links, nein.", "Schmerzen rechts, ja."]],
+    ["de", ["Metoprolol 50 morgens, nein.", "Abends nimmt sie ein Statin."]],
+    ["es", ["Dolor nocturno, no.", "Por la mañana toma ibuprofeno."]],
+    ["fr", ["Douleur la nuit ? Non.", "Le matin, raideur."]],
+    ["ja", ["夜の痛みはありますか。", "いいえ。", "朝です。"]],
+    ["ko", ["밤에 통증이 있나요?", "아니요.", "아침에 있습니다."]],
+  ])("in %s changes nothing where the \"no\" is an answer: %s", (language, said) => {
+    expect(cleanByCode(lines(...said), language).map((l) => l.text)).toEqual(said);
+  });
+  it.each<[string, string[], [string, boolean][]]>([
+    ["in place of the same words", ["The hearing is on Tuesday, correction.", "The hearing is on Thursday."], [["The hearing is on Thursday.", true], ["", false]]],
+    ["when only the new words follow", ["The hearing is on Tuesday, correction.", "Thursday the 14th."], [["The hearing is on Thursday the 14th.", true], ["", false]]],
+    ["as a name", ["I spoke to Dr Mayes, sorry.", "Dr Hayes."], [["I spoke to Dr Hayes.", true], ["", false]]],
+    ["with what follows the sum", ["She paid 1100, no, sorry.", "1050 pounds by bank transfer."], [["She paid 1050 pounds by bank transfer.", true], ["", false]]],
+    ["not at all when the two cannot be matched, and marks both", ["She paid eleven hundred pounds, no, sorry.", "One thousand fifty pounds."], [["She paid eleven hundred pounds, no, sorry.", true], ["One thousand fifty pounds.", true]]],
+  ])("is put in %s", (_, said, meant) => {
+    expect(cleanByCode(lines(...said), "en").map((l) => [l.text, !!l.check])).toEqual(meant);
+  });
+});
+
+describe("a dictation sorted into a document", () => {
+  const sorted = async (form: FormId, kinds: Record<number, string>, ...texts: string[]) => {
+    const said = lines(...texts);
+    const answer = Object.fromEntries(said.map((l) => [lineKey(l), kinds[l.no] ?? "other"]));
+    const out = await placeDictation(formOf(form)!, said, said.map((l) => ({ no: l.no, text: l.text })), { language: "en", complete: async () => JSON.stringify(answer) });
+    return out!.items.map((i) => [i.section, i.lines[0], !!i.check]);
+  };
+  it("keeps every short finding the model could not place", async () => {
+    expect(await sorted("visit", { 1: "complaint", 5: "treatment" }, "She fell on the stairs.", "No allergies.", "No known fracture.", "OK, let me see.", "Rest and ice.", "That's all, thank you.")).toEqual([
+      ["subjective", 1, false],
+      ["plan", 5, false],
+      ["other", 2, false],
+      ["other", 3, false],
+    ]);
+    expect(await sorted("attendance", { 1: "who_and_when", 3: "event" }, "Attendance on Helen Carter.", "She refused settlement.", "She rents a flat.")).toContainEqual(["other", 2, false]);
+  });
+  it("takes a document's name for a name only where a document begins", async () => {
+    expect(await sorted("visit", { 1: "complaint", 3: "next_step" }, "Her knee is no better.", "The joint is swollen.", "Referral letter.")).toContainEqual(["plan", 3, false]);
+    expect((await sorted("visit", { 2: "complaint" }, "Visit note.", "Her knee is no better.")).map(([, no]) => no)).toEqual([2]);
+  });
+  it("moves a lawyer's opening out of what is still to do only when it names a meeting", async () => {
+    const note = ["She rents a flat from Peter Marsh.", "He keeps the deposit."];
+    expect((await sorted("attendance", { 1: "to_do", 2: "event", 3: "event" }, "Appointment of 9 November with Mrs Lambert.", ...note))[0]).toEqual(["matter", 1, false]);
+    expect(await sorted("attendance", { 1: "to_do", 2: "event", 3: "event" }, "File the claim by 26 November.", ...note)).toContainEqual(["actions", 1, false]);
+  });
+  it("opens a letter with its greeting, and leaves it out of a note", async () => {
+    expect((await sorted("client", { 2: "news" }, "Dear Mrs Carter,", "The landlord has answered."))[0]).toEqual(["background", 1, false]);
+    expect((await sorted("visit", { 2: "complaint" }, "Good morning, everyone.", "Her knee is no better.")).map(([, no]) => no)).toEqual([2]);
+  });
+});

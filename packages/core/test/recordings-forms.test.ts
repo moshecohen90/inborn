@@ -129,6 +129,9 @@ describe("titleFrom", () => {
     expect(titleFrom(clean("相談記録です。", "佐藤美咲さんと面談しました。"), "ja")).toBe("佐藤美咲さんと面談しました");
     expect(titleFrom(clean("Dear Mr Pellan,"), "en")).toBe("Dear Mr Pellan");
   });
+  it("passes over words that only start the recording", () => {
+    expect(titleFrom([{ no: 1, text: "Right, start dictation." }, { no: 2, text: "Pharmacist on the phone about the sertraline shortage." }], "en")).toBe("Pharmacist on the phone about the sertraline shortage");
+  });
   it("cuts a long one where a clause ends", () => {
     expect(titleFrom(clean("Attendance on Helen Carter at our office, 9th of November, 35 minutes."))).toBe("Attendance on Helen Carter at our office, 9th of November");
     expect(titleFrom(clean("昨日より右膝の痛みがあり、階段の昇り降りで特に強くなる、とのことで来院された患者さんです。"))).toBe("昨日より右膝の痛みがあり、階段の昇り降りで特に強くなる");

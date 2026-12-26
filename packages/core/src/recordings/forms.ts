@@ -3,7 +3,7 @@ import type { Message } from "../llm/types";
 import { evidenceTerms, sourceShare } from "../rag/citations";
 import { numbersOf, sameFacts, turns } from "./facts";
 import { placeMessages, placeSchema, sectionOf, lineKey, UNPLACED } from "./filing";
-import { headed, isGreeting, isOwnName, isSignOff } from "./headings";
+import { headed, isGreeting, isIdle, isOwnName, isSignOff, namesMeeting } from "./headings";
 import { around, nearTo, planNotes, readJson, sourceLines, tidy } from "./notes";
 import { plainTidy, titleFrom, type CleanLine } from "./tidy";
 import { turnedRound } from "./turned";
@@ -100,8 +100,9 @@ const speakable = (lines: readonly TranscriptLine[], clean: readonly CleanLine[]
     return c?.text ? [{ no, startMs, endMs, text: c.text, ...(c.check && { check: c.check }) }] : [];
   });
   while (kept.length > 1 && isSignOff(kept[kept.length - 1]!.text, language)) kept.pop();
-  const named = kept.slice(0, OPENING).findIndex((l) => isOwnName(l.text, language));
-  if (named >= 0 && kept.length > 1) kept.splice(named, 1);
+  /* "Attendance note." is printed above the page already. After anything else that was said, "Referral letter." is something to do. */
+  const begins = kept.slice(0, OPENING).findIndex((l) => !isIdle(l.text, language) && !isGreeting(l.text, language));
+  if (begins >= 0 && kept.length > 1 && isOwnName(kept[begins]!.text, language)) kept.splice(begins, 1);
   return kept;
 };
 
@@ -131,8 +132,11 @@ export interface FillOptions {
   signal?: AbortSignal;
 }
 
-/* A heading said aloud ("Plan."), or "that's all": nothing a reader would miss. */
-const idle = (text: string) => evidenceTerms(text).size < 3 && !/\d/.test(text);
+/* Too few words to call a document by. */
+const short = (text: string) => evidenceTerms(text).size < 3 && !/\d/.test(text);
+
+/** The forms that open with a greeting. */
+const LETTERS: ReadonlySet<string> = new Set(["client", "referral"]);
 
 /**
  * A dictation in its form: the speaker's own sentences, each put where it belongs. The model only sorts; it writes no
@@ -143,6 +147,8 @@ export async function placeDictation(form: Form, lines: readonly TranscriptLine[
   if (!kept.length) return null;
   const { under, rest, names, first, open } = headed(form, kept, o.language);
   const firstNamed = Math.min(...names, ...first);
+  /* "No allergies." is as short as "Good morning, everyone.", and only one of them may be left out. */
+  const empty = (text: string) => isIdle(text, o.language) || (!LETTERS.has(form.id) && isGreeting(text, o.language));
   const placed = new Map<number, string>();
   let last: string | undefined;
   let answered = false;
@@ -156,7 +162,7 @@ export async function placeDictation(form: Form, lines: readonly TranscriptLine[
       const kind = json?.[lineKey(line)];
       const section = sectionOf(form, kind) ?? UNPLACED;
       const at = under.get(line.no);
-      const greeting = section === UNPLACED && line.no < firstNamed && idle(line.text);
+      const greeting = section === UNPLACED && line.no < firstNamed && empty(line.text);
       placed.set(line.no, !at || greeting || open.get(line.no)?.has(section) ? section : at);
       if (section !== UNPLACED) last = kind as string;
     }
@@ -167,16 +173,19 @@ export async function placeDictation(form: Form, lines: readonly TranscriptLine[
   const ends = form.sections[form.sections.length - 1]!.id;
   for (const line of kept) {
     if (names.has(line.no) || under.has(line.no)) break;
-    if (idle(line.text)) continue;
+    if (empty(line.text)) continue;
     const at = placed.get(line.no);
+    const greets = isGreeting(line.text, o.language);
     /* "Appointment of 9 November with Mrs Lambert" is how a lawyer's note begins, not something still to do. */
-    if (at === UNPLACED || (at === ends && form.group === "law" && kept.length > 2)) placed.set(line.no, starts);
-    if (!isGreeting(line.text, o.language)) break;
+    if (at === UNPLACED || (at === ends && form.group === "law" && kept.length > 2 && namesMeeting(line.text, o.language))) {
+      placed.set(line.no, starts);
+    }
+    if (!greets) break;
   }
-  const items = kept.filter((l) => !names.has(l.no) && (placed.get(l.no) !== UNPLACED || !idle(l.text))).map((l) => placedItem(l, placed.get(l.no)!));
+  const items = kept.filter((l) => !names.has(l.no) && (placed.get(l.no) !== UNPLACED || !empty(l.text))).map((l) => placedItem(l, placed.get(l.no)!));
   const own = kept.filter((l) => !names.has(l.no)).map((l) => ({ no: l.no, text: rest.get(l.no) ?? l.text }));
   const about = own.filter((l) => placed.get(l.no) !== UNPLACED);
-  const opens = own.slice(0, 2).some((l) => l.no === about[0]?.no) ? about : own.filter((l) => !idle(l.text));
+  const opens = own.slice(0, 2).some((l) => l.no === about[0]?.no) ? about : own.filter((l) => !short(l.text));
   return { title: titleFrom(opens.length ? opens : own, o.language), items: inOrder(form, items) };
 }
 

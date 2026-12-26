@@ -79,4 +79,16 @@ describe("the language of a talk", () => {
     expect(t.heard.map((h) => h.language)).toEqual(["de", "en"]);
     expect(t.language()).toBe("en");
   });
+
+  it("is not settled by the same stretch of sound heard twice", async () => {
+    const long: Said[] = [
+      { startMs: 500, endMs: 4_000, text: "Ich habe Frau Krüger gesehen." },
+      { startMs: 6_500, endMs: 9_000, text: "She keeps the deposit." },
+      { startMs: 33_000, endMs: 36_000, text: "It is £1,050." },
+      { startMs: 62_000, endMs: 65_000, text: "The letter goes out on Monday." },
+    ];
+    const t = talk(long, 70_000, { tongue: [{ language: "de", sure: true }, { language: "de", sure: true }, { language: "en", sure: true }, { language: "en", sure: true }, { language: "en", sure: true }] });
+    await t.run(null);
+    expect(t.language()).toBe("en");
+  });
 });

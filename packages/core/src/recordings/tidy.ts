@@ -1,8 +1,8 @@
 import { evidenceTerms } from "../rag/citations";
 import { amountsOf } from "./facts";
-import { isGreeting, isOwnName } from "./headings";
+import { isGreeting, isIdle, isOwnName } from "./headings";
 import { breaksOf, withMarks } from "./spoken";
-import { brokenOff, carriedOver, findCue, speaksOfItself, takeBack } from "./takeBack";
+import { brokenOff, carriedOver, findCue, mayCorrect, speaksOfItself, takeBack } from "./takeBack";
 import { CJK, sentences } from "./transcript";
 import type { TranscriptLine } from "./types";
 
@@ -102,7 +102,7 @@ export function cleanByCode(lines: readonly TranscriptLine[], language: string |
   const put = (no: number, text: string, check: boolean): CleanLine => ({ no, text, ...(check && text && { check: true as const }) });
   let before = -1;
   /* A correction the line before broke off, waiting for its right words: the line it is on, and the one it is about. */
-  let hung: { on: number; about: number } | null = null;
+  let hung: { on: number; about: number; sure: boolean } | null = null;
   for (const [i, line] of lines.entries()) {
     const due = hung;
     hung = null;
@@ -117,7 +117,7 @@ export function cleanByCode(lines: readonly TranscriptLine[], language: string |
         clean[due.about] = put(clean[due.about]!.no, over.right, true);
         before = due.about;
         text = over.rest;
-      }
+      } else if (due?.sure && mayCorrect(clean[due.about]!.text, text, language!)) check = true;
       for (let from = 0, n = 0; n < TAKEN_BACK; n++) {
         const cue = findCue(text, language, from);
         if (!cue) break;
@@ -139,7 +139,7 @@ export function cleanByCode(lines: readonly TranscriptLine[], language: string |
       }
       const broken = brokenOff(text, language);
       const about = broken && /[\p{L}\p{N}]/u.test(text.slice(0, broken.from)) ? i : before;
-      if (broken && about >= 0 && !lines[about]!.edited) hung = { on: i, about };
+      if (broken && about >= 0 && !lines[about]!.edited) hung = { on: i, about, sure: broken.sure };
       clean.push(put(line.no, text, check || Boolean(broken?.sure) || speaksOfItself(text, language)));
     }
     if (clean[i]!.text) before = i;
@@ -164,7 +164,7 @@ const TITLE_CHARS = 64;
 
 /** A dictation nobody named is called by how it begins. */
 export function titleFrom(clean: readonly CleanLine[], language: string | null = null): string {
-  const tells = clean.filter((c) => !isGreeting(c.text, language) && !isOwnName(c.text, language));
+  const tells = clean.filter((c) => !isIdle(c.text, language) && !isGreeting(c.text, language) && !isOwnName(c.text, language));
   const first = [...tells, ...clean].find((c) => evidenceTerms(c.text).size > 1)?.text ?? clean.find((c) => c.text)?.text ?? "";
   const sentence = bare(sentences(first)[0] ?? "").replace(/^\p{Ll}(?=[\p{Ll}\s])/u, (c) => c.toUpperCase());
   const most = CJK.test(sentence) ? TITLE_CHARS / 2 : TITLE_CHARS;

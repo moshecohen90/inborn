@@ -239,16 +239,16 @@ function amidAmounts(text: string, language: string, cues: Cues, after: number, 
 }
 
 /** "She paid 1100, no, sorry." and a pause to look it up: where the words that take it back begin when the right ones are still to come. A bare "No." may also be an answer. */
-export function brokenOff(text: string, language: string | null): { from: number; sure: boolean; unpaused?: true } | null {
+export function brokenOff(text: string, language: string | null): { from: number; sure: boolean; weak: boolean; unpaused?: true } | null {
   const cues = cuesOf(language);
   if (!cues) return null;
   const nothing = (from: number) => !/[\p{L}\p{N}]/u.test(text.slice(from));
   for (let cue = findCue(text, language); cue; cue = findCue(text, language, cue.to)) {
-    if ((cue.kind === "fix" || cue.kind === "weak") && cue.until === undefined && nothing(cue.to)) return { from: cue.from, sure: cue.kind === "fix" || !cue.opens };
+    if ((cue.kind === "fix" || cue.kind === "weak") && cue.until === undefined && nothing(cue.to)) return { from: cue.from, sure: cue.kind === "fix" || !cue.opens, weak: cue.kind === "weak" };
   }
   if (!cues.between) return null;
   const last = new RegExp(`${/^(?:ja|zh)/i.test(language!) ? "" : "(?<![\\p{L}])"}(?:${cues.between})[\\s${PAUSE}${STOP}]*$`, "iu").exec(text);
-  return last && !quoted(text, last.index) && tokens(text.slice(0, last.index), language!).slice(-2).some((t) => t.kind === "number") ? { from: last.index, sure: true, unpaused: true } : null;
+  return last && !quoted(text, last.index) && tokens(text.slice(0, last.index), language!).slice(-2).some((t) => t.kind === "number") ? { from: last.index, sure: true, weak: true, unpaused: true } : null;
 }
 
 /** Words that speak of the dictation itself, or two sides or units in one breath ("8 centimetres, millimetres,"): for a person to look at. */
@@ -451,10 +451,55 @@ export interface Taken {
   text: string;
 }
 
+const inFamily = (t: Token) => FAMILIES.some((f) => f.test(t.key));
+
+/** "In the morning, no, sorry." "In the evening she takes a statin.": the next finding, not the right words. A correction puts one word in the place of another, and only after an amount does the sentence go on. */
+function wordForWord(was: string, now: string, language: string, goesOn: boolean): boolean {
+  /* "14th": the end of a number, not a word. */
+  const read = (text: string) => tokens(text.replace(ENDS, "").replace(COPULA, ""), language).filter((t, i, all) => t.kind !== "word" || all[i - 1]?.kind !== "number" || all[i - 1]!.end !== t.start || CJK.test(t.key));
+  const left = read(now);
+  const lost = read(was).filter((t) => {
+    const same = left.findIndex((x) => equal(x, t));
+    if (same >= 0) left.splice(same, 1);
+    return same < 0;
+  });
+  const plain = (t: Token) => t.kind === "word" && !joins(t) && !inFamily(t);
+  const gained = left.filter(plain);
+  for (const t of lost.filter(plain)) {
+    const instead = gained.findIndex((g) => alike(t.key, g.key));
+    if (instead < 0) return false;
+    gained.splice(instead, 1);
+  }
+  return goesOn || !gained.length;
+}
+
+const ASKED = /[?？]\s*$|か[。.]?\s*$/u;
+
+/** "Metoprolol 50 in the morning, no." "Metoprolol 25 in the evening.": the next of a row, which begins like the one before. */
+function beginsLike(said: string, next: string, language: string): boolean {
+  const [a, b] = [said.slice(lastSentence(said)), next].map((text) => tokens(text, language).filter((t) => t.kind !== "article"));
+  const head = /^(?:ja|zh)/i.test(language) ? 2 : 1;
+  return a!.length >= head && a!.slice(0, head).every((t, i) => t.kind === "word" && b![i]?.key === t.key);
+}
+
+/** The words after a correction that broke off, when they may well be the right ones and could not be put in their place: for a person to look at. */
+export function mayCorrect(broken: string, next: string, language: string): boolean {
+  const said = tokens(next.slice(0, firstSentence(next)), language);
+  const first = said[0];
+  if (!first) return false;
+  if (first.kind === "number" || inFamily(first) || (said.length <= 4 && joins(first))) return true;
+  const terms = [...evidenceTerms(broken)];
+  return terms.length > 0 && sourceShare(terms, [next]) >= 0.5;
+}
+
 /** A line that broke off (`brokenOff`) and the line that brings the right words: the first one put right, and what is left of the second. */
 export function carriedOver(broken: string, next: string, earlier: string | null, language: string): { right: string; rest: string } | null {
   const off = brokenOff(broken, language);
   if (!off) return null;
+  const said = broken.slice(0, off.from);
+  const about = said.trim() ? said : (earlier ?? "");
+  /* A weak "no" is as often an answer, or the end of one finding in a row. */
+  if (off.weak && (ASKED.test(about) || beginsLike(about, next, language))) return null;
   const end = firstSentence(next);
   const first = tokens(next.slice(0, end), language)[0];
   /* A new line starts with a capital: "bis zum 12., Korrektur." "Zum 14. November." */
@@ -465,7 +510,8 @@ export function carriedOver(broken: string, next: string, earlier: string | null
   if (!taken) return null;
   const right = taken.earlier ?? taken.text;
   /* Nothing kept of the first line: the second then has to say the same thing again, not go on to the next one. */
-  if (fold(right) === fold(words) && sourceShare([...evidenceTerms(broken.slice(0, off.from))], [words]) < 0.5) return null;
+  if (fold(right) === fold(words) && sourceShare([...evidenceTerms(said)], [words]) < 0.5) return null;
+  if (!wordForWord(taken.earlier === undefined ? said : earlier!, right, language, first?.kind === "number")) return null;
   return { right, rest: next.slice(end).trim() };
 }
 
