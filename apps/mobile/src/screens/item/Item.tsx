@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -7,7 +7,7 @@ import { Icon, MIN_TOUCH } from "@inborn/ui";
 import { cleanLines, clock, formOf, FORMS, isDictated, isPaper, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type LearnedWord, type Recording, type TranscriptLine } from "@inborn/core";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
-import { Button, Segmented } from "../../components/shell/primitives";
+import { Button } from "../../components/shell/primitives";
 import { Header } from "../../components/shell/Screen";
 import { readsPhotos } from "../../documents/extract";
 import { afterSheetClose } from "../../lib/sheetHandover";
@@ -30,7 +30,6 @@ import { Card } from "./Card";
 import { Document } from "./Document";
 import { DownloadCard } from "./DownloadCard";
 import { FolderSheet } from "./FolderSheet";
-import { FormChips } from "./FormChips";
 import { FormsSheet } from "./FormsSheet";
 import { HeaderButton } from "./HeaderButton";
 import { ItemMenu } from "./Menu";
@@ -39,6 +38,7 @@ import { PlayerBar } from "./PlayerBar";
 import { ShareSheet } from "./ShareSheet";
 import { StatusCard } from "./StatusCard";
 import { Transcript } from "./Transcript";
+import { ViewChips, type ItemView } from "./ViewChips";
 import { lockedMinutes, statusOf } from "./status";
 import { WordSheet } from "./WordSheet";
 
@@ -69,9 +69,6 @@ interface ItemProps {
   spoken: boolean;
 }
 
-/** What was made of it, or every word as it was said. */
-type Tab = "made" | "text";
-
 function Item({ service, state, row, written, line, spoken }: ItemProps) {
   const theme = useTheme();
   const type = useType();
@@ -88,12 +85,11 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
   const listener = useListener(own ? row.language : null);
   const player = usePlayer(row.audio ? service.path(row.audio) : null, row.durationMs);
   const { prefs, updatePrefs } = useAppServices();
-  const [tab, setTab] = useState<Tab>(line === null || (dictated && !spoken) ? "made" : "text");
-  /* A search result is a sentence: it is shown in the text, not in a document made of it. */
-  const [picked, setPicked] = useState<FormId | "base" | null>(line === null ? null : "base");
+  /* Until one is chosen the newest document is shown. A search result is a sentence: it is shown in the text, not in a document made of it. */
+  const [view, setView] = useState<ItemView | null>(line === null ? null : dictated && !spoken ? "base" : "text");
   const [marked, setMarked] = useState(line);
-  /* Notes that arrive meanwhile are a tab further; they do not take the text away from whoever reads or corrects it. */
-  const stay = useCallback(() => setTab("text"), []);
+  /* Notes that arrive meanwhile are a step further; they do not take the text away from whoever reads or corrects it. */
+  const stay = useCallback(() => setView("text"), []);
   const [sheet, setSheet] = useState<"ask" | "share" | "menu" | "forms" | "folder" | null>(null);
   const [word, setWord] = useState<LearnedWord | null>(null);
   /* The sheet the correction was typed in is still closing. */
@@ -127,7 +123,7 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
       setMarked(l.no);
       const page = pageAt(l.startMs);
       if (pages?.shown(page)) pages.open(page, l.no);
-      else setTab("text");
+      else setView("text");
     },
     [player, row.audio, pages],
   );
@@ -137,22 +133,20 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
   };
 
   const forms = written?.forms ?? [];
-  const form = picked === "base" ? null : (forms.find((f) => f.form === picked) ?? forms.at(-1) ?? null);
+  const form = view === "base" || view === "text" ? null : (forms.find((f) => f.form === view) ?? forms.at(-1) ?? null);
   const missing = paper || writer.kind === "none" || !lines.length ? [] : FORMS.filter((f) => !forms.some((x) => x.form === f.id));
   const make = (id: FormId) => {
     closeSheet();
-    setTab("made");
-    setPicked(id);
+    setView(id);
     if (row.origin === "dictation" && prefs.dictationForm === null) updatePrefs({ dictationForm: id });
     void service.askForm(row.id, id);
   };
 
   const noted = !!written?.notes || !!written?.draft?.parts.length;
   const tabbed = dictated ? !!lines.length : noted || !!forms.length;
-  const made = tabbed && tab === "made";
+  const made = tabbed && view !== "text";
   /* Sharing, writing again and deleting are about what is on the screen. */
   const shownForm = made ? form : null;
-  const base = t(dictated ? "form.clean" : "item.notes");
   const clean = useMemo(() => (dictated ? cleanLines(lines, row.language) : lines), [dictated, lines, row.language]);
   const status = statusOf(row, written, state, itemTier, writer);
   /* What the model wrote does not follow a correction by itself; a dictation shows the corrected sentences themselves. */
@@ -209,7 +203,17 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
       {offersWriter ? ears : null}
     </>
   );
-  const page = { row, player, top, end, onLine: show };
+  const views: { id: ItemView; label: string }[] = [
+    ...[...forms].reverse().map((f) => ({ id: f.form, label: t(`form.${f.form}`) })),
+    ...(dictated || noted ? [{ id: "base" as const, label: t(dictated ? "form.clean" : "item.notes") }] : []),
+    { id: "text", label: t(paper ? "item.paper.text" : dictated ? "item.asSpoken" : "item.section.transcript") },
+  ];
+  const shown: ItemView = !made ? "text" : (form?.form ?? "base");
+  /* Text that slides under the controls needs an edge to slide under. */
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => setScrolled(false), [shown]);
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => setScrolled(e.nativeEvent.contentOffset.y > 4), []);
+  const page = { row, player, top, end, onLine: show, onScroll };
 
   return (
     <View testID="item" style={[styles.flex, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
@@ -222,23 +226,12 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
         }
       />
       <BannerSpacer />
-      <View style={[styles.fixed, { maxWidth }]}>
-        {row.audio ? <PlayerBar player={player} peaks={row.peaks} /> : null}
-        {tabbed ? (
-          <Segmented
-            testID="item-tabs"
-            options={[
-              { value: "made", label: forms.length ? t("item.document") : base },
-              { value: "text", label: t(paper ? "item.paper.text" : dictated ? "item.asSpoken" : "item.section.transcript") },
-            ]}
-            value={tab}
-            onChange={setTab}
-          />
-        ) : null}
-        {made && dictated && !forms.length && missing.length ? <Button testID="make-form" variant="secondary" title={t("form.make")} onPress={() => setSheet("forms")} /> : null}
-        {made && (forms.length || (!dictated && missing.length)) ? (
-          <FormChips base={base} forms={forms.map((f) => f.form)} shown={form?.form ?? null} onShow={(f) => setPicked(f ?? "base")} onMore={missing.length ? () => setSheet("forms") : undefined} />
-        ) : null}
+      <View style={[styles.controls, { borderBottomColor: scrolled ? theme.border : "transparent" }]}>
+        <View style={[styles.fixed, { maxWidth }]}>
+          {row.audio ? <PlayerBar player={player} peaks={row.peaks} /> : null}
+          {tabbed ? <ViewChips views={views} shown={shown} onShow={setView} onMore={forms.length && missing.length ? () => setSheet("forms") : undefined} /> : null}
+          {tabbed && !forms.length && missing.length ? <Button testID="make-form" variant="secondary" title={t("form.make")} onPress={() => setSheet("forms")} /> : null}
+        </View>
       </View>
       <View style={styles.flex}>
         {!made ? (
@@ -293,7 +286,8 @@ function useCutShort(service: RecordingsService, state: RecordingsState, id: str
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  fixed: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
+  controls: { borderBottomWidth: StyleSheet.hairlineWidth },
+  fixed: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 8, gap: 6 },
   head: { gap: 4 },
   folder: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", maxWidth: "100%", gap: 6, minHeight: MIN_TOUCH },
   shrink: { flexShrink: 1 },

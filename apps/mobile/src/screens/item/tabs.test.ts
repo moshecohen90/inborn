@@ -10,6 +10,6 @@ it("a document that was not written yet is neither shared nor offered in the men
 });
 
 it("using a version of a sentence keeps the reader on the text", () => {
-  expect(item).toContain('const stay = useCallback(() => setTab("text"), [])');
+  expect(item).toContain('const stay = useCallback(() => setView("text"), [])');
   expect(item).toContain("onUse={stay}");
 });

@@ -1,5 +1,5 @@
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewProps } from "react-native";
 import { useTranslation } from "react-i18next";
 import { isPaper, leftOut, mergeItems, type NoteItem, type NoteKind, type Recording, type TranscriptLine } from "@inborn/core";
 import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
@@ -30,6 +30,7 @@ interface Props {
   top: ReactNode;
   end: ReactNode;
   onLine: (line: TranscriptLine) => void;
+  onScroll: ScrollViewProps["onScroll"];
   onTick: (itemId: string, done: boolean) => void;
   onDrop: (itemId: string) => void;
   onRight: (itemId: string) => void;
@@ -38,7 +39,7 @@ interface Props {
 export const sectionKey = (paper: boolean, kind: NoteKind | "summary"): string => `item.${paper ? "paper" : "section"}.${kind === "summary" ? kind : `${kind}s`}`;
 
 /** What came of it, what to do and by when, each beside the sentence it was taken from. */
-export function Notes({ row, written, player, top, end, onLine, onTick, onDrop, onRight }: Props) {
+export function Notes({ row, written, player, top, end, onLine, onScroll, onTick, onDrop, onRight }: Props) {
   const theme = useTheme();
   const type = useType();
   const maxWidth = useContentMaxWidth();
@@ -54,7 +55,7 @@ export function Notes({ row, written, player, top, end, onLine, onTick, onDrop, 
   const left = useMemo(() => (paper || !notes ? [] : leftOut(lines, notes)), [paper, notes, lines]);
   const foldable = !paper && row.durationMs >= FOLD_MS;
   return (
-    <ScrollView testID="item-notes" contentContainerStyle={[styles.page, { maxWidth }]}>
+    <ScrollView testID="item-notes" onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={[styles.page, { maxWidth }]}>
       {top}
       {notes?.summary ? (
         <View style={styles.section}>
@@ -181,7 +182,7 @@ export function PlayedQuote({ line, place, player, onLine }: { line: TranscriptL
 }
 
 const styles = StyleSheet.create({
-  page: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 24, gap: 24 },
+  page: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 24 },
   section: { gap: 14 },
   fold: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: MIN_TOUCH },
   note: { flexDirection: "row", gap: 12 },

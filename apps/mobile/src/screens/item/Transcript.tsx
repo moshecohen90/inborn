@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View, type ScrollViewProps } from "react-native";
 import { useTranslation } from "react-i18next";
 import { lineAt, pageAt, type Recording, type TranscriptLine } from "@inborn/core";
 import { SheetItem } from "../../components/chat/Sheet";
@@ -25,6 +25,7 @@ interface Props {
   top: ReactNode;
   end: ReactNode;
   onLine: (line: TranscriptLine) => void;
+  onScroll: ScrollViewProps["onScroll"];
   /** Left out where the text is only to be read. */
   onCorrect?: (no: number, text: string) => Promise<unknown>;
   /** The clean text of a dictation: no minutes, doubtful sentences underlined, and any sentence can be taken out. */
@@ -41,7 +42,7 @@ export interface ItemPages {
 }
 
 /** Every word, in step with the sound: a tap on a sentence plays it or shows it on its page, a long press puts it right. */
-export function Transcript({ row, lines, player, marked, top, end, onLine, onCorrect, onStrike, pages, onUse }: Props) {
+export function Transcript({ row, lines, player, marked, top, end, onLine, onScroll, onCorrect, onStrike, pages, onUse }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const type = useType();
@@ -104,6 +105,8 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
         }
         ListFooterComponent={<View style={styles.end}>{end}</View>}
         renderItem={renderItem}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
         onScrollBeginDrag={() => {
           follow.current = false;
           onUse?.();
@@ -178,7 +181,7 @@ const Block = memo(function Block({ block, active, prose, pages, onLine, onEdit 
 });
 
 const styles = StyleSheet.create({
-  page: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 24 },
+  page: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
   top: { gap: 24, paddingBottom: 24 },
   end: { gap: 16 },
   block: { gap: 4, paddingBottom: 18 },

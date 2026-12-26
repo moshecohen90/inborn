@@ -189,7 +189,7 @@ export function Home() {
         <ScrollView testID="folders" horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.chipRow} contentContainerStyle={styles.chips}>
           <Chip testID="folder-all" label={t("folder.all")} on={!folder} onPress={() => setOpened(null)} />
           {shown.map((f) => (
-            <Chip key={f} testID={`folder-${f}`} label={f} on={f === folder} onPress={() => setOpened(f)} />
+            <Chip key={f} testID={`folder-${f}`} label={f} maxWidth={220} on={f === folder} onPress={() => setOpened(f)} />
           ))}
           {folders.length > shown.length ? <Chip testID="folder-more" label={t("chats.more")} onPress={() => setPicking({ open: true, id: null })} /> : null}
         </ScrollView>

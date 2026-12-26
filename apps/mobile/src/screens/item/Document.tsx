@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewProps } from "react-native";
 import { useTranslation } from "react-i18next";
 import { formOf, isDictated, UNPLACED, type FormItem, type Recording, type RecordingForm, type TranscriptLine } from "@inborn/core";
 import { SheetItem } from "../../components/chat/Sheet";
@@ -28,6 +28,7 @@ interface Props {
   top: ReactNode;
   end: ReactNode;
   onLine: (line: TranscriptLine) => void;
+  onScroll: ScrollViewProps["onScroll"];
   /** null takes the sentence out. */
   onEdit: (itemId: string, change: Change) => Promise<unknown>;
 }
@@ -35,7 +36,7 @@ interface Props {
 export const formSectionKey = (form: string, section: string): string => (section === UNPLACED ? "form.other" : `form.${form}.${section}`);
 
 /** What was said, under the headings of the document it was made into: a draft to check against the sound. */
-export function Document({ row, form, lines, player, top, end, onLine, onEdit }: Props) {
+export function Document({ row, form, lines, player, top, end, onLine, onScroll, onEdit }: Props) {
   const theme = useTheme();
   const type = useType();
   const maxWidth = useContentMaxWidth();
@@ -59,7 +60,7 @@ export function Document({ row, form, lines, player, top, end, onLine, onEdit }:
     return dictated ? said.filter((l) => i.check && l.text !== i.text) : said.slice(0, QUOTES);
   };
   return (
-    <ScrollView testID="item-document" contentContainerStyle={[styles.page, { maxWidth }]}>
+    <ScrollView testID="item-document" onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={[styles.page, { maxWidth }]}>
       {top}
       {form.coveredMs > 0 ? (
         <>
@@ -116,7 +117,7 @@ export function Document({ row, form, lines, player, top, end, onLine, onEdit }:
 }
 
 const styles = StyleSheet.create({
-  page: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 24, gap: 24 },
+  page: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 24 },
   notice: { gap: 4 },
   section: { gap: 10 },
   item: { gap: 6 },
