@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compactGrammar } from "../src/llm/grammar";
-import { cleanByCode, cleanLines, FORMS, formOf, paragraphs, placeByName, placeDictation, placeSchema, plainTidy, readForm, talkFormSchema, titleFrom, writeTalkForm, type FormId, type RecordingForm, type TranscriptLine } from "../src/recordings";
+import { cleanByCode, cleanLines, FORMS, formOf, lineKey, paragraphs, placeByName, placeDictation, placeSchema, plainTidy, readForm, talkFormSchema, titleFrom, writeTalkForm, type FormId, type RecordingForm, type TranscriptLine } from "../src/recordings";
+import { placeMessages, sectionOf } from "../src/recordings/filing";
 import { headingOf } from "../src/recordings/headings";
 
 const lines = (...texts: string[]): TranscriptLine[] => texts.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4000, text }));
@@ -65,24 +66,27 @@ describe("titleFrom", () => {
   });
 });
 
+/** What the model answers: a kind for each of these lines. */
+const filed = (said: readonly TranscriptLine[], kinds: Record<number, string>, title?: string) => JSON.stringify({ ...Object.fromEntries(said.filter((l) => kinds[l.no]).map((l) => [lineKey(l), kinds[l.no]])), ...(title && { title }) });
+
 describe("placeDictation", () => {
   const form = formOf("visit")!;
   const said = lines("Plan: start Amlodipine 5 milligrams.", "She has had headaches for two weeks.", "Blood pressure 160 over 95.", "OK.", "Her sister moved to Leeds in 2024.");
   it("sorts the speaker's own sentences and loses none of them", async () => {
     const out = await placeDictation(form, said, whole(said), {
       language: "en",
-      complete: async () => JSON.stringify({ 1: "plan", 2: "subjective", 3: "objective", 4: "other", 5: "other", title: "Headaches and blood pressure" }),
+      complete: async () => filed(said, { 1: "treatment", 2: "complaint", 3: "measured_or_seen", 4: "other", 5: "other" }, "Headaches and blood pressure"),
     });
     expect(out!.title).toBe("Headaches and blood pressure");
     expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 2], ["objective", 3], ["plan", 1], ["other", 5]]);
     expect(out!.items[2]!.text).toBe(said[0]!.text);
   });
   it("shows what could not be placed instead of dropping it", async () => {
-    const out = await placeDictation(form, said, whole(said), { language: "en", complete: async () => '{"2":"subjective"}' });
+    const out = await placeDictation(form, said, whole(said), { language: "en", complete: async () => filed(said, { 2: "complaint" }) });
     expect(out!.items.map((i) => i.lines[0])).toEqual([2, 1, 3, 5]);
   });
   it("is still a document when nothing in it could be placed", async () => {
-    const out = await placeDictation(form, said, whole(said), { language: "en", complete: async () => '{"1":"other","2":"other","3":"other","4":"other","5":"other","title":"Headaches"}' });
+    const out = await placeDictation(form, said, whole(said), { language: "en", complete: async () => filed(said, { 1: "other", 2: "other", 3: "other", 4: "other", 5: "other" }, "Headaches") });
     expect(out!.items.map((i) => i.section)).toEqual(["plan", "other", "other", "other"]);
   });
   it("gives nothing when the model gave nothing", async () => {
@@ -93,8 +97,8 @@ describe("placeDictation", () => {
     const asked: string[] = [];
     await placeDictation(form, long, whole(long), { language: "en", complete: async (m) => (asked.push(m[0]!.content as string), "{}") });
     expect(asked.length).toBeGreaterThan(1);
-    expect(asked.map((a) => a.includes("then title"))).toEqual(asked.map((_, i) => i === 0));
-    expect(asked[1]).toContain("The line before these was in other.");
+    expect(asked.map((a) => a.includes("Then a title"))).toEqual(asked.map((_, i) => i === 0));
+    expect(asked[1]).toContain("The line before these was other.");
   });
   it("tells a long dictation's later stretches where the one before ended", async () => {
     const long = lines(...Array.from({ length: 70 }, (_, i) => `Sentence number ${i + 1} about the lease and the rent.`));
@@ -103,10 +107,10 @@ describe("placeDictation", () => {
       language: "en",
       complete: async (m, schema) => {
         asked.push(m[0]!.content as string);
-        return JSON.stringify(Object.fromEntries((schema.required as string[]).map((k) => [k, k === "title" ? "Lease and rent" : "facts"])));
+        return JSON.stringify(Object.fromEntries((schema.required as string[]).map((k) => [k, k === "title" ? "Lease and rent" : "event"])));
       },
     });
-    expect([asked.length, asked[0]!.includes("title"), asked[1]!.includes("The line before these was in facts.")]).toEqual([2, true, true]);
+    expect([asked.length, asked[0]!.includes("title"), asked[1]!.includes("The line before these was event.")]).toEqual([2, true, true]);
     expect(out!.items).toHaveLength(70);
   });
 });
@@ -135,7 +139,7 @@ describe("sections named aloud", () => {
   });
   it("hold for the sentence that follows even when the model puts it elsewhere", async () => {
     const said = lines("Her knee hurts.", "Plan.", "She will see the physio.");
-    const out = await placeDictation(formOf("visit")!, said, whole(said), { language: "en", complete: async () => '{"1":"subjective","2":"other","3":"subjective","title":"Knee"}' });
+    const out = await placeDictation(formOf("visit")!, said, whole(said), { language: "en", complete: async () => filed(said, { 1: "complaint", 2: "other", 3: "complaint" }, "Knee") });
     expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 1], ["plan", 3]]);
   });
   it("are not printed twice", () => {
@@ -190,18 +194,37 @@ describe("a form as it is read", () => {
   });
 });
 
+it.each(["de", "en", "es", "fr", "ja", "ko", "pt", "zh"])("shows the model a filed dictation in %s for every form, with every kind of line in it", (language) => {
+  for (const form of FORMS) {
+    const [, asked, answered] = placeMessages(lines("x"), form, language);
+    const kinds = Object.values(JSON.parse(answered!.content) as Record<string, string>);
+    expect([form.id, kinds.length]).toEqual([form.id, asked!.content.split("\n").length]);
+    const known = (placeSchema(lines("x"), form, false).properties as Record<string, { enum: string[] }>)["1 x"]!.enum;
+    expect([form.id, [...new Set(kinds)].sort()]).toEqual([form.id, [...known].sort()]);
+    expect(new Set(kinds.map((k) => sectionOf(form, k)))).toEqual(new Set([...form.sections.map((s) => s.id), "other"]));
+  }
+});
+
 it("every form has sections of its own, and none is called like the place for the rest", () => {
   for (const f of FORMS) expect(new Set([...f.sections.map((s) => s.id), "other"]).size).toBe(f.sections.length + 1);
 });
 
 describe("the forms' answers as a grammar", () => {
   const said = lines("One.", "Two.");
-  it("asks for one section per line, by the line's own number", () => {
+  it("asks for one kind per line, by the line's own number and first words", () => {
     const g = compactGrammar(placeSchema(said, formOf("client")!, true));
-    expect(g).toContain(String.raw`"\"1\": "`);
+    expect(g).toContain(String.raw`"\"1 One.\": "`);
     expect(g).toContain(String.raw`", \"title\": "`);
-    for (const s of formOf("client")!.sections) expect(g).toContain(`"\\"${s.id}\\""`);
+    for (const kind of ["subject", "news", "we_will", "other"]) expect(g).toContain(`"\\"${kind}\\""`);
     /* A rule's name in the grammar may hold only letters, digits and dashes. */
+    for (const rule of g.split("\n")) expect(rule).toMatch(/^[a-zA-Z0-9-]+ ::= \S/);
+  });
+  it("holds whatever a line begins with, and never two rules of one name", () => {
+    const g = compactGrammar(placeSchema(lines('He said "no" \\ then left.', "敷金返還の件で、今朝、電話で打ち合わせた。", "", "1 2 3 4"), formOf("attendance")!, true));
+    expect(g).toContain(String.raw`"\"1 He said no then\": "`);
+    expect(g).toContain(String.raw`", \"2 敷金返還の件で、\": "`);
+    const names = g.split("\n").map((r) => r.split(" ::= ")[0]);
+    expect(new Set(names).size).toBe(names.length);
     for (const rule of g.split("\n")) expect(rule).toMatch(/^[a-zA-Z0-9-]+ ::= \S/);
   });
   it("lets a conversation's form name only its own lines", () => {

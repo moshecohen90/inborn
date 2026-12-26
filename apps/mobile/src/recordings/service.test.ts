@@ -825,7 +825,7 @@ describe("RecordingsService", () => {
   });
 
   const SAID = ["The client called about the flat.", "I told her to keep the deposit letter."];
-  const PLACED = JSON.stringify({ 1: "facts", 2: "advice", title: "Deposit on the flat" });
+  const PLACED = JSON.stringify({ "1 The client called about": "event", "2 I told her to": "lawyer_explained", title: "Deposit on the flat" });
 
   it("files a dictation in the form it was spoken for, in the speaker's own words", async () => {
     const p = phone();
