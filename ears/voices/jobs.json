@@ -1,0 +1,159 @@
+{
+ "de-doctor": {
+  "ref": "de-doctor-3.wav",
+  "ref_text": "So, das war der letzte Patient vor der Mittagspause. Ich halte das jetzt kurz fest, und danach rufe ich im Labor an.",
+  "lang": "German",
+  "seeds": [
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38
+  ],
+  "paras": {
+   "2i": "Außen am Knöchel Schwellung und Bluterguss. Druckschmerz vorne am Gelenk, kein Druckschmerz am Knochen. Er geht vier Schritte ohne Hilfe. Das Gelenk ist stabil, Durchblutung und Gefühl am Fuß sind in Ordnung."
+  }
+ },
+ "fr-doctor": {
+  "ref": "fr-doctor-2.wav",
+  "ref_text": "Voilà, c'était le dernier patient avant la pause. Je note cela tout de suite, et ensuite je rappelle le laboratoire.",
+  "lang": "French",
+  "seeds": [
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38
+  ],
+  "paras": {
+   "2i": "À l'examen, gonflement et hématome sur le côté externe. Il a mal quand j'appuie en avant de la malléole, mais pas sur l'os. Il fait quatre pas sans aide. La cheville est stable. Le pouls et la sensibilité du pied sont normaux."
+  }
+ },
+ "pt-BR-doctor": {
+  "ref": "pt-BR-doctor-1.wav",
+  "ref_text": "Pronto, esse foi o último paciente antes do almoço. Vou registrar isso agora e depois ligo para o laboratório.",
+  "lang": "Portuguese",
+  "seeds": [
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38
+  ],
+  "paras": {
+   "6i": "Faltou uma coisa da história. Ele tem alergia à dipirona, com coceira no corpo. O pai teve um infarto aos sessenta e cinco anos. Não fuma."
+  }
+ },
+ "ko-lawyer": {
+  "ref": "ko-lawyer-3.wav",
+  "ref_text": "지금 자료를 앞에 두고 있습니다. 오늘 오전에 만났으니, 잊기 전에 바로 기록해 두겠습니다.",
+  "lang": "Korean",
+  "seeds": [
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38
+  ],
+  "paras": {
+   "1i": "상담 기록입니다. 한지영 씨와 11월 9일 사무실에서 40분 상담했습니다. 새 사건이고, 보증금을 돌려받는 사건입니다. 상대방은 집주인 박동수 씨입니다.",
+   "2i": "사는 집은 수원에 있는 아파트이고, 2022년 10월부터 빌렸습니다. 보증금은 3천만 원, 아니, 5천만 원이고, 월세는 60만 원입니다. 계약은 10월 31일에 끝났는데, 집주인은 새 세입자가 들어와야 돈을 줄 수 있다고 합니다."
+  }
+ },
+ "ja-doctor": {
+  "ref": "ja-doctor-1.wav",
+  "ref_text": "はい、午前の診察はこれで終わりです。いまのうちに記録して、そのあと検査室に電話します。",
+  "lang": "Japanese",
+  "seeds": [
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38
+  ],
+  "paras": {
+   "1i": "山本一郎さん、六十二歳。高血圧の治療で通院中です。家で測ると、朝はだいたい百五十の九十くらいだそうです。ときどき、朝に頭が重いとのことです。胸の痛みや息切れはありません。",
+   "4i": "評価です。高血圧症で、まだ目標まで下がっていません。",
+   "5i": "計画です。アムロジピンを2.5ミリグラムから5ミリグラムに増やします。飲むのは一日一回、朝です。今日、血液検査で腎臓の働きとカリウムを調べます。家での測定は、朝と夜、続けてもらいます。",
+   "6i": "病歴に追加します。ペニシリンで発疹が出たことがあります。お父さんは六十五歳で脳梗塞になりました。たばこは吸いません。",
+   "7i": "次の診察は四週間後です。血圧の記録を持ってきてもらいます。"
+  }
+ },
+ "ja-lawyer": {
+  "ref": "ja-lawyer-3.wav",
+  "ref_text": "いま手元に資料があります。今朝お会いしたばかりなので、忘れないうちに記録しておきます。",
+  "lang": "Japanese",
+  "seeds": [
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38
+  ],
+  "paras": {
+   "1i": "相談記録です。佐藤さんと、十一月九日に、事務所で四十分話しました。新しい案件です。アパートの敷金を返してもらいたいとのことです。相手方は、貸主の田中健一さんです。",
+   "3i": "貸主は、壁紙を張り替えたので、敷金は返せないと言ってきました。佐藤さんはたばこを吸わず、壁に傷もつけていません。"
+  }
+ },
+ "zh-Hant-doctor": {
+  "ref": "zh-Hant-doctor-4.wav",
+  "ref_text": "好，早上的門診到這裡結束。我先把這個病人的狀況記下來，等一下再打電話給檢驗室。",
+  "lang": "Chinese",
+  "seeds": [
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38
+  ],
+  "paras": {
+   "1i": "張志強先生，六十一歲，今天來追蹤血壓。他在家裡測量，早上的收縮壓大概一百五十。偶爾早上會頭痛。沒有胸痛，呼吸也很順暢。",
+   "1j": "張志強先生，六十一歲，今天來追蹤血壓。他在家裡測量，早上的血壓大概是一百五十、九十。偶爾早上會頭痛。沒有胸痛，呼吸也很順暢。",
+   "3i": "今天第一次測量，收縮壓一百五十四。第二次測量，收縮壓一百四十八。心跳每分鐘七十六下，很規律。體重六十八，抱歉，七十一公斤。肺部聽起來正常，心臟沒有雜音。",
+   "3j": "今天第一次測量，血壓是一百五十四、九十二。第二次測量，血壓是一百四十八、九十。心跳每分鐘七十六下，很規律。體重六十八，抱歉，七十一公斤。肺部聽起來正常，心臟沒有雜音。",
+   "6i": "過去病史再補充一點。他對花生過敏。他爸爸六十五歲的時候中風。他不抽菸。"
+  }
+ },
+ "zh-Hant-lawyer": {
+  "ref": "zh-Hant-lawyer-4.wav",
+  "ref_text": "我現在手邊就有這份資料。今天早上剛見過面，趁還記得清楚，先把內容記下來。",
+  "lang": "Chinese",
+  "seeds": [
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38
+  ],
+  "paras": {
+   "1i": "諮詢紀錄。今天和黃淑芬小姐見面，十一月九號，在事務所談了四十分鐘。這是新的案件。黃小姐想把租房子的押金拿回來。對方是以前的房東，陳國華先生。",
+   "1j": "諮詢紀錄。今天見了黃淑芬小姐，十一月九號，在事務所談了四十分鐘。這是新的案件。黃小姐想把租房子的押金拿回來。對方是以前的房東，陳國華先生。",
+   "2i": "黃小姐從2023年3月到今年九月底，在台北租了一間公寓。租金每個月一萬八千元。押金是三萬四千元，抱歉，三萬六千元。押金是用轉帳付的。",
+   "3i": "房東說，牆壁要重新粉刷，所以押金全部不退。黃小姐說，牆壁只有正常使用的痕跡，她沒有打洞，也沒有養寵物。"
+  }
+ }
+}

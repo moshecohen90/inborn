@@ -1,0 +1,21 @@
+{
+ "fr-doctor": {
+  "ref": "fr-doctor-2.wav",
+  "ref_text": "Voilà, c'était le dernier patient avant la pause. Je note cela tout de suite, et ensuite je rappelle le laboratoire.",
+  "lang": "French",
+  "seeds": [
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18
+  ],
+  "paras": {
+   "6c": "Arrêt de travail de trois jours. Je le revois dans une semaine, ou avant s'il n'arrive plus à marcher.",
+   "6d": "Arrêt de travail de trois jours. Je le revois dans une semaine, ou avant si la douleur l'empêche de marcher."
+  }
+ }
+}

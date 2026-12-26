@@ -1,0 +1,46 @@
+name: samples
+on:
+  push:
+    branches: [relaunch-ears]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  samples:
+    strategy: { fail-fast: false, matrix: { decoder: [dec8] } }
+    env: { DECODER: "${{ matrix.decoder }}.gguf" }
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4 }
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg cmake build-essential
+      - uses: actions/cache@v4
+        with: { path: models, key: ears-models-2 }
+      - run: |
+          mkdir -p models && cd models
+          get() { [ -f "$1" ] || curl -fsSL --retry 5 -o "$1" "$2"; }
+          get engine.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13679/llama-b13679-bin-ubuntu-arm64.tar.gz
+          H=https://huggingface.co
+          get dec4.gguf $H/ggml-org/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2.0-nano-Q4_K_M.gguf
+          get dec8.gguf $H/ggml-org/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2.0-nano-Q8_0.gguf
+          get enc8.gguf $H/ggml-org/cohere-transcribe-2.0-nano-GGUF/resolve/main/mmproj-cohere-transcribe-2.0-nano-Q8_0.gguf
+          get writer.gguf $H/prism-ml/Ternary-Bonsai-2-4B-gguf/resolve/main/Ternary-Bonsai-2-4B-Q2_0.gguf
+          get vad.bin $H/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin
+          echo "1a9c91079c10384b5ad18241e50f1cb27e546dd3f5f351cce790170c9bf27801  engine.tgz
+          06cc8df4a3f2d942a55f90120b2091003933d8d79f5a5daa4e1b77edc3691161  dec4.gguf
+          f74c2d3aad7fd4d21a35d4f073c52f773174f23f08e45714310defbc5ca711b7  dec8.gguf
+          8d63b09ac86cea21f190e35a3e7dabd0a1357499590fa9c7984c6e72c51ef90c  enc8.gguf
+          64a5183b44921bdb5ac4a6f5f92007821d6ebe5c66997d3c147fd214ab9433d4  writer.gguf
+          2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987  vad.bin" | sed 's/^ *//' | sha256sum -c
+          ls -l; mkdir -p ../engine && tar -xzf engine.tgz -C ../engine --strip-components=1
+      - run: |
+          git init -q wcpp && cd wcpp && git fetch -q --depth 1 https://github.com/ggml-org/whisper.cpp c331e9ca30b539cb5104150cabd654b6d6cd011c && git checkout -q FETCH_HEAD
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF > /dev/null && cmake --build build -j 4 --target whisper-vad-speech-segments 2>&1 | tail -3 || cmake --build build -j 4 2>&1 | tail -5
+          ls build/bin
+      - run: SEEDS=100,101,102,103,104 node ears/samples.mjs
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with: { name: "samples-${{ matrix.decoder }}", path: "out/*", retention-days: 7 }
+
