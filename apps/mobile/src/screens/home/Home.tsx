@@ -142,7 +142,7 @@ export function Home() {
           <Text accessibilityRole="header" style={[type.display, styles.centred, { color: theme.text }]}>
             {t("home.headline")}
           </Text>
-          <Text style={[type.body, styles.centred, { color: theme.text2 }]}>{t("home.sub")}</Text>
+          <Text style={[type.body, styles.centred, styles.sub, { color: theme.text2 }]}>{t("home.sub")}</Text>
         </View>
       ) : null}
       {live ? <LiveRecording paused={live.paused} onPress={() => router.push("/recording")} /> : <RecordButton size={fresh ? 120 : 88} label={t("home.dictate")} onPress={() => flow.begin("dictation")} />}
@@ -225,7 +225,7 @@ export function Home() {
         contentContainerStyle={[styles.list, column]}
       />
       {/* The one number every private app should be able to show; it opens the proof. */}
-      <Pressable testID="open-proof" accessibilityRole="button" onPress={() => router.push("/proof")} style={[styles.footer, { borderTopColor: theme.border, paddingBottom: insets.bottom }]}>
+      <Pressable testID="open-proof" accessibilityRole="button" onPress={() => router.push("/proof")} style={[styles.footer, { borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 12) }]}>
         <Text style={[type.mono, { color: theme.text3 }]}>{t("home.sent", { sent: meter.measured ? formatBytes(meter.out) : t("storage.durable.state.unknown") })}</Text>
       </Pressable>
       {pending || notDeleted ? (
@@ -369,6 +369,7 @@ const styles = StyleSheet.create({
   top: { gap: 20, paddingTop: 24 },
   intro: { gap: 8 },
   centred: { textAlign: "center" },
+  sub: { maxWidth: 480, alignSelf: "center" },
   pills: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: MIN_TOUCH, maxWidth: "100%", paddingHorizontal: 16, borderWidth: 1, borderRadius: radius.pill },
   pillText: { flexShrink: 1 },

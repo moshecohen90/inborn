@@ -680,7 +680,7 @@
   "export.facts": "記憶",
   "export.personas": "角色",
   "about.technical": "技術細節",
-  "home.headline": "用說的寫紀錄，內容不外流。",
+  "home.headline": "用說的寫紀錄，\n內容不外流。",
   "home.sub": "口述、錄音或掃描。Inborn 在{device, select, phone {這支手機} tablet {這台平板} computer {這台電腦} other {這台裝置}}上寫成文字，除非你自己傳送，否則不會離開這裡。",
   "home.airplane": "飛航模式也能用",
   "home.sent": "傳送到網際網路：{sent}",

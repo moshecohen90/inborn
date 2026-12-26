@@ -680,7 +680,7 @@
   "export.facts": "기억",
   "export.personas": "페르소나",
   "about.technical": "기술 정보",
-  "home.headline": "말로 남기는 기록. 밖으로 나가지 않아요.",
+  "home.headline": "말로 남기는 기록.\n밖으로 나가지 않아요.",
   "home.sub": "말하거나, 녹음하거나, 서류를 찍으세요. Inborn이 {device, select, phone {이 휴대폰} tablet {이 태블릿} computer {이 컴퓨터} other {이 기기}} 안에서 글로 정리하고, 직접 보내기 전에는 아무것도 밖으로 나가지 않아요.",
   "home.airplane": "비행기 모드에서도 돼요",
   "home.sent": "인터넷으로 보낸 데이터: {sent}",

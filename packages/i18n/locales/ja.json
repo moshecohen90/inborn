@@ -680,7 +680,7 @@
   "export.facts": "記憶",
   "export.personas": "ペルソナ",
   "about.technical": "技術情報",
-  "home.headline": "話すだけで記録に。内容は外に出ません。",
+  "home.headline": "話すだけで記録に。\n内容は外に出ません。",
   "home.sub": "話す、録音する、書類を撮る。Inbornが{device, select, phone {このスマホ} tablet {このタブレット} computer {このパソコン} other {このデバイス}}の中で文章にします。自分で送らないかぎり、外には出ません。",
   "home.airplane": "機内モードでも使えます",
   "home.sent": "インターネットへの送信: {sent}",
