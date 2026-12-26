@@ -2,20 +2,14 @@ name: walk
 # Started by hand: the QA build walked in an emulator. tour = a picture of every screen, day and night; live = the whole
 # chain with the real models; store = the captures design/store/compose.mjs turns into the store pictures.
 on:
-  workflow_dispatch:
-    inputs:
-      walk: { type: choice, options: [tour, live, store], default: tour }
-      names:
-        description: 'Which walks, as JSON; empty = all. tour: ["en","de-large","en-tablet"], live: ["en-doctor"], store: ["en"]'
-        type: string
-        default: ""
-      apk_run: { description: "Use the builds of this earlier run", type: string, default: "" }
+  push:
+    branches: [relaunch-store]
 permissions: { contents: read, actions: read }
 jobs:
   apk:
-    if: ${{ !inputs.apk_run }}
+    if: ${{ !'51976481518' }}
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { kind: "${{ fromJSON(inputs.walk == 'tour' && '[\"plain\"]' || '[\"plain\",\"avx2\"]') }}" } }
+    strategy: { fail-fast: false, matrix: { kind: "${{ fromJSON('store' == 'tour' && '[\"plain\"]' || '[\"plain\",\"avx2\"]') }}" } }
     env: { APP_VARIANT: development, EXPO_PUBLIC_QA: "1", EXPO_PUBLIC_DEV_RAM_GB: "8" }
     steps:
       - uses: actions/checkout@v4
@@ -47,22 +41,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: ${{ fromJSON(inputs.names || (inputs.walk == 'tour' && '["en","de","es","fr","ja","ko","pt-BR","zh-Hant","de-large","en-tablet"]' || inputs.walk == 'live' && '["en-doctor","en-lawyer","de-lawyer","ja-doctor"]' || '["en","de","es","fr","ja","ko","pt-BR","zh-Hant"]')) }}
+        name: ${{ fromJSON('["ja","ko","pt-BR","zh-Hant"]' || ('store' == 'tour' && '["en","de","es","fr","ja","ko","pt-BR","zh-Hant","de-large","en-tablet"]' || 'store' == 'live' && '["en-doctor","en-lawyer","de-lawyer","ja-doctor"]' || '["en","de","es","fr","ja","ko","pt-BR","zh-Hant"]')) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20.19.4 }
       - uses: actions/download-artifact@v4
-        with: { pattern: "apk-*", path: apk, run-id: "${{ inputs.apk_run || github.run_id }}", github-token: "${{ github.token }}" }
+        with: { pattern: "apk-*", path: apk, run-id: "${{ '51976481518' || github.run_id }}", github-token: "${{ github.token }}" }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo apt-get update -q && sudo apt-get install -yq ffmpeg imagemagick
           for k in plain avx2; do find apk/apk-$k -name '*.apk' -exec mv {} $k.apk \; || true; done; ls -l *.apk
-      - if: ${{ inputs.walk != 'tour' }}
+      - if: ${{ 'store' != 'tour' }}
         uses: actions/cache@v4
         with: { path: models, key: live-models-1 }
-      - if: ${{ inputs.walk != 'tour' }}
+      - if: ${{ 'store' != 'tour' }}
         run: |
           mkdir -p models && cd models
           get() { [ -f "$1" ] || curl -fsSL --retry 5 -o "$1" "https://huggingface.co/$2/resolve/main/$1"; }
@@ -86,15 +80,15 @@ jobs:
           disk-size: 14G
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -no-audio -qemu -cpu host
           script: |
-            node design/store/walk/${{ inputs.walk }}.mjs "${{ matrix.name }}"
+            node design/store/walk/store.mjs "${{ matrix.name }}"
             killall -INT crashpad_handler || true
-      - if: ${{ always() && inputs.walk == 'tour' }}
+      - if: ${{ always() && 'store' == 'tour' }}
         run: |
           mkdir -p sheets && cd shots
           for t in light dark; do montage -label '%t' *-$t-*.png -tile 6x3 -geometry 400x+8+8 -background '#888' ../sheets/${{ matrix.name }}-$t.jpg || true; done
-      - if: ${{ always() && inputs.walk == 'tour' }}
+      - if: ${{ always() && 'store' == 'tour' }}
         uses: actions/upload-artifact@v4
         with: { name: "sheets-${{ matrix.name }}", path: sheets, retention-days: 7 }
       - if: ${{ always() }}
         uses: actions/upload-artifact@v4
-        with: { name: "${{ inputs.walk }}-${{ matrix.name }}", path: shots, retention-days: 7 }
+        with: { name: "store-${{ matrix.name }}", path: shots, retention-days: 7 }
