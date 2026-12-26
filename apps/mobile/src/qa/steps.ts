@@ -7,7 +7,8 @@
 export type Tier = "free" | "pro";
 
 export type Step =
-  | { op: "press"; testID: string }
+  /** `long` is a finger that stays: the line and row menus open that way. */
+  | { op: "press"; testID: string; long?: boolean }
   | { op: "type"; testID: string; text: string }
   | { op: "send" }
   | { op: "waitFor"; testID?: string; text?: string; gone?: boolean; timeoutMs?: number }
@@ -42,7 +43,7 @@ export interface NodeValue {
 
 /** Everything the interpreter is allowed to touch. The native runtime supplies one; a test supplies a fake. */
 export interface Surface {
-  press: (testID: string) => string;
+  press: (testID: string, long?: boolean) => string;
   type: (testID: string, text: string) => void;
   read: (testID: string) => NodeValue | null;
   screenText: () => string;
@@ -123,7 +124,7 @@ async function waitFor(surface: Surface, step: Extract<Step, { op: "waitFor" }>)
 async function runStep(surface: Surface, step: Step): Promise<Partial<StepResult>> {
   switch (step.op) {
     case "press": {
-      const detail = surface.press(step.testID);
+      const detail = surface.press(step.testID, step.long);
       await surface.sleep(SETTLE);
       return { detail };
     }

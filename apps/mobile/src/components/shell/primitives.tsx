@@ -184,6 +184,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
         return (
           <Pressable
             key={String(o.value)}
+            testID={testID && `${testID}-${o.value}`}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}

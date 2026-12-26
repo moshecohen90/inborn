@@ -114,9 +114,14 @@ export interface Action {
  * The handler a press should invoke. `Toggle`/`Row` carry the state in a prop and expect the flipped value, which
  * is why a press is not simply `onPress` — the Wi-Fi-only switch has no `onPress` at all.
  */
-export function actionOf(fiber: QaFiber): Action | null {
+export function actionOf(fiber: QaFiber, long = false): Action | null {
   if (isDisabled(fiber)) return null;
   const p = propsOf(fiber);
+  if (long) {
+    if (typeof p.onLongPress !== "function") return null;
+    const onLongPress = p.onLongPress as (event: unknown) => void;
+    return { kind: "onLongPress", run: () => onLongPress({ nativeEvent: {} }) };
+  }
   if (typeof p.onPress === "function") {
     const onPress = p.onPress as (event: unknown) => void;
     return { kind: "onPress", run: () => onPress({ nativeEvent: {} }) };
@@ -140,10 +145,10 @@ export function actionOf(fiber: QaFiber): Action | null {
  * The innermost node carrying the testID that can actually be pressed. A `Toggle` renders a `Pressable` with the
  * same id, so both match; the inner one is the control the finger would hit.
  */
-export function pressTarget(root: QaFiber, testID: string): { fiber: QaFiber; action: Action } | null {
+export function pressTarget(root: QaFiber, testID: string, long = false): { fiber: QaFiber; action: Action } | null {
   let found: { fiber: QaFiber; action: Action } | null = null;
   for (const fiber of findAll(root, testID)) {
-    const action = actionOf(fiber);
+    const action = actionOf(fiber, long);
     if (action) found = { fiber, action };
   }
   return found;
