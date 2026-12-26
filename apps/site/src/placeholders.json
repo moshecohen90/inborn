@@ -8,9 +8,5 @@
   "89f0f2c9173bfd41a35e5afed5f0f3ee108915ddff30047d2fe4861ec389395b": "shot-paper-day.webp: an English letter from a landlord's lawyer: what it says, what it wants from you, by when; day mode",
   "9e65fbc966c056bd9494858de16693b6c51c99c37fd77850eeb6ea161da4f53f": "shot-paper-night.webp: an English letter from a landlord's lawyer: what it says, what it wants from you, by when; night mode",
   "331909d0d18f2ed5b2aa389522c9f34dbcbe577f39b22501cb625a2c6bee0a04": "shot-transcript-day.webp: a dictated file memo: the player at the top, the text under it, each line with its time; day mode",
-  "d860c3f3ec68fed238f03fac97fc03ff6e88b19b9ee9360349d6c6b4703c05a6": "shot-transcript-night.webp: a dictated file memo: the player at the top, the text under it, each line with its time; night mode",
-  "1a0e1f66ad8fc94ba3200963790965297f1bfbafd7ae654b5272dbe7f8582e33": "example-lawyer-en.m4a: a made-up voice dictating the file memo after a client call",
-  "9460d0ed54db86f521f7e31c06524f1cefd469ee91c3b87dd50c7eac2dd0153e": "src/example/lawyer.en.json: what the app made of that sound",
-  "17810750b7e120020fa073bf56d2641624d5f67450ac497b4f027e474f15c74a": "example-doctor-en.m4a: a made-up voice dictating the visit note dictated after the visit",
-  "71e547a9f1ce2e224e25284a6879835385f8ed9e69db7a980d03bbddd907126c": "src/example/doctor.en.json: what the app made of that sound"
+  "d860c3f3ec68fed238f03fac97fc03ff6e88b19b9ee9360349d6c6b4703c05a6": "shot-transcript-night.webp: a dictated file memo: the player at the top, the text under it, each line with its time; night mode"
 }

@@ -16,7 +16,7 @@ const BANNED = [
   [/\b100\s?%/, "promises 100%"],
   [/\b(completely|fully|totally|entirely) offline\b/i, "hides the files that download once"],
   [/\b(accurate|accuracy|error[- ]free|flawless|perfect(ly)?|precise(ly)?)\b/i, "promises accuracy"],
-  [/\b(instant(ly)?|in seconds|faster|save(s)? (you )?time|saves? hours)\b/i, "promises speed"],
+  [/\b((?<!l['’])instant(ly)?|in seconds|faster|save(s)? (you )?time|saves? hours)\b/i, "promises speed"],
   [/\bunlimited\b/i, "promises unlimited transcription"],
 ];
 

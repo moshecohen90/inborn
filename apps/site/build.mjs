@@ -315,7 +315,7 @@ function strip(l, data, lit) {
     const src = lit.some((n) => n.startMs <= ms && ms <= n.endMs);
     return `<rect${src ? ' class="src"' : ""} x="${((i / EXAMPLE_BARS) * 100).toFixed(2)}%" y="${(50 - height / 2).toFixed(0)}%" width="${(62 / EXAMPLE_BARS).toFixed(2)}%" height="${height}%"/>`;
   }).join("");
-  /* A label that would run into the one before it is left out; at 11 px a Latin letter is about 0.9% of the strip and a Han, kana or Hangul one twice that. */
+  /* A label that would run into the one before it, or over the edge, is left out; at 11 px a Latin letter is about 0.9% of the strip and a Han, kana or Hangul one twice that. */
   let free = 0;
   const marks = data.items
     .filter((n) => n.kind !== "point")
@@ -324,8 +324,9 @@ function strip(l, data, lit) {
     .filter((n, i, all) => n.kind !== all[i - 1]?.kind)
     .map(({ kind, at }) => {
       const text = t(l, strings[EN.code][`example.mark.${kind}`] ? `example.mark.${kind}` : `example.kind.${kind}`);
-      if (at < free) return "";
-      free = at + 1 + [...text].reduce((w, c) => w + (c.codePointAt(0) > 0x2e80 ? 1.8 : 0.9), 0);
+      const end = at + [...text].reduce((w, c) => w + (c.codePointAt(0) > 0x2e80 ? 1.8 : 0.9), 0);
+      if (at < free || end > 100) return "";
+      free = end + 1;
       return `<text x="${at.toFixed(2)}%" y="11">${esc(text)}</text>`;
     }).join("");
   return `<div class="strip-box" dir="ltr" aria-hidden="true"><svg class="marks">${marks}</svg><div class="strip"><svg class="bars">${bars}</svg><span class="head"></span></div></div>`;

@@ -6,7 +6,7 @@ The pages for one profession play their own. `build.mjs` reads the files at buil
 | File | What it is |
 |---|---|
 | `src/example/<id>.<locale>.json` | the lines and the notes, in the shape below |
-| `public/media/example-<id>-<locale>.m4a` | the sound, AAC mono, 24 kHz, about 32 kbit/s (a minute is about 230 KB) |
+| `public/media/example-<id>-<locale>.m4a` | the sound, AAC mono, 24 kHz, 24 to 28 kbit/s (a minute is about 220 KB) |
 
 `<id>` is `lawyer` or `doctor`; the list is `EXAMPLES` in `build.mjs`, and each id has its
 label (`example.<id>`) and its line about checking (`example.review.<id>`) in the strings.
@@ -35,5 +35,5 @@ pair of its own gets the English pair, labelled "Example in English". Never pair
 - The people and the cases are invented: no real firm, clinic or person, and medicines by their generic names.
 - The notes must be exactly what the app wrote for this sound, because the page says so. If anyone edits them by hand, change
   that sentence too: it is the string `example.title-real` in `src/i18n/*.json`.
-- The files that are in place now are stand-ins: a hum with the rhythm of the script, and notes written by hand. Their
-  hashes are in `src/placeholders.json`, and `RELEASE=1 node apps/site/check.mjs` fails until all four are replaced.
+- The files in place are the samples inside the app (`apps/mobile/assets/examples`): invented voices, heard and written by the
+  app's own code. When a sample changes there, its pair here changes with it.
