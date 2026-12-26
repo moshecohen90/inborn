@@ -1,5 +1,6 @@
 import { AppState, Platform } from "react-native";
-import { i18next } from "@inborn/i18n";
+import { getLocales } from "expo-localization";
+import { i18next, shippedLocale } from "@inborn/i18n";
 import { SqlRecordingStore } from "@inborn/core";
 import { onRecorder, recorder } from "../../modules/recorder";
 import { setMakeWay, subscribeActivity } from "../engine";
@@ -12,6 +13,7 @@ import { setRecordings } from "./current";
 import { getEars } from "./ears";
 import { recordingFiles } from "./files";
 import { RecordingsService } from "./service";
+import { toTraditional } from "./traditional";
 import { phoneWriter, QUIET_MS } from "./writer";
 
 export { getRecordings, useRecordings } from "./current";
@@ -30,6 +32,8 @@ const words = () => ({
 });
 
 const dateTitle = (at: number) => new Intl.DateTimeFormat(i18next.language, { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(at));
+
+const readsTraditional = () => [i18next.language, ...getLocales().map((l) => l.languageTag)].some((tag) => shippedLocale(tag) === "zh-Hant");
 
 let opened: Promise<() => Promise<void>> | null = null;
 
@@ -61,6 +65,7 @@ async function start(mic: NonNullable<typeof recorder>): Promise<() => Promise<v
       tier: () => DEV_TIER ?? licenceIfStarted()?.tier ?? "free",
       words,
       dateTitle,
+      inTheirScript: (text) => (readsTraditional() ? toTraditional(text) : text),
     });
     await service.load();
   } catch (e: unknown) {

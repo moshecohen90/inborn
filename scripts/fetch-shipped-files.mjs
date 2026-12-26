@@ -21,6 +21,14 @@ async function sha256(file) {
   return h.digest("hex");
 }
 
+/* The hosts of these files answer 503 now and then, and one refusal stopped a whole build. */
+async function reach(url, tries = 5) {
+  const res = await fetch(url).catch((e) => ({ ok: false, status: String(e) }));
+  if (res.ok || tries === 1 || (typeof res.status === "number" && res.status < 500 && res.status !== 429)) return res;
+  await new Promise((r) => setTimeout(r, 40_000 / tries));
+  return reach(url, tries - 1);
+}
+
 for (const f of files) {
   const dest = path.join(dir, f.file);
   mkdirSync(path.dirname(dest), { recursive: true });
@@ -29,7 +37,7 @@ for (const f of files) {
     continue;
   }
   const part = `${dest}.part`;
-  const res = await fetch(f.url);
+  const res = await reach(f.url);
   if (!res.ok || !res.body) throw new Error(`${f.file}: HTTP ${res.status}`);
   await pipeline(Readable.fromWeb(res.body), createWriteStream(part));
   const got = await sha256(part);

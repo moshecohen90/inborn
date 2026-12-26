@@ -91,9 +91,10 @@
       "obligations": ["copyright notice"], "restrictions": [], "scope": "shipped"
     },
     {
-      "id": "parakeet", "group": "model", "name": "Parakeet TDT 0.6B v3 (ggml)", "version": "v3", "tier": "speech-to-text (alternative)",
-      "license": "CC-BY-4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "homepage": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3", "attribution": "NVIDIA, CC BY 4.0, converted to ggml", "obligations": ["attribution with licence link"], "restrictions": [], "scope": "catalogue"
+      "id": "cohere-transcribe", "group": "model", "name": "Cohere Transcribe 2.0 nano (GGUF)", "version": "2.0", "tier": "speech-to-text",
+      "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano",
+      "homepage": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano", "attribution": "Cohere Labs, Apache License 2.0, converted to GGUF by ggml-org",
+      "obligations": ["include LICENSE text", "attribution", "state changes"], "restrictions": [], "scope": "catalogue"
     },
     {
       "id": "kokoro-82m", "group": "model", "name": "Kokoro-82M (ONNX)", "version": "", "tier": "TTS (desktop Pro)",
@@ -176,6 +177,11 @@
       "id": "libsodium", "group": "engine", "name": "libsodium", "version": "",
       "license": "ISC", "licenseUrl": "https://github.com/jedisct1/libsodium/blob/master/LICENSE",
       "homepage": "https://libsodium.org", "attribution": "Copyright (c) 2013-2026 Frank Denis", "obligations": ["copyright notice"], "restrictions": [], "scope": "planned"
+    },
+    {
+      "id": "opencc", "group": "library", "name": "OpenCC dictionaries (Simplified to Traditional Chinese)", "version": "1.4.2",
+      "license": "Apache-2.0", "licenseUrl": "https://github.com/BYVoid/OpenCC/blob/master/LICENSE",
+      "homepage": "https://github.com/BYVoid/OpenCC", "attribution": "BYVoid and the OpenCC contributors, Apache License 2.0; three dictionaries merged and shortened", "obligations": ["include LICENSE text", "attribution", "state changes"], "restrictions": [], "scope": "shipped"
     },
     {
       "id": "react-native", "group": "library", "name": "React Native (incl. Hermes)", "version": "0.86.3",

@@ -130,16 +130,6 @@ describe("SqlRecordingStore", () => {
     expect(await store.lines("a")).toEqual([{ ...line(1, "The tenant paid in May."), edited: true }, line(2, "Fine.")]);
   });
 
-  it("remembers that the language was named by hand until it is heard afresh", async () => {
-    const { store } = await open();
-    await store.add(recording("a", 1));
-    await store.commitLines("a", [line(1, "Hallo.")], 5000, "nl");
-    await store.clearLines("a", "de", true);
-    expect(await store.get("a")).toMatchObject({ language: "de", languageChosen: true, transcribedMs: 0 });
-    await store.clearLines("a", null);
-    expect((await store.get("a"))!.languageChosen).toBeUndefined();
-  });
-
   it("keeps the forms of a recording in the order they were asked for, and asks again after a new transcript", async () => {
     const { store } = await open();
     await store.add({ ...recording("a", 1), origin: "dictation" });

@@ -35,11 +35,10 @@ class MemoryStore implements RecordingStore {
     this.text.set(id, [...(this.text.get(id) ?? []), ...lines]);
     this.rows.set(id, { ...r, transcribedMs, language: r.language ?? language });
   };
-  clearLines: RecordingStore["clearLines"] = async (id, language, chosen) => {
+  clearLines: RecordingStore["clearLines"] = async (id, language) => {
     [this.text, this.written, this.drafts].forEach((m) => m.delete(id));
     this.filled = this.filled.map((f) => (f.recordingId === id ? { ...f, items: [], coveredMs: 0, parts: undefined } : f));
     await this.patch(id, { transcribedMs: 0, language, stage: "transcribing" });
-    this.rows.set(id, { ...this.rows.get(id)!, languageChosen: chosen || undefined });
   };
   retake: RecordingStore["retake"] = async (id, origin) => {
     [this.written, this.drafts].forEach((m) => m.delete(id));
@@ -103,7 +102,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
   let mic: RecorderState = IDLE;
   let listen: Parameters<RecordingsDeps["onMic"]>[0] | null = null;
   const log: string[] = [];
-  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, says: null as string[] | null, asked: [] as string[], chosen: [] as boolean[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
+  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, says: null as string[] | null, asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
   const deps: RecordingsDeps = {
     store,
     mic: {
@@ -162,8 +161,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
     },
     ears: {
       speech: async () => [{ startMs: 0, endMs: 5000 }],
-      hear: async (_p, language, speech, signal, chosen): Promise<Heard> => {
-        world.chosen.push(!!chosen);
+      hear: async (_p, language, speech, signal): Promise<Heard> => {
         world.loadedEars = true;
         world.hearing++;
         await after(signal, world.hearMs);
@@ -453,19 +451,6 @@ describe("RecordingsService", () => {
     await vi.waitFor(() => expect(p.store.written.get(id)?.coveredMs).toBe(60_000));
     expect(p.store.rows.get(id)).toMatchObject({ language: "de", stage: "ready", audio: `${id}.m4a` });
     expect(p.store.text.get(id)).toHaveLength(3);
-  });
-
-  it("tells the ears when a language was named against the one they heard, and only then", async () => {
-    const p = phone({ model: null });
-    await p.up();
-    p.disk.set("content://a", 40_000);
-    const id = await p.service.importAudio("content://a", "a.mp3");
-    await p.quiet();
-    await p.service.rewrite(id, "en");
-    await p.quiet();
-    await p.service.rewrite(id, "de");
-    await p.quiet();
-    expect(p.world.chosen).toEqual([false, false, false, false, true, true]);
   });
 
   it("keeps the gift when the file could not be taken in", async () => {
@@ -825,7 +810,7 @@ describe("RecordingsService", () => {
   });
 
   const SAID = ["The client called about the flat.", "I told her to keep the deposit letter."];
-  const PLACED = JSON.stringify({ 1: "facts", 2: "advice", title: "Deposit on the flat" });
+  const PLACED = JSON.stringify({ "1 The client called about": "event", "2 I told her to": "lawyer_explained", title: "Deposit on the flat" });
 
   it("files a dictation in the form it was spoken for, in the speaker's own words", async () => {
     const p = phone();
@@ -925,7 +910,7 @@ describe("RecordingsService", () => {
     expect((await p.service.read(named)).forms[0]!.items.map((i) => [i.section, i.text])).toEqual([["subjective", "Her knee hurts."], ["assessment", "A sprain."], ["plan", "Rest for two weeks."]]);
     expect(p.store.filled[0]).toMatchObject({ modelId: null, coveredMs: 75_000 });
     const plain = await dictate(p, SAID, "attendance");
-    expect([p.store.filled.length, p.store.rows.get(plain)!.formDue, p.world.asked]).toEqual([1, "attendance", []]);
+    expect([(await p.store.get(plain))!.formDue, p.service.getState().held.size, p.world.asked]).toEqual(["attendance", 0, []]);
   });
 
   it("holds a form the model could not fill, and leaves a silent dictation alone", async () => {

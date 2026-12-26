@@ -200,6 +200,7 @@ interface Amount {
   whole: string;
   /** What a date, a time or a reading is made of; empty for a plain number. */
   pieces: string[];
+  time: boolean;
 }
 
 /** "08:00" is "8:00" and "20 Uhr" its "20:00"; "1,5" is "1.5". */
@@ -209,12 +210,15 @@ const amountsIn = (text: string): Amount[] =>
   numbersOf(misread(text.normalize("NFKC"))).map((n) => ({
     whole: plain(n),
     pieces: /[:/]|[.,]\d+[.,]/.test(n) ? n.split(/\D+/).map(plain).filter((p) => p && p !== "0") : [],
+    time: /^\d{1,2}:\d{2}$/.test(n),
   }));
 
 /** The amounts of an item that a text does not carry. */
 const missingFrom = (where: string, wanted: readonly Amount[]): Amount[] => {
-  const there = new Set(amountsIn(where).flatMap((a) => [a.whole, ...a.pieces]));
-  return wanted.filter((a) => !there.has(a.whole) && !(a.pieces.length && a.pieces.every((p) => there.has(p))));
+  const there = amountsIn(where);
+  /* The 09 of 14.09.2026 is not nine o'clock. */
+  const has = (n: string, of: Amount) => there.some((a) => a.whole === n || (a.pieces.includes(n) && (a.time || !of.time)));
+  return wanted.filter((a) => !has(a.whole, a) && !(a.pieces.length && a.pieces.every((p) => has(p, a))));
 };
 
 /** An item's lines and the one that carries a number they do not; a number no such line carries is the reader's to compare. */

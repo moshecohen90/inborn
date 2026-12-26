@@ -16,7 +16,7 @@ export interface Asked {
   /** Every line the model was given; the answer goes when one of them does. */
   basis: AskedLine[];
   /** `none`: no line has anything to do with the question. */
-  state: "writing" | "done" | "none" | "refused" | "replaced" | "failed";
+  state: "writing" | "done" | "none" | "replaced" | "failed";
   care: CrisisResource[] | null;
 }
 
@@ -61,19 +61,18 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
       const show = (change: Partial<Asked>) => !signal.aborted && setEntries((all) => all.map((e) => (e.key === key ? { ...e, ...change } : e)));
       const region = getLocales()[0]?.regionCode ?? undefined;
       const care = detectCrisis(question) ? helpResources(region) : null;
-      if (screenText(question, familySafe).flagged) return show({ state: "refused", care });
       if (care) show({ care });
       const sources = await service.sources(ids);
       const plan = askPlan(question, sources, null);
       if (!plan) return show({ state: "none" });
       show({ basis: plan.refs });
-      /* A number the recording itself names may be repeated; one the model made up may not. */
+      /* A crisis number or a hard phrase the papers themselves hold may be repeated; one the model made up may not. */
       const known = [question, ...plan.refs.map((l) => l.text)].join("\n");
       const clean = (reply: string, streaming: boolean) => withoutCrisisNumbers(readAnswer(reply, plan.refs).text, { streaming, question: known, region });
       const reply = await generate(plan.messages, signal, (text) => show({ text: clean(text, true) }));
       if (reply === null) return show({ state: "failed" });
       const { text, sources: lines } = readAnswer(reply, plan.refs);
-      if (screenText(text, familySafe).flagged) return show({ state: "replaced", text: "" });
+      if (screenText(text, familySafe, known).flagged) return show({ state: "replaced", text: "" });
       show({ state: "done", text: clean(reply, false), sources: lines, ...(crisisNumbersIn(text, known, region).length ? { care: helpResources(region) } : {}) });
     },
     [service, ids, familySafe],

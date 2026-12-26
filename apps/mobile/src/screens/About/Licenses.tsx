@@ -45,7 +45,7 @@ export function Licenses() {
         {c.name}
         {c.tier ? ` · ${c.tier}` : ""}
       </Text>
-      <Mono color={theme.text2}>{[c.license, c.version, c.scope.toUpperCase()].filter(Boolean).join(" · ")}</Mono>
+      <Mono color={theme.text2}>{[c.license, c.version].filter(Boolean).join(" · ")}</Mono>
       {c.attribution ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{c.attribution}</Text> : null}
       {c.restrictions?.length ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{c.restrictions.join(" ")}</Text> : null}
       {c.homepage || c.licenseUrl ? (
@@ -76,7 +76,6 @@ export function Licenses() {
           ))}
         </Section>
       ))}
-      <Text style={[type.caption, styles.foot, { color: theme.text3 }]}>{t("licenses.source", { date: (notice as { generated: string }).generated })}</Text>
       <LicenceSheet visible={showing !== null} subject={showing} onClose={() => setShowing(null)} />
     </Screen>
   );
@@ -85,5 +84,4 @@ export function Licenses() {
 const styles = StyleSheet.create({
   item: { borderWidth: 1, borderRadius: radius.control, padding: 12, gap: 4, marginTop: 8 },
   link: { ...font("mono"), fontSize: 12 },
-  foot: { paddingTop: 16, textAlign: "center" },
 });

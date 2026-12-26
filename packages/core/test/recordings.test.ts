@@ -86,6 +86,23 @@ describe("transcript lines", () => {
     expect(linesFromSlice([{ text: "明日の会議は九時です。資料を持ってきてください。", startMs: 0, endMs: 6000 }], 0).map((l) => l.text)).toEqual(["明日の会議は九時です。", "資料を持ってきてください。"]);
   });
 
+  it("gives Japanese said in one breath its full stops, and none where the sentence goes on", () => {
+    const heard = (text: string) => linesFromSlice([{ text, startMs: 0, endMs: 25_000 }], 0).map((l) => l.text);
+    expect(heard("家で測ると朝はだいたい150-90くらいだそうです時々朝に頭が重いとのこと胸の痛みはありません息切れもありません")).toEqual(["家で測ると朝はだいたい150-90くらいだそうです。", "時々朝に頭が重いとのこと胸の痛みはありません。", "息切れもありません"]);
+    for (const whole of ["佐藤さんは契約書を持っていますが家賃の領収書はまだ見つかっていないと話していて来週もう一度探すとのこと", "大家さんから返事がありませんので来週の月曜日に内容証明を送ることにして写しを佐藤さんにも渡すとのこと"]) expect(heard(whole)).toEqual([whole]);
+  });
+
+  it("gives Chinese and Japanese the marks of their script, and leaves the comma inside a number", () => {
+    const heard = (text: string) => linesFromSlice([{ text, startMs: 0, endMs: 9000 }], 0).map((l) => l.text).join("");
+    expect(heard("押金是18,000元, 房東還沒有退還. 要寫信嗎?")).toBe("押金是18,000元，房東還沒有退還。要寫信嗎？");
+    expect(heard("敷金は17万円, まだ返っていません.")).toBe("敷金は17万円、まだ返っていません。");
+    expect(heard("보증금은 18,000달러, 아직 못 받았습니다.")).toBe("보증금은 18,000달러, 아직 못 받았습니다.");
+  });
+
+  it("never shows a broken character or a line that is only a mark", () => {
+    expect(linesFromSlice([{ text: "血壓\uFFFD正常。\uFFFD。", startMs: 0, endMs: 3000 }], 0).map((l) => l.text)).toEqual(["血壓正常。"]);
+  });
+
   it("drops what whisper writes over silence, and keeps a real thank-you inside a sentence", () => {
     for (const t of ["Thank you for watching!", "Thanks for watching.", "Untertitelung des ZDF, 2020", "Sous-titrage Société Radio-Canada", "ご視聴ありがとうございました", "시청해주셔서 감사합니다.", "...", "[BLANK_AUDIO]"]) expect(isPhantom(t.replace(/\[.*\]/, "")), t).toBe(true);
     expect(isPhantom("Thank you, doctor, see you on Thursday.")).toBe(false);
@@ -94,6 +111,8 @@ describe("transcript lines", () => {
   it("collapses a decoder loop and leaves ordinary repetition", () => {
     expect(unloop("and then and then and then and then and then we left")).toBe("and then we left");
     expect(unloop("no no no, that is fine")).toBe("no no no, that is fine");
+    expect(unloop(`${"I'm gonna go ahead and do this. ".repeat(6)}Then we left.`)).toBe("I'm gonna go ahead and do this. Then we left.");
+    expect(unloop("Hmmmmmmmmmm, yes.")).toBe("Hm, yes.");
   });
 
   it("leaves a number alone however often it repeats itself", () => {

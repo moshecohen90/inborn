@@ -50,7 +50,6 @@ class FakeDirectory {
 }
 
 vi.mock("expo-file-system", () => ({ File: FakeFile, Directory: FakeDirectory, Paths: { document: { uri: `${DOC}/` }, cache: { uri: "file:///container/Library/Caches/" } } }));
-vi.mock("expo-sqlite", () => ({ defaultDatabaseDirectory: `${DOC}/SQLite` }));
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 vi.mock("../../../modules/asset-packs", () => ({ getPackPath: () => null, isApkPack: () => false }));
 vi.mock("../../vault/hash", () => ({ fileSha256: async () => "" }));
@@ -69,6 +68,8 @@ describe("phone storage sizes (F418)", () => {
     files.set(`${DOC}/documents/attach-1.txt`, 253);
     files.set(`${DOC}/documents/attach-2.pdf`, 1_773);
     files.set(`${DOC}/documents.json`, 858);
+    files.set(`${DOC}/recordings/a.m4a`, 480_000);
+    files.set(`${DOC}/recordings/b.wav`, 1_920_000);
     files.set(`${DOC}/models/e5.gguf`, 467_958_912);
     files.set(`${DOC}/models/vault.json`, 559);
   });
@@ -78,6 +79,7 @@ describe("phone storage sizes (F418)", () => {
     expect(sizes.documents).toBe(253 + 1_773);
     expect(sizes.chats).toBe(4_096 + 2_657_432);
     expect(sizes.models).toBe(467_958_912);
+    expect(sizes.recordings).toBe(480_000 + 1_920_000);
   });
 
   it("reads 0 B with no library yet, and does not create the directory to find out", async () => {

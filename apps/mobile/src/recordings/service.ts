@@ -105,6 +105,8 @@ export interface RecordingsDeps {
   tier(): LicenceTier;
   words(): RecorderWords;
   dateTitle(at: number): string;
+  /** Chinese in the characters this reader uses. */
+  inTheirScript?(text: string): string;
   now?(): number;
 }
 
@@ -714,8 +716,7 @@ export class RecordingsService {
   /** Write it out again, in a language the user picked because the one heard was wrong. */
   async rewrite(id: string, language: string | null): Promise<void> {
     /* Without its audio the text is all there is. */
-    const was = this.state.recordings.find((r) => r.id === id);
-    const audio = was?.audio;
+    const audio = this.state.recordings.find((r) => r.id === id)?.audio;
     if (!audio) return;
     await this.leave(id);
     /* Another item's sound may be being read; this one was asked for. */
@@ -727,7 +728,7 @@ export class RecordingsService {
         await this.decode(this.d.files.path(audio), this.d.files.temp(againName(id)));
         this.decoded.add(id);
       }
-      await this.d.store.clearLines(id, language, language !== null && language !== was.language);
+      await this.d.store.clearLines(id, language);
       this.set({ again: null });
     } catch (e: unknown) {
       this.set({ again: { id, failed: true } });
@@ -935,7 +936,7 @@ export class RecordingsService {
         live,
         more: (untilMs) => this.moreAudio(untilMs, job.ac.signal),
         limitMs: () => (live() ? this.liveLimit() : target()),
-        fix: (text) => applyWords(text, this.state.learned),
+        spell: (text, language) => applyWords(language === "zh" ? (this.d.inTheirScript?.(text) ?? text) : text, this.state.learned),
         signal: job.ac.signal,
         onProgress: (ms) => {
           this.keepAwake();
@@ -1001,7 +1002,7 @@ export class RecordingsService {
     if (!form) throw new Error(`unknown form ${job.form}`);
     if (!lines.some((l) => l.clean ?? l.text)) return void this.wordless.add(id);
     const clean = lines.map((l) => ({ no: l.no, text: l.clean ?? l.text, ...(l.check && { check: l.check }) }));
-    const named = isDictated(r) ? placeByName(form, lines, clean, r.language) : null;
+    const named = isDictated(r) ? placeByName(form, lines, clean, r.language, !!this.d.writer.model()) : null;
     const modelId = named ? null : this.d.writer.model();
     if (!named) {
       if (isDictated(r) && this.unnamed.get(id) !== asDue(r)) return void this.unnamed.set(id, asDue(r));

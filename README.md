@@ -3,6 +3,18 @@
 Private, offline, on-device AI chat. One codebase: iOS + Android + web (Expo) and Windows + macOS (Tauri v2).
 Spec and demo: `docs/inborn-spec.html`, `docs/inborn-demo.html` (Hebrew, RTL).
 
+## The app since the relaunch (December 2026)
+Inborn is a dictation machine and a reader of papers for people who may not upload what they work with. Home opens on
+**Dictate**; a conversation can be recorded, a paper photographed, a file opened, and each becomes one item with its text,
+its notes and the documents made from it. Where a dated section below disagrees with this one, this one holds.
+- **In the install:** the app and two speech files (`apps/mobile/speech-files.json`, 60 MB). No language model.
+- **After a tap, through Google Play** (`ALL_PACKS` in `apps/mobile/app.config.ts`, all on-demand): the writing model
+  (1.21 GB) and two better listeners (473 MB and 190 MB). iPhones fetch the same files over HTTPS. Nothing downloads by itself.
+- **Recordings** (`packages/core/src/recordings`, `apps/mobile/src/recordings`): the native recorder writes a WAV, a worker
+  turns it into lines, a dictation is cleaned by code alone, and every written point names the line it came from.
+- **Papers** (`apps/mobile/src/documents`, `modules/doc-extract`): read on the device; a line can be shown on its photographed page.
+- **Quality of the sorting** is measured on GitHub's machines: run the `ci` workflow with its `quality` input (`packages/core/quality`).
+
 ## Layout
 - `apps/mobile` — Expo app (iOS, Android, web). `App.tsx` boots i18n, opens the encrypted chat store and switches between the Chats list and the Chat screen; `src/adapters` picks the engine per platform (llama.rn on phones, wllama in browsers, in-memory otherwise); `src/storage` is the SQLCipher repository; `plugins/` + `modules/` deliver the Android model as a Play Asset Delivery pack.
 - `apps/desktop` — Tauri v2 shell around the web export with a native llama.cpp engine in Rust (Metal / Vulkan / CUDA), SQLCipher chats keyed from the OS keychain, model vault, tray + menu shortcuts, signed updater config; CI matrix in `.github/workflows/desktop.yml`. See `apps/desktop/README.md`.
@@ -579,7 +591,7 @@ Dictation is free for everyone and always runs on the device. Nothing opens a so
   phone has the pack for the locale, else (Android 12 and older, no pack, dictation switched off) whisper base takes over in the same tap.
 - **Whisper base + Silero VAD** ship inside the app (`apps/mobile/speech-files.json`, `scripts/fetch-shipped-files.mjs`,
   `plugins/withBundledSpeech.js`; 61 MB): dictation and the first recording work with no download. The better listeners
-  (`speech-parakeet`, `speech-whisper-small`) are on-demand catalog models used by `src/recordings`.
+  (`speech-cohere`, `speech-whisper-small`) are on-demand catalog models used by `src/recordings`.
 - **Read aloud**: the message action now speaks through `expo-speech` sentence by sentence; "Stop reading" while it runs.
 - **Photos**: attach sheet → Photo / Camera (`expo-image-picker`, `exif: false`), scaled to ≤ 1024 px and re-encoded as JPEG on the device
   (`expo-image-manipulator`, EXIF gone) into `Documents/images/`, chips above the composer, thumbnails in the bubble. On send the

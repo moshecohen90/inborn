@@ -15,6 +15,8 @@ interface Cues {
   weak: string;
   /** A weak word that no pause follows, "…, actually 1,850": only ever for a plain swap. */
   bare?: string;
+  /** Between two amounts it needs no pause, "600 no 400 milligrams": only words that never mean "but not the other one". */
+  between?: string;
   /** "Let me start again": what comes takes the place of the sentence from where it begins the same. */
   restart: string;
   /** Takes the whole last sentence back; said with "that" alone it needs a pause on both sides. */
@@ -37,12 +39,13 @@ const CUES: Record<string, Cues> = {
     means: "i mean|i meant",
     weak: "no|actually",
     bare: "actually",
+    between: "(?:no,? )?sorry|correction|i mean|i meant|make that|or rather|no",
     restart: "let me (?:start|say|do) (?:that|this|it|over)?(?: (?:bit|sentence|part|one))?,? ?(?:again|over|once more)|(?:i['’]ll |let me )?start(?:ing)? (?:again|over)",
     erase: "(?:no,? |wait,? )?(?:please )?(?:scratch|strike|delete|erase|cross out|take (?:back|out)|remove) (?:(?:that|this|the) (?:(?:last|previous|whole|entire) )+(?:sentence|paragraph|bit|part)|(?:that|this) (?:sentence|paragraph))(?: please)?",
     eraseThat: "(?:no,? )?(?:scratch|strike|delete|erase) (?:that|this)",
     trail: "(?:it|that) should (?:read|say|be)",
     lead: "that(?:['’]s| is| was| should be)|it(?:['’]s| is| was| should be)|i meant?|make (?:that|it)|should be|the (?:date|dose|name|address|amount|figure|time) (?:is|was|should be)|(?:i['’]ve|i) (?:got|had|said|read) (?:that|it|this|those) [^,.;]{0,20}(?:wrong|backwards|mixed up)[^,.;]{0,12}[,.;]",
-    contrast: "not (?<was>.+?),? (?:but |it['’]s )?(?<is>.+)",
+    contrast: "not (.+?),? (?:but |it['’]s )?(.+)",
     about: "(?:the|that) (?:last|previous) sentence|what i(?:['’]ve)? just said|start (?:that|this) [\\p{L} ]{0,20}again|^correction (?:to|on|for) ",
   },
   de: {
@@ -51,12 +54,13 @@ const CUES: Record<string, Cues> = {
     means: "ich meine|ich meinte",
     weak: "nein",
     bare: "ach",
+    between: "(?:nein,? )?(?:entschuldigung|verzeihung|pardon|sorry)|nein|korrektur|quatsch|ich meine|ich korrigiere|vielmehr|besser gesagt",
     restart: "ich (?:setze|fange|beginne) (?:noch ?mal|nochmals|noch einmal)(?: neu| von vorne?)? ?(?:an)?|noch ?mal von vorne?",
     erase: "(?:nein,? |halt,? )?(?:bitte )?(?:den|diesen) (?:(?:letzten|vorigen|ganzen) )*satz (?:bitte )?(?:ganz |komplett |wieder )?(?:streichen|löschen|weglassen|rausnehmen)|(?:bitte )?(?:streichen|löschen) sie (?:bitte )?(?:den|diesen) (?:(?:letzten|vorigen|ganzen) )*satz|(?:bitte )?letzten satz (?:bitte )?(?:streichen|löschen)",
     eraseThat: "(?:nein,? )?(?:das (?:bitte )?(?:streichen|löschen)|(?:bitte )?streichen sie das)",
     trail: "(?:so )?(?:muss|müsste|sollte) (?:es|das) (?:heißen|lauten)",
     lead: "(?:es|das) (?:ist|war|sind|waren)|ich (?:meine|meinte)|richtig ist|(?:das datum|die dosis|der name|der betrag|die adresse) ist",
-    contrast: "nicht (?<was>.+?),? sondern (?<is>.+)",
+    contrast: "nicht (.+?),? sondern (.+)",
     about: "(?:letzte|vorige)[nr]? satz|(?:den|der) satz mit|(?:eben|gerade) gesagt|durch [\\p{L}\\p{N}]+ ersetzen|^(?:beim|bei der) \\p{L}+ bitte ",
   },
   es: {
@@ -64,12 +68,13 @@ const CUES: Record<string, Cues> = {
     phrase: "corrijo|rectifico|mejor dicho",
     means: "quiero decir|quise decir",
     weak: "no",
+    between: "(?:no,? )?(?:perdón|perdon[ae]|disculp[ae])|corrección|digo|corrijo|rectifico|mejor dicho|quiero decir|quise decir",
     restart: "(?:a ver,? )?(?:empiezo|comienzo|vuelvo a empezar|empecemos)(?: otra vez| de nuevo| de cero)?",
     erase: "(?:no,? )?(?:por favor,? )?(?:borr[ae]|tach[ae]|elimin[ae]|quit[ae]|suprim[ae]) (?:(?:esa|esta|la) (?:(?:última|anterior) )*(?:frase|oración)(?: anterior| última| entera| completa)*|(?:toda )(?:esa|esta|la) (?:última )?frase(?: anterior)?|(?:eso |esto )?(?:lo )?último|lo anterior)",
     eraseThat: "(?:no,? )?(?:borr[ae]|tach[ae]|elimin[ae]|quit[ae]) (?:eso|esto)",
     trail: "debe decir|debería decir",
     lead: "es|son|era|eran|fue|fueron|quise decir|quiero decir|(?:la fecha|la dosis|el nombre|el importe|la dirección) es",
-    contrast: "no (?<was>.+?),? sino (?<is>.+)",
+    contrast: "no (.+?),? sino (.+)",
     about: "última frase|frase anterior|acabo de decir|^en (?:el|la) \\p{L}+ pon(?:é|er|ga|gan)? ",
   },
   fr: {
@@ -77,12 +82,13 @@ const CUES: Record<string, Cues> = {
     phrase: "je corrige|je rectifie|je me trompe|je me reprends|ou plutôt|c['’]est l['’]inverse",
     means: "(?:enfin,? )?je veux dire|(?:enfin,? )?je voulais dire",
     weak: "non|enfin",
+    between: "(?:non,? )?pardon|correction|je corrige|je rectifie|ou plutôt|je veux dire",
     restart: "je (?:reprends|recommence)(?: depuis le début| du début| au début)?|(?:on )?reprend(?:s|re|ons) (?:depuis le|du|au) début",
     erase: "(?:non,? |attendez,? )?(?:effacez|efface|supprimez|supprime|rayez|retirez|retire|enlevez|enlève) (?:toute )?(?:la|cette) (?:dernière )?phrase(?: précédente| d['’]avant| entière)*",
     eraseThat: "(?:non,? )?(?:on reprend|on efface|(?:effacez|efface|supprimez|supprime|rayez) (?:ça|cela))",
     trail: "il faut lire|faut-il lire",
     lead: "c['’](?:est|était)|ce sont|je v(?:eux|oulais) dire|en fait|(?:la date|la dose|le nom|le montant|l['’]adresse) est",
-    contrast: "(?:pas|non(?: pas)?) (?<was>.+?),? mais (?<is>.+)",
+    contrast: "(?:pas|non(?: pas)?) (.+?),? mais (.+)",
     about: "dernière phrase|phrase précédente|je viens de dire|(?<=[,;] ?)enfin (?:en|de|du|le|la|à|au|tous|toutes)|il faut lire",
   },
   pt: {
@@ -91,42 +97,46 @@ const CUES: Record<string, Cues> = {
     means: "quer dizer|quero dizer",
     weak: "não|aliás",
     bare: "aliás",
+    between: "(?:não,? )?(?:desculpa|desculpe|perdão)|correção|digo|minto|ou melhor|quer dizer|quero dizer|aliás|corrigindo",
     restart: "(?:vou |deixa eu )?(?:recomeçar|recomeço|recomeçando|começar de novo|começo de novo)",
     erase: "(?:não,? )?(?:pode |favor |por favor,? )?(?:apag\\p{L}+|risc\\p{L}+|risque|tir[ae]r?|retir[ae]r?|exclu\\p{L}+|elimin\\p{L}+) (?:toda )?(?:(?:essa|esta|a) (?:última )?frase(?: anterior| inteira| toda)*|(?:essa|esta) (?:última )?parte)",
     eraseThat: "(?:não,? )?(?:pode )?(?:apag\\p{L}+|risc\\p{L}+|risque|tir[ae]r?) isso",
     trail: "deve constar|deveria ser",
     lead: "é|são|era|eram|foi|foram|na verdade|qu(?:ero|is) dizer|(?:a data|a dose|o nome|o valor|o endereço) é",
-    contrast: "não (?<was>.+?),? (?:mas|e sim) (?<is>.+)",
+    contrast: "não (.+?),? (?:mas|e sim) (.+)",
     about: "última frase|frase anterior|acabei de dizer",
   },
   ja: {
     word: "訂正|すみません|ごめんなさい|失礼|違う|違います|いや待って|待って|(?:今|さっき|先ほど)の[^、。]{0,14}(?:は|が)(?:訂正|間違い|誤り)(?:で|です|でした)?",
     phrase: "訂正(?:します|いたします|です)|失礼(?:しました|いたしました)|じゃなくて|ではなくて|(?:言い)?間違えました",
     weak: "あ|いや|いえ",
+    between: "訂正(?:します|です)?|すみません|失礼(?:しました|いたしました)?|ごめんなさい|いや|いえ|違います|違う|間違えました|もとい",
     restart: "言い直します|言い直すと|最初から(?:言い)?(?:直し|やり直し)ます",
     erase: "(?:すみません、?)?(?:今|さっき|先ほど|前|直前)の(?:一?文|文章|行|部分)?(?:は|を|ごと)?(?:全部|すべて)?(?:取り消し|取り消す|削除|なし|消し|削っ)[ぁ-ん]*",
     lead: "正しくは|正確には|(?:日付|用量|名前|金額|住所|時間)は",
-    contrast: "(?<was>[^、。]+?)(?:じゃなくて|ではなくて|ではなく)、?(?<is>.+)",
+    contrast: "([^、。]+?)(?:じゃなくて|ではなくて|ではなく)、?(.+)",
     about: "今の(?:一?文|話)|言い直|[にを]訂正|^(?:左|右)でした",
   },
   ko: {
     word: "정정|죄송합니다|죄송해요|잠깐만요?|잠시만요|(?:제가 )?[가-힣]{1,6}(?:을|를) 잘못 [가-힣]{1,3}(?:네요|습니다|어요)|단위가 [가-힣]+네요",
     phrase: "정정합니다|정정할게요|정정하겠습니다|정정해서|(?:아,? )?(?:제가 )?(?:잘못 말|말을 잘못)(?:했네요|했습니다|했어요)",
     weak: "아니요?|아니 아니|그게 아니라|아 참|아",
+    between: "아니(?:요|다|야|고)?|아 참|정정(?:합니다|하면|해서)?|죄송합니다|잘못 말했습니다",
     restart: "다시 (?:할게요|말할게요|말씀드리면|하겠습니다)|처음부터 다시(?: 할게요)?",
     erase: "(?:아니다?,? )?(?:방금|마지막|앞|그|이) ?문장(?:은|는|을|를)? ?(?:전부 |통째로 |모두 )?(?:취소|삭제|빼|지워|없던 (?:걸|것으)로)(?:하고|합니다|할게요|고)?(?: ?해)?(?: ?(?:주세요|주십시오|줘요?))?|(?:방금|마지막) ?(?:말|거|건)(?:은|는|을|를)? ?(?:취소|삭제|빼|지워)(?:하고|합니다|할게요|고)?(?: ?해)?(?: ?(?:주세요|주십시오|줘요?))?",
     lead: "정확히는|사실은|(?:성함|이름|날짜|금액|용량|시간|주소)(?:은|는|이|가)",
-    contrast: "(?<was>[^,.]+?)(?:이|가)? 아니라,? (?<is>.+)",
+    contrast: "([^,.]+?)(?:이|가)? 아니라,? (.+)",
     about: "방금 (?:문장|말)|그 문장|좌우 정정|(?:으로|로) (?:고쳐|정정해) ?(?:주세요|주십시오)",
   },
   zh: {
     word: "更正(?:一下)?|啊?不對|啊?不对|我?(?:剛才|剛剛|刚才|刚刚)?[看說講说讲念唸讀][錯错]了?|抱歉|對不起|对不起|不好意思|啊不是|[喔哦啊]不|等一下|等等|[啊]?，?我[念唸看讀]到[^，。]{1,8}了",
     phrase: "應該說|应该说",
     weak: "不是|不|欸|誒",
+    between: "啊?不[對对]|更正(?:一下)?|[說说講讲]錯了?|[說说講讲]错了?|抱歉|[對对]不起|不好意思|[喔哦啊]不",
     restart: "(?:我)?重[講讲說说來来](?:一次|一遍)?|(?:我)?再[講讲說说]一[次遍]",
     erase: "(?:不，?)?(?:剛剛|剛才|刚刚|刚才|剛|上面|前面|最後|最后)?(?:那|這|这|上一|前一)?(?:整|一)?句(?:話|话)?(?:請|请)?(?:全部|都)?(?:刪掉|刪除|删掉|删除|劃掉|不要(?:寫|写|了)?|取消)[吧了]?",
     lead: "(?:地址|名字|日期|金額|金额|劑量|剂量|時間|时间)?(?:應該是|应该是|是)",
-    contrast: "不是(?<was>[^，。]+?)，?(?:而)?是(?<is>.+)",
+    contrast: "不是([^，。]+?)，?(?:而)?是(.+)",
     about: "[剛刚上][剛才刚]?那?一?句|^改一下|[那這这][邊边]改成",
   },
 };
@@ -136,6 +146,7 @@ const cuesOf = (language: string | null): Cues | null => CUES[(language ?? "").t
 const PAUSE = ",，、;；:…–—\\-";
 const STOP = ".!?。！？";
 const END = "(?![\\p{L}\\p{N}])";
+const ENDS_PAUSED = new RegExp(`[\\s${PAUSE}]+$`, "u");
 /* "Delete that last sentence, I mixed up the notes." */
 const REASON = "(?:,? (?:que|porque|because|parce que|car|weil|denn|since)(?![\\p{L}])[^.!?]*)?";
 
@@ -207,7 +218,24 @@ export function findCue(text: string, language: string | null, after = 0): Cue |
       break;
     }
   }
-  return best;
+  return amidAmounts(text, language!, cues, after, best?.from ?? Infinity) ?? best;
+}
+
+/** "600 no 400 milligrams": dictated fast, or written down without its commas. */
+function amidAmounts(text: string, language: string, cues: Cues, after: number, until: number): Cue | null {
+  if (!cues.between) return null;
+  const spaced = !/^(?:ja|zh)/i.test(language);
+  const re = new RegExp(`${spaced ? "(?<![\\p{L}])" : ""}(?:${cues.between})${spaced ? END : ""}[\\s${PAUSE}]*`, "giu");
+  re.lastIndex = after;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    const from = text.slice(0, m.index).replace(ENDS_PAUSED, "").length;
+    if (from >= until) return null;
+    /* "No 12" and "No. 12" are numbers of things. */
+    if (/^No\s/.test(m[0]) || quoted(text, m.index)) continue;
+    const [left, right] = [tokens(text.slice(0, from), language), tokens(text.slice(m.index + m[0].length), language)];
+    if ((right[0]?.kind === "article" ? right[1] : right[0])?.kind === "number" && left.slice(-3).some((t) => t.kind === "number")) return { kind: "weak", from, to: m.index + m[0].length, opens: false };
+  }
+  return null;
 }
 
 /** Words that speak of the dictation itself, or two sides or units in one breath ("8 centimetres, millimetres,"): for a person to look at. */
@@ -228,9 +256,10 @@ interface Token {
 const ARTICLES = "one|eine?[nmrs]?|un[oa]?|une|uma?";
 const KOREAN_COUNTS = "한|두|세|네|반|다섯|여섯|일곱|여덟|아홉|열|스무";
 const DIGITS = "[£$€¥₩]?[\\d０-９][\\d０-９.,:]*(?<![.,:])%?";
-const LATIN = new RegExp(`(?<number>${DIGITS}|(?:${NUMBER_WORDS})(?![\\p{L}\\p{N}])(?:(?:\\s+(?:and|und|y|e|et)\\s+|\\s+|-)(?:${NUMBER_WORDS}|${ARTICLES})(?![\\p{L}\\p{N}]))*)|(?<article>(?:${ARTICLES})(?![\\p{L}\\p{N}]))|(?<word>[\\p{L}\\p{M}\\p{N}]+(?:['’.](?=\\p{L}))?)`, "giu");
-const HAN = /(?<number>[\d０-９][\d０-９.,:]*[十百千万萬億]*|[〇一二三四五六七八九十百千万萬億半両兩]+)|(?<word>[A-Za-z]+|[ァ-ヺー]+|公分|毫米|公[釐厘]|厘米|公尺|毫克|微克|公克|公斤|毫升|公升|小[時时]|分[鐘钟]|[\p{L}ー])/gu;
-const HANGUL = new RegExp(`(?<number>[\\d][\\d.,:]*(?:만|천|백|억)?|(?:${KOREAN_COUNTS})(?=\\s))|(?<word>[\\p{L}]+)`, "gu");
+/* The first group is a number, the second an article. No named groups: Hermes leaves `groups` undefined. */
+const LATIN = new RegExp(`(${DIGITS}|(?:${NUMBER_WORDS})(?![\\p{L}\\p{N}])(?:(?:\\s+(?:and|und|y|e|et)\\s+|\\s+|-)(?:${NUMBER_WORDS}|${ARTICLES})(?![\\p{L}\\p{N}]))*)|((?:${ARTICLES})(?![\\p{L}\\p{N}]))|([\\p{L}\\p{M}\\p{N}]+(?:['’.](?=\\p{L}))?)`, "giu");
+const HAN = /([\d０-９][\d０-９.,:]*(?:[十百千万萬億]+(?:[\d０-９][\d０-９.,:]*)?)*|[〇一二三四五六七八九十百千万萬億半両兩]+)|(?:[A-Za-z]+|[ァ-ヺー]+|公分|毫米|公[釐厘]|厘米|公尺|毫克|微克|公克|公斤|毫升|公升|小[時时]|分[鐘钟]|[\p{L}ー])/gu;
+const HANGUL = new RegExp(`(\\d[\\d.,:]*(?:[만천백억]+(?:\\d[\\d.,:]*)?)*|(?:${KOREAN_COUNTS})(?=\\s))|(?:[\\p{L}]+)`, "gu");
 
 const fold = (s: string) => foldDiacritics(s.normalize("NFKC").toLowerCase()).replace(/['’.]$/, "");
 
@@ -240,7 +269,7 @@ function tokens(text: string, language: string): Token[] {
     key: fold(m[0]),
     start: m.index,
     end: m.index + m[0].length,
-    kind: m.groups!.number !== undefined ? "number" : m.groups!.article !== undefined ? "article" : "word",
+    kind: m[1] !== undefined ? "number" : m[2] !== undefined ? "article" : "word",
   }));
 }
 
@@ -361,8 +390,8 @@ function anew(sentence: string, right: string, language: string): string | null 
 /** "Not Thursday but Friday": the one put in the other's place; null when it does not stand there exactly once. */
 function contrasted(sentence: string, right: string, language: string): string | null {
   const m = new RegExp(`^${cuesOf(language)!.contrast}$`, "iu").exec(right.trim().replace(ENDS, ""));
-  if (!m?.groups) return null;
-  const [was, is] = [m.groups.was!.trim().toLowerCase(), m.groups.is!.trim().replace(COPULA, "")];
+  if (!m) return null;
+  const [was, is] = [m[1]!.trim().toLowerCase(), m[2]!.trim().replace(COPULA, "")];
   const at = sentence.toLowerCase().indexOf(was);
   if (!was || !is || at < 0 || sentence.toLowerCase().includes(was, at + 1) || tokens(is, language).length > tokens(was, language).length + 2) return null;
   return sentence.slice(0, at) + is + sentence.slice(at + was.length);
