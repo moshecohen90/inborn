@@ -1,5 +1,5 @@
 /* Looks for the mark Inborn puts in a text its AI wrote. The file is read on this page and goes nowhere. */
-/* global DecompressionStream */
+/* global Blob, DecompressionStream, Response, TextDecoder */
 const ENDS = 0x06054b50;
 const ENTRY = 0x02014b50;
 const isMark = (value) => /trainedAlgorithmicMedia\s*$/i.test(value ?? "");
@@ -40,7 +40,7 @@ export async function look(name, bytes) {
     return metas.some((m) => attribute(m, "name")?.toLowerCase() === "digitalsourcetype" && isMark(attribute(m, "content"))) ? "yes" : "no";
   }
   if (kind === "md" || kind === "txt") {
-    const head = /^﻿?---\r?\n([\s\S]*?)\r?\n---/.exec(text(bytes))?.[1] ?? "";
+    const head = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/.exec(text(bytes))?.[1] ?? "";
     return head.split(/\r?\n/).some((line) => line.startsWith("digital_source_type:") && isMark(line)) ? "yes" : "no";
   }
   return "other";
