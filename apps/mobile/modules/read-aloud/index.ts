@@ -8,7 +8,9 @@ export interface TtsEngineInfo {
 
 interface NativeReadAloud {
   engines(): TtsEngineInfo[];
+  /** `available` only when the engine has a voice for the language that is on the device; `voices` are those voices, the best match first. */
   probe(engine: string, language: string): Promise<{ available: boolean; voices: string[] }>;
+  /** Speaks with `voice`, or another voice on the device for the language; rejects with ERR_TTS_VOICE when there is none, before any text reaches the engine. */
   speak(engine: string, text: string, language: string, voice: string | null, rate: number, id: string): Promise<void>;
   stop(): Promise<void>;
   addListener(event: "onStart" | "onDone" | "onError", listener: (e: { id: string; stopped?: boolean; code?: number }) => void): { remove(): void };

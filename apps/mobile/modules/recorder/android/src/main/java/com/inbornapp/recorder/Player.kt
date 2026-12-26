@@ -1,6 +1,9 @@
 package com.inbornapp.recorder
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -16,6 +19,11 @@ internal class Player(private val context: Context, private val report: (positio
   private var focus: AudioFocusRequest? = null
   private var path: String? = null
   private var rate = 1f
+  /** Headphones were pulled out or went out of reach: what was heard in private does not go on aloud. */
+  private val unplugged = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = pause()
+  }
+  private var watching = false
   private val tick = object : Runnable {
     override fun run() {
       val p = player ?: return
@@ -80,6 +88,10 @@ internal class Player(private val context: Context, private val report: (positio
   }
 
   private fun takeFocus() {
+    if (!watching) context.registerReceiver(unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+    watching = true
+    /* A second request would tell the first that the sound was lost, and that pauses. */
+    if (focus != null) return
     val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
       .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
       .setOnAudioFocusChangeListener({ if (it < 0) pause() }, main)
@@ -88,6 +100,8 @@ internal class Player(private val context: Context, private val report: (positio
   }
 
   private fun dropFocus() {
+    if (watching) context.unregisterReceiver(unplugged)
+    watching = false
     focus?.let(audio::abandonAudioFocusRequest)
     focus = null
   }

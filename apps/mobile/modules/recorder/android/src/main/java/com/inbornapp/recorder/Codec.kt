@@ -10,12 +10,14 @@ import android.media.MediaMuxer
 import android.net.Uri
 import java.io.File
 import java.io.FileInputStream
+import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** The system's own codecs, both ways: a finished recording to a small .m4a, and any audio or video file to speech-model input. */
 internal object Codec {
   private const val WAIT_US = 10_000L
   private const val BITRATE = 48_000
+  private const val SPACE_CHECK_BYTES = 4 * 1024 * 1024
 
   fun toM4a(wav: File, target: File) {
     val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, Wav.RATE, 1).apply {
@@ -75,7 +77,10 @@ internal object Codec {
     if (!part.renameTo(target)) throw IllegalStateException("could not save ${target.name}")
   }
 
-  /** Throws "no-audio" for a file without a sound track, "cancelled" once `cancelled()` says so. */
+  /**
+   * Throws "no-audio" for a file without a sound track, "cancelled" once `cancelled()` says so, and "space" before the
+   * phone is so full that a recording beside it would end.
+   */
   fun toWav(context: Context, source: Uri, target: File, cancelled: () -> Boolean, progress: (Double) -> Unit) {
     val extractor = MediaExtractor()
     var codec: MediaCodec? = null
@@ -94,11 +99,18 @@ internal object Codec {
         out.write(Wav.header(0))
         val info = MediaCodec.BufferInfo()
         var resampler: Resampler? = null
+        var stereo: Stereo? = null
         var channels = 1
         var float = false
         var ended = false
         var reported = 0L
+        var unchecked = SPACE_CHECK_BYTES
         fun emit(samples: ShortArray) {
+          unchecked += samples.size * 2
+          if (unchecked >= SPACE_CHECK_BYTES) {
+            unchecked = 0
+            if (target.parentFile!!.usableSpace < Recorder.START_FREE_BYTES) throw IllegalStateException("space")
+          }
           val bytes = ByteArray(samples.size * 2)
           for (i in samples.indices) {
             bytes[i * 2] = samples[i].toInt().toByte()
@@ -126,12 +138,14 @@ internal object Codec {
             val f = decoder.outputFormat
             channels = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             float = f.containsKey(MediaFormat.KEY_PCM_ENCODING) && f.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
-            resampler = Resampler(f.getInteger(MediaFormat.KEY_SAMPLE_RATE))
+            val rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            resampler = Resampler(rate)
+            stereo = Stereo(rate)
           } else if (o >= 0) {
             if (info.size > 0) {
               val buffer = decoder.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder())
               buffer.position(info.offset).limit(info.offset + info.size)
-              val mono = mono(buffer, channels, float)
+              val mono = mono(buffer, channels, float, stereo!!)
               emit(resampler!!.push(mono, mono.size))
               if (lengthUs > 0 && info.presentationTimeUs - reported > 2_000_000) {
                 reported = info.presentationTimeUs
@@ -154,20 +168,22 @@ internal object Codec {
     }
   }
 
-  private fun mono(buffer: java.nio.ByteBuffer, channels: Int, float: Boolean): FloatArray {
-    val w = weights(channels)
-    if (float) {
+  private fun mono(buffer: ByteBuffer, channels: Int, float: Boolean, stereo: Stereo): FloatArray {
+    val all = if (float) {
       val f = buffer.asFloatBuffer()
-      return FloatArray(f.remaining() / channels) { i -> var s = 0f; for (c in 0 until channels) s += f.get(i * channels + c) * w[c]; s }
+      FloatArray(f.remaining()) { f.get(it) }
+    } else {
+      val p = buffer.asShortBuffer()
+      FloatArray(p.remaining()) { p.get(it) / 32768f }
     }
-    val p = buffer.asShortBuffer()
-    return FloatArray(p.remaining() / channels) { i -> var s = 0f; for (c in 0 until channels) s += p.get(i * channels + c) * w[c]; s / 32768f }
+    val w = if (channels == 2) stereo.weights(all) else weights(channels)
+    return FloatArray(all.size / channels) { i -> var s = 0f; for (c in 0 until channels) s += all[i * channels + c] * w[c]; s }
   }
 
   /** Left, right, centre, bass, surrounds: an average would bury the centre, where a film keeps its speech. Four channels may have no centre. */
   private fun weights(channels: Int) = FloatArray(channels) { c ->
     when {
-      channels <= 2 -> 1f / channels
+      channels == 1 -> 1f
       c < 2 || channels == 4 -> 0.707f
       c == 2 -> 1f
       c == 3 && channels >= 6 -> 0f

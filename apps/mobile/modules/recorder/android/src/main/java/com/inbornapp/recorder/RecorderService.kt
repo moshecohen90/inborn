@@ -24,7 +24,7 @@ import java.io.File
  */
 class RecorderService : Service() {
   /** The words are the app's: this module has no language of its own. */
-  class Texts(val channel: String, val recording: String, val paused: String, val working: String, val pause: String, val resume: String, val stop: String)
+  class Texts(val channel: String, val recording: String, val silenced: String, val paused: String, val working: String, val pause: String, val resume: String, val stop: String)
 
   companion object {
     private const val CHANNEL = "inborn.recording"
@@ -87,12 +87,7 @@ class RecorderService : Service() {
       RESUME -> Recorder.resume()
       STOP -> Recorder.stop()
       WORK -> refresh()
-      STOP_WORK -> {
-        working = false
-        handover = false
-        Recorder.listener?.onStopWork()
-        refresh()
-      }
+      STOP_WORK -> stopWork()
       else -> stopSelf()
     }
     return START_NOT_STICKY
@@ -110,6 +105,13 @@ class RecorderService : Service() {
       done?.invoke(e)
       refresh()
     }
+  }
+
+  private fun stopWork() {
+    working = false
+    handover = false
+    Recorder.listener?.onStopWork()
+    refresh()
   }
 
   private fun refresh() {
@@ -167,7 +169,7 @@ class RecorderService : Service() {
     when (Recorder.state) {
       Recorder.IDLE -> b.setContentTitle(words.working).setProgress(0, 0, true).addAction(0, words.stop, action(STOP_WORK))
       Recorder.PAUSED -> b.setContentTitle(words.paused).addAction(0, words.resume, action(RESUME)).addAction(0, words.stop, action(STOP))
-      else -> b.setContentTitle(words.recording)
+      else -> b.setContentTitle(if (Recorder.silenced) words.silenced else words.recording)
         .setUsesChronometer(true).setWhen(System.currentTimeMillis() - Recorder.durationMs).setShowWhen(true)
         .addAction(0, words.pause, action(PAUSE)).addAction(0, words.stop, action(STOP))
     }
@@ -188,10 +190,7 @@ class RecorderService : Service() {
   }
 
   /** Android 15 ends a data-sync service after six hours a day; the work resumes the next time the app is opened. */
-  override fun onTimeout(startId: Int, fgsType: Int) {
-    working = false
-    refresh()
-  }
+  override fun onTimeout(startId: Int, fgsType: Int) = stopWork()
 
   override fun onDestroy() {
     hold(false)

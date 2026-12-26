@@ -1,5 +1,6 @@
 package com.inbornapp.recorder
 
+import android.system.Os
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -19,13 +20,17 @@ internal object Wav {
       .put("data".toByteArray()).putInt(size).array()
   }
 
-  /** The length on disk, not the header's: a recording cut by a crash still carries the header it was opened with. */
-  fun dataBytes(file: File): Long = ((file.length() - HEADER).coerceAtLeast(0)) and 1L.inv()
+  /**
+   * The length on disk, not the header's: a recording cut by a crash still carries the header it was opened with.
+   * Throws when the disk does not answer (`File.length` says 0), so a recording never passes for an empty one.
+   */
+  fun dataBytes(file: File): Long = ((Os.stat(file.path).st_size - HEADER).coerceAtLeast(0)) and 1L.inv()
 
   fun durationMs(file: File): Long = dataBytes(file) / BYTES_PER_MS
 
   fun seal(file: File) {
-    RandomAccessFile(file, "rw").use { it.write(header(dataBytes(file))) }
+    val header = header(dataBytes(file))
+    RandomAccessFile(file, "rw").use { it.write(header) }
   }
 
   fun read(file: File, fromMs: Long, toMs: Long): ShortArray {

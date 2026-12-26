@@ -6,7 +6,8 @@ import kotlin.math.sqrt
 
 /** Cuts a growing recording into pieces the speech model takes, at the quietest moment of the allowed window. */
 internal object Slicer {
-  class Slice(val endMs: Long, val peakDb: Double, val floorDb: Double)
+  /** `peakDb` is the loudest frame and no average, so a single quiet word is enough to raise it. */
+  class Slice(val endMs: Long, val peakDb: Double)
 
   private const val FRAME_MS = 20
   private const val FRAME = Wav.RATE / 1000 * FRAME_MS
@@ -22,8 +23,7 @@ internal object Slicer {
     if (levels.isEmpty()) return null
     val keep = if (last && left <= maxMs) samples.size else quietest(levels, (minMs / FRAME_MS).toInt()) * FRAME
     Wav.write(out, samples, keep)
-    val sorted = levels.copyOf().also { it.sort() }
-    return Slice(fromMs + keep * 1000L / Wav.RATE, sorted[sorted.size * 95 / 100], sorted[sorted.size / 10])
+    return Slice(fromMs + keep * 1000L / Wav.RATE, levels.take(keep / FRAME).max())
   }
 
   private fun levels(samples: ShortArray): DoubleArray = DoubleArray(samples.size / FRAME) { f ->

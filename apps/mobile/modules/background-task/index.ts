@@ -1,10 +1,8 @@
 import { requireOptionalNativeModule } from "expo";
 
 interface NativeBackgroundTask {
-  isSupported(): boolean;
   begin(name: string): number;
   end(token: number): void;
-  remaining(): number;
   addListener?(event: "onExpire", listener: (e: { token: number }) => void): { remove(): void };
 }
 
@@ -25,11 +23,6 @@ export const backgroundTask: BackgroundTaskApi = {
   begin: (name) => native?.begin(name) ?? -1,
   end: (token) => native?.end(token),
 };
-
-export const canHoldBackgroundTask = (): boolean => native?.isSupported() ?? false;
-
-/** Seconds iOS says are left before the hold expires; -1 in the foreground, on Android and on the web. */
-export const backgroundTimeRemaining = (): number => native?.remaining() ?? -1;
 
 /** iOS is about to reclaim the hold: the caller must stop generating now rather than be killed. */
 export function onBackgroundTaskExpire(listener: (token: number) => void): () => void {

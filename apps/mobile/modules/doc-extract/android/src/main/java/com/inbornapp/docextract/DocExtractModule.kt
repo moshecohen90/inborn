@@ -10,7 +10,6 @@ import com.googlecode.tesseract.android.TessBaseAPI
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -61,10 +60,6 @@ class DocExtractModule : Module() {
           } catch (e: Exception) {
             throw ExtractException("ERR_CORRUPT", e.message ?: "cannot parse PDF")
           }
-          if (doc.isEncrypted) {
-            doc.close()
-            throw ExtractException("ERR_ENCRYPTED", "encrypted PDF")
-          }
           val id = UUID.randomUUID().toString()
           opened[id] = Opened(file, doc)
           promise.resolve(mapOf("id" to id, "pages" to doc.numberOfPages))
@@ -80,12 +75,9 @@ class DocExtractModule : Module() {
       worker.execute {
         try {
           val o = opened[id] ?: throw ExtractException("ERR_CLOSED", "document not open")
-          val stripper = PDFTextStripper()
-          stripper.startPage = index + 1
-          stripper.endPage = index + 1
-          stripper.sortByPosition = true
-          val text = stripper.getText(o.doc)
-          promise.resolve(mapOf("text" to text, "needsOcr" to text.isBlank()))
+          val page = PrintedPage()
+          val text = page.read(o.doc, index)
+          promise.resolve(mapOf("text" to text, "needsOcr" to text.isBlank(), "imageShare" to page.imageShare))
         } catch (e: ExtractException) {
           promise.reject(e.code, e.message, e)
         } catch (e: Throwable) {
