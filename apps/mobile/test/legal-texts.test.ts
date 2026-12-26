@@ -101,7 +101,7 @@ describe("F92 · no placeholder reaches a screen or a page", () => {
   it("the values Moshe had to supply are in the texts, not only in the README", () => {
     const privacy = read("docs/legal/privacy-policy.md");
     const terms = read("docs/legal/terms.md");
-    for (const value of ["Cohen Apps", "support@inbornapp.com", "+1-440-847-8502", "22 September 2026"]) {
+    for (const value of ["Cohen Apps", "support@inbornapp.com", "+1-440-847-8502", "26 December 2026"]) {
       expect(privacy, value).toContain(value);
     }
     expect(terms).toContain("governed by Israeli law, and the competent court in Israel has exclusive jurisdiction");
