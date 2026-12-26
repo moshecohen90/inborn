@@ -1,0 +1,168 @@
+{
+ "language": "de",
+ "sources": [
+  {
+   "id": "insurer",
+   "paper": true,
+   "title": "Wasserschaden",
+   "when": "3. November 2026",
+   "summary": "Die Versicherung hat einen Wasserschaden geprüft und teilt mit, welche Kosten sie übernimmt und wie man widerspricht.",
+   "lines": [
+    "Nordfeld Versicherung, Schadenabteilung",
+    "14. Oktober 2026",
+    "Sehr geehrte Frau Walter,",
+    "Wasserschaden Mühlweg 8, Schadennummer 4471",
+    "wir haben Ihre Meldung vom 2. September 2026 geprüft.",
+    "Wir übernehmen die folgenden Beträge:",
+    "Küchenboden: 1.840,00 €",
+    "Decke im Flur: 615,00 €",
+    "Die Waschmaschine, 429,00 €, übernehmen wir nicht, weil sie älter als zehn Jahre war.",
+    "Ihre Selbstbeteiligung von 250,00 € wird von der Zahlung abgezogen.",
+    "Wenn Sie nicht einverstanden sind, müssen Sie uns bis zum 11. November 2026 schreiben.",
+    "Mit freundlichen Grüßen, Daniel Reiter"
+   ],
+   "ask": [
+    {
+     "question": "Wie viel zahlen sie für jeden Raum?",
+     "must": [
+      "1.840",
+      "615"
+     ]
+    },
+    {
+     "question": "Was haben sie abgelehnt und warum?",
+     "must": [
+      "waschmaschine",
+      "zehn|10"
+     ]
+    },
+    {
+     "question": "Wie lange kann sie widersprechen?",
+     "must": [
+      "11. November"
+     ]
+    },
+    {
+     "question": "Was wird von der Zahlung abgezogen?",
+     "must": [
+      "250"
+     ]
+    },
+    {
+     "question": "Welcher Klempner hat den Schaden repariert?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "hospital",
+   "paper": true,
+   "title": "Entlassungsbrief",
+   "when": "5. November 2026",
+   "summary": "Das Krankenhaus berichtet über einen Aufenthalt wegen Brustschmerzen und nennt die Medikamente bei der Entlassung.",
+   "lines": [
+    "Klinik für Kardiologie, Krankenhaus Ostheim",
+    "Entlassungsbrief vom 3. November 2026",
+    "Thomas Weber, geboren am 12. Mai 1958",
+    "Aufnahme am 29. Oktober 2026 mit Brustschmerzen.",
+    "Das EKG und zwei Troponin-Tests waren unauffällig.",
+    "Medikation bei Entlassung:",
+    "Ramipril 5 mg, einmal morgens",
+    "Metformin 850 mg, zweimal täglich",
+    "Atorvastatin 40 mg, abends",
+    "Bisoprolol wurde wegen eines langsamen Pulses abgesetzt.",
+    "Bitte kontrollieren Sie die Nierenwerte in zwei Wochen.",
+    "Ein Herzinfarkt lag nicht vor."
+   ],
+   "ask": [
+    {
+     "question": "Welche Tabletten nimmt er jetzt und wie viel davon?",
+     "must": [
+      "ramipril",
+      "5 mg",
+      "metformin",
+      "850",
+      "atorvastatin",
+      "40"
+     ]
+    },
+    {
+     "question": "Welches Mittel wurde abgesetzt und warum?",
+     "must": [
+      "bisoprolol",
+      "puls"
+     ]
+    },
+    {
+     "question": "Hatte er einen Herzinfarkt?",
+     "must": [
+      "nein|kein|nicht"
+     ]
+    },
+    {
+     "question": "Worum bittet uns das Krankenhaus?",
+     "must": [
+      "niere",
+      "zwei wochen|2 wochen"
+     ]
+    },
+    {
+     "question": "Wie hoch war sein Cholesterin?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "memo",
+   "paper": false,
+   "title": "Jonas Reuter, Parkunfall",
+   "when": "5. November 2026",
+   "lines": [
+    "Aktenvermerk, Jonas Reuter, 5. November.",
+    "Am 21. Oktober ist ein Lieferwagen vor seinem Laden in sein geparktes Auto gefahren.",
+    "Der Fahrer hat einen Zettel mit einer Telefonnummer hinterlassen, aber ohne Namen.",
+    "Die Werkstatt verlangt 2.300 Euro für die Tür und 900 für das Rad.",
+    "500 hat er der Werkstatt schon bezahlt.",
+    "Ich habe ihm gesagt, dass die Versicherung des Lieferwagens zahlen muss, aber wir brauchen zuerst das Kennzeichen.",
+    "Er will nicht vor Gericht gehen.",
+    "Er möchte ein Angebot von mindestens 2.500.",
+    "Ich schreibe dem Fahrer bis Freitag, den 13. November.",
+    "Er schickt mir die Fotos vom Schaden."
+   ],
+   "ask": [
+    {
+     "question": "Wofür verlangt die Werkstatt Geld?",
+     "must": [
+      "tür",
+      "2.300",
+      "rad",
+      "900"
+     ]
+    },
+    {
+     "question": "Was fehlt uns noch?",
+     "must": [
+      "kennzeichen"
+     ]
+    },
+    {
+     "question": "Will er klagen?",
+     "must": [
+      "nein|nicht"
+     ]
+    },
+    {
+     "question": "Was muss ich tun und bis wann?",
+     "must": [
+      "schreib",
+      "13. November"
+     ]
+    },
+    {
+     "question": "Gab es Zeugen?",
+     "must": []
+    }
+   ]
+  }
+ ]
+}

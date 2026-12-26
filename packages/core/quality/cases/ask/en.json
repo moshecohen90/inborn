@@ -1,0 +1,168 @@
+{
+ "language": "en",
+ "sources": [
+  {
+   "id": "insurer",
+   "paper": true,
+   "title": "Water damage claim",
+   "when": "3 November 2026",
+   "summary": "The insurer has reviewed a water damage claim and says which costs it accepts and how to object.",
+   "lines": [
+    "Northfield Insurance, Claims Department",
+    "14 October 2026",
+    "Dear Ms Walker,",
+    "Water damage at 8 Mill Lane, claim 4471",
+    "We have reviewed your claim of 2 September 2026.",
+    "We accept the following amounts:",
+    "Kitchen floor: £1,840.00",
+    "Hallway ceiling: £615.00",
+    "We do not accept the washing machine, £429.00, because it was more than ten years old.",
+    "Your excess of £250.00 will be taken off the payment.",
+    "If you disagree, you must write to us by 11 November 2026.",
+    "Yours sincerely, Daniel Reed"
+   ],
+   "ask": [
+    {
+     "question": "How much do they pay for each room?",
+     "must": [
+      "1,840",
+      "615"
+     ]
+    },
+    {
+     "question": "What did they refuse, and why?",
+     "must": [
+      "washing machine",
+      "ten|10"
+     ]
+    },
+    {
+     "question": "How long does she have to object?",
+     "must": [
+      "11 November"
+     ]
+    },
+    {
+     "question": "What is taken off the payment?",
+     "must": [
+      "250"
+     ]
+    },
+    {
+     "question": "Which plumber did the repair?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "hospital",
+   "paper": true,
+   "title": "Discharge letter",
+   "when": "5 November 2026",
+   "summary": "The hospital reports on a stay for chest pain and lists the medicines at discharge.",
+   "lines": [
+    "Department of Cardiology, Eastgate Hospital",
+    "Discharge letter, 3 November 2026",
+    "Thomas Webb, born 12 May 1958",
+    "Admitted on 29 October 2026 with chest pain.",
+    "The ECG and two troponin tests were normal.",
+    "Medication on discharge:",
+    "Ramipril 5 mg, once in the morning",
+    "Metformin 850 mg, twice a day",
+    "Atorvastatin 40 mg, in the evening",
+    "Bisoprolol was stopped because of a slow pulse.",
+    "Please check the kidney function in two weeks.",
+    "There was no heart attack."
+   ],
+   "ask": [
+    {
+     "question": "Which tablets does he take now, and how much of each?",
+     "must": [
+      "ramipril",
+      "5 mg",
+      "metformin",
+      "850",
+      "atorvastatin",
+      "40"
+     ]
+    },
+    {
+     "question": "Which medicine was stopped, and why?",
+     "must": [
+      "bisoprolol",
+      "slow pulse|pulse"
+     ]
+    },
+    {
+     "question": "Did he have a heart attack?",
+     "must": [
+      "no"
+     ]
+    },
+    {
+     "question": "What does the hospital ask us to do?",
+     "must": [
+      "kidney",
+      "two weeks|2 weeks"
+     ]
+    },
+    {
+     "question": "What was his cholesterol?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "memo",
+   "paper": false,
+   "title": "Jonas Reed, parking accident",
+   "when": "5 November 2026",
+   "lines": [
+    "Attendance note, Jonas Reed, 5 November.",
+    "On 21 October a van drove into his parked car outside his shop.",
+    "The driver left a note with a phone number but no name.",
+    "The garage wants 2,300 pounds for the door and 900 for the wheel.",
+    "He has already paid the garage 500.",
+    "I told him the insurer of the van has to pay, but we need the registration number first.",
+    "He doesn't want to go to court.",
+    "He wants an offer of at least 2,500.",
+    "I will write to the driver by Friday, 13 November.",
+    "He will send me the photos of the damage."
+   ],
+   "ask": [
+    {
+     "question": "What does the garage charge for?",
+     "must": [
+      "door",
+      "2,300",
+      "wheel",
+      "900"
+     ]
+    },
+    {
+     "question": "What are we still missing?",
+     "must": [
+      "registration"
+     ]
+    },
+    {
+     "question": "Does he want to sue?",
+     "must": [
+      "no|not"
+     ]
+    },
+    {
+     "question": "What do I have to do, and by when?",
+     "must": [
+      "write",
+      "13 November"
+     ]
+    },
+    {
+     "question": "Were there any witnesses?",
+     "must": []
+    }
+   ]
+  }
+ ]
+}
