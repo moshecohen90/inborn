@@ -46,19 +46,156 @@ internal fun evenLight(src: Bitmap): Bitmap {
   return out
 }
 
-internal class Word(val text: String, val box: IntArray, val startsLine: Boolean) {
-  val x = (box[0] + box[2]) / 2.0
-  val y = (box[1] + box[3]) / 2.0
+/** What evenLight leaves dark on a page. */
+private const val INK = 160
+
+/**
+ * The edge of the sheet itself and what lies behind it, painted white: it runs into the first letters of the lines and takes them along.
+ * Told from print by its shape: it goes down more than half the photo, is hollow, and most of its strokes are broad. A printed frame is
+ * thin, and a dark band with words on it is solid.
+ */
+internal fun unframed(page: Bitmap): Bitmap {
+  val w = page.width
+  val h = page.height
+  val line = IntArray(w)
+  /* The dark strokes of each row, and for each one a stroke further up that it touches. */
+  val rows = IntArray(h + 1)
+  var from = IntArray(h * 32)
+  var to = IntArray(h * 32)
+  var above = IntArray(h * 32)
+  var count = 0
+  fun first(stroke: Int): Int {
+    var i = stroke
+    while (above[i] != i) {
+      above[i] = above[above[i]]
+      i = above[i]
+    }
+    return i
+  }
+  for (y in 0 until h) {
+    page.getPixels(line, 0, w, 0, y, w, 1)
+    rows[y] = count
+    var near = if (y == 0) 0 else rows[y - 1]
+    var x = 0
+    while (x < w) {
+      if ((line[x] and 255) >= INK) {
+        x++
+        continue
+      }
+      if (count == from.size) {
+        from = from.copyOf(count * 2)
+        to = to.copyOf(count * 2)
+        above = above.copyOf(count * 2)
+      }
+      from[count] = x
+      while (x < w && (line[x] and 255) < INK) x++
+      to[count] = x
+      above[count] = count
+      while (near < rows[y] && to[near] <= from[count]) near++
+      var other = near
+      while (other < rows[y] && from[other] < x) {
+        val a = first(other)
+        val b = first(count)
+        above[maxOf(a, b)] = minOf(a, b)
+        other++
+      }
+      count++
+    }
+  }
+  rows[h] = count
+
+  val top = IntArray(count)
+  val bottom = IntArray(count)
+  for (y in 0 until h) for (i in rows[y] until rows[y + 1]) {
+    if (above[i] == i) top[i] = y
+    bottom[first(i)] = y
+  }
+  class Shape {
+    var left = w
+    var right = 0
+    var ink = 0
+    var strokes = 0
+    var broad = 0
+  }
+  val tall = HashMap<Int, Shape>()
+  for (i in 0 until count) if (above[i] == i && (bottom[i] - top[i] + 1) * 2 > h) tall[i] = Shape()
+  if (tall.isEmpty()) return page
+  for (i in 0 until count) tall[first(i)]?.let {
+    it.left = minOf(it.left, from[i])
+    it.right = maxOf(it.right, to[i])
+    it.ink += to[i] - from[i]
+    it.strokes++
+    if ((to[i] - from[i]) * 100 >= w) it.broad++
+  }
+  val edges = tall.filter { (i, it) -> it.ink * 2.0 < (it.right - it.left).toDouble() * (bottom[i] - top[i] + 1) && it.broad >= it.strokes * 0.6 }.keys
+  line.fill(Color.WHITE)
+  for (y in 0 until h) for (i in rows[y] until rows[y + 1]) {
+    if (first(i) in edges) page.setPixels(line, 0, w, from[i], y, to[i] - from[i], 1)
+  }
+  return page
 }
 
-/** One reading of a photo. `leaned`: how many degrees the photo leans clockwise and was turned back by before this reading. */
-internal class PageReading(val text: String, val confidence: Double, private val words: List<Word>, read: Bitmap, photo: Bitmap, private val leaned: Double) {
-  private val across = photo.width.toDouble()
-  private val down = photo.height.toDouble()
-  private val left = (read.width - photo.width) / 2.0
-  private val top = (read.height - photo.height) / 2.0
+/** `sure`: 0 to 100. `spaced`: a space is printed before it; Japanese and Chinese words have none. */
+internal class Word(val text: String, val box: IntArray, val sure: Float, val startsParagraph: Boolean, val startsLine: Boolean, val spaced: Boolean) {
+  val x = (box[0] + box[2]) / 2.0
+  val y = (box[1] + box[3]) / 2.0
 
+  /** Whether the two were read from the same print. */
+  fun covers(other: Word): Boolean {
+    val wide = minOf(box[2], other.box[2]) - maxOf(box[0], other.box[0])
+    val high = minOf(box[3], other.box[3]) - maxOf(box[1], other.box[1])
+    return wide > 0.3 * minOf(box[2] - box[0], other.box[2] - other.box[0]) && high > 0.4 * minOf(box[3] - box[1], other.box[3] - other.box[1])
+  }
+}
+
+private fun List<Word>.sure(): Double = sumOf { it.sure.toDouble() * it.text.length } / sumOf { it.text.length }
+
+private fun List<Word>.joined(): String =
+  withIndex().joinToString("") { (i, w) -> (if (i == 0) "" else if (w.startsParagraph) "\n\n" else if (w.startsLine) "\n" else if (w.spaced) " " else "") + w.text }
+
+/** The words of `own`, and in place of those that `other` read more surely, its words. */
+private fun surer(own: List<Word>, other: List<Word>): List<Word> {
+  val words = ArrayList<Word>()
+  val done = BooleanArray(own.size)
+  for (start in own.indices) {
+    if (done[start]) continue
+    val ours = sortedSetOf(start)
+    val theirs = sortedSetOf<Int>()
+    do {
+      val more = other.indices.filter { it !in theirs && ours.any { i -> own[i].covers(other[it]) } }
+      theirs += more
+      val back = own.indices.filter { !done[it] && it !in ours && theirs.any { j -> own[it].covers(other[j]) } }
+      ours += back
+    } while (back.isNotEmpty())
+    for (i in ours) done[i] = true
+    val a = ours.map { own[it] }
+    val b = theirs.map { other[it] }
+    if (b.isEmpty() || b.sure() <= a.sure()) words += a
+    else words += b.mapIndexed { i, it ->
+      val first = i == 0
+      Word(it.text, it.box, it.sure, first && a[0].startsParagraph, first && a[0].startsLine, if (!it.startsLine) it.spaced else !first || a[0].spaced)
+    }
+  }
+  return words
+}
+
+/** Where a page that was read lies on its photo. `leaned`: how many degrees the photo leans clockwise and was turned back by before the reading. */
+internal class Place(read: Bitmap, photo: Bitmap, val leaned: Double) {
+  val across = photo.width.toDouble()
+  val down = photo.height.toDouble()
+  val left = (read.width - photo.width) / 2.0
+  val top = (read.height - photo.height) / 2.0
+}
+
+/** One reading of a photo. */
+internal class PageReading(val text: String, val confidence: Double, private val words: List<Word>, private val place: Place) {
   val found = words.sumOf { it.text.length }
+
+  fun with(other: PageReading): PageReading {
+    if (words.isEmpty()) return other
+    val both = surer(words, other.words)
+    return PageReading(both.joined(), both.map { it.sure }.average() / 100, both, place)
+  }
 
   /** How many degrees the printed lines lean clockwise; 0 when too few of them are long enough to tell. */
   fun lean(): Double {
@@ -92,30 +229,41 @@ internal class PageReading(val text: String, val confidence: Double, private val
       val x = p.minOf { w -> w.box[0] }
       val y = p.minOf { w -> w.box[1] }
       mapOf(
-        "text" to p.joinToString(" ") { w -> w.text },
-        "x" to (x - left) / across,
-        "y" to (y - top) / down,
-        "width" to (p.maxOf { w -> w.box[2] } - x) / across,
-        "height" to (p.maxOf { w -> w.box[3] } - y) / down,
-        "lean" to leaned,
+        "text" to p.withIndex().joinToString("") { (i, w) -> if (i > 0 && w.spaced) " " + w.text else w.text },
+        "x" to (x - place.left) / place.across,
+        "y" to (y - place.top) / place.down,
+        "width" to (p.maxOf { w -> w.box[2] } - x) / place.across,
+        "height" to (p.maxOf { w -> w.box[3] } - y) / place.down,
+        "lean" to place.leaned,
       )
     }
   }
 }
 
-private fun readAs(api: TessBaseAPI, page: Bitmap, photo: Bitmap, leaned: Double): PageReading {
+private fun readAs(api: TessBaseAPI, page: Bitmap, place: Place): PageReading {
   api.setImage(page)
   val text = api.utF8Text ?: ""
   val words = ArrayList<Word>()
   api.resultIterator?.let {
     it.begin()
+    var line = ""
+    var at = 0
     do {
+      val startsLine = it.isAtBeginningOf(PageIteratorLevel.RIL_TEXTLINE)
+      if (startsLine) {
+        line = it.getUTF8Text(PageIteratorLevel.RIL_TEXTLINE).orEmpty()
+        at = 0
+      }
       val word = it.getUTF8Text(PageIteratorLevel.RIL_WORD)?.trim().orEmpty()
-      if (word.isNotEmpty()) words += Word(word, it.getBoundingBox(PageIteratorLevel.RIL_WORD), it.isAtBeginningOf(PageIteratorLevel.RIL_TEXTLINE))
+      if (word.isEmpty()) continue
+      val here = line.indexOf(word, at)
+      val spaced = here < 0 || line.substring(at, here).any { c -> c.isWhitespace() }
+      if (here >= 0) at = here + word.length
+      words += Word(word, it.getBoundingBox(PageIteratorLevel.RIL_WORD), it.confidence(PageIteratorLevel.RIL_WORD), it.isAtBeginningOf(PageIteratorLevel.RIL_PARA), startsLine, spaced)
     } while (it.next(PageIteratorLevel.RIL_WORD))
     it.delete()
   }
-  return PageReading(text, api.meanConfidence() / 100.0, words, page, photo, leaned).also { api.clear() }
+  return PageReading(text, api.meanConfidence() / 100.0, words, place).also { api.clear() }
 }
 
 private fun turnedBack(photo: Bitmap, lean: Double): Bitmap {
@@ -134,12 +282,23 @@ private fun turnedBack(photo: Bitmap, lean: Double): Bitmap {
 /** Beyond this the reader starts to drop words, and at five degrees it drops most of them without a sign. */
 private const val STRAIGHT = 1.0
 
-internal fun readPhoto(api: TessBaseAPI, photo: Bitmap): PageReading {
-  val first = readAs(api, photo, photo, 0.0)
-  val lean = first.lean()
-  if (abs(lean) < STRAIGHT) return first
-  val straight = turnedBack(photo, lean)
-  val second = readAs(api, straight, photo, lean)
-  straight.recycle()
-  return if (second.found >= first.found) second else first
+/** Every reader after the first one reads the same page again, and the surer of the two is kept word by word. */
+internal fun readPhoto(readers: List<TessBaseAPI>, photo: Bitmap): PageReading {
+  var page = photo
+  var place = Place(photo, photo, 0.0)
+  var read = readAs(readers[0], page, place)
+  val lean = read.lean()
+  if (abs(lean) >= STRAIGHT) {
+    val straight = turnedBack(photo, lean)
+    val there = Place(straight, photo, lean)
+    val again = readAs(readers[0], straight, there)
+    if (again.found >= read.found) {
+      page = straight
+      place = there
+      read = again
+    } else straight.recycle()
+  }
+  for (reader in readers.drop(1)) read = read.with(readAs(reader, page, place))
+  if (page !== photo) page.recycle()
+  return read
 }

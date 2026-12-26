@@ -31,8 +31,7 @@ class DocExtractModule : Module() {
 
   private val opened = HashMap<String, Opened>()
   private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "doc-extract") }
-  private var tess: TessBaseAPI? = null
-  private var tessLangs: String? = null
+  private val readers = HashMap<String, TessBaseAPI>()
 
   private fun path(uri: String): File = File(uri.removePrefix("file://"))
 
@@ -44,8 +43,8 @@ class DocExtractModule : Module() {
     OnDestroy {
       for (o in opened.values) runCatching { o.doc.close() }
       opened.clear()
-      tess?.recycle()
-      tess = null
+      for (reader in readers.values) reader.recycle()
+      readers.clear()
     }
 
     AsyncFunction("openPdf") { uri: String, promise: Promise ->
@@ -134,11 +133,13 @@ class DocExtractModule : Module() {
           val available = bundledLanguages()
           val langs = languages.map { toTess(it) }.distinct().filter { available.contains(it) }.ifEmpty { available.filter { it == "eng" }.ifEmpty { available.take(1) } }
           if (langs.isEmpty()) throw ExtractException("ERR_NO_OCR", "no OCR language data bundled")
-          val api = tessFor(langs.joinToString("+"))
+          /* With English beside them these languages lose digits and whole words of their own, and alone they garble English words: the page is read both ways. */
+          val own = langs.firstOrNull { it in OWN_LETTERS }
+          val apis = readersFor(if (own != null && langs.size > 1) listOf(own, langs.joinToString("+")) else listOf(langs.joinToString("+")))
           val bitmap = android.graphics.BitmapFactory.decodeFile(path(imageUri).absolutePath) ?: throw ExtractException("ERR_IMAGE", "cannot decode image")
-          val lit = evenLight(bitmap)
+          val lit = unframed(evenLight(bitmap))
           bitmap.recycle()
-          val read = readPhoto(api, lit)
+          val read = readPhoto(apis, lit)
           promise.resolve(mapOf("text" to read.text, "confidence" to read.confidence, "pieces" to read.pieces()))
           lit.recycle()
         } catch (e: ExtractException) {
@@ -175,18 +176,21 @@ class DocExtractModule : Module() {
   private fun bundledLanguages(): List<String> =
     (context.assets.list("tessdata") ?: emptyArray()).filter { it.endsWith(".traineddata") }.map { it.removeSuffix(".traineddata") }.sorted()
 
-  private fun tessFor(langs: String): TessBaseAPI {
-    val current = tess
-    if (current != null && tessLangs == langs) return current
-    current?.recycle()
+  private fun readersFor(wanted: List<String>): List<TessBaseAPI> {
+    for (langs in readers.keys - wanted.toSet()) readers.remove(langs)?.recycle()
+    return wanted.map { langs -> readers.getOrPut(langs) { readerFor(langs) } }
+  }
+
+  private fun readerFor(langs: String): TessBaseAPI {
     val api = TessBaseAPI()
     val dataDir = tessDataDir(langs)
     if (!api.init(dataDir.parentFile!!.absolutePath, langs)) throw ExtractException("ERR_NO_OCR", "tesseract init failed for $langs")
-    api.pageSegMode = TessBaseAPI.PageSegMode.PSM_AUTO
-    tess = api
-    tessLangs = langs
+    /* PSM_AUTO looks for columns, and in doing so drops the left end of lines and whole cells of a table without a sign. */
+    api.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_COLUMN
     return api
   }
 }
+
+private val OWN_LETTERS = setOf("jpn", "kor", "chi_tra")
 
 class ExtractException(val code: String, message: String) : Exception(message)
