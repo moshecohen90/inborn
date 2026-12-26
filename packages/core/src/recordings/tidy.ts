@@ -162,11 +162,14 @@ export function cleanLines(lines: readonly TranscriptLine[], language: string | 
 
 const TITLE_CHARS = 64;
 
+/** "eBay" keeps its letter. */
+export const capital = (title: string): string => title.replace(/^\p{Ll}(?=[\p{Ll}\s])/u, (c) => c.toUpperCase());
+
 /** A dictation nobody named is called by how it begins. */
 export function titleFrom(clean: readonly CleanLine[], language: string | null = null): string {
   const tells = clean.filter((c) => !isIdle(c.text, language) && !isGreeting(c.text, language) && !isOwnName(c.text, language));
   const first = [...tells, ...clean].find((c) => evidenceTerms(c.text).size > 1)?.text ?? clean.find((c) => c.text)?.text ?? "";
-  const sentence = bare(sentences(first)[0] ?? "").replace(/^\p{Ll}(?=[\p{Ll}\s])/u, (c) => c.toUpperCase());
+  const sentence = capital(bare(sentences(first)[0] ?? ""));
   const most = CJK.test(sentence) ? TITLE_CHARS / 2 : TITLE_CHARS;
   if (sentence.length <= most) return sentence;
   const cut = sentence.slice(0, most);

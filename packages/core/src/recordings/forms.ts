@@ -3,7 +3,7 @@ import type { Message } from "../llm/types";
 import { evidenceTerms, sourceShare } from "../rag/citations";
 import { numbersOf, sameFacts, turns } from "./facts";
 import { placeMessages, placeSchema, sectionOf, lineKey, UNPLACED } from "./filing";
-import { type Headed, headed, isGreeting, isIdle, isOwnName, isSignOff, namesMeeting } from "./headings";
+import { type Headed, headed, isGreeting, isIdle, isOwnName, isSignOff, namesMeeting, namesNewMatter } from "./headings";
 import { around, nearTo, planNotes, readJson, sourceLines, tidy } from "./notes";
 import { plainTidy, titleFrom, type CleanLine } from "./tidy";
 import { turnedRound } from "./turned";
@@ -213,6 +213,9 @@ export async function placeDictation(form: Form, lines: readonly TranscriptLine[
       placed.set(line.no, starts);
     }
     if (!greets) break;
+  }
+  if (form.id === "attendance") {
+    for (const { no, text } of kept.slice(0, OPENING)) if (!names.has(no) && !under.has(no) && namesNewMatter(text, o.language)) placed.set(no, starts);
   }
   const items = kept.filter((l) => !names.has(l.no) && (placed.get(l.no) !== UNPLACED || !empty(l.text))).map((l) => placedItem(l, placed.get(l.no)!));
   const own = kept.filter((l) => !names.has(l.no)).map((l) => ({ no: l.no, text: rest.get(l.no) ?? l.text }));

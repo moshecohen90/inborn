@@ -171,6 +171,21 @@ describe("placeDictation", () => {
     const letter = lines("Dear Mr Pellan of Pellan and Sons,", "This is about the collision on Mill Hill last Tuesday.", "The insurer has the report.");
     expect((await at("other", "client", letter)).slice(0, 2)).toEqual([["background", 1], ["background", 2]]);
   });
+  it("knows a new matter by what the lawyer calls it, wherever the model puts it", async () => {
+    const heads = async (language: string, ...texts: string[]) => {
+      const note = lines(...texts);
+      return (await placeDictation(formOf("attendance")!, note, whole(note), { language, complete: async () => filed(note, { 1: "event", 2: "event", 3: "event" }) }))!.items.filter((i) => i.section === "matter").map((i) => i.lines[0]);
+    };
+    expect(await heads("en", "Attendance on Mrs Carter, 35 minutes.", "New matter, the return of a deposit.", "She moved out in September.")).toEqual([2]);
+    expect(await heads("de", "Besprechung mit Frau Krüger.", "Neues Mandat im Arbeitsrecht.", "Sie ist seit 2019 dort.")).toEqual([2]);
+    expect(await heads("es", "Reunión con la señora Morales.", "Asunto nuevo, un despido.", "Trabajó ahí como cajera.")).toEqual([2]);
+    expect(await heads("fr", "Rendez-vous avec Mme Lambert.", "Nouveau dossier, restitution d'un dépôt de garantie.", "Elle a rendu les clés.")).toEqual([2]);
+    expect(await heads("pt", "Atendimento da senhora Oliveira.", "Caso novo, verbas rescisórias.", "Ela foi dispensada.")).toEqual([2]);
+    expect(await heads("ja", "佐藤さんと事務所で話しました。", "新しい案件です。", "鍵は返しました。")).toEqual([2]);
+    expect(await heads("ko", "한지영 씨와 상담했습니다.", "새 사건이고 보증금을 돌려받는 사건입니다.", "열쇠는 돌려주었습니다.")).toEqual([2]);
+    expect(await heads("zh", "今天和黃小姐見面。", "這是新的案件。", "鑰匙已經還了。")).toEqual([2]);
+    expect(await heads("en", "Attendance on Mrs Carter.", "New case law was published in May.", "New files were found by the landlord.")).toEqual([]);
+  });
   it("is called by the speaker's first sentence that says something, whatever the model answers", async () => {
     const titled = async (...texts: string[]) => {
       const note = lines(...texts);

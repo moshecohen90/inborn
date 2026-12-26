@@ -5,6 +5,7 @@ import { evidenceTerms, mainScript, sourceShare } from "../rag/citations";
 import { clipToTokens, estimateTokens } from "../rag/tokens";
 import { numbersOf, sameFacts } from "./facts";
 import { PAGE_MS } from "./paper";
+import { capital } from "./tidy";
 import { CJK } from "./transcript";
 import { turnedRound } from "./turned";
 import type { NoteItem, NoteKind, TranscriptLine } from "./types";
@@ -370,7 +371,7 @@ export async function writeNotes(lines: readonly TranscriptLine[], o: WriteNotes
 
 /** A usable title, or "" to keep the one the recording has. */
 export const titleOf = (raw: string): string => {
-  const t = raw.replace(/^["'“”«»]+|["'“”«».]+$/g, "").trim();
+  const t = capital(raw.replace(/^["'“”«»]+|["'“”«».]+$/g, "").trim());
   return t.length >= 3 && t.length <= 80 ? t : "";
 };
 

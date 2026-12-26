@@ -322,7 +322,7 @@ describe("notes", () => {
       onPart: (p) => void saved.push(p.length),
       complete: async (_m, schema) => {
         asked++;
-        return "items" in (schema.properties as object) ? '{"summary":"The garden wall.","items":[]}' : '{"title":"\\"The garden wall\\"","summary":"They spoke about the wall."}';
+        return "items" in (schema.properties as object) ? '{"summary":"The garden wall.","items":[]}' : '{"title":"\\"the garden wall\\"","summary":"They spoke about the wall."}';
       },
     });
     expect(asked).toBe(total);
