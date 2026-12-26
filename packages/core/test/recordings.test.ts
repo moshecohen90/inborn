@@ -111,6 +111,8 @@ describe("transcript lines", () => {
   it("gives Chinese and Japanese the marks of their script, and leaves the comma inside a number", () => {
     const heard = (text: string) => linesFromSlice([{ text, startMs: 0, endMs: 9000 }], 0).map((l) => l.text).join("");
     expect(heard("押金是18,000元, 房東還沒有退還. 要寫信嗎?")).toBe("押金是18,000元，房東還沒有退還。要寫信嗎？");
+    expect(heard("牆上沒有痕跡-沒有打洞, 血壓150-90, 休息3-5天")).toBe("牆上沒有痕跡，沒有打洞，血壓150-90，休息3-5天");
+    expect(heard("押金是三萬四千元(抱歉)三萬六千元。")).toBe("押金是三萬四千元，抱歉，三萬六千元。");
     expect(heard("敷金は17万円, まだ返っていません.")).toBe("敷金は17万円、まだ返っていません。");
     expect(heard("보증금은 18,000달러, 아직 못 받았습니다.")).toBe("보증금은 18,000달러, 아직 못 받았습니다.");
   });

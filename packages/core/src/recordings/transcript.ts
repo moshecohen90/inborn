@@ -60,12 +60,21 @@ export function unloop(text: string): string {
 const HAN_OR_KANA = "ぁ-ヿ一-鿿";
 const BESIDE = new RegExp(`(?<=[${HAN_OR_KANA}」』）])\\s*([,?!:;])\\s*|\\s*([,?!:;])\\s*(?=[${HAN_OR_KANA}])`, "gu");
 const STOP = new RegExp(`(?<=[${HAN_OR_KANA}])\\.(?=\\s*(?:[${HAN_OR_KANA}]|$))\\s*`, "gu");
+/* The listener writes a breath between two Chinese phrases as "-": "痕跡-沒有打洞". */
+const BREATH = /(?<=[一-鿿])\s*-\s*(?=[一-鿿])/gu;
+/* It also puts an aside in brackets, "三萬四千元(抱歉)三萬六千元", and a whole sentence in quotes; nobody says either. */
+const ASIDE = new RegExp(`(?<=[${HAN_OR_KANA}])\\s*[(（]([^()（）]*)[)）]\\s*(?=[${HAN_OR_KANA}])`, "gu");
+const QUOTED = /(?<=^|[。！？])\s*[“"「『]([^”"」』]*[。！？])[”"」』]/gu;
 const WIDE: Readonly<Record<string, string>> = { "?": "？", "!": "！", ":": "：", ";": "；" };
 
 /** "出源記錄, 當事人" gets the marks its script uses; "18,000" keeps its own. */
 function wideMarks(text: string): string {
   const comma = /[ぁ-ヿ]/u.test(text) ? "、" : "，";
-  return text.replace(BESIDE, (_, after?: string, before?: string) => WIDE[(after ?? before)!] ?? comma).replace(STOP, "。");
+  return (comma === "，" ? text.replace(BREATH, comma) : text)
+    .replace(ASIDE, (_, said: string) => `${comma}${said}${comma}`)
+    .replace(BESIDE, (_, after?: string, before?: string) => WIDE[(after ?? before)!] ?? comma)
+    .replace(STOP, "。")
+    .replace(QUOTED, "$1");
 }
 
 /* Polite Japanese ends a sentence with one of these, unless what follows hangs on it: "ですが", "ますので", "ましたら". */
@@ -80,7 +89,7 @@ const withStops = (text: string): string =>
 export function sentences(text: string): string[] {
   const parts: string[] = [];
   const limit = CJK.test(text) ? LINE_CHARS / 2 : LINE_CHARS;
-  for (const s of text.split(/(?<=[^\s.]{2}[.!?…])(?<!(?:^|[\s(])(?:Dra?|Mrs?|Ms|Prof|Sra?|Srta|Sig|Avv|Avda?|Hr|Fr|St|Ing|Exm[oa]|bzw|inkl|zzgl|ca)\.)(?<!(?:^|[\s(])(?:\p{L}*[Ss]tr|N[ro]|[Aa]rt|Abs|Tel|Ref|[Pp][aá]gs?|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|O[ck]t|Nov|De[cz]|Dic)\.(?=\s+\p{N}))(?<!\s\p{N}{2}\.(?=\s+(?:Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)))\s+(?=[\p{Lu}\p{Lo}\p{N}"“¿¡])|(?<=[。！？])\s*|\n+/u)) {
+  for (const s of text.split(/(?<=[^\s.]{2}[.!?…])(?<!(?:^|[\s(])(?:Dra?|Mrs?|Ms|Prof|Sra?|Srta|Sig|Avv|Avda?|Hr|Fr|St|Ing|Exm[oa]|bzw|inkl|zzgl|ca)\.)(?<!(?:^|[\s(])(?:\p{L}*[Ss]tr|N[ro]|[Aa]rt|Abs|Tel|Ref|[Pp][aá]gs?|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|O[ck]t|Nov|De[cz]|Dic)\.(?=\s+\p{N}))(?<!\s\p{N}{2}\.(?=\s+(?:Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)))\s+(?=[\p{Lu}\p{Lo}\p{N}"“¿¡])|(?<=[。！？])(?![”"’」』）)])\s*|(?<=[。！？][”"’」』）)])(?!と)\s*|\n+/u)) {
     let rest = s.trim();
     while (rest.length > limit) {
       const window = rest.slice(0, limit);
