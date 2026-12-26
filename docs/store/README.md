@@ -1,14 +1,47 @@
 # Inborn store listings
 
-Ready-to-paste store copy for App Store Connect and Google Play Console, eight launch
-languages (D13): `en`, `ja`, `de`, `fr`, `es`, `pt-BR`, `ko`, `zh-Hant`. One file per
-language: `listing.<locale>.json`. English is the master; the other seven are native
-adaptations, register-checked, not literal translations. `zh-Hant` serves the Taiwan and
-Hong Kong storefronts and uses Taiwan vocabulary (軟體, 裝置, 設定, 隱私).
+Ready-to-paste store copy for App Store Connect and Google Play Console, eight languages:
+`en`, `ja`, `de`, `fr`, `es`, `pt-BR`, `ko`, `zh-Hant`. One file per language:
+`listing.<locale>.json`. English is the master; the other seven are written for their own
+market, not translated sentence by sentence. `zh-Hant` serves the Taiwan and Hong Kong
+storefronts and uses Taiwan vocabulary. `es` is one file for Spain and Latin America, so it
+says "teléfono" and never "celular" or "móvil".
 
-Every claim here is provable by the shipped app: no INTERNET permission on Android,
-nothing leaves the device, one-time purchase, no account. Do not add a claim the app
-cannot demonstrate.
+## What the listing says since the relaunch (26.12.2026)
+
+Inborn is listed as a dictation and recording app for work that can't go in a cloud: dictate
+after a meeting, record a conversation, scan a paper, ask about what was kept, send the text
+as a file. The decisions behind every title, short description, keyword and screenshot are in
+the relaunch research, `pro/aso-pro.md` (25.12.2026); the legal limits are in
+`legal/verdict.md`. The private AI chat listing that stood here before is gone.
+
+Rules every edit keeps. The check script does not test these yet; they were checked by hand
+and with a one-off script on 26.12.2026.
+
+- **General tool, not a health app.** No "doctor", "medical", "clinical", "patient", "visit
+  note" or "referral", nor their translations, in a title, subtitle, short description,
+  keyword field, promotional text or screenshot line. Each full description names a lawyer
+  and a doctor once, as examples, and carries the sentence "Inborn is not a medical device and
+  does not diagnose, treat, cure or prevent any medical condition. It does not give legal
+  advice."
+- **Never:** a compliance claim (HIPAA, GDPR), secrecy or privilege promised, "approved for",
+  an accuracy claim, a speed claim, "unlimited", "completely offline" without its limit,
+  meeting minutes, "who said what", a rival's name, "encrypted", a price.
+- **Premium is one payment, no subscription, and adds exactly three things on a phone:**
+  whole recordings written up however long (Free writes up the first 30 minutes of each),
+  questions across a folder or everything kept, and Word, web page and subtitle files.
+  Recording, dictating and scanning are free. `packages/core/src/licence/gates.ts` is the
+  authority (`PAYWALL_BULLETS.phone`).
+- **Apple texts do not say that nothing leaves the phone**, and the shared screenshot lines do
+  not either, until the backup check on iPhone is done (`legal/verdict.md`, section 3). The
+  Apple description has its own privacy block under "Written on your phone".
+- **The writing model is said once, near the end of each description:** an extra download,
+  phones with 6 GB of memory or more, a phone with less still records and transcribes.
+- **The words are the app's words.** Form names, "folder", "paper", "Premium" and the rest are
+  taken from `packages/i18n/locales/<locale>.json`. German is the one exception in register:
+  the app says "du", the listing says "Sie".
+- No long dash, no check mark, no emoji, no word in capitals, no bullet character. Headings
+  are plain lines in sentence case.
 
 ## Run the check before pasting anything
 
@@ -43,7 +76,7 @@ which runs this script against a sabotaged copy of the listings and expects exit
 node docs/store/scripts/check-store-copy.mjs <directory>   # check a copy instead of these files
 ```
 
-Last run: PASS, all fields within limits, zero warnings.
+Last run, 26.12.2026: PASS, all fields within limits, zero warnings.
 
 ## Field mapping
 
@@ -58,14 +91,18 @@ Last run: PASS, all fields within limits, zero warnings.
 | `apple.description` | Description | 4000 chars | yes |
 | `apple.whats_new` | What's New in This Version | 4000 chars | yes |
 | `screenshots[]` | screenshot overlays | see below | yes |
-| `reviewer_notes` | App Review Information, Notes | one global field | no, use the English |
+| `reviewer_notes` | App Review Information, Notes | one global field, 4000 bytes | no, use the English |
 
 Apple indexes the app name, the subtitle and the keyword field. It does not index the
 description, so the description is written for a human, not for search. The keyword fields
 here are deliberately complementary: they never repeat a word already in that locale's name
 or subtitle, because those are indexed separately and repeating them wastes the 100 bytes.
-Terms are comma-separated with no spaces. Optional later gain: put spillover English keywords
-in the Spanish (Mexico) locale keyword field, which the US English storefront also indexes.
+Terms are comma-separated with no spaces. Only about the first 70 characters of the
+promotional text show before "more", so each one closes its first sentence inside that.
+
+`apple.whats_new` is kept under 500 characters in every language so the same text fits the
+Play release notes. Apple refuses What's New on an app's first version, and Inborn has never
+been live on the App Store, so the field is used on Play first.
 
 ### Google Play, Play Console
 
@@ -78,24 +115,39 @@ in the Spanish (Mexico) locale keyword field, which the US English storefront al
 | `reviewer_notes` | app content / review notes | one global field | no, use the English |
 
 Play has no keyword field. It indexes the title, the short description and the full
-description with natural-language processing, so the full descriptions read as sentences and
-carry the offline-axis terms naturally rather than as a keyword list. Each Play full
-description states, per policy, that content is generated by AI and can be inaccurate, that
-the app collects no data, and that on Android it has no INTERNET permission.
+description, so the full descriptions read as sentences and carry the search words of their
+language in them. Each Play full description states that notes, answers and documents made
+from a conversation are written by AI and can be wrong, that on Android the app has no
+Internet permission, that the writing model comes through Google Play and needs a connection
+once, and the not-a-medical-device sentence.
 
-### Keyword axis (spec 13.1)
+### The title differs by language (aso-pro.md, section 2)
 
-Different stores reward different words. The App Store name and subtitle carry **private**
-and **local**; the Play title carries **offline**. Terms we do not fight, per the spec:
-`private gpt`, `uncensored`, and `offline ai chat` on the App Store (owned by incumbents).
+Dictation in English and French, the one word that means recorder and dictation in German,
+dictation plus audio to text in Spanish, transcription in Portuguese, a mix of the searched
+terms in Japanese, Korean and Chinese. "Offline" is a reason to choose the app and sits in
+the subtitle or short description, not in a title. Words for meeting minutes stay out of
+every field, the keyword fields included, because the app does not promise minutes.
 
 ### Screenshots
 
-Six frames per locale, headline plus subline, matching spec 13.3 in order: airplane mode,
-nothing leaves (OUT 0 B), documents, pay once, model picker, lock and wipe. Headlines are
-kept short for thumbnail readability. Feed them to the existing screenshot engine
-(`uniformHeadline` and `padTop`), which renders 6.9-inch and 6.5-inch iOS, phone plus 7-inch
-and 10-inch Android, and the feature graphic.
+Six frames per locale, headline plus subline, in the order of aso-pro.md section 5:
+
+| # | What the screen shows |
+|---|---|
+| 1 | A document made from a dictation (attendance note). In German, Japanese and Korean: the clean dictation text and a short document |
+| 2 | Airplane mode on, a dictation being written. On Play also the permission list without Internet |
+| 3 | A question about a letter, the answer, and the photographed page with the sentence marked |
+| 4 | A dictation with one doubtful line underlined, and the player open on that sentence |
+| 5 | One client's folder: a dictation, a letter and a recorded conversation |
+| 6 | The question whether everyone has agreed, then the recording screen |
+
+`subline` is shared by both stores and so names neither platform and makes no claim barred on
+iPhone. `sublinePlay`, where present, replaces it in the Play images only: frame 2 says there
+that the app has no Internet permission. `accent` is the word of the headline the design
+sets apart. Use an invented lawyer or adviser in the captures, and do not show the home list
+or the form chips, because they show the two forms for doctors. Feed the lines to
+`design/store/compose.mjs`; the captures themselves have to be made again for these screens.
 
 ## Pushing the text
 
@@ -114,63 +166,59 @@ Play, in one edit committed at the end: title, short and full description per la
 the support page), contact website, default language en-US. It never touches screenshots, builds, purchases,
 pricing, availability or submission.
 
-Console only, no API: Play privacy-policy URL, app category, data safety and content rating; ASC App Privacy and
-attaching the in-app purchases to the version.
+Console only, no API: Play privacy-policy URL, app category, data safety, the health apps declaration and content
+rating; ASC App Privacy and attaching the in-app purchase to the version.
 
 ## The three placeholders for docs/build.py (spec 13.2)
 
 The lead pastes these; do not edit `build.py` here. Values are the English ones, taken from
-`listing.en.json` so the rendered spec and the store stay in sync. Current `build.py` holds
-thin drafts; these replace them. `{{BRAND}}` and `{{DOMAIN}}` are already set correctly.
+`listing.en.json` so the rendered spec and the store stay in sync. `build.py` still holds the
+strings of the old chat listing; these replace them.
 
 ```
 {{IOS_KEYWORDS}}
-assistant,secure,encrypted,gguf,deepseek,qwen,gemma,mistral,phi,documents,pdf,notes,voice,incognito
+dictaphone,dictate,speech,transcribe,transcript,meeting,memo,legal,file,letter,scan,pdf,talk,private
 
 {{IOS_PROMO}}
-Private AI chat that runs 100% on your phone. No account, no cloud, no analytics. Works in Airplane Mode. One-time purchase for Pro. Verify it yourself.
+Dictate after a meeting and read it as clean text on your phone. Tap any sentence to hear yourself say it. For work you can't put in the cloud. No account.
 
 {{PLAY_OPENING}}
-Inborn is an offline AI chat app. The AI model runs 100% on your phone, so it works with no internet connection: on a plane, on the subway, abroad, or with Wi-Fi off. Nothing you type ever leaves your device.
+Dictate after a meeting, a call or a visit, and your words become clean text on your phone. Inborn is a dictation app for work you can't put in the cloud.
 ```
 
-`{{IOS_KEYWORDS}}` is 99 bytes and complementary to the iOS name and subtitle, so it does not
-repeat `private`, `local`, `ai`, `chat`, `offline`, `on-device`, `llm` or `chatbot`, all of
-which are already indexed through the name and subtitle. `{{IOS_PROMO}}` is 152 characters.
-`{{PLAY_OPENING}}` is the first paragraph of the Play full description.
+`{{IOS_KEYWORDS}}` is 100 bytes and repeats no word of the iOS name or subtitle.
+`{{IOS_PROMO}}` is 155 characters. `{{PLAY_OPENING}}` is the first paragraph of the Play full
+description.
 
-## Voice lines (M5b, decide before submission)
+## Voice lines (check on a phone before submission)
 
-Voice (system dictation + read-aloud free; Whisper dictation + hands-free Pro) is built on the
-`voice-m5b` branch in parallel. Every sentence in the eight listings that depends on it is listed
-verbatim under the `voice_lines` key of that listing file (`apple.description`, `apple.whats_new`,
-`google.full_description`, and the keyword `voice` / `sprache` / `voix` / `voz` / `音声入力` /
-`음성입력` / `語音輸入`, which is
-also `{{IOS_KEYWORDS}}` in `docs/build.py`). If M5b misses 1.0, delete exactly those sentences and
-keywords, and the `VOICE_LINES` bullet in `packages/core/src/licence/gates.ts`, in one commit.
-Every other sentence names a capability that ships on `main` today.
+`voice_lines` lists, word for word and per field, every line that is true only if speech
+turns into text with no network on a fresh install, in that language: the offline word in a
+subtitle, short description or keyword, the airplane-mode line of each description, and the
+subline of screenshot 2. Two items of the release checklist stand behind them (aso-pro.md,
+section 7): the release has no Internet permission and dictation works in airplane mode
+straight after the install, and the small listening model that ships is good enough in
+Japanese, Korean and Chinese. If that check fails for a language, these are the lines to
+take out or reword in that file, and nothing else in it depends on the check.
 
-## A/B variants (spec 15 has no in-app analytics, so test only on store surfaces)
+## A/B variants
 
-Three variants each for the Apple subtitle and the Play short description live in
-`listing.en.json` under `ab_variants`, each with a one-line hypothesis. Run them in English
-only: the launch audience is global and English-first (spec 3.2), and store-experiment traffic
-is too thin to split eight ways. Localize the winner into the other seven locales after the test.
+There is no in-app analytics, so a listing can only be judged on store surfaces. At the
+present number of store visitors a listing experiment would run for months, so the working
+test is rank, read weekly: each language keeps set A (what is in its file) unless the rule in
+its `ab_note` is met 28 days after release, and then switches to the set B written there.
 
-- **Apple subtitle:** test through Product Page Optimization (up to three treatments against
-  the current subtitle). The three test: keyword-max (the spec default) vs proof-benefit vs
-  the plain-language demand phrase "Private AI".
-- **Play short description:** test through Play store listing experiments. The three test:
-  proof-forward vs search-led vs the boldest differentiator (no INTERNET permission).
-
-Win condition: statistically significant lift in the store-listing conversion rate reported by
-the experiment, not impressions. If a variant wins, ship it and re-run the check. If none
-beats the control, keep the control; a null result is a real result on this surface.
+`listing.en.json` carries `ab_variants`: three Apple subtitles and three Play short
+descriptions, each with the one hypothesis it tests and the number that judges it. A subtitle
+cannot be tested with Product Page Optimization (it tests icon, screenshots and preview
+video), so the Apple arms run one after the other. The Play arms can run as a store listing
+experiment once traffic allows. Re-run the check after any switch. If nothing beats the
+control, keep the control.
 
 ## What is not decided here
 
-Region pricing (spec 12.2) is not decided anywhere: we set one US price per SKU and the store
-converts it for every other market. The launch price schedule (14.99 for 30 days, then 19.99) and
-the paid-ads copy live in `docs/launch/launch-plan.md`. The codes to create in App Store Connect
-and Play Console, and what support may promise, are in `codes.md` next to this file. Everything
-else here is store metadata only.
+No price appears in any listing text; the store shows it. `codes.md`, next to this file,
+still describes the Pro and Work products of the old listing and has not been brought in line
+with the single Premium purchase. The sentence in `reviewer_notes` about how the writing
+model reaches an iPhone has to be confirmed against the first iOS build of this version.
+Everything else here is store metadata only.

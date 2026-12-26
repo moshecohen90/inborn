@@ -8,66 +8,68 @@
     "support": "https://inbornapp.com/support"
   },
   "voice_lines": {
+    "apple.subtitle": [
+      "말하면 글이 되는 오프라인 받아쓰기"
+    ],
     "apple.description": [
-      "- 말을 걸고, 읽어주는 것도 들어보세요. 목소리까지 기기 안에서 돌아갑니다."
+      "- 더 큰 모델은 요청할 때 내려받습니다. 그 뒤에는 비행기 모드에서도 됩니다."
     ],
-    "apple.whats_new": [
-      "- 기기 내 음성: 말을 걸고, 읽어주는 것도 들어보세요."
-    ],
+    "apple.whats_new": [],
+    "apple.keywords": [],
+    "google.short_description": [],
     "google.full_description": [
-      "- 말을 걸고 답을 들어보세요. 목소리도 기기 안에서 돌아갑니다."
+      "- 구술은 비행기 모드에서도 됩니다. 작은 음성 인식 모델이 앱에 들어 있습니다."
     ],
-    "apple.keywords": [
-      "음성입력"
+    "screenshots": [
+      "휴대폰 안에서 씁니다. 구술은 비행기 모드에서도 됩니다."
     ]
   },
   "apple": {
-    "name": "Inborn: 프라이빗 로컬 AI 채팅",
-    "subtitle": "오프라인 LLM 챗봇, 인공지능 비서",
-    "promotional_text": "휴대폰 안에서만 100% 돌아가는 프라이빗 AI 채팅. 계정도, 클라우드도, 분석도 없습니다. 비행기 모드에서도 답합니다. Pro는 한 번 사면 끝. 직접 확인해 보세요.",
-    "keywords": "어시스턴트,qwen,phi,pdf,비행기모드,개인정보,요약,대화,보안,문서,음성,사진",
-    "description": "Inborn은 모든 처리가 휴대폰 안에서만 일어나는 AI 채팅 앱입니다. 비행기 모드를 켜도 같은 속도로 답합니다. 모델이 기기 안에 있고, 닿을 서버가 아예 없기 때문입니다.\n\n여기서 프라이버시는 웹페이지의 약속이 아닙니다. 앱 밖에서 1분이면 직접 확인할 수 있습니다:\n- 비행기 모드: 모든 통신을 끈 채로도 대화가 이어집니다.\n- 방화벽 앱 뒤에 두고 아무것도 나타나지 않는 것을 확인해 보세요. Inborn은 스스로 연결을 열지 않습니다.\n- 설정 → 개인정보 보호 및 보안 → 앱 개인정보 보호 리포트: 직접 모델 다운로드를 시작하지 않는 한, Inborn은 어떤 도메인에도 접속하지 않습니다.\n- 증명 화면은 지금 실행 중인 빌드를 정확히 알려 주고, 소스 코드는 GitHub에 공개되어 있습니다. 소스 공개형(source-available) 라이선스로, 읽고, 빌드하고, 찾은 것을 공개할 수 있습니다.\n\n할 수 있는 일, 전부 기기 안에서:\n- Qwen, Phi 같은 공개 모델로 무제한 대화. 내 GGUF 파일(Gemma, Mistral, Llama)을 가져와도 됩니다.\n- 내 PDF와 문서를 읽고 질문할 수 있습니다.\n- 사진이나 스크린샷을 보여 주고 물어볼 수 있습니다.\n- 말을 걸고, 읽어주는 것도 들어보세요. 목소리까지 기기 안에서 돌아갑니다.\n- 화면 잠금, 세션이 끝나면 아무것도 남기지 않는 시크릿 모드, 긴급 삭제.\n\n클라우드에 붙여 넣을 수 없는 고객 자료를 다룬다면, Pro for Work가 각자의 비밀번호를 가진 고객별 금고, 금고별 해시 체인 감사 로그, 서명된 기록, 그리고 법률, 상담, 의료, 회계 직군 팩을 더해 줍니다.\n\n한계도 솔직하게: 휴대폰 위의 작은 모델은 거대한 클라우드 모델이 아닙니다. Inborn은 모델 이름, 내 기기에서의 실제 속도, 그리고 더 큰 모델이 필요한 순간을 그대로 알려줍니다.\n\n계정이 없습니다. 이메일도 로그인도, 만들 것이 하나도 없습니다. 분석도 광고도 추적도 전혀 없습니다. 개인정보 표시는 '데이터를 수집하지 않음'입니다.\n\n무료만으로도 완결된 앱입니다. 전체 대화, 메시지 제한 없음, 워터마크 없음. Pro와 Pro for Work는 구독이 아니라 한 번 구매입니다. Pro 가격은 클라우드 AI 구독 한 달 값 정도이고, 갱신은 없습니다.\n\n답변은 AI가 만들어 틀릴 수 있습니다. 중요한 내용은 꼭 확인하세요.",
-    "whats_new": "Inborn 1.0. 모든 것이 휴대폰 안에서만 돌아가는 프라이빗 AI 어시스턴트.\n\n- 기기 안의 공개 모델로 오프라인 대화. 비행기 모드에서도 됩니다.\n- 내 PDF와 문서를 읽고 질문하기.\n- 사진이나 스크린샷에 대해 질문하기.\n- 기기 내 음성: 말을 걸고, 읽어주는 것도 들어보세요.\n- 화면 잠금, 시크릿 모드, 긴급 삭제.\n- 계정도 광고도 추적도 없음. 앱이 스스로 연결을 열지 않습니다."
+    "name": "Inborn: 음성 메모 텍스트 변환·AI 녹음기",
+    "subtitle": "말하면 글이 되는 오프라인 받아쓰기",
+    "promotional_text": "회의나 통화가 끝나고 말하면 휴대폰 안에서 깔끔한 글이 됩니다. 문장을 누르면 그때의 내 목소리를 들을 수 있습니다. 클라우드에 올릴 수 없는 업무를 위한 앱입니다. 계정이 필요 없습니다.",
+    "keywords": "음성인식,딕테이션,음성입력,녹취,회의,상담,통화,전사,스캔,PDF,변호사",
+    "description": "회의나 통화가 끝나고 말하기만 하세요. 말한 내용이 휴대폰 안에서 깔끔한 글이 됩니다. Inborn은 클라우드에 올릴 수 없는 업무를 위한 음성 받아쓰기 앱입니다. 글은 상담 기록이나 전화 메모 같은 양식으로 정리할 수 있습니다.\n\n사용 방법\n1. 구술하기를 누르고 평소처럼 말합니다.\n2. 글을 읽습니다. '음', '어' 같은 군말은 빠집니다. 말하다가 고쳐 말한 부분은 표시되므로 확인할 수 있습니다.\n3. 상담 기록, 의뢰인 보고, 전화 메모 같은 양식을 고릅니다. 직접 말한 문장이 그 항목 아래에 놓입니다. Inborn은 말한 내용에 충실하도록 만들었습니다.\n4. 문장을 누르면 그때의 내 목소리를 들을 수 있습니다. 필요하면 고치세요.\n\n말하지 않은 항목은 비어 있습니다. 어느 항목에도 들어가지 않는 내용은 끝에 따로 보여 드립니다.\n\n이럴 때 씁니다\n- 변호사가 의뢰인과 통화한 뒤 상담 기록을 구술합니다.\n- 의사가 진료를 마친 뒤 메모를 구술합니다.\n- 컨설턴트가 다음 회의 전에 방금 끝난 회의를 글로 남깁니다.\n의뢰인이나 사건마다 폴더를 만들어 구술, 서류, 녹음을 한곳에 둘 수 있습니다.\n\n대화 녹음\nInborn은 매번 모두가 동의했는지 묻습니다. 휴대폰 화면을 잠가도 녹음은 계속됩니다. 끝나면 받아쓴 글과 짧은 노트가 만들어집니다. 노트를 누르면 그 내용이 나온 대목으로 이동합니다. 음성이나 동영상 파일을 열어 글로 옮길 수도 있습니다.\n\n서류에 질문\n편지를 촬영하거나 PDF, Word 파일, 스프레드시트를 열고 질문하세요. 답에는 근거가 된 줄이 표시됩니다. 촬영한 페이지는 해당 문장이 표시된 페이지로 확인할 수 있습니다.\n\n휴대폰 안에서 글로 옮깁니다\n- 저희는 사용자의 녹음이나 문서에 접근할 수 없습니다.\n- 더 큰 모델은 요청할 때 내려받습니다. 그 뒤에는 비행기 모드에서도 됩니다.\n- 계정이 필요 없습니다.\n\n요금\n구술, 녹음, 스캔은 무료이며 원하는 만큼 할 수 있습니다. 구술한 내용으로 문서를 만들고, 녹음이나 서류 하나에 대해 질문하고, 텍스트를 복사하거나 공유하는 것도 무료입니다. 녹음마다 처음 30분이 글로 옮겨집니다.\nPremium은 한 번만 결제하며 구독이 아닙니다. 세 가지가 더해집니다. 아무리 긴 녹음도 끝까지 글로 옮겨집니다. 폴더 전체나 보관한 모든 것에 질문할 수 있습니다. Word 파일, 웹 페이지, 자막 파일로 내보낼 수 있습니다.\n\n알아 두세요\n- 결과물은 초안입니다. 보관하기 전에 이름, 날짜, 숫자를 직접 말한 내용과 대조해 확인하세요.\n- 대화로 만든 노트, 답변, 문서는 휴대폰 안의 AI가 씁니다. 틀리거나 빠뜨릴 수 있으며, 주변이 시끄럽거나 여러 사람이 동시에 말할 때 더 그렇습니다. 언어에 따라 결과물의 수준이 다릅니다.\n- 사진에서 읽은 숫자는 틀릴 수 있습니다. 원본 페이지와 비교하세요.\n- 많은 곳에서 녹음 전에 모두의 동의가 필요합니다. 직업에 따라 별도의 규정이 있을 수 있습니다.\n- 문서, 노트, 답변에는 그중 하나인 글쓰기 모델이 필요합니다. 메모리가 6GB 이상인 휴대폰에서 작동합니다. 메모리가 그보다 적은 휴대폰에서도 녹음과 받아쓰기는 됩니다.\n- Inborn은 의료기기가 아니며 어떠한 질환도 진단, 치료, 치유 또는 예방하지 않습니다. 법률 자문을 제공하지 않습니다.",
+    "whats_new": "Inborn이 클라우드에 올릴 수 없는 업무를 위한 구술·녹음 앱으로 바뀌었습니다.\n- 회의나 통화가 끝나고 말하면 깔끔한 글이 됩니다.\n- 문장을 누르면 그때의 내 목소리를 들을 수 있습니다.\n- 구술한 내용을 상담 기록, 의뢰인 보고, 전화 메모로 정리합니다.\n- 모두가 동의한 뒤 대화를 녹음하면 받아쓴 글과 짧은 노트가 만들어집니다.\n- 서류를 촬영하고 질문하면 답에 근거가 된 줄이 표시됩니다.\n- 의뢰인이나 사건마다 폴더를 만들 수 있습니다."
   },
   "google": {
-    "title": "Inborn - 오프라인 AI 채팅 · 인공지능 챗봇",
-    "short_description": "인터넷 없이 휴대폰에서 도는 로컬 LLM 챗봇. 계정도 클라우드도 없고, 데이터는 밖으로 나가지 않아요.",
-    "full_description": "Inborn은 오프라인 AI 채팅 앱입니다. AI 모델이 휴대폰 안에서 100% 돌아가기 때문에 인터넷 연결 없이도 씁니다. 비행기 안에서도, 지하철에서도, 해외에서도, Wi-Fi를 꺼둔 방에서도. 입력한 내용이 기기 밖으로 나가는 일은 없습니다.\n\n믿어 달라고 하지 않고, 직접 확인할 수 있는 프라이빗 AI 챗봇입니다:\n- Android에서 Inborn에는 인터넷 권한이 아예 없습니다. 이 페이지의 '앱 권한'을 열어 보세요. 네트워크에 대한 전체 액세스가 없어서, 앱이 온라인에 나갈 수가 없습니다.\n- 비행기 모드를 켜고 계속 대화해 보세요. 같은 속도, 같은 답변입니다.\n- 위의 확인은 모두 저희 도움 없이 앱 밖에서 직접 할 수 있습니다. 증명 화면은 지금 실행 중인 빌드를 정확히 알려 주고, 소스 코드는 GitHub에 공개되어 있습니다. 소스 공개형(source-available) 라이선스로, 읽고, 빌드하고, 찾은 것을 공개할 수 있습니다.\n\n전부 기기 안에서 돌아갑니다:\n- Qwen, Phi 같은 공개 로컬 모델로 무제한 오프라인 AI 대화. 내 GGUF 파일(Gemma, Mistral, Llama)을 가져와도 됩니다. 주머니 속 로컬 LLM입니다.\n- 내 PDF와 문서에 대해 오프라인으로 질문하기.\n- 사진이나 스크린샷을 보여 주고 오프라인으로 물어보기.\n- 말을 걸고 답을 들어보세요. 목소리도 기기 안에서 돌아갑니다.\n- 화면 잠금, 세션이 끝나면 아무것도 남기지 않는 시크릿 모드, 긴급 삭제.\n\n변호사, 상담사, 기자, 그리고 클라우드에 올릴 수 없는 고객 자료를 다루는 모든 분을 위해, Pro for Work는 각자의 비밀번호를 가진 고객별 금고, 금고별 해시 체인 감사 로그, 서명된 기록, 그리고 법률, 상담, 의료, 회계 직군 팩을 더해 줍니다.\n\n한계도 솔직하게: 기기 안의 작은 모델은 거대한 클라우드 모델이 아닙니다. Inborn은 모델 이름, 내 기기에서의 속도, 더 큰 모델이 필요한 순간을 그대로 보여줍니다.\n\n계정이 없습니다. 이메일도 로그인도 필요 없습니다. 분석도 광고도 없고, 어떤 종류의 데이터 수집도 하지 않습니다. 이 페이지의 '데이터 보안' 섹션에는 '수집된 데이터 없음, 공유된 데이터 없음'이라고 표시됩니다.\n\n무료만으로도 완결된 앱입니다. 무제한 대화, 메시지 할당량 없음, 워터마크 없음. Pro와 Pro for Work는 구독도 할당량도 없는 1회 구매입니다. 한 번 내고 계속 쓰세요.\n\nInborn의 콘텐츠는 AI가 생성하며 부정확할 수 있습니다. 중요한 정보는 꼭 확인해 주세요."
+    "title": "Inborn: 음성 메모 텍스트 변환·AI 녹음기",
+    "short_description": "회의나 통화가 끝나고 말하면 휴대폰 안에서 글이 됩니다. 클라우드에 올릴 수 없는 업무를 위한 음성 받아쓰기.",
+    "full_description": "회의나 통화가 끝나고 말하기만 하세요. 말한 내용이 휴대폰 안에서 깔끔한 글이 됩니다. Inborn은 클라우드에 올릴 수 없는 업무를 위한 음성 받아쓰기 앱입니다. 글은 상담 기록이나 전화 메모 같은 양식으로 정리할 수 있습니다.\n\n사용 방법\n1. 구술하기를 누르고 평소처럼 말합니다.\n2. 글을 읽습니다. '음', '어' 같은 군말은 빠집니다. 말하다가 고쳐 말한 부분은 표시되므로 확인할 수 있습니다.\n3. 상담 기록, 의뢰인 보고, 전화 메모 같은 양식을 고릅니다. 직접 말한 문장이 그 항목 아래에 놓입니다. Inborn은 말한 내용에 충실하도록 만들었습니다.\n4. 문장을 누르면 그때의 내 목소리를 들을 수 있습니다. 필요하면 고치세요.\n\n말하지 않은 항목은 비어 있습니다. 어느 항목에도 들어가지 않는 내용은 끝에 따로 보여 드립니다.\n\n이럴 때 씁니다\n- 변호사가 의뢰인과 통화한 뒤 상담 기록을 구술합니다.\n- 의사가 진료를 마친 뒤 메모를 구술합니다.\n- 컨설턴트가 다음 회의 전에 방금 끝난 회의를 글로 남깁니다.\n의뢰인이나 사건마다 폴더를 만들어 구술, 서류, 녹음을 한곳에 둘 수 있습니다.\n\n대화 녹음\nInborn은 매번 모두가 동의했는지 묻습니다. 휴대폰 화면을 잠가도 녹음은 계속됩니다. 끝나면 받아쓴 글과 짧은 노트가 만들어집니다. 노트를 누르면 그 내용이 나온 대목으로 이동합니다. 음성이나 동영상 파일을 열거나, 다른 앱에서 음성 메시지를 공유해 글로 옮길 수도 있습니다.\n\n서류에 질문\n편지를 촬영하거나 PDF, Word 파일, 스프레드시트를 열고 질문하세요. 답에는 근거가 된 줄이 표시됩니다. 촬영한 페이지는 해당 문장이 표시된 페이지로 확인할 수 있습니다.\n\n휴대폰 안에 남습니다\n- 이 앱에는 Android의 인터넷 권한이 없습니다. 앱 권한 목록에서 확인할 수 있습니다.\n- 저희는 사용자의 녹음이나 문서에 접근할 수 없습니다. 파일은 직접 보낼 때만 휴대폰 밖으로 나갑니다.\n- 구술은 비행기 모드에서도 됩니다. 작은 음성 인식 모델이 앱에 들어 있습니다.\n- 계정이 필요 없습니다.\n\n요금\n구술, 녹음, 스캔은 무료이며 원하는 만큼 할 수 있습니다. 구술한 내용으로 문서를 만들고, 녹음이나 서류 하나에 대해 질문하고, 텍스트를 복사하거나 공유하는 것도 무료입니다. 녹음마다 처음 30분이 글로 옮겨집니다.\nPremium은 한 번만 결제하며 구독이 아닙니다. 세 가지가 더해집니다. 아무리 긴 녹음도 끝까지 글로 옮겨집니다. 폴더 전체나 보관한 모든 것에 질문할 수 있습니다. Word 파일, 웹 페이지, 자막 파일로 내보낼 수 있습니다.\n\n알아 두세요\n- 결과물은 초안입니다. 보관하기 전에 이름, 날짜, 숫자를 직접 말한 내용과 대조해 확인하세요.\n- 대화로 만든 노트, 답변, 문서는 휴대폰 안의 AI가 씁니다. 틀리거나 빠뜨릴 수 있으며, 주변이 시끄럽거나 여러 사람이 동시에 말할 때 더 그렇습니다. 언어에 따라 결과물의 수준이 다릅니다.\n- 사진에서 읽은 숫자는 틀릴 수 있습니다. 원본 페이지와 비교하세요.\n- 많은 곳에서 녹음 전에 모두의 동의가 필요합니다. 직업에 따라 별도의 규정이 있을 수 있습니다.\n- 문서, 노트, 답변에는 파일이 하나 더 필요합니다. 글쓰기 모델입니다. 요청하면 Google Play를 통해 받으며, 이때 한 번 연결이 필요합니다. 메모리가 6GB 이상인 휴대폰에서 작동합니다. 메모리가 그보다 적은 휴대폰에서도 녹음과 받아쓰기는 됩니다.\n- Inborn은 의료기기가 아니며 어떠한 질환도 진단, 치료, 치유 또는 예방하지 않습니다. 법률 자문을 제공하지 않습니다."
   },
   "screenshots": [
     {
-      "headline": "휴대폰 안에 머무는 AI.",
-      "subline": "비행기 모드를 켜도 같은 속도로 답합니다.",
-      "accent": "머무는",
-      "sublinePlay": "인터넷 없이. 비행기 모드를 켜도 답합니다."
+      "headline": "말한 내용이 읽기 쉬운 글로",
+      "subline": "회의가 끝나고 말하면, 정리된 글로 읽습니다.",
+      "accent": "글"
     },
     {
-      "headline": "사진을 읽어요. 오프라인.",
-      "subline": "영수증, 라벨, 캡처. 전송 없이 읽어요.",
-      "accent": "오프라인"
+      "headline": "클라우드에 올릴 수 없는 업무에",
+      "subline": "휴대폰 안에서 씁니다. 구술은 비행기 모드에서도 됩니다.",
+      "accent": "클라우드",
+      "sublinePlay": "인터넷 권한이 없습니다. 권한 목록에서 확인하세요."
     },
     {
-      "headline": "PDF에 질문. 업로드 없음.",
-      "subline": "답마다 출처 페이지. 파일은 안 나가요.",
-      "accent": "없음"
+      "headline": "서류에 질문하고 해당 줄을 확인",
+      "subline": "편지를 촬영하고 질문하면, 답에 근거 줄이 표시됩니다.",
+      "accent": "줄"
     },
     {
-      "headline": "잠그세요. 지우세요.",
-      "subline": "화면 잠금, 시크릿 채팅, 긴급 삭제.",
-      "accent": "지우세요"
+      "headline": "문장을 눌러 다시 듣기",
+      "subline": "줄마다 말한 목소리가 재생됩니다. 확인할 줄은 표시됩니다.",
+      "accent": "듣기"
     },
     {
-      "headline": "직접 확인하세요.",
-      "subline": "앱 속 실시간 네트워크 미터. 보냄 0 B.",
-      "accent": "직접",
-      "sublinePlay": "인터넷 권한 없음. 미터는 보냄 0 B."
+      "headline": "의뢰인마다 폴더 하나",
+      "subline": "구술, 편지, 녹음을 한곳에 나란히 둡니다.",
+      "accent": "폴더"
     },
     {
-      "headline": "내 휴대폰에 맞는 모델.",
-      "subline": "Instant, Fast, Sharp. 속도는 휴대폰에서 실측.",
-      "accent": "맞는"
+      "headline": "동의를 받고 대화 녹음",
+      "subline": "녹음 전에 매번 모두가 동의했는지 묻습니다.",
+      "accent": "동의"
     }
   ],
-  "reviewer_notes": "Inborn runs an AI model entirely on the device. There is no backend server and no user account.\n\nTESTING OFFLINE: A small model ships inside the app, so you can start chatting immediately with no download. Turn on Airplane Mode and the chat still works at the same speed.\n\nNETWORK: On Android the release manifest has no INTERNET permission at all (verified with aapt2 dump permissions against every release build; models are delivered by Google Play as asset packs). On iOS every network path is optional and user-initiated: installing a larger model from our own CDN at models.inbornapp.com, and, only if the tester asks for it, a Hugging Face import. The default model ships inside the app, needs no download, and the app opens no socket on its own, so those hosts appear in the App Privacy Report only while a download the tester started is running.\n\nNO ACCOUNT: No login, email or sign-in is required for any feature.\n\nAI CONTENT: Responses are AI-generated and are labeled as such in onboarding and on outputs. To test the report control, open any AI reply and choose Report; it works offline and transmits nothing.\n\nPURCHASES: Pro is a single non-consumable in-app purchase. Family Sharing is not enabled for this release. The free tier is fully functional without it: unlimited chat, no message limit, no watermark.",
-  "ab_note": "A/B testing runs in English, the primary test locale (the launch audience is global and English-first, spec 3.2). Localize the winning Apple subtitle and Play short description into this locale only after the English test concludes. Apple test surface: Product Page Optimization. Play test surface: store listing experiments."
+  "reviewer_notes": "Inborn turns speech and paper into text on the device. It works in airplane mode. There is no account, no login and no server that receives user content, so no demo account is needed.\n\nWhat is different from the build rejected in October 2026 (Guideline 4.3 Spam, with 4.2.6)\nThat build was a chat screen over an on-device model, and it looked like many other apps. This version is a different product:\n1. It is a dictation and recording tool. Home has one large Dictate button and four tiles: Record a conversation, Scan a paper, Open a file, Ask a question. Chat is one entry of five.\n2. Every written line is tied to the sentence that was spoken. Tap a line in a dictation or in the notes of a conversation and the app plays that sentence. A line whose number, date or negation is not in its source is marked \"Check this\".\n3. Papers sit beside the recording. A dictation, a photographed letter and a recorded conversation about one client are kept in one folder. A question about a paper is answered with the line it came from; for a photographed page the app shows the page with the sentence marked.\n4. No account and no server. All of the above runs on the phone.\nInborn has its own codebase, written for this purpose. It is not made from a template or an app-generation service.\n\nHow to test it in airplane mode\n1. Install and open the app, then turn on Airplane Mode. There is no sign-in and no setup.\n2. Tap Dictate, allow the microphone, say a few sentences with a date and a number in them, and stop. The text appears. Tap any sentence and the app plays it.\n3. Tap Record a conversation. The app asks \"Has everyone agreed?\" before every conversation. While it records it shows a red dot and a timer, and it keeps recording when the phone is locked.\n4. Tap Scan a paper and photograph a printed page. The text is read on the device.\n5. The foot of the home screen shows how much the app has sent to the internet.\nThe transcript works straight after the install, with nothing downloaded. Forms, summaries and answers need one more file, the writing model, which the app offers to download. Turn Airplane Mode off for that one download and on again afterwards. The file holds model weights only; no executable code is downloaded. On iPhone it comes over HTTPS from models.inbornapp.com, our own file host, after a sheet that names the host and the size. On Android it comes through Google Play asset delivery, and the app itself has no Internet permission. The writing model is offered on phones with 6 GB of memory or more; a smaller phone records and transcribes.\n\nRecording (Guideline 2.5.14)\nDictate records only the user's own voice. Record a conversation asks for everyone's agreement every time and reminds the user to tell the people present. On Android a notification shows the running recording with Pause and Stop.\n\nAI content and reporting\nText written by the model carries the line \"Written by AI on this phone. Check names, dates and numbers against the recording.\" To report: open a text the AI wrote, open the menu, choose \"Report a problem with what Inborn wrote\". Reports are saved on the device and can be emailed to us.\n\nWho it is for\nInborn is a general writing tool used by people whose notes are confidential, for example lawyers and doctors. It provides no healthcare or legal service, gives no medical information and is not a medical device. No user information reaches us or any third party, and no third-party AI service is used. App Privacy is \"Data Not Collected\".\n\nPurchase\nPremium is a one-time purchase (non-consumable, product inborn.pro), not a subscription. It adds recordings longer than 30 minutes written up to the end, questions across a folder or everything kept, and Word, web page and subtitle files. Recording, dictating and scanning are free. Settings > \"See what's in Premium\" opens the purchase screen; Restore purchases is on it.\n\nPrivacy policy: https://inbornapp.com/privacy",
+  "ab_note": "No store experiment is planned for this language: at the current number of visitors a listing test would run for months. The test is the rank rule in pro/aso-pro.md section 2. Keep set A (this file) unless Inborn is not in the first 30 Play results for \"음성 메모\" 28 days after release. Then switch to set B, title \"Inborn: 녹음 텍스트 변환·음성 입력 메모\" and short description \"말한 내용을 휴대폰 안에서 텍스트로. 상담 후 메모, 통화 기록, 녹음 변환. 클라우드로 보내지 않습니다.\", and run the check again."
 }
