@@ -21,15 +21,17 @@ const UTI: Record<string, string> = {
 const outgoing = () => new Directory(Paths.cache, "outgoing");
 let exports = 0;
 
-/** Every export gets a folder of its own: two items can carry one title, and the app that received the first may still be reading it. */
-function place(filename: string): File {
-  const dir = new Directory(outgoing(), `${Date.now()}-${++exports}`);
+const APP = "app";
+
+/** Every export gets a folder of its own: two items can carry one title, and the app that received the first may still be reading it. `owner` is the item it was made of. */
+function place(filename: string, owner = APP): File {
+  const dir = new Directory(outgoing(), owner, `${Date.now()}-${++exports}`);
   dir.create({ intermediates: true, idempotent: true });
   return new File(dir, filename);
 }
 
-function written(file: ShareableFile): File {
-  const out = place(file.filename);
+function written(file: ShareableFile, owner?: string): File {
+  const out = place(file.filename, owner);
   out.write(file.body);
   return out;
 }
@@ -38,9 +40,9 @@ function written(file: ShareableFile): File {
 export const textFile = (filename: string, body: string): SharedFile => ({ uri: written({ filename, mimeType: "text/plain", body }).uri, name: filename, mimeType: "text/plain", bytes: null });
 
 /** The recording itself, under its title instead of its internal name. */
-async function audioCopy(uri: string, title: string): Promise<File> {
+async function audioCopy(uri: string, title: string, owner?: string): Promise<File> {
   const from = new File(uri);
-  const out = place(`${title}${from.extension}`);
+  const out = place(`${title}${from.extension}`, owner);
   await from.copy(out, { overwrite: true });
   return out;
 }
@@ -49,10 +51,10 @@ const audioType = (file: File) => (file.extension === ".wav" ? "audio/wav" : "au
 
 const send = (file: File, mimeType: string, dialogTitle: string) => Sharing.shareAsync(file.uri, { mimeType, dialogTitle, UTI: UTI[mimeType] ?? "public.plain-text" });
 
-/** The app that receives a file may read it long after the share sheet closed, so the copies go at the next start and not sooner. */
-export function clearOutgoing(): void {
+/** The app that receives a file may read it long after the share sheet closed, so the copies go at the next start, or with the item they were made of. */
+export function clearOutgoing(owner?: string): void {
   try {
-    const dir = outgoing();
+    const dir = owner ? new Directory(outgoing(), owner) : outgoing();
     if (dir.exists) dir.delete();
   } catch (e: unknown) {
     console.warn("[share] clear", e);
@@ -60,7 +62,7 @@ export function clearOutgoing(): void {
 }
 
 /** Hands a generated file to the system share sheet; the file lives in the app cache and never leaves by itself. */
-export async function shareFile(file: ShareableFile, dialogTitle: string): Promise<boolean> {
+export async function shareFile(file: ShareableFile, dialogTitle: string, owner?: string): Promise<boolean> {
   if (Platform.OS === "web") {
     const doc = (globalThis as { document?: Document }).document;
     if (!doc) return false;
@@ -73,13 +75,13 @@ export async function shareFile(file: ShareableFile, dialogTitle: string): Promi
     return true;
   }
   if (!(await Sharing.isAvailableAsync())) return false;
-  await send(written(file), file.mimeType, dialogTitle);
+  await send(written(file, owner), file.mimeType, dialogTitle);
   return true;
 }
 
-export async function shareAudio(uri: string, title: string, dialogTitle: string): Promise<boolean> {
+export async function shareAudio(uri: string, title: string, dialogTitle: string, owner?: string): Promise<boolean> {
   if (!(await Sharing.isAvailableAsync())) return false;
-  const out = await audioCopy(uri, title);
+  const out = await audioCopy(uri, title, owner);
   await send(out, audioType(out), dialogTitle);
   return true;
 }

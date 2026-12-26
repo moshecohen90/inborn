@@ -9,8 +9,8 @@ const NEGATES: Record<string, RegExp> = {
   es: word("no|nunca|sin|ni|ningún|ningun[ao]s?|jamás|tampoco|nada"),
   fr: word("ne|pas|jamais|sans|aucune?|ni|rien|non"),
   pt: word("não|nunca|sem|nem|nenhum(?:a|as)?|nenhuns|jamais|nada"),
-  ja: /な[いくし]|ません|無し/gu,
-  ko: /안 |않|없|못 ?하|아니(?!,)/gu,
+  ja: /(?<![少危])な[いくし]|なかっ|ません|無し/gu,
+  ko: /안 |않|없|못 ?하|지 ?(?:마|말)|아니(?!,)/gu,
   zh: /[不沒没無无未]/gu,
 };
 
@@ -37,15 +37,21 @@ const HAN_NUMBERS = /[〇一二三四五六七八九十百千万萬億半両兩]
 /* ".5 mg" is a number too; the comma of "on Monday,5 came" is not part of one. */
 const DIGITS = /(?:(?<![^\s(])[.,])?\d+(?:[.,:/]\d+)*/g;
 
+/* "1.250 mg" is one and a quarter to one reader and 1,250 to another: a dose keeps its point as it was written. */
+const DOSE = /^\s?(?:(?:[mkcd]?g|mcg|μg|[mcd]?l|mmol|i\.?[eu]|u\.?i)(?![a-zà-ÿ])|(?:mil+i|mi[ck]ro)?gram|units?|unit[ée]|einheit|unidad|ミリ|マイクロ|グラム|単位|밀리|마이크로|그램|단위|[毫微公]?克|毫升|單位|单位)/iu;
+
 /** The numbers written in digits, however they are punctuated: "4,200" and "4.200" are 4200, "2.5" stays apart from "25". */
-export const numbersOf = (text: string): string[] =>
-  (text.normalize("NFKC").match(DIGITS) ?? []).map((n) => n.replace(/[.,](?=\d{3}(?!\d))/g, "").replace(/^[.,]/, "0."));
+export function numbersOf(text: string): string[] {
+  const all = text.normalize("NFKC");
+  return [...all.matchAll(DIGITS)].map((m) => {
+    const n = m[0];
+    const fraction = /^0?[.,]/.test(n) || (/^\d+[.,]\d{3}$/.test(n) && !n.endsWith("000") && DOSE.test(all.slice(m.index + n.length, m.index + n.length + 12)));
+    return fraction ? n.replace(/^[.,]/, "0.") : n.replace(/[.,](?=\d{3}(?!\d))/g, "");
+  });
+}
 
 /** Every amount in a text, in digits or in words. */
 export const amountsOf = (text: string): string[] => [...numbersOf(text), ...(text.toLowerCase().match(SPOKEN_NUMBERS) ?? []), ...(text.match(HAN_NUMBERS) ?? [])];
 
-/** Two sentences that agree on every amount and on every "not"; how they are worded is for the caller to judge. */
-export const sameFacts = (a: string, b: string, language: string | null = null): boolean => {
-  const amounts = (text: string) => [...new Set(amountsOf(text))].sort().join(" ");
-  return amounts(a) === amounts(b) && turns(a, language) === turns(b, language);
-};
+/** Two sentences that agree on every amount, in the order they were given, and on every "not"; how they are worded is for the caller to judge. */
+export const sameFacts = (a: string, b: string, language: string | null = null): boolean => amountsOf(a).join(" ") === amountsOf(b).join(" ") && turns(a, language) === turns(b, language);

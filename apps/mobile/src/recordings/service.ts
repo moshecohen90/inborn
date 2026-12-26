@@ -73,6 +73,8 @@ export interface RecordingFiles {
   adopt(uri: string, name: string): Promise<void>;
   remove(name: string): void;
   removeTemp(name: string): void;
+  /** The copies made of an item for other apps. */
+  dropShared(id: string): void;
   names(): string[];
   tempNames(): string[];
   /** When the file was last written; undefined when the phone does not say. */
@@ -386,6 +388,8 @@ export class RecordingsService {
     });
     this.settling = (async () => {
       this.keepAwake();
+      /* Measuring the peaks takes a while, and a refresh meanwhile would bring back a length of 0. */
+      await this.d.store.patch(live.id, { durationMs: s.durationMs });
       await this.d.store.patch(live.id, await this.recorded(live.id, s.durationMs));
       await this.claimGift(live.id, s.durationMs);
       await this.refresh();
@@ -695,6 +699,7 @@ export class RecordingsService {
     await this.d.store.remove(id);
     for (const name of [wavName(id), m4aName(id), ...papers.map((p) => p.file)]) this.d.files.remove(name);
     for (const name of [againName(id), sliceName(id)]) this.d.files.removeTemp(name);
+    this.d.files.dropShared(id);
     this.decoded.delete(id);
     await this.refresh();
     this.free(id);
@@ -925,6 +930,7 @@ export class RecordingsService {
         const now = this.state.recordings.find((x) => x.id === id);
         return allowance(this.tierOf(id), now?.durationMs || r.durationMs).writtenMs;
       };
+      let cut = null as number | null;
       const at = await transcribe({
         recording: r,
         store: this.d.store,
@@ -935,7 +941,7 @@ export class RecordingsService {
         },
         live,
         more: (untilMs) => this.moreAudio(untilMs, job.ac.signal),
-        limitMs: () => (live() ? this.liveLimit() : target()),
+        limitMs: () => (cut = live() ? this.liveLimit() : target()),
         spell: (text, language) => applyWords(language === "zh" ? (this.d.inTheirScript?.(text) ?? text) : text, this.state.learned),
         signal: job.ac.signal,
         onProgress: (ms) => {
@@ -948,6 +954,9 @@ export class RecordingsService {
       });
       if (job.ac.signal.aborted || live()) return;
       await this.settling?.catch(() => undefined);
+      /* It stopped where a recording still running is cut, or at an older length: the rest is another round. */
+      const now = await this.d.store.get(id);
+      if (cut !== null && at >= cut && now && cut < allowance(this.tierOf(id), now.durationMs).writtenMs) return;
       await this.finish(id, at);
     } finally {
       this.d.files.removeTemp(scratch);

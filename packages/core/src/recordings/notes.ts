@@ -6,6 +6,7 @@ import { clipToTokens, estimateTokens } from "../rag/tokens";
 import { numbersOf, sameFacts } from "./facts";
 import { PAGE_MS } from "./paper";
 import { CJK } from "./transcript";
+import { turnedRound } from "./turned";
 import type { NoteItem, NoteKind, TranscriptLine } from "./types";
 
 export interface NotesPart {
@@ -245,6 +246,9 @@ const written = (v: unknown, line?: unknown): string => {
 /** Lines around the cited one: a sentence often spans two, and a small model is off by one or two. */
 export const around = (part: readonly TranscriptLine[], no: number, reach = 2) => part.filter((l) => Math.abs(l.no - no) <= reach);
 
+/** What was said in the cited lines and right beside them. */
+export const nearTo = (part: readonly TranscriptLine[], lines: readonly number[], reach = 1): string[] => part.filter((l) => lines.some((no) => Math.abs(l.no - no) <= reach)).map((l) => l.text);
+
 /* Korean endings change with the sentence: the same word is told by its first two syllables. */
 const hangulStems = (text: string): string[] => [...new Set((text.match(/[\uAC00-\uD7AF]{2,}/g) ?? []).map((w) => w.slice(0, 2)))];
 
@@ -293,7 +297,7 @@ export function sourceLines(text: string, cited: number, part: readonly Transcri
 }
 
 /** A part's reply as notes whose every item points at the line it came from. */
-export function readPart(reply: string, part: readonly TranscriptLine[]): NotesPart {
+export function readPart(reply: string, part: readonly TranscriptLine[], language: string | null = null): NotesPart {
   const json = readJson(reply);
   if (!json) return { summary: "", items: [] };
   const items: Omit<NoteItem, "id">[] = [];
@@ -304,7 +308,9 @@ export function readPart(reply: string, part: readonly TranscriptLine[]): NotesP
     /* The model sometimes answers with the line's number instead of what was said on it. */
     if (said.length < 3 || !/\p{L}/u.test(said) || !KINDS.includes(kind as NoteKind)) continue;
     const lines = sourceLines(said, Number(line), part);
-    if (lines.length) items.push({ kind: kind as NoteKind, text: said, ...vouched(said, lines, part) });
+    if (!lines.length) continue;
+    const opposite = turnedRound(said, nearTo(part, lines), language, nearTo(part, lines, 2));
+    items.push({ kind: kind as NoteKind, text: said, ...vouched(said, lines, part), ...(opposite ? { check: true as const } : {}) });
   }
   return { summary: written(json.summary), items };
 }
@@ -351,7 +357,7 @@ export async function writeNotes(lines: readonly TranscriptLine[], o: WriteNotes
     if (o.signal?.aborted) return null;
     const reply = await o.complete(partMessages(part, o.language, o.source, maxItems), partSchema(part, maxItems), PART_ANSWER_TOKENS);
     if (o.signal?.aborted) return null;
-    parted.push(readPart(reply, part));
+    parted.push(readPart(reply, part, o.language));
     await o.onPart?.(parted, parts.length);
   }
   const said = parted.filter((p) => p.summary || p.items.length);

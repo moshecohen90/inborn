@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { excludeFromBackup } from "../../modules/vault-native";
+import { clearOutgoing } from "../lib/share";
 import { fileSize, safeDelete } from "../vault/paths";
 import type { RecordingFiles } from "./service";
 
@@ -24,6 +25,7 @@ export const recordingFiles: RecordingFiles = {
   adopt: (uri, name) => new File(uri).copy(kept(name)),
   remove: (name) => safeDelete(kept(name)),
   removeTemp: (name) => safeDelete(scratch(name)),
+  dropShared: clearOutgoing,
   names: () => folder().list().map((e) => e.name),
   tempNames: () => new Directory(Paths.cache).list().map((e) => e.name),
   madeAt: (name) => kept(name).modificationTime ?? undefined,

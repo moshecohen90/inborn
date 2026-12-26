@@ -130,6 +130,15 @@ describe("SqlRecordingStore", () => {
     expect(await store.lines("a")).toEqual([{ ...line(1, "The tenant paid in May."), edited: true }, line(2, "Fine.")]);
   });
 
+  it("keeps a sentence put right in the transcript when the recording becomes a conversation", async () => {
+    const { store } = await open();
+    await store.add(recording("a", 1));
+    await store.commitLines("a", [line(1, "Take 15 milligrams.")], 5000, "en");
+    await store.editLine("a", 1, "Take 50 milligrams.", "text");
+    await store.retake("a", "mic");
+    expect(await store.lines("a")).toEqual([{ ...line(1, "Take 50 milligrams."), edited: true }]);
+  });
+
   it("keeps the forms of a recording in the order they were asked for, and asks again after a new transcript", async () => {
     const { store } = await open();
     await store.add({ ...recording("a", 1), origin: "dictation" });

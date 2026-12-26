@@ -198,6 +198,9 @@ describe("sections named aloud", () => {
     const out = await placeDictation(formOf("visit")!, said, whole(said), { language: "en", complete: async () => filed(said, { 1: "complaint", 2: "other", 3: "complaint" }, "Knee") });
     expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 1], ["plan", 3]]);
   });
+  it("leave a decimal that begins with its point whole", () => {
+    expect(headingOf("Plan .5 mg daily.", formOf("visit")!, "en")).toEqual({ section: "plan", rest: ".5 mg daily." });
+  });
   it("are not printed twice", () => {
     const [line] = lines("Plan: start amlodipine 5 milligrams.");
     const at = (section: string) => readForm({ recordingId: "a", form: "visit", items: [{ id: "1", section, text: "", lines: [1] }], modelId: null, createdAt: 1, coveredMs: 1 }, [line!], "en").items[0]!.text;
@@ -234,6 +237,11 @@ describe("writeTalkForm", () => {
     expect((await visit("Continue lisinopril 20 milligrams.", 1))!.items).toEqual([{ section: "plan", text: "“So we keep you on ten milligrams of lisinopril.”", lines: [1], check: true }]);
     expect((await visit("Come back in 8 weeks.", 2))!.items).toEqual([{ section: "plan", text: "“Come back in 6 weeks.”", lines: [2], check: true }]);
     expect((await visit("Come back in 6 weeks.", 2))!.items).toEqual([{ section: "plan", text: "Come back in 6 weeks.", lines: [2] }]);
+  });
+  it("gives the speaker's own words where the model turned them round", async () => {
+    const said = lines("She has no allergy to penicillin.");
+    const out = await writeTalkForm(formOf("visit")!, said, { language: "en", complete: async () => JSON.stringify({ items: [{ section: "subjective", text: "She has an allergy to penicillin.", line: 1 }] }) });
+    expect(out!.items).toEqual([{ section: "subjective", text: "“She has no allergy to penicillin.”", lines: [1], check: true }]);
   });
 });
 

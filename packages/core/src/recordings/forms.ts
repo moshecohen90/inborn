@@ -2,11 +2,12 @@ import { languageNameOf } from "../chat/detectLanguage";
 import type { Message } from "../llm/types";
 import { evidenceTerms, sourceShare } from "../rag/citations";
 import { hasCjk } from "../rag/text";
-import { sameFacts, turnsRound } from "./facts";
+import { numbersOf, sameFacts, turns, turnsRound } from "./facts";
 import { placeMessages, placeSchema, sectionOf, lineKey, UNPLACED } from "./filing";
 import { headed, isSignOff } from "./headings";
-import { around, planNotes, readJson, sourceLines, tidy, titleOf } from "./notes";
+import { around, nearTo, planNotes, readJson, sourceLines, tidy, titleOf } from "./notes";
 import { plainTidy, titleFrom, type CleanLine } from "./tidy";
+import { turnedRound } from "./turned";
 import type { FormId, FormItem, RecordingForm, TranscriptLine } from "./types";
 
 /** A document a dictation or a conversation is put into. Its name and the names of its sections are the app's, in its language. */
@@ -237,12 +238,12 @@ export function readTalkForm(reply: string, part: readonly TranscriptLine[], for
     const said = tidy(text);
     if (said.length < 3 || !/\p{L}/u.test(said) || !form.sections.some((s) => s.id === section)) continue;
     const lines = sourceLines(said, Number(line), part);
-    const heard = lines.length ? around(part, lines[0]!).flatMap((l) => l.text.match(NUMBERS) ?? []) : [];
-    if (lines.length && (said.match(NUMBERS) ?? []).every((n) => heard.includes(n))) {
+    const heard = lines.length ? around(part, lines[0]!).flatMap((l) => numbersOf(l.text)) : [];
+    if (lines.length && numbersOf(said).every((n) => heard.includes(n)) && !turnedRound(said, nearTo(part, lines), language, nearTo(part, lines, 2))) {
       out.push({ section: String(section), text: said, lines });
       continue;
     }
-    /* A dose or a sum nobody said there: the speaker's own words stand in place of the model's. */
+    /* A dose or a sum nobody said there, or a "not" lost: the speaker's own words stand in place of the model's. */
     const at = lines.length ? lines : sourceLines(said.replace(NUMBERS, " "), Number(line), part);
     const words = plainTidy(part.find((l) => l.no === at[0])?.text ?? "", language);
     if (words) out.push({ section: String(section), text: quoted(words, language), lines: at, check: true });
@@ -254,10 +255,10 @@ const PART_ANSWER = 1100;
 
 type Said = Omit<FormItem, "id">;
 
-/** The same thing written twice. Another amount or a "not" makes it another statement, unless one of them was never heard. */
+/** The same thing written twice. A "not" makes it another statement, and so does another amount, unless one of them was never heard. */
 function twice(a: Said, b: Said, language: string | null): boolean {
   const [x, y] = [[...evidenceTerms(a.text)], [...evidenceTerms(b.text)]];
-  if (!x.length || !y.length || (!a.check && !b.check && !sameFacts(a.text, b.text, language))) return false;
+  if (!x.length || !y.length || turns(a.text, language) !== turns(b.text, language) || (!a.check && !b.check && !sameFacts(a.text, b.text, language))) return false;
   return sourceShare(y, [a.text]) >= 0.8 && sourceShare(x, [b.text]) >= 0.6;
 }
 

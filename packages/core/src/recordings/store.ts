@@ -296,7 +296,7 @@ export class SqlRecordingStore implements RecordingStore {
   async retake(id: string, origin: "dictation" | "mic"): Promise<void> {
     await this.db.batch([
       ...this.unwritten(id),
-      { sql: "UPDATE recording_lines SET text = CASE WHEN edited = 1 AND clean IS NOT NULL THEN clean ELSE text END, clean = NULL, doubt = 0 WHERE recording_id = ?", params: [id] },
+      { sql: "UPDATE recording_lines SET text = CASE WHEN edited = 1 AND clean <> '' THEN clean ELSE text END, clean = NULL, doubt = 0 WHERE recording_id = ?", params: [id] },
       { sql: "UPDATE recordings SET origin = ?, corrected_at = NULL WHERE id = ?", params: [origin, id] },
     ]);
   }

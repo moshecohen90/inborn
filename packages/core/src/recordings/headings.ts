@@ -199,7 +199,8 @@ const tongueOf = (language: string | null): [string, Tongue | undefined] => {
   return [code, TONGUES[code]];
 };
 
-const PAUSE = "[.:;,。：；，、…–—-]";
+/* The point of ".5 mg" belongs to the dose. */
+const PAUSE = "(?:(?![.,]\\d)[.:;,。：；，、…–—-])";
 
 const straight = (s: string) => s.replace(/[’‘]/g, "'");
 
@@ -245,9 +246,9 @@ function findersOf(form: Form, language: string | null): Finder[] {
     const name = `(?:${tongue.names[form.id][id]})`;
     return {
       section: id,
-      named: new RegExp(`${start}${name}(?:${tongue.tail ?? ""})?\\s*(?:${PAUSE}+\\s*|$)`, "iu"),
+      named: new RegExp(`${start}${name}(?:${tongue.tail ?? ""})?\\s*(?:${PAUSE}+\\s*|(?=[.,]\\d)|$)`, "iu"),
       run: opens(code, tongue, name),
-      adds: new RegExp(`${start}(?:${tongue.adds.replaceAll("NAME", name)})(?:\\s*(?:${PAUSE}+\\s*|$)${tongue.goesOn === null || code === "ko" ? "" : `|\\s+(?!(?:${tongue.goesOn})(?![\\p{L}]))`})`, "iu"),
+      adds: new RegExp(`${start}(?:${tongue.adds.replaceAll("NAME", name)})(?:\\s*(?:${PAUSE}+\\s*|(?=[.,]\\d)|$)${tongue.goesOn === null || code === "ko" ? "" : `|\\s+(?!(?:${tongue.goesOn})(?![\\p{L}]))`})`, "iu"),
       states: tongue.states[id] ? new RegExp(`^\\s*(?:${tongue.states[id]})${SPACED.has(code) ? "(?![\\p{L}])" : ""}`, "iu") : null,
     };
   });

@@ -10,6 +10,7 @@ import android.media.MediaMuxer
 import android.net.Uri
 import java.io.File
 import java.io.FileInputStream
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -82,12 +83,85 @@ internal object Codec {
    * phone is so full that a recording beside it would end.
    */
   fun toWav(context: Context, source: Uri, target: File, cancelled: () -> Boolean, progress: (Double) -> Unit) {
-    val extractor = MediaExtractor()
+    val tracks = voices(context, source)
+    if (tracks.isEmpty()) throw IllegalStateException("no-audio")
+    val more = File(target.path + ".voice")
+    try {
+      tracks.forEachIndexed { n, track ->
+        val part = { p: Double -> progress((n + p) / tracks.size) }
+        if (n == 0) return@forEachIndexed decode(context, source, track, target, cancelled, part)
+        try {
+          decode(context, source, track, more, cancelled, part)
+        } catch (e: Exception) {
+          if (e.message == "cancelled" || e.message == "space") throw e
+          return@forEachIndexed
+        }
+        mix(more, target)
+      }
+    } catch (e: Exception) {
+      target.delete()
+      throw e
+    } finally {
+      more.delete()
+    }
+  }
+
+  private fun open(context: Context, source: Uri) = MediaExtractor().apply {
+    if (source.scheme == null || source.scheme == "file") setDataSource(source.path!!) else setDataSource(context, source, null)
+  }
+
+  /** A call recorder can keep each side on a track of its own; another language or another length is another version of the film. */
+  private fun voices(context: Context, source: Uri): List<Int> {
+    val extractor = open(context, source)
+    try {
+      val all = (0 until extractor.trackCount).filter { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+      val first = extractor.getTrackFormat(all.firstOrNull() ?: return emptyList())
+      fun tongue(f: MediaFormat) = f.getString(MediaFormat.KEY_LANGUAGE) ?: "und"
+      fun length(f: MediaFormat) = if (f.containsKey(MediaFormat.KEY_DURATION)) f.getLong(MediaFormat.KEY_DURATION) else 0L
+      return all.filter { t ->
+        val f = extractor.getTrackFormat(t)
+        t == all[0] || (tongue(f) == tongue(first) && kotlin.math.abs(length(f) - length(first)) <= maxOf(2_000_000L, length(first) / 20))
+      }
+    } finally {
+      extractor.release()
+    }
+  }
+
+  /** Adds one recording to another, sample by sample. */
+  private fun mix(from: File, into: File) {
+    RandomAccessFile(into, "rw").use { out ->
+      from.inputStream().buffered(1 shl 16).use { input ->
+        input.skip(Wav.HEADER.toLong())
+        val add = ByteArray(1 shl 16)
+        val own = ByteArray(1 shl 16)
+        var at = Wav.HEADER.toLong()
+        while (true) {
+          var n = 0
+          while (n < add.size) { val r = input.read(add, n, add.size - n); if (r <= 0) break; n += r }
+          if (n <= 0) break
+          own.fill(0)
+          out.seek(at)
+          var got = 0
+          while (got < n) { val r = out.read(own, got, n - got); if (r <= 0) break; got += r }
+          for (i in 0 until n - 1 step 2) {
+            val sum = ((own[i + 1].toInt() shl 8) or (own[i].toInt() and 255)) + ((add[i + 1].toInt() shl 8) or (add[i].toInt() and 255))
+            val s = sum.coerceIn(-32_768, 32_767)
+            own[i] = s.toByte()
+            own[i + 1] = (s shr 8).toByte()
+          }
+          out.seek(at)
+          out.write(own, 0, n)
+          at += n
+        }
+      }
+    }
+    Wav.seal(into)
+  }
+
+  private fun decode(context: Context, source: Uri, track: Int, target: File, cancelled: () -> Boolean, progress: (Double) -> Unit) {
+    val extractor = open(context, source)
     var codec: MediaCodec? = null
     try {
-      if (source.scheme == null || source.scheme == "file") extractor.setDataSource(source.path!!) else extractor.setDataSource(context, source, null)
-      val track = (0 until extractor.trackCount).firstOrNull { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
-        ?: throw IllegalStateException("no-audio")
       extractor.selectTrack(track)
       val format = extractor.getTrackFormat(track)
       val lengthUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L

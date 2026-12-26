@@ -106,6 +106,13 @@ describe("transcript lines", () => {
   it("drops what whisper writes over silence, and keeps a real thank-you inside a sentence", () => {
     for (const t of ["Thank you for watching!", "Thanks for watching.", "Untertitelung des ZDF, 2020", "Sous-titrage Société Radio-Canada", "ご視聴ありがとうございました", "시청해주셔서 감사합니다.", "...", "[BLANK_AUDIO]"]) expect(isPhantom(t.replace(/\[.*\]/, "")), t).toBe(true);
     expect(isPhantom("Thank you, doctor, see you on Thursday.")).toBe(false);
+    for (const t of ["Translation by the court is required.", "Translation by Friday.", "Gracias por verme hoy.", "구독 계약을 해지했습니다."]) expect(isPhantom(t), t).toBe(false);
+  });
+
+  it("drops a slice only when nothing in it was said", () => {
+    const slice = (text: string) => linesFromSlice([{ text, startMs: 0, endMs: 6000 }], 0).map((l) => l.text);
+    expect(slice("Thank you for watching!")).toEqual([]);
+    expect(slice("Thank you for watching. The blood pressure is 154 over 92.").join(" ")).toContain("154 over 92");
   });
 
   it("collapses a decoder loop and leaves ordinary repetition", () => {
@@ -119,6 +126,7 @@ describe("transcript lines", () => {
     expect(unloop("The file number is 7 7 7 7 7.")).toBe("The file number is 7 7 7 7 7.");
     expect(unloop("IBAN 00000000000000001234")).toBe("IBAN 00000000000000001234");
     expect(appendLines({ no: 1, startMs: 0, endMs: 1000, text: "Take 1.5 milligrams." }, [{ startMs: 1000, endMs: 2000, text: "Take 15 milligrams." }]).map((l) => l.text)).toEqual(["Take 15 milligrams."]);
+    expect(appendLines({ no: 1, startMs: 0, endMs: 1000, text: "Take .5 milligrams." }, [{ startMs: 1000, endMs: 2000, text: "Take 5 milligrams." }]).map((l) => l.text)).toEqual(["Take 5 milligrams."]);
   });
 
   it("hears the end of a very long conversation as well as its beginning", () => {
@@ -268,6 +276,16 @@ describe("notes", () => {
     const texts = ["She takes five milligrams in the evening.", "She takes nine milligrams in the evening.", "The patient is allergic to penicillin.", "The patient is not allergic to penicillin."];
     expect(mergeItems([part(...texts)], 60_000, "talk", "en").map((i) => i.text)).toEqual(texts);
     expect(mergeItems([part(texts[0]!), part("In the evening she takes five milligrams.")], 60_000, "talk", "en")).toHaveLength(1);
+    expect(mergeItems([part("Raise losartan from 50 to 100 mg."), part("Raise losartan from 100 to 50 mg.")], 60_000, "talk", "en")).toHaveLength(2);
+    expect(mergeItems([part("Take 1.250 mg of digoxin."), part("Take 1250 mg of digoxin.")], 60_000, "talk", "en")).toHaveLength(2);
+    expect(mergeItems([part("The tenant owes the landlord a rent of 1.250 euros since May."), part("The tenant owes the landlord a rent of 1250 euros since May.")], 60_000, "talk", "en")).toHaveLength(1);
+  });
+
+  it("marks a note that turns its line round", () => {
+    const lines = talk(["The tenant did not sign the new contract."]);
+    const read = (text: string) => readPart(JSON.stringify({ summary: "", items: [{ kind: "point", text, line: 1 }] }), lines, "en").items[0];
+    expect(read("The tenant signed the new contract.")).toMatchObject({ lines: [1], check: true });
+    expect(read("The tenant did not sign the contract.")).not.toHaveProperty("check");
   });
 
   it("goes on from the parts already written after an interruption", async () => {

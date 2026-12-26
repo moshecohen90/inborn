@@ -102,7 +102,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
   let mic: RecorderState = IDLE;
   let listen: Parameters<RecordingsDeps["onMic"]>[0] | null = null;
   const log: string[] = [];
-  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, says: null as string[] | null, asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
+  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, peaks: async (): Promise<void> => undefined, says: null as string[] | null, asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
   const deps: RecordingsDeps = {
     store,
     mic: {
@@ -132,7 +132,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
         disk.set(out, Math.min(left, max));
         return { endMs: from + Math.min(left, max), peakDb: -20 };
       },
-      peaks: async () => [0.5],
+      peaks: async () => (await world.peaks(), [0.5]),
       compress: async (wav, m4a) => void disk.set(m4a, disk.get(wav)!),
       importMedia: async (from, to) => {
         const ms = disk.get(from);
@@ -187,6 +187,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
       },
       remove: (n) => void disk.delete(`/r/${n}`),
       removeTemp: (n) => void disk.delete(`/t/${n}`),
+      dropShared: (id) => void log.push(`drop shared ${id}`),
       names: () => [...disk.keys()].filter((k) => k.startsWith("/r/")).map((k) => k.slice(3)),
       tempNames: () => [...disk.keys()].filter((k) => k.startsWith("/t/")).map((k) => k.slice(3)),
       madeAt: () => 500,
@@ -301,6 +302,33 @@ describe("RecordingsService", () => {
     await p.quiet();
     expect(p.store.written.get(id)!.coveredMs).toBe(70 * MIN);
     expect([...p.disk.keys()].filter((k) => k !== "content://talk")).toEqual([`/r/${id}.m4a`]);
+  });
+
+  it.each([
+    ["just past the free half hour", "an earlier one", 32 * MIN],
+    ["longer than the half hour, given whole", null, 40 * MIN],
+  ])("writes the end of a recording that stops while it is still being heard: %s", async (_, gift, length) => {
+    const p = phone();
+    if (gift) await p.store.putState("gift", gift);
+    await p.up();
+    const id = await p.service.start();
+    p.speak(10 * MIN);
+    await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBeGreaterThan(9 * MIN));
+    p.world.hearMs = 5;
+    p.speak(length - 10 * MIN);
+    await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBeGreaterThan(11 * MIN));
+    /* The phone takes its time over the peaks, and the list is read again meanwhile. */
+    let measured = () => undefined as void;
+    p.world.peaks = () => new Promise<void>((resolve) => (measured = resolve));
+    const stopped = p.service.stop();
+    await p.service.rename(id, "Call with the landlord");
+    await after(new AbortController().signal, 30);
+    measured();
+    await stopped;
+    await p.quiet();
+    expect(p.store.rows.get(id)).toMatchObject({ stage: "ready", durationMs: length, transcribedMs: length });
+    const lines = p.store.text.get(id)!;
+    expect(lines.at(-1)!.startMs).toBeGreaterThan(length - MIN);
   });
 
   it("gives the phone to a chat answer in either step and takes up the work where it was", async () => {
@@ -437,6 +465,7 @@ describe("RecordingsService", () => {
     await p.service.remove(id);
     await p.quiet();
     expect(p.store.rows.size).toBe(0);
+    expect(p.log).toContain(`drop shared ${id}`);
     expect(p.store.text.get(id)).toBeUndefined();
     expect([...p.disk.keys()]).toEqual(["content://a"]);
   });

@@ -97,7 +97,7 @@ const marksOf = (language: string | null): Marks | null => MARKS[code(language)]
 const HAN = new Set(["ja", "zh"]);
 
 /* What the speech model wrote around the word goes with it: ", comma, " is one comma. */
-const AROUND = `[\\s,.;:，。、；：…${BEGINS}]*`;
+const AROUND = `(?:(?![.,]\\d)[\\s,.;:，。、；：…${BEGINS}])*`;
 
 interface Finders {
   marks: [RegExp, string][];

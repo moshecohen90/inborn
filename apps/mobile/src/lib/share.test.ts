@@ -80,3 +80,12 @@ it("keeping a file on the phone cleans up its own copy and leaves the one anothe
   clearOutgoing();
   expect(disk.size).toBe(0);
 });
+
+it("the copies of one item go with it and the others stay", async () => {
+  await shareFile(letter("client A"), "Share", "item-a");
+  disk.set("rec/a.m4a", "voice A");
+  await shareAudio("rec/a.m4a", "Meeting", "Share", "item-a");
+  await shareFile(letter("client B"), "Share", "item-b");
+  clearOutgoing("item-a");
+  expect([...disk.values()]).toEqual(["voice A", "client B"]);
+});

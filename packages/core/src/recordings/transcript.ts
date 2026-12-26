@@ -23,22 +23,22 @@ export const CJK = /[぀-ヿ一-鿿가-힯]/u;
 
 /* Whisper was trained on subtitles and writes these over silence and noise. Whole-line matches only. */
 const PHANTOMS: readonly RegExp[] = [
-  /^(thanks?( you)?( so much| very much)?( for (watching|listening))?|thank you for your (time|attention)|please subscribe.*|(like|don't forget to) (and )?subscribe.*|see you (in the )?next (time|video)|bye([- ]bye)?|you)$/,
-  /^(subtitles?|captions?|transcri(bed|ption)|translat(ed|ion)) (by|:).*$/,
-  /amara\.org/,
+  /^(thanks?( you)?( so much| very much)?( for (watching|listening))?|thank you for your (time|attention)|((please|don't forget to|remember to|like( this video)?|and) )*subscribe( (to|for|and) .*(channel|videos?|bell|notifications?|updates).*)?|see you (in the )?next (time|video)|bye([- ]bye)?|you)$/,
+  /^((subtitles?|captions?) by .*|(transcri(bed|ption)|translat(ed|ion)) by (casting ?words|eso|releska|rev|otter|http|www).*)$/,
+  /amara\.?org|steamteamextra/,
   /^(untertitel(ung)? (im auftrag|von|der|des) .*|vielen dank( fürs zuschauen)?|das war's)$/,
-  /^(sous-titr(es|age).*|merci d'avoir regardé.*)$/,
-  /^(subtítulos.*(comunidad|realizados).*|gracias por ver.*|¡?suscríbete.*)$/,
-  /^(legendas? (pela|por).*|obrigad[oa] por assistir.*|inscreva-se.*)$/,
-  /^(ご視聴ありがとうございました|チャンネル登録.*|おやすみなさい)$/,
-  /^(시청해 ?주셔서 감사합니다|구독.*|mbc 뉴스.*|한글자막.*)$/,
+  /^(sous-titr(es|age).*|merci d'avoir regardé( (cette|la|ma|notre) vidéo.*)?)$/,
+  /^(subtítulos.*(comunidad|realizados).*|gracias por ver( (el|este|los|nuestro) v[ií]deos?)?|¡?suscríbete( (al|a mi|a nuestro|a este) canal.*| y .*)?)$/,
+  /^(legendas? (pela|por).*|obrigad[oa] por assistir.*|inscreva-se( no (nosso |meu )?canal.*)?)$/,
+  /^(ご視聴ありがとうございました|チャンネル登録(.*(お願い|よろしく|してね|してください|高評価).*)?|おやすみなさい)$/,
+  /^(시청해 ?주셔서 감사합니다|구독(.{0,6}(좋아요|부탁|눌러|알림 ?설정).*)?|mbc 뉴스.*|한글자막.*)$/,
   /^(请不吝点赞.*|請不吝點贊.*|字幕(由|by|志愿者|志願者).*|谢谢(观看|大家)|謝謝(觀看|大家))$/,
 ];
 
 const bare = (text: string) =>
   text
     .toLowerCase()
-    .replace(/(?<!\p{N})[.,:]|[.,:](?!\p{N})|[!?;…"“”。！？、，]+/gu, "")
+    .replace(/[.,:](?!\p{N})|[!?;…"“”。！？、，]+/gu, "")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -116,8 +116,9 @@ export function linesFromSlice(segments: readonly HeardSegment[], sliceStartMs: 
   const lines: HeardLine[] = [];
   for (const segment of segments) {
     const text = withStops(wideMarks(unloop(cleanTranscript(segment.text.replace(/\uFFFD/gu, "")).replace(/\s*\n\s*/g, " "))));
-    if (isPhantom(text)) continue;
     const parts = sentences(text).filter((p) => /[\p{L}\p{N}]/u.test(p));
+    /* A made-up credit beside real speech stays: better a line too many than one lost. */
+    if (parts.every(isPhantom)) continue;
     const total = parts.reduce((n, p) => n + p.length, 0);
     let before = 0;
     for (const part of parts) {

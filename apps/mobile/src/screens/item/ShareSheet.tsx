@@ -84,7 +84,7 @@ export function ShareSheet({ visible, onClose, service, row, written, form }: Pr
   };
   const { audio } = row;
   const audioName = safeFilename(row.title, "recording");
-  const send = (it: What) => leave(() => void (it !== "audio" ? shareFile(make(it), t("share.title")) : audio ? shareAudio(service.path(audio), audioName, t("share.title")) : Promise.resolve(false)).catch(warn));
+  const send = (it: What) => leave(() => void (it !== "audio" ? shareFile(make(it), t("share.title"), row.id) : audio ? shareAudio(service.path(audio), audioName, t("share.title"), row.id) : Promise.resolve(false)).catch(warn));
   const save = async (it: What) => {
     setSaved(null);
     try {
