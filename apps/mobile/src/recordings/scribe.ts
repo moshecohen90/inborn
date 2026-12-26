@@ -1,6 +1,6 @@
 import { appendLines, linesFromSlice, type HeardSegment, type Recording, type RecordingStore, type SpeechSpan } from "@inborn/core";
 
-/** Whisper and Parakeet both read about half a minute at a time; the cut lands in the quietest moment of the last few seconds. */
+/** The speech models read about half a minute at a time; the cut lands in the quietest moment of the last few seconds. */
 export const SLICE_MIN_MS = 20_000;
 export const SLICE_MAX_MS = 29_000;
 /** Below this nothing was said near the microphone, and a speech model asked anyway invents words. */
@@ -18,8 +18,8 @@ export interface Heard {
 export interface Ears {
   /** Speech in a slice; empty when nobody spoke. */
   speech(path: string): Promise<SpeechSpan[]>;
-  /** Rejects soon after `signal` aborts. `chosen`: the person named the language, against what was heard before. */
-  hear(path: string, language: string | null, speech: SpeechSpan[], signal: AbortSignal, chosen?: boolean): Promise<Heard>;
+  /** Rejects soon after `signal` aborts. */
+  hear(path: string, language: string | null, speech: SpeechSpan[], signal: AbortSignal): Promise<Heard>;
 }
 
 export interface Slice {
@@ -29,7 +29,7 @@ export interface Slice {
 }
 
 export interface ScribeOptions {
-  recording: Pick<Recording, "id" | "transcribedMs" | "language" | "languageChosen">;
+  recording: Pick<Recording, "id" | "transcribedMs" | "language">;
   store: Pick<RecordingStore, "commitLines" | "lastLine">;
   ears: Ears;
   /** The next stretch of audio, or null when there is not enough of it yet (live) or none left. */
@@ -40,8 +40,8 @@ export interface ScribeOptions {
   more(untilMs: number): Promise<void>;
   /** Audio past this waits for Premium; read again for every slice, so a purchase takes effect in the middle. */
   limitMs(): number | null;
-  /** Puts the names and terms this person taught Inborn into what was heard. */
-  fix?(text: string): string;
+  /** What was heard, spelled for this reader: their Chinese characters, the names and terms they taught Inborn. */
+  spell?(text: string, language: string | null): string;
   signal: AbortSignal;
   onProgress(transcribedMs: number): void;
 }
@@ -69,7 +69,7 @@ export async function transcribe(o: ScribeOptions): Promise<number> {
     }
     const speech = slice.peakDb < SILENT_PEAK_DB ? [] : await o.ears.speech(slice.path);
     if (o.signal.aborted) break;
-    const heard = speech.length ? await o.ears.hear(slice.path, language, speech, o.signal, o.recording.languageChosen) : null;
+    const heard = speech.length ? await o.ears.hear(slice.path, language, speech, o.signal) : null;
     if (o.signal.aborted) break;
     if (heard?.language && !language) {
       same = heard.language === guess ? same + 1 : 1;
@@ -77,7 +77,8 @@ export async function transcribe(o: ScribeOptions): Promise<number> {
       if (same >= SAME_LANGUAGE) language = guess;
     }
     const said = heard ? linesFromSlice(heard.segments, at, heard.speech) : [];
-    const lines = appendLines(last, o.fix ? said.map((l) => ({ ...l, text: o.fix!(l.text) })) : said);
+    const spoken = heard?.language ?? language;
+    const lines = appendLines(last, o.spell ? said.map((l) => ({ ...l, text: o.spell!(l.text, spoken) })) : said);
     at = slice.endMs;
     await o.store.commitLines(id, lines, at, language);
     last = lines[lines.length - 1] ?? last;

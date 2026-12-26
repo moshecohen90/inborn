@@ -38,6 +38,32 @@ describe("cleanByCode", () => {
     expect(cleaned("en", "No fever comma no chest pain.")).toEqual(["No fever, no chest pain."]);
     expect(cleaned("de", "Kein Fieber Komma keine Schmerzen.")).toEqual(["Kein Fieber, keine Schmerzen."]);
   });
+  it.each([
+    ["en", "Take 600 no 400 milligrams three times a day.", "Take 400 milligrams three times a day."],
+    ["en", "He paid 1100 sorry 1050 pounds.", "He paid 1050 pounds."],
+    ["de", "Ibuprofen 600 nein 400 Milligramm dreimal täglich.", "Ibuprofen 400 Milligramm dreimal täglich."],
+    ["es", "Ganaba 12.500 perdón 13.500 pesos al mes.", "Ganaba 13.500 pesos al mes."],
+    ["fr", "Le loyer est de 720 euros je corrige 740 euros.", "Le loyer est de 740 euros."],
+    ["pt", "O aluguel era de 1.800 desculpa 1.900 reais.", "O aluguel era de 1.900 reais."],
+    ["ja", "体重は68キロ、訂正71キロ", "体重は71キロ"],
+    ["ja", "家賃は8万円いや8万5000円です。", "家賃は8万5000円です。"],
+    ["ko", "이부프로펜 600 아니 400밀리그램을 처방합니다.", "이부프로펜 400밀리그램을 처방합니다."],
+    ["ko", "합의금은 3천만 원 아니 5천만 원입니다.", "합의금은 5천만 원입니다."],
+    ["zh", "血壓是一百五十不對一百四十。", "血壓是一百四十。"],
+    ["zh", "押金34000更正36000元。", "押金36000元。"],
+  ])("in %s takes the second of two amounts said without a pause, and asks for a look: %s", (language, said, meant) => {
+    expect(cleanByCode(lines(said), language)).toEqual([expect.objectContaining({ text: meant, check: true })]);
+  });
+  it.each([
+    ["en", "Flat 4 No 12 Mill Lane."],
+    ["en", "He has 3 children and no 2 pets."],
+    ["de", "Zimmer 12 Nr. 4, nicht 5."],
+    ["es", "Fueron 3 no 5 días."],
+    ["ko", "통증은 3일 전 아니면 4일 전에 시작됐습니다."],
+    ["zh", "他欠3萬不是5萬。"],
+  ])("in %s leaves two amounts that are both meant: %s", (language, said) => {
+    expect(cleaned(language, said)).toEqual([said]);
+  });
   it("never touches a line somebody put right", () => {
     const [line] = lines("Give ten, no sorry, five milligrams.");
     expect(cleanByCode([{ ...line!, clean: "Give 5 mg.", edited: true }], "en")).toEqual([{ no: 1, text: "Give 5 mg." }]);
@@ -81,13 +107,25 @@ describe("placeDictation", () => {
     expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 2], ["objective", 3], ["plan", 1], ["other", 5]]);
     expect(out!.items[2]!.text).toBe(said[0]!.text);
   });
+  /** The same, with no heading in it. */
+  const plain = lines("Start Amlodipine 5 milligrams.", ...said.slice(1).map((l) => l.text));
   it("shows what could not be placed instead of dropping it", async () => {
-    const out = await placeDictation(form, said, whole(said), { language: "en", complete: async () => filed(said, { 2: "complaint" }) });
+    const out = await placeDictation(form, plain, whole(plain), { language: "en", complete: async () => filed(plain, { 2: "complaint" }) });
     expect(out!.items.map((i) => i.lines[0])).toEqual([2, 1, 3, 5]);
   });
   it("is still a document when nothing in it could be placed", async () => {
-    const out = await placeDictation(form, said, whole(said), { language: "en", complete: async () => filed(said, { 1: "other", 2: "other", 3: "other", 4: "other", 5: "other" }, "Headaches") });
-    expect(out!.items.map((i) => i.section)).toEqual(["plan", "other", "other", "other"]);
+    const out = await placeDictation(form, plain, whole(plain), { language: "en", complete: async () => filed(plain, { 1: "other", 2: "other", 3: "other", 4: "other", 5: "other" }, "Headaches") });
+    expect(out!.items.map((i) => i.section)).toEqual(["other", "other", "other", "other"]);
+  });
+  it("is called by what was said, not by a word of the form or of the instructions", async () => {
+    const titled = async (title: string) => (await placeDictation(form, said, whole(said), { language: "en", complete: async () => filed(said, { 2: "complaint" }, title) }))!.title;
+    for (const title of ["Dictation", "English", "other", "2 She has had headaches", "Visit note"]) expect([title, await titled(title)]).toEqual([title, "Start Amlodipine 5 milligrams"]);
+    expect(await titled("Headaches for two weeks")).toBe("Headaches for two weeks");
+  });
+  it("asks the model only about what the speaker did not settle", async () => {
+    const mixed = lines("Tom Baker, sixty two, high blood pressure.", "Pressure today 150 over 90.", "Assessment, hypertension, not at target.", "Plan, increase amlodipine to ten milligrams.", "Back in four weeks.");
+    const out = await placeDictation(form, mixed, whole(mixed), { language: "en", complete: async () => filed(mixed, { 1: "treatment", 2: "measured_or_seen", 3: "complaint", 4: "complaint", 5: "complaint" }) });
+    expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 1], ["objective", 2], ["assessment", 3], ["plan", 4], ["plan", 5]]);
   });
   it("gives nothing when the model gave nothing", async () => {
     expect(await placeDictation(form, said, whole(said), { language: "en", complete: async () => "" })).toBeNull();
@@ -131,6 +169,18 @@ describe("sections named aloud", () => {
   });
   it("can be come back to", () => {
     expect(under("client", "de", "Hintergrund.", "Die Klage liegt seit Mai beim Gericht.", "Stand der Dinge: der Termin ist am 3. März.", "Noch zum Hintergrund: der Vertrag ist von 2019.", "Nächste Schritte.", "Wir schreiben dem Gegner.", "Ende des Diktats.")).toEqual([["background", 2], ["background", 4], ["progress", 3], ["next", 6]]);
+  });
+  it.each([
+    ["en", ["Subjective.", "Knee pain.", "Objective.", "Swollen.", "Plan.", "Rest.", "One more thing for the history.", "She is allergic to penicillin."]],
+    ["de", ["Anamnese.", "Knieschmerzen.", "Befund.", "Geschwollen.", "Procedere.", "Schonung.", "Nachtrag zur Anamnese.", "Sie verträgt kein Penicillin."]],
+    ["es", ["Subjetivo.", "Dolor de rodilla.", "Objetivo.", "Hinchada.", "Plan.", "Reposo.", "Un dato más para los antecedentes.", "Es alérgica a la penicilina."]],
+    ["fr", ["Anamnèse.", "Douleur au genou.", "Examen clinique.", "Genou gonflé.", "Conduite à tenir.", "Repos.", "J'ajoute un détail aux antécédents.", "Elle est allergique à la pénicilline."]],
+    ["pt", ["Subjetivo.", "Dor no joelho.", "Objetivo.", "Inchado.", "Plano.", "Repouso.", "Mais um detalhe na história.", "Ela é alérgica a penicilina."]],
+    ["ja", ["主訴。", "膝の痛みがあります。", "所見。", "腫れています。", "計画。", "安静にします。", "病歴に追加します。", "ペニシリンで発疹が出たことがあります。"]],
+    ["ko", ["주관적 정보.", "무릎이 아픕니다.", "객관적 소견.", "부어 있습니다.", "계획.", "쉬도록 합니다.", "병력에 추가합니다.", "페니실린 알레르기가 있습니다."]],
+    ["zh", ["主訴。", "膝蓋痛。", "檢查。", "腫脹。", "計畫。", "休息。", "病史再補充一點。", "她對盤尼西林過敏。"]],
+  ])("take an afterthought back to its own section in %s", (language, said) => {
+    expect(under("visit", language, ...said)).toEqual([["subjective", 2], ["subjective", 8], ["objective", 4], ["plan", 6]]);
   });
   it("are left to the model when the speaker named only one, or only seemed to", () => {
     expect(placed("visit", "en", "Her knee hurts.", "It is swollen.", "Plan: rest.")).toBeNull();
@@ -197,7 +247,9 @@ describe("a form as it is read", () => {
 it.each(["de", "en", "es", "fr", "ja", "ko", "pt", "zh"])("shows the model a filed dictation in %s for every form, with every kind of line in it", (language) => {
   for (const form of FORMS) {
     const [, asked, answered] = placeMessages(lines("x"), form, language);
-    const kinds = Object.values(JSON.parse(answered!.content) as Record<string, string>);
+    const { title, ...filedAs } = JSON.parse(answered!.content) as Record<string, string>;
+    const kinds = Object.values(filedAs);
+    expect(title!.length).toBeGreaterThan(5);
     expect([form.id, kinds.length]).toEqual([form.id, asked!.content.split("\n").length]);
     const known = (placeSchema(lines("x"), form, false).properties as Record<string, { enum: string[] }>)["1 x"]!.enum;
     expect([form.id, [...new Set(kinds)].sort()]).toEqual([form.id, [...known].sort()]);

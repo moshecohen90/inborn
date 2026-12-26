@@ -23,9 +23,6 @@ describe("the bundled texts are the files on disk", () => {
     expect(licenceText("MIT", "Copyright (c) Microsoft Corporation. MIT License")).toBe(file("mit.txt").replace(COPYRIGHT_PLACEHOLDER, "Copyright (c) Microsoft Corporation. MIT License"));
     expect(licenceText("MIT", "Copyright (c) Microsoft Corporation. MIT License")).not.toContain(COPYRIGHT_PLACEHOLDER);
   });
-  it("CC BY 4.0 is the canonical text, byte for byte", () => {
-    expect(licenceText("CC-BY-4.0")).toBe(file("cc-by-4.0.txt"));
-  });
   it("never leaves the placeholder on screen when a component has no attribution", () => {
     expect(licenceText("MIT")).not.toContain(COPYRIGHT_PLACEHOLDER);
     expect(licenceText("MIT", "   ")).not.toContain(COPYRIGHT_PLACEHOLDER);

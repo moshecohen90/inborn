@@ -1,4 +1,11 @@
 {
+"titles": {
+"attendance": "Einbehaltene Mietkaution",
+"client": "Reparatur des Gebrauchtwagens",
+"visit": "Rechter Knöchel nach Umknicken",
+"referral": "Zunehmende Hörminderung rechts",
+"phone": "Tochter mit Erbrechen seit heute Morgen"
+},
 "attendance": [
 [
 "Heute mit der Mandantin wegen der Mietkaution telefoniert.",

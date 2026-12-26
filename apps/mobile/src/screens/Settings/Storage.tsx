@@ -59,13 +59,16 @@ export function Storage() {
     setFailed(false);
     setConfirmChats(true);
   };
+  const phone = Platform.OS !== "web";
   const size = (n: number | null | undefined) => (n === null || n === undefined ? "—" : formatBytes(n));
 
   return (
     <Screen header={{ back: true, title: t("storage.title") }} testID="storage">
       <Section title={t("storage.stored")}>
-        <Row testID="storage-chats" label={t("storage.chats")} sub={t(storageKind === "sqlcipher" ? "storage.chats.encrypted" : storageKind === "indexeddb" ? "storage.chats.browser" : "storage.chats.memory")} value={size(sizes?.chats)} />
-        <Row testID="storage-documents" label={t("storage.documents")} sub={storageKind === "indexeddb" ? t("storage.chats.browser") : undefined} value={size(sizes?.documents)} />
+        {phone ? <Row testID="storage-recordings" label={t("storage.recordings")} sub={t("storage.files.sub")} value={size(sizes?.recordings)} /> : null}
+        {phone ? <Row testID="storage-documents" label={t("storage.papers")} sub={t("storage.files.sub")} value={size(sizes?.documents)} /> : null}
+        <Row testID="storage-chats" label={phone ? t("storage.texts") : t("storage.chats")} sub={t(storageKind === "sqlcipher" ? "storage.chats.encrypted" : storageKind === "indexeddb" ? "storage.chats.browser" : "storage.chats.memory")} value={size(sizes?.chats)} />
+        {phone ? null : <Row testID="storage-documents" label={t("storage.documents")} sub={storageKind === "indexeddb" ? t("storage.chats.browser") : undefined} value={size(sizes?.documents)} />}
         <Row testID="storage-models" label={t("storage.models")} sub={t(Platform.OS === "web" && storageKind !== "sqlcipher" ? "storage.models.web" : "storage.models.sub")} value={sizes?.models === null || sizes?.models === undefined ? "—" : formatModelBytes(sizes.models)} />
         <Row testID="storage-reports" label={t("storage.reports")} sub={t("reports.row")} onPress={() => router.push("/settings/reports")} chevron />
         <DurableStorage theme={theme} />

@@ -62,7 +62,7 @@ const KINDS: Record<FormId, Kinds> = {
 };
 
 /** A dictation filed by hand for each document, shown to the model before the speaker's own: [sentence, kind]. */
-const FILED: Record<string, Record<FormId, string[][]>> = { de, en, es, fr, ja, ko, pt, zh };
+const FILED: Record<string, Record<FormId, string[][]> & { titles: Record<FormId, string> }> = { de, en, es, fr, ja, ko, pt, zh };
 
 const said = (l: TranscriptLine) => l.text.replace(/\n/g, " ");
 const numbered = (lines: readonly TranscriptLine[]) => lines.map((l) => `${l.no}| ${said(l)}`).join("\n");
@@ -89,12 +89,13 @@ export function placeSchema(lines: readonly TranscriptLine[], form: Form, withTi
 
 /** `before`: the kind of the line before these; undefined for the first lines, which also get the title. */
 export function placeMessages(lines: readonly TranscriptLine[], form: Form, language: string | null, before?: string): Message[] {
-  const example = (FILED[language?.split("-")[0] ?? ""] ?? en)[form.id].map(([text, kind], i) => ({ line: { no: i + 1, startMs: 0, endMs: 0, text: text! }, kind: kind! }));
+  const filed = FILED[language?.split("-")[0] ?? ""] ?? en;
+  const example = filed[form.id].map(([text, kind], i) => ({ line: { no: i + 1, startMs: 0, endMs: 0, text: text! }, kind: kind! }));
   return [
     {
       role: "system",
       content: [
-        `You file a ${form.group === "law" ? "lawyer's" : "clinician's"} dictation. Each line starts with its number. For every line, say what kind of line it is.${before !== undefined ? "" : ` Then a title, three to seven words naming the person or matter and what it is about, in ${language ? languageNameOf(language) : "the language of the dictation"}.`}`,
+        `You file a ${form.group === "law" ? "lawyer's" : "clinician's"} dictation. Each line starts with its number. For every line, say what kind of line it is.${before !== undefined ? "" : ` Then a title, three to seven words naming the person, if one is named, and what it is about, in ${language ? languageNameOf(language) : "the language of the dictation"}.`}`,
         "Kinds:",
         ...KINDS[form.id].map(([kind, , brief]) => `${kind}: ${brief}`),
         `${UNPLACED}: a word to the device, a greeting, or only the name of a section`,
@@ -104,7 +105,7 @@ export function placeMessages(lines: readonly TranscriptLine[], form: Form, lang
       ].join("\n"),
     },
     { role: "user", content: numbered(example.map((e) => e.line)) },
-    { role: "assistant", content: JSON.stringify(Object.fromEntries(example.map((e) => [lineKey(e.line), e.kind]))) },
+    { role: "assistant", content: JSON.stringify({ ...Object.fromEntries(example.map((e) => [lineKey(e.line), e.kind])), ...(before === undefined && { title: filed.titles[form.id] }) }) },
     { role: "user", content: numbered(lines) },
   ];
 }

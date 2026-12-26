@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": 10,
-  "publishedAt": "2026-12-25",
+  "version": 11,
+  "publishedAt": "2026-12-26",
   "baseUrl": "https://models.inbornapp.com/v1",
   "models": [
     {
@@ -407,49 +407,69 @@
       "minEngine": 1
     },
     {
-      "id": "speech-parakeet",
+      "id": "speech-cohere",
       "role": "speech",
       "name": "Sharper transcripts",
-      "vendor": "NVIDIA",
-      "family": "Parakeet TDT v3",
-      "params": "0.6B",
-      "quant": "Q4_0",
-      "arch": "parakeet",
-      "file": "ggml-parakeet-tdt-0.6b-v3-q4_0.bin",
-      "bytes": 355615679,
-      "sha256": "aa7fe2f5fb47d863ca23e8b1d490632d63a2599f515268b6d6bd656158dad45e",
-      "license": "CC-BY-4.0",
+      "vendor": "Cohere",
+      "family": "Cohere Transcribe 2.0 nano",
+      "params": "0.45B",
+      "quant": "Q8_0",
+      "arch": "cohere-transcribe",
+      "file": "cohere-transcribe-2.0-nano-Q8_0.gguf",
+      "bytes": 473022432,
+      "sha256": "f74c2d3aad7fd4d21a35d4f073c52f773174f23f08e45714310defbc5ca711b7",
+      "parts": [
+        {
+          "file": "cohere-transcribe-2.0-nano-Q8_0.gguf",
+          "bytes": 89564544,
+          "sha256": "f74c2d3aad7fd4d21a35d4f073c52f773174f23f08e45714310defbc5ca711b7"
+        },
+        {
+          "file": "mmproj-cohere-transcribe-2.0-nano-Q8_0.gguf",
+          "bytes": 383457888,
+          "sha256": "8d63b09ac86cea21f190e35a3e7dabd0a1357499590fa9c7984c6e72c51ef90c"
+        }
+      ],
+      "license": "Apache-2.0",
       "minRamGB": 3,
       "recommendedRamGB": 4,
       "contextLength": 0,
       "vision": false,
       "tools": false,
-      "goodFor": "Writes down recordings in 25 European languages with far fewer mistakes.",
+      "goodFor": "Writes down recordings with far fewer mistakes, in English, Spanish, Japanese and 11 other languages.",
       "battery": "low",
       "goodLanguages": [
         "en",
         "es",
-        "fr",
-        "de",
         "pt",
+        "de",
+        "fr",
         "it",
-        "ru"
+        "ja",
+        "ko",
+        "zh"
       ],
       "delivery": [
         {
           "kind": "play-asset-pack",
-          "pack": "inborn_model_parakeet",
+          "pack": "inborn_model_listener",
           "mode": "on-demand",
-          "file": "ggml-parakeet-tdt-0.6b-v3-q4_0.bin"
+          "file": "mmproj-cohere-transcribe-2.0-nano-Q8_0.gguf"
+        },
+        {
+          "kind": "play-asset-pack",
+          "pack": "inborn_model_listener_decoder",
+          "mode": "on-demand",
+          "file": "cohere-transcribe-2.0-nano-Q8_0.gguf"
         },
         {
           "kind": "https",
-          "path": "ggml-parakeet-tdt-0.6b-v3-q4_0.bin"
+          "path": "cohere-transcribe-2.0-nano-Q8_0.gguf"
         }
       ],
       "offeredIn": "mobile",
       "proOnly": false,
-      "minEngine": 1
+      "minEngine": 2
     },
     {
       "id": "speech-whisper-small",
@@ -469,14 +489,13 @@
       "contextLength": 0,
       "vision": false,
       "tools": false,
-      "goodFor": "Writes down recordings in Japanese, Korean, Chinese and dozens of other languages with fewer mistakes.",
+      "goodFor": "Writes down recordings in Hebrew, Russian, Turkish and dozens of other languages with fewer mistakes.",
       "battery": "low",
       "goodLanguages": [
-        "ja",
-        "ko",
-        "zh",
-        "ar",
-        "he"
+        "he",
+        "ru",
+        "tr",
+        "uk"
       ],
       "delivery": [
         {
@@ -594,5 +613,5 @@
       "minEngine": 1
     }
   ],
-  "signature": "034b857bc913f146ae05eab0676d3d0ddf44a63bbf92b9f932628602fd8e7104f4da04b6630fbb48e54e3bc21eef3fe15db531fdac5b355ae70af01dd108c801"
+  "signature": "0b4b8ec202858732c80fc800103ca1d151a4dff9bd0b5681f24e4d53323227c383b03c6d81183327a2e38369d2f5d6f612413afe6664d402f7df5a241784d007"
 }

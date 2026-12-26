@@ -49,13 +49,32 @@ export const isPhantom = (text: string): boolean => {
 
 /** Collapses "I I I I I" and "no no no no no": more than three of the same run of words is a decoder loop, not speech. A number said over and over stays: it may be a file number. */
 export function unloop(text: string): string {
-  let out = text;
-  for (let words = 6; words >= 1; words--) {
+  let out = text.replace(/(\p{L})\1{5,}/gu, "$1");
+  for (let words = 10; words >= 1; words--) {
     const unit = `((?:[^\\s]+\\s+){${words - 1}}[^\\s]+)`;
     out = out.replace(new RegExp(`(^|\\s)${unit}(?:\\s+\\2){3,}(?=\\s|$)`, "giu"), (all: string, lead: string, said: string) => (/\p{N}/u.test(said) ? all : lead + said));
   }
   return out.replace(/(.{2,12}?)\1{5,}/gu, (all: string, said: string) => (/\p{L}/u.test(said) && !/\p{N}/u.test(said) ? said : all));
 }
+
+const HAN_OR_KANA = "ぁ-ヿ一-鿿";
+const BESIDE = new RegExp(`(?<=[${HAN_OR_KANA}」』）])\\s*([,?!:;])\\s*|\\s*([,?!:;])\\s*(?=[${HAN_OR_KANA}])`, "gu");
+const STOP = new RegExp(`(?<=[${HAN_OR_KANA}])\\.(?=\\s*(?:[${HAN_OR_KANA}]|$))\\s*`, "gu");
+const WIDE: Readonly<Record<string, string>> = { "?": "？", "!": "！", ":": "：", ";": "；" };
+
+/** "出源記錄, 當事人" gets the marks its script uses; "18,000" keeps its own. */
+function wideMarks(text: string): string {
+  const comma = /[ぁ-ヿ]/u.test(text) ? "、" : "，";
+  return text.replace(BESIDE, (_, after?: string, before?: string) => WIDE[(after ?? before)!] ?? comma).replace(STOP, "。");
+}
+
+/* Polite Japanese ends a sentence with one of these, unless what follows hangs on it: "ですが", "ますので", "ましたら". */
+const JA_END = /(?:です|ます|でした|ました|ません(?:でした)?|でしょう|ましょう|ください)(?:よね|か(?!ら|ど|も)|ね|よ(?!う|り))?(?:、|(?=[^\s、。！？」』）]))(?!が|か|ので|のに|の|けど|けれど|し(?!かし|たが|ばらく)|と(?!ても|りあえず|ころで|ころが)|っ|ら|れ|ば|で(?!は|も)|ね|よ|件|場合|際|時(?!々)|通り|こと|もの|ため|はず|わけ|以上|ま(?:し|せ|す))/gu;
+/* Said without a breath for longer than this, a Japanese slice came back with no stops at all. */
+const JA_UNBROKEN = 40;
+
+const withStops = (text: string): string =>
+  /[ぁ-ヿ]/u.test(text) ? text.replace(/[^。！？]+/gu, (run) => (run.length > JA_UNBROKEN ? run.replace(JA_END, (end) => `${end.replace("、", "")}。`) : run)) : text;
 
 /** Sentence ends, then clause ends for a speaker who never stops. Abbreviations and decimals stay whole. */
 export function sentences(text: string): string[] {
@@ -90,15 +109,15 @@ function momentAt(share: number, segment: SpeechSpan, speech: readonly SpeechSpa
 }
 
 /**
- * One slice of audio as transcript lines. Parakeet answers a slice with a single segment, so its sentences are placed
+ * One slice of audio as transcript lines. Cohere answers a slice with a single segment, so its sentences are placed
  * by their share of the speech the voice detector heard; whisper's own segment times are kept.
  */
 export function linesFromSlice(segments: readonly HeardSegment[], sliceStartMs: number, speech: readonly SpeechSpan[] = []): HeardLine[] {
   const lines: HeardLine[] = [];
   for (const segment of segments) {
-    const text = unloop(cleanTranscript(segment.text).replace(/\s*\n\s*/g, " "));
+    const text = withStops(wideMarks(unloop(cleanTranscript(segment.text.replace(/\uFFFD/gu, "")).replace(/\s*\n\s*/g, " "))));
     if (isPhantom(text)) continue;
-    const parts = sentences(text);
+    const parts = sentences(text).filter((p) => /[\p{L}\p{N}]/u.test(p));
     const total = parts.reduce((n, p) => n + p.length, 0);
     let before = 0;
     for (const part of parts) {

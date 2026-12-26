@@ -291,7 +291,7 @@ describe("F155 · every legal document in the app has a live page to open", () =
     const en = JSON.parse(read("packages/i18n/locales/en.json")) as Record<string, string>;
     expect(en["legal.offlineCopy"]).toMatch(/\{date\}/);
     expect(en["legal.offlineCopy"]!.toLowerCase()).toContain("offline copy");
-    expect(en["legal.readCurrent"]).toMatch(/\{url\}/);
+    expect(read("apps/mobile/src/components/LegalSource.tsx")).toContain("{legalHost(doc)}");
     expect(read("apps/mobile/src/screens/Legal/Legal.tsx")).toContain("legal.offlineCopy");
   });
 

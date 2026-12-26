@@ -22,7 +22,7 @@ describe("catalog fit schema (spec §6.1 fit map)", () => {
     for (const m of chat) expect([...m.goodLanguages].sort(), m.id).toEqual(goodLanguagesOf(m.fit!).sort());
   });
   it("the signed manifest still verifies with the fit blocks inside the signature", () => {
-    expect(BUNDLED_MANIFEST.version).toBe(10);
+    expect(BUNDLED_MANIFEST.version).toBe(11);
     expect(verifyManifest(BUNDLED_MANIFEST, CATALOG_PUBLIC_KEY)).toBe(true);
     const tampered = { ...BUNDLED_MANIFEST, models: BUNDLED_MANIFEST.models.map((m) => (m.id === "instant" ? { ...m, fit: { ...m.fit!, languages: { ...m.fit!.languages, he: "native" as const } } } : m)) };
     expect(verifyManifest(tampered, CATALOG_PUBLIC_KEY)).toBe(false);

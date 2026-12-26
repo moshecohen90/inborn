@@ -1,4 +1,11 @@
 {
+"titles": {
+"attendance": "Devolución del depósito del alquiler",
+"client": "Entrega de los muebles encargados",
+"visit": "Dolor en el tobillo derecho",
+"referral": "Pérdida de audición izquierda",
+"phone": "Apósito despegado en el antebrazo"
+},
 "attendance": [
 [
 "Hoy hablé por teléfono con el cliente sobre la devolución del depósito del alquiler.",

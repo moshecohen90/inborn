@@ -1,13 +1,16 @@
 import { Platform } from "react-native";
 import { getLocales } from "expo-localization";
-import { initParakeet, initWhisper, initWhisperVad, type ParakeetContext, type WhisperContext, type WhisperVadContext } from "whisper.rn/index";
+import { initLlama, type LlamaContext } from "llama.rn";
+import { initWhisper, initWhisperVad, type WhisperContext, type WhisperVadContext } from "whisper.rn/index";
 import type { SpeechSpan } from "@inborn/core";
 import { getVault } from "../vault/store";
 import type { Ears, Heard } from "./scribe";
-import { BASE_FILE, PARAKEET_ID, PARAKEET_LANGUAGES, VAD_FILE, WHISPER_SMALL_ID, believable } from "./speechModels";
+import { BASE_FILE, COHERE_ENCODER, COHERE_ID, COHERE_LANGUAGES, VAD_FILE, WHISPER_SMALL_ID, believable } from "./speechModels";
 
 const GPU = Platform.OS === "ios";
 const THREADS = 4;
+/** Half a minute of the fastest speech is about half of this. */
+const SLICE_TOKENS = 448;
 
 const fileUri = (path: string) => (path.startsWith("file://") ? path : `file://${path}`);
 
@@ -67,10 +70,18 @@ async function finished<R>(run: Transcribing<R>, signal: AbortSignal): Promise<R
 
 const spansOf = (segments: { text: string; t0: number; t1: number }[]) => segments.map((s) => ({ text: s.text, startMs: s.t0 * 10, endMs: s.t1 * 10 }));
 
+async function openCohere(decoder: string): Promise<LlamaContext> {
+  const ctx = await initLlama({ model: decoder, n_ctx: 2048, n_threads: THREADS, n_gpu_layers: GPU ? 99 : 0, ctx_shift: false });
+  const whole = await ctx.initMultimodal({ path: decoder.replace(/[^/]+$/, COHERE_ENCODER), use_gpu: GPU }).catch(() => false);
+  if (whole) return ctx;
+  await ctx.release();
+  throw new Error("the listener's second file did not load");
+}
+
 class PhoneEars implements Ears {
   private readonly vad = new Slot<WhisperVadContext>();
   private readonly whisper = new Slot<WhisperContext>();
-  private readonly parakeet = new Slot<ParakeetContext>();
+  private readonly cohere = new Slot<LlamaContext>();
 
   async speech(path: string): Promise<SpeechSpan[]> {
     const spans = await this.vad.use(
@@ -82,19 +93,15 @@ class PhoneEars implements Ears {
     return spans.map((s) => ({ startMs: s.t0 * 10, endMs: s.t1 * 10 }));
   }
 
-  /**
-   * Parakeet makes about a third of Whisper base's mistakes across a meeting table but does not say which language it
-   * heard, so the small model listens first until the language is settled. Nor can it be told one: where it heard the
-   * wrong language, Whisper writes the one the person chose.
-   */
-  async hear(path: string, language: string | null, speech: SpeechSpan[], signal: AbortSignal, chosen = false): Promise<Heard> {
-    const parakeet = installed(PARAKEET_ID);
-    if (language && !chosen && parakeet && PARAKEET_LANGUAGES.has(language)) return { segments: await this.hearParakeet(parakeet, path, signal), speech, language };
+  /** Cohere does not say which language it heard, so the small model listens first until the language is settled. */
+  async hear(path: string, language: string | null, speech: SpeechSpan[], signal: AbortSignal): Promise<Heard> {
+    const cohere = installed(COHERE_ID);
+    if (language && cohere && COHERE_LANGUAGES.has(language)) return { segments: await this.hearCohere(cohere, path, language, speech, signal), speech, language };
     const heard = await this.hearWhisper(path, language, signal);
     const phone = getLocales().flatMap((l) => l.languageCode ?? []);
     /* Heard again in the phone's language, and left out of the count that settles it (scribe.ts). */
     if (!language && phone[0] && heard.language && !believable(heard.language, phone)) return { ...(await this.hear(path, phone[0], speech, signal)), language: null };
-    if (!language && parakeet && heard.language && PARAKEET_LANGUAGES.has(heard.language)) return { segments: await this.hearParakeet(parakeet, path, signal), speech, language: heard.language };
+    if (!language && heard.language && cohere && COHERE_LANGUAGES.has(heard.language)) return this.hear(path, heard.language, speech, signal);
     return { ...heard, speech };
   }
 
@@ -114,25 +121,32 @@ class PhoneEars implements Ears {
     );
   }
 
-  private async hearParakeet(model: string, path: string, signal: AbortSignal): Promise<Heard["segments"]> {
+  private async hearCohere(model: string, path: string, language: string, speech: SpeechSpan[], signal: AbortSignal): Promise<Heard["segments"]> {
     /* A phone has no room for two speech models. */
     await this.whisper.free();
-    return this.parakeet.use(
+    return this.cohere.use(
       model,
       () => {
         stopIfAborted(signal);
-        return initParakeet({ filePath: model, useGpu: GPU });
+        return openCohere(model);
       },
       async (ctx) => {
         stopIfAborted(signal);
-        return spansOf((await finished(ctx.transcribe(fileUri(path), { maxThreads: THREADS }), signal)).segments);
+        const { completionParams } = await ctx.getFormattedASRCompletion({ audio: fileUri(path), language });
+        stopIfAborted(signal);
+        const stop = () => ctx.stopCompletion();
+        /* A stop sent before the engine began is lost; the first word repeats it. */
+        const promise = ctx.completion({ ...completionParams, temperature: 0, n_predict: SLICE_TOKENS }, () => void (signal.aborted && stop()));
+        const text = (await finished({ stop, promise }, signal)).content.trim();
+        /* One piece without times of its own: linesFromSlice places its sentences by the speech around them. */
+        return text ? [{ text, startMs: speech[0]!.startMs, endMs: speech[speech.length - 1]!.endMs }] : [];
       },
     );
   }
 
   /** Waits for a call that is still running, so abort it first. */
   async free(): Promise<void> {
-    await Promise.all([this.vad.free(), this.whisper.free(), this.parakeet.free()]);
+    await Promise.all([this.vad.free(), this.whisper.free(), this.cohere.free()]);
   }
 }
 

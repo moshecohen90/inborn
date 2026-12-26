@@ -19,8 +19,7 @@ CREATE TABLE IF NOT EXISTS recordings (
   transcribed_ms INTEGER NOT NULL DEFAULT 0,
   peaks TEXT NOT NULL DEFAULT '[]',
   folder TEXT,
-  corrected_at INTEGER,
-  language_chosen INTEGER NOT NULL DEFAULT 0
+  corrected_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS recordings_order ON recordings (created_at DESC);
 CREATE TABLE IF NOT EXISTS recording_lines (
@@ -95,7 +94,7 @@ export interface RecordingHit {
   line: TranscriptLine | null;
 }
 
-export type NewRecording = Omit<Recording, "notesMs" | "openTasks" | "formDue" | "forms" | "correctedAt" | "languageChosen">;
+export type NewRecording = Omit<Recording, "notesMs" | "openTasks" | "formDue" | "forms" | "correctedAt">;
 export type RecordingPatch = Partial<Omit<NewRecording, "id" | "origin" | "createdAt">>;
 
 export interface RecordingStore {
@@ -109,7 +108,7 @@ export interface RecordingStore {
   /** The new lines and how far they reach, together: after a crash the next run neither repeats nor skips a slice. */
   commitLines(id: string, lines: readonly TranscriptLine[], transcribedMs: number, language: string | null): Promise<void>;
   /** Back to the start, to be written out again in this language; `chosen`: another one was heard before. */
-  clearLines(id: string, language: string | null, chosen?: boolean): Promise<void>;
+  clearLines(id: string, language: string | null): Promise<void>;
   /** One person's dictation after all, or a conversation after all: what was written from it goes, and what was put right by hand stays. */
   retake(id: string, origin: "dictation" | "mic"): Promise<void>;
   /** By hand. In a dictation `clean` is what the person corrects; `text` stays what was heard. */
@@ -153,7 +152,6 @@ type RecordingRow = {
   peaks: string;
   folder: string | null;
   corrected_at: number | null;
-  language_chosen: number;
   notes_ms: number | null;
   open_tasks: number | null;
   form_due: FormId | null;
@@ -183,7 +181,6 @@ const toRecording = (r: RecordingRow): Recording => ({
   forms: r.forms ? (r.forms.split(",") as FormId[]) : [],
   folder: r.folder,
   ...(r.corrected_at ? { correctedAt: r.corrected_at } : {}),
-  ...(r.language_chosen ? { languageChosen: true as const } : {}),
 });
 
 const toLine = (r: LineRow): TranscriptLine => ({
@@ -282,11 +279,11 @@ export class SqlRecordingStore implements RecordingStore {
     ]);
   }
 
-  async clearLines(id: string, language: string | null, chosen = false): Promise<void> {
+  async clearLines(id: string, language: string | null): Promise<void> {
     await this.db.batch([
       { sql: "DELETE FROM recording_lines WHERE recording_id = ?", params: [id] },
       ...this.unwritten(id),
-      { sql: "UPDATE recordings SET transcribed_ms = 0, language = ?, language_chosen = ?, stage = 'transcribing', corrected_at = NULL WHERE id = ?", params: [language, chosen ? 1 : 0, id] },
+      { sql: "UPDATE recordings SET transcribed_ms = 0, language = ?, stage = 'transcribing', corrected_at = NULL WHERE id = ?", params: [language, id] },
     ]);
   }
 

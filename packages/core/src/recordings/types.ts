@@ -20,8 +20,6 @@ export interface Recording {
   stage: RecordingStage;
   /** ISO 639-1; null until heard or chosen. */
   language: string | null;
-  /** The person said so after another one was heard. */
-  languageChosen?: true;
   /** Audio up to here has been transcribed; a run resumes from it. */
   transcribedMs: number;
   /** Peaks 0..1 for the waveform. */

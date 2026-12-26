@@ -1,11 +1,11 @@
 import { Directory, File, Paths } from "expo-file-system";
-import * as SQLite from "expo-sqlite";
 import { DB_NAME } from "../../storage/schema";
 import { storedBytes } from "../../documents/files";
 
 export interface StorageSizes {
   chats: number | null;
   documents: number | null;
+  recordings: number | null;
   models: number | null;
 }
 
@@ -19,8 +19,9 @@ function bytesIn(dir: Directory, counts: (name: string) => boolean): number {
 }
 
 export async function storageSizes(): Promise<StorageSizes> {
-  const dbDir = new Directory(SQLite.defaultDatabaseDirectory);
+  const dbDir = new Directory(Paths.document, "SQLite");
   const chats = sizeOf(new File(dbDir, DB_NAME)) + sizeOf(new File(dbDir, `${DB_NAME}-wal`));
   const models = bytesIn(new Directory(Paths.document), (n) => /\.gguf$/i.test(n)) + bytesIn(new Directory(Paths.document, "models"), (n) => n !== "vault.json");
-  return { chats, documents: storedBytes(), models };
+  const recordings = bytesIn(new Directory(Paths.document, "recordings"), () => true);
+  return { chats, documents: storedBytes(), recordings, models };
 }

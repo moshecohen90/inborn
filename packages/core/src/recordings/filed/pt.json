@@ -1,4 +1,11 @@
 {
+"titles": {
+"attendance": "Infiltração na sala comercial",
+"client": "Reembolso da matrícula do curso",
+"visit": "Coceira nas mãos pela luva nova",
+"referral": "Perda auditiva do lado direito",
+"phone": "Menino com vômito após o almoço"
+},
 "attendance": [
 [
 "Hoje falei por telefone com o locatário sobre a infiltração na sala comercial.",
