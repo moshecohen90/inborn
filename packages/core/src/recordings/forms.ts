@@ -1,6 +1,7 @@
 import { languageNameOf } from "../chat/detectLanguage";
 import type { Message } from "../llm/types";
 import { evidenceTerms, sourceShare } from "../rag/citations";
+import { sameFacts } from "./facts";
 import { around, planNotes, readJson, sourceLines, tidy, titleOf } from "./notes";
 import { plainTidy, type CleanLine } from "./tidy";
 import type { FormId, FormItem, RecordingForm, TranscriptLine } from "./types";
@@ -238,12 +239,11 @@ export function readTalkForm(reply: string, part: readonly TranscriptLine[], for
 const PART_ANSWER = 1100;
 
 type Said = Omit<FormItem, "id">;
-const numbersOf = (text: string) => [...(text.match(NUMBERS) ?? [])].sort().join(" ");
 
-/** The same thing written twice. Two different numbers are two statements, unless one of them was never heard. */
-function twice(a: Said, b: Said): boolean {
+/** The same thing written twice. Another amount or a "not" makes it another statement, unless one of them was never heard. */
+function twice(a: Said, b: Said, language: string | null): boolean {
   const [x, y] = [[...evidenceTerms(a.text)], [...evidenceTerms(b.text)]];
-  if (!x.length || !y.length || (!a.check && !b.check && numbersOf(a.text) !== numbersOf(b.text))) return false;
+  if (!x.length || !y.length || (!a.check && !b.check && !sameFacts(a.text, b.text, language))) return false;
   return sourceShare(y, [a.text]) >= 0.8 && sourceShare(x, [b.text]) >= 0.6;
 }
 
@@ -265,7 +265,7 @@ export async function writeTalkForm(
   }
   const items: Omit<FormItem, "id">[] = [];
   for (const item of written.flat()) {
-    const same = items.find((i) => i.section === item.section && twice(i, item));
+    const same = items.find((i) => i.section === item.section && twice(i, item, o.language));
     if (!same) items.push({ ...item, lines: [...item.lines] });
     else if (same.check && !item.check) items[items.indexOf(same)] = { ...item, lines: [...item.lines] };
     else if (!item.check) same.lines = [...new Set([...same.lines, ...item.lines])];

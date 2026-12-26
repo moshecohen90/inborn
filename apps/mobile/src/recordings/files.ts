@@ -25,4 +25,6 @@ export const recordingFiles: RecordingFiles = {
   remove: (name) => safeDelete(kept(name)),
   removeTemp: (name) => safeDelete(scratch(name)),
   names: () => folder().list().map((e) => e.name),
+  tempNames: () => new Directory(Paths.cache).list().map((e) => e.name),
+  madeAt: (name) => kept(name).modificationTime ?? undefined,
 };

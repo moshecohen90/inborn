@@ -36,6 +36,8 @@ export interface Recording {
   forms: FormId[];
   /** The client, case or patient it belongs to. */
   folder: string | null;
+  /** When a line of a conversation or a paper was last put right by hand. */
+  correctedAt?: number;
 }
 
 /** One person spoke what they want written, so their own words are the document; the examples are dictations too. */
@@ -64,6 +66,8 @@ export interface NoteItem {
   /** Lines this was taken from, first one first; an item with none is never stored. */
   lines: number[];
   done?: boolean;
+  /** Taken out by the person; kept so that notes written again leave it out too. */
+  gone?: boolean;
 }
 
 export interface RecordingNotes {

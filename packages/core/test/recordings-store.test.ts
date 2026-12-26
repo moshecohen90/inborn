@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import initSqlJs, { type Database } from "sql.js";
-import { RECORDINGS_SCHEMA_SQL, RECORDING_TABLES, SqlRecordingStore, salvage, type NewRecording, type SqlDriver, type SqlValue, type TranscriptLine } from "../src";
+import { RECORDINGS_SCHEMA_SQL, RECORDING_TABLES, SqlRecordingStore, salvage, type NewRecording, type RecordingPaper, type SqlDriver, type SqlValue, type TranscriptLine } from "../src";
 
 function driverOf(db: Database): SqlDriver {
   const bind = (p?: SqlValue[]) => (p ?? []) as (string | number | null)[];
@@ -43,6 +43,7 @@ const recording = (id: string, createdAt: number, title = "Thursday 10:30"): New
   peaks: [],
   folder: null,
 });
+const paper = (id: string, recordingId: string, firstPage: number): RecordingPaper => ({ id, recordingId, kind: "photo", name: "Quote", file: `${id}.jpg`, firstPage, pages: 1, addedAt: 3 });
 const line = (no: number, text: string): TranscriptLine => ({ no, startMs: no * 1000, endMs: no * 1000 + 900, text });
 
 let SQL: Awaited<ReturnType<typeof initSqlJs>>;
@@ -83,8 +84,9 @@ describe("SqlRecordingStore", () => {
     const { store } = await open();
     await store.add(recording("a", 1));
     await store.commitLines("a", [line(1, "Doctor Coen.")], 5000, "en");
-    await store.editLine("a", 1, "Doctor Cohen.");
+    await store.editLine("a", 1, "Doctor Cohen.", "text", 77);
     expect(await store.lines("a")).toEqual([{ ...line(1, "Doctor Cohen."), edited: true }]);
+    expect((await store.get("a"))!.correctedAt).toBe(77);
     await store.putDraft("a", { parts: [{ summary: "s", items: [] }], coveredMs: 5000 });
     expect((await store.draft("a"))!.parts).toHaveLength(1);
     const items = [{ id: "i1", kind: "task" as const, text: "Book it", lines: [1] }];
@@ -94,8 +96,11 @@ describe("SqlRecordingStore", () => {
     await store.putItems("a", [{ ...items[0]!, done: true }]);
     expect((await store.get("a"))!.openTasks).toBe(0);
     expect((await store.notes("a"))!.items[0]).toMatchObject({ done: true, lines: [1] });
-    await store.dropNotes("a");
-    expect([await store.notes("a"), (await store.get("a"))!.notesMs]).toEqual([null, null]);
+    await store.putDraft("a", { parts: [{ summary: "s", items: [] }], coveredMs: 5000 });
+    await store.renewNotes("a");
+    expect([(await store.notes("a"))!.summary, (await store.get("a"))!.notesMs, await store.draft("a")]).toEqual(["s", 0, null]);
+    await store.putItems("a", [{ ...items[0]!, gone: true }]);
+    expect((await store.get("a"))!.openTasks).toBe(0);
   });
 
   it("knows a dictation that nobody tidied, and never writes over a correction", async () => {
@@ -129,7 +134,8 @@ describe("SqlRecordingStore", () => {
     expect(await store.forms("a")).toEqual([visit, expect.objectContaining({ form: "referral", parts: [[expect.objectContaining({ section: "reason" })]] })]);
     await store.putForm({ ...asked, form: "referral", createdAt: 2, coveredMs: 5000, modelId: "writer" });
     expect(await store.get("a")).toMatchObject({ formDue: null, forms: ["visit", "referral"] });
-    await store.clearLines("a");
+    await store.clearLines("a", "de");
+    expect(await store.get("a")).toMatchObject({ stage: "transcribing", language: "de", transcribedMs: 0 });
     await store.dropForm("a", "referral");
     expect(await store.forms("a")).toEqual([{ ...asked, form: "visit", createdAt: 1 }]);
     await store.remove("a");
@@ -142,7 +148,7 @@ describe("SqlRecordingStore", () => {
     await store.add(recording("b", 2));
     await store.commitLines("a", [line(1, "The roof costs 50% more."), line(2, "Fine.")], 3000, "en");
     await store.commitLines("b", [line(1, "Costs of the new Roof.")], 3000, "en");
-    await store.addPaper({ id: "p", recordingId: "a", kind: "photo", name: "Quote", file: "p.jpg", firstPage: 1, pages: 1, addedAt: 3 });
+    await store.addPages("a", { papers: [paper("p", "a", 1)], lines: [], durationMs: 5000, bytes: 0 });
     expect((await store.search(["roof"])).map((h) => [h.recordingId, h.line?.no ?? 0])).toEqual([
       ["a", 0],
       ["b", 1],
@@ -155,6 +161,29 @@ describe("SqlRecordingStore", () => {
     await store.remove("a");
     expect([await store.state("gift"), await store.state("example")]).toEqual(["a", null]);
     for (const t of RECORDING_TABLES) expect((await driver.all<{ n: number }>(`SELECT count(*) AS n FROM ${t}`))[0]!.n).toBe(["recordings", "recording_lines", "recording_state"].includes(t) ? 1 : 0);
+  });
+
+  it("takes in the pages of a paper whole or not at all", async () => {
+    const { store } = await open();
+    const letter: NewRecording = { ...recording("a", 1), origin: "paper", audio: null, stage: "ready", language: "en" };
+    await store.addPages("a", { papers: [paper("p", "a", 1)], lines: [line(1, "Dear tenant,")], durationMs: 5000, bytes: 7 }, letter);
+    await store.addPages("a", { papers: [paper("q", "a", 2)], lines: [line(2, "Pay by 3 March.")], durationMs: 10_000, bytes: 5 });
+    expect(await store.get("a")).toMatchObject({ durationMs: 10_000, transcribedMs: 10_000, sizeBytes: 12 });
+    const broken = { ...line(3, ""), text: null as unknown as string };
+    await expect(store.addPages("a", { papers: [paper("r", "a", 3)], lines: [broken], durationMs: 15_000, bytes: 1 })).rejects.toThrow();
+    await expect(store.addPages("b", { papers: [paper("s", "b", 1)], lines: [broken], durationMs: 5000, bytes: 1 }, { ...letter, id: "b" })).rejects.toThrow();
+    expect([(await store.papers("a")).map((p) => p.id), (await store.lines("a")).length, (await store.get("a"))!.durationMs, await store.get("b")]).toEqual([["p", "q"], 2, 10_000, null]);
+  });
+
+  it("forgets the parts written from lines that changed, and keeps what was finished", async () => {
+    const { store } = await open();
+    await store.add(recording("a", 1));
+    await store.commitLines("a", [line(1, "Knee pain.")], 5000, "en");
+    await store.putNotes({ recordingId: "a", summary: "s", items: [], modelId: "writer", createdAt: 9, coveredMs: 5000 });
+    await store.putDraft("a", { parts: [{ summary: "half", items: [] }], coveredMs: 2000 });
+    await store.putForm({ recordingId: "a", form: "visit", items: [], modelId: null, createdAt: 1, coveredMs: 0, parts: [[]] });
+    await store.dropDrafts("a");
+    expect([await store.draft("a"), (await store.notes("a"))!.summary, (await store.forms("a"))[0]!.parts]).toEqual([null, "s", undefined]);
   });
 
   it("keeps the folder of a client, finds by its name, and renames or empties it at once", async () => {

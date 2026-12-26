@@ -18,7 +18,7 @@ export function useItem(id: string): OpenItem {
   const work = state?.work?.id === id ? state.work : null;
   const [written, setWritten] = useState<Written | null>(null);
   useEffect(() => {
-    void service?.first(id);
+    void service?.show(id);
   }, [service, id]);
   useEffect(() => {
     if (!service) return;

@@ -1,6 +1,7 @@
 import { languageNameOf } from "../chat/detectLanguage";
 import type { Message } from "../llm/types";
 import { evidenceTerms, sourceShare } from "../rag/citations";
+import { amountsOf, turns } from "./facts";
 import { readJson, tidy } from "./notes";
 import { CJK } from "./transcript";
 import type { TranscriptLine } from "./types";
@@ -22,8 +23,6 @@ interface Speech {
   marks: RegExp;
   /** A line that is nothing but a layout command. */
   layout: RegExp;
-  /** Words that turn a statement round: one lost or gained is the opposite of what was dictated. */
-  negates: RegExp;
 }
 
 const word = (words: string, flags = "giu") => new RegExp(`(?<![\\p{L}\\p{N}])(?:${words})(?![\\p{L}\\p{N}])`, flags);
@@ -35,66 +34,52 @@ const SPEECH: Record<string, Speech> = {
     corrects: word("sorry|scratch that|strike that|correction|i mean|no,? wait|make that|let me rephrase"),
     marks: word("comma|full stop|semicolon|new line|new paragraph|next paragraph|open quotes?|close quotes?|open brackets?|close brackets?"),
     layout: whole("(?:new|next) (?:line|paragraph)|full stop|period"),
-    negates: word("no|not|never|none|nor|neither|without|cannot|\\p{L}+n['’]t"),
   },
   de: {
     fillers: word("ä+h+m*|ö+h+m*|h+m+"),
     corrects: word("entschuldigung|korrektur|korrigiere|nein|ich meine|besser gesagt|quatsch|streichen"),
     marks: word("komma|punkt|semikolon|doppelpunkt|neue zeile|neuer absatz|absatz|anführungszeichen|klammer auf|klammer zu"),
     layout: whole("neue zeile|neuer absatz|absatz|punkt"),
-    negates: word("nicht|nichts|kein(?:e|en|er|em|es)?|nie|niemals|ohne|weder"),
   },
   es: {
     fillers: word("e+h+m*|e+m+|m{2,}"),
     corrects: word("perdón|corrijo|corrección|mejor dicho|quiero decir|me equivoqué|no, no"),
     marks: word("coma|punto y coma|punto y seguido|punto y aparte|punto aparte|dos puntos|nueva línea|nuevo párrafo|abre comillas|cierra comillas"),
     layout: whole("punto y aparte|punto aparte|nueva línea|nuevo párrafo|punto y seguido|punto"),
-    negates: word("no|nunca|sin|ni|ningún|ningun[ao]s?|jamás|tampoco|nada"),
   },
   fr: {
     fillers: word("e+u+h+|h+e+u+|h+u+m+"),
     corrects: word("pardon|correction|je corrige|je veux dire|je me trompe|ou plutôt|non, non"),
     marks: word("virgule|point virgule|deux points|point final|à la ligne|nouveau paragraphe|nouvelle ligne|ouvrez les guillemets|fermez les guillemets"),
     layout: whole("(?:point,? )?à la ligne|nouveau paragraphe|nouvelle ligne|point final|point"),
-    negates: word("ne|pas|jamais|sans|aucune?|ni|rien|non"),
   },
   pt: {
     fillers: word("h+u+m+|a+h+n+|e+h+m+|h+m+"),
     corrects: word("desculpas?|desculpem?|correção|corrigindo|quer dizer|quero dizer|ou melhor|não, não"),
     marks: word("vírgula|ponto e vírgula|ponto final|dois pontos|nova linha|novo parágrafo|abre aspas|fecha aspas"),
     layout: whole("nova linha|novo parágrafo|ponto final|ponto"),
-    negates: word("não|nunca|sem|nem|nenhum(?:a|as)?|nenhuns|jamais|nada"),
   },
   ja: {
     fillers: /(?:え[ーえ]+っ?と?|えっと|あの[ーう]+|う[ーう]+ん)[、,]?\s*/gu,
     corrects: /訂正|すみません|失礼しました|じゃなくて|ではなくて|間違え/u,
     marks: /改行|句点|読点|かぎ括弧/gu,
     layout: /^(?:改行|段落|句点)$/u,
-    negates: /な[いくし]|ません|無し/gu,
   },
   ko: {
     fillers: /(?<![\p{L}\p{N}])(?:음+|어+|으음+)(?![\p{L}\p{N}])[,.…]?\s*/gu,
     corrects: /정정|아니,|아니요,|아니 아니|죄송|잘못 말/u,
     marks: /쉼표|마침표|줄 ?바꿈|새 문단|따옴표/gu,
     layout: /^(?:줄 ?바꿈|새 문단|마침표)$/u,
-    negates: /안 |않|없|못 ?하|아니(?!,)/gu,
   },
   zh: {
     fillers: /(?:嗯+|呃+)[，,、]?\s*/gu,
     corrects: /更正|不對|不对|抱歉|對不起|对不起|說錯|说错/u,
     marks: /逗號|逗号|句號|句号|換行|换行|冒號|冒号|新段落/gu,
     layout: /^(?:換行|换行|句號|句号|新段落)$/u,
-    negates: /[不沒没無无未]/gu,
   },
 };
 
 const speechOf = (language: string | null): Speech | null => SPEECH[(language ?? "").toLowerCase().split("-")[0]!] ?? null;
-
-/** Whether a "not", "without" or "never" is among the words; in any language while it is not known which one is spoken. */
-export const turnsRound = (text: string, language: string | null): boolean => {
-  const speech = speechOf(language);
-  return (speech ? [speech] : Object.values(SPEECH)).some((s) => has(s.negates, text));
-};
 
 const bare = (text: string) => text.replace(/^[\s.,;:!?…。！？、，]+|[\s.,;:!?…。！？、，]+$/gu, "");
 /* A global regex keeps its place between calls to test(). */
@@ -166,23 +151,19 @@ export function tidyMessages(group: readonly TranscriptLine[], language: string 
   ];
 }
 
-const DIGITS = /\d+(?:[.,:/]\d+)*/g;
-const numbersIn = (text: string): string[] => text.match(DIGITS) ?? [];
-
 /**
  * Whether a cleaned stretch still says what was dictated: no number and no "not" that was not spoken, no new words, and
  * most of the old ones still there. One that disappeared is allowed only where the speaker took something back.
  */
 export function keepsFacts(before: string, after: string, corrected: boolean, language: string | null = null): boolean {
   if (!after.trim()) return !evidenceTerms(before).size;
-  const spoken = numbersIn(before);
-  const kept = numbersIn(after);
+  const spoken = amountsOf(before);
+  const kept = amountsOf(after);
   if (kept.some((n) => !spoken.includes(n))) return false;
   if (!corrected && [...spoken].sort().join(" ") !== [...kept].sort().join(" ")) return false;
+  const [was, is] = [turns(before, language), turns(after, language)];
+  if (corrected ? is > was : is !== was) return false;
   const speech = speechOf(language);
-  const negates = speech?.negates;
-  const turns = (text: string) => (negates ? (text.match(negates)?.length ?? 0) : 0);
-  if (corrected ? turns(after) > turns(before) : turns(after) !== turns(before)) return false;
   /* A spoken "comma" that became a comma is not a word that went missing. */
   const said = [...evidenceTerms(speech ? before.replace(speech.marks, " ") : before)];
   const written = [...evidenceTerms(after)];

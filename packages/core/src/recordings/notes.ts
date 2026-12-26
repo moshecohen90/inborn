@@ -3,6 +3,7 @@ import type { Message } from "../llm/types";
 import { Bm25Index } from "../rag/bm25";
 import { evidenceTerms, mainScript, sourceShare } from "../rag/citations";
 import { estimateTokens } from "../rag/tokens";
+import { numbersOf, sameFacts } from "./facts";
 import { PAGE_MS } from "./paper";
 import { CJK } from "./transcript";
 import type { NoteItem, NoteKind, TranscriptLine } from "./types";
@@ -178,8 +179,6 @@ export function readJson(reply: string): Record<string, unknown> | null {
 export const tidy = (v: unknown): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 
 const DIGITS = /\d+(?:[.,:]\d+)*/g;
-/* "4,200" and "4.200" are 4200; "2.5" stays apart from "25". */
-const numbersOf = (text: string): string[] => (text.normalize("NFKC").match(DIGITS) ?? []).map((n) => n.replace(/[.,](?=\d{3}(?!\d))/g, ""));
 
 /** Lines with a number the notes do not carry, in the talk's own words: a dose, an amount or a day the model passed over. */
 export function leftOut(lines: readonly TranscriptLine[], notes: { summary: string; items: readonly { text: string }[] }): TranscriptLine[] {
@@ -263,12 +262,12 @@ export function readPart(reply: string, part: readonly TranscriptLine[]): NotesP
 
 const POINTS_PER_PAGE = 12;
 
-/** One list in the order things were said: the same thing noted twice keeps its first wording and both lines. */
-export function mergeItems(parts: readonly NotesPart[], durationMs: number, source: NotesSource = "talk"): Omit<NoteItem, "id">[] {
+/** One list in the order things were said: the same thing noted twice keeps its first wording and both lines. Another amount, or a "not", is another thing. */
+export function mergeItems(parts: readonly NotesPart[], durationMs: number, source: NotesSource = "talk", language: string | null = null): Omit<NoteItem, "id">[] {
   const out: Omit<NoteItem, "id">[] = [];
   for (const item of parts.flatMap((p) => p.items)) {
     const said = [...evidenceTerms(item.text)];
-    const same = out.find((o) => o.kind === item.kind && said.length > 0 && sourceShare(said, [o.text]) >= 0.8 && sourceShare([...evidenceTerms(o.text)], [item.text]) >= 0.6);
+    const same = out.find((o) => o.kind === item.kind && said.length > 0 && sameFacts(o.text, item.text, language) && sourceShare(said, [o.text]) >= 0.8 && sourceShare([...evidenceTerms(o.text)], [item.text]) >= 0.6);
     if (same) same.lines = [...new Set([...same.lines, ...item.lines])];
     else out.push({ ...item, lines: [...item.lines] });
   }
@@ -309,7 +308,7 @@ export async function writeNotes(lines: readonly TranscriptLine[], o: WriteNotes
   const json = readJson(await o.complete(finalMessages(said, o.language, o.source), FINAL_SCHEMA, FINAL_ANSWER_TOKENS));
   if (o.signal?.aborted) return null;
   const summary = said.length === 1 && said[0]!.summary ? said[0]!.summary : tidy(json?.summary) || said.map((p) => p.summary).join(" ");
-  return { title: titleOf(tidy(json?.title)), summary, items: mergeItems(written, o.durationMs, o.source) };
+  return { title: titleOf(tidy(json?.title)), summary, items: mergeItems(written, o.durationMs, o.source, o.language) };
 }
 
 /** A usable title, or "" to keep the one the recording has. */
@@ -317,3 +316,21 @@ export const titleOf = (raw: string): string => {
   const t = raw.replace(/^["'“”«»]+|["'“”«».]+$/g, "").trim();
   return t.length >= 3 && t.length <= 80 ? t : "";
 };
+
+/** What the person ticked or took out stays so when the notes are written again. */
+export function carryOver(old: readonly NoteItem[], fresh: readonly NoteItem[]): NoteItem[] {
+  const touched = old.filter((o) => o.done || o.gone);
+  const alike = (a: NoteItem, b: NoteItem): number => {
+    if (a.kind !== b.kind || !a.lines.some((l) => b.lines.includes(l)) || !sameFacts(a.text, b.text)) return 0;
+    if (a.text === b.text) return 2;
+    return Math.min(sourceShare([...evidenceTerms(a.text)], [b.text]), sourceShare([...evidenceTerms(b.text)], [a.text]));
+  };
+  return [
+    ...fresh.flatMap((n) => {
+      const near = touched.map((o) => ({ o, like: alike(n, o) })).filter((x) => x.like >= 0.6);
+      const was = near.sort((x, y) => y.like - x.like)[0]?.o;
+      return was?.gone ? [] : [was?.done ? { ...n, done: true } : n];
+    }),
+    ...old.filter((o) => o.gone),
+  ];
+}

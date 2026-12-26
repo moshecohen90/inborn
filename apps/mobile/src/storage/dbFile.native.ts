@@ -23,31 +23,33 @@ export function deleteDatabaseFiles(name: string): void {
 
 /**
  * Moves a damaged database aside instead of deleting it: chats live in this file and nowhere else, so a file the
- * app cannot read today is still the user's only copy. One kept file at a time, so a repeating fault cannot fill
- * the disk. Returns the name it was kept under, or "" when even the move failed.
+ * app cannot read today is still the user's only copy. Returns the name it was kept under, or "" when it could not
+ * be moved; then nothing was touched.
  */
 export function quarantineDatabase(name: string, at: number = Date.now()): string {
   const dir = sqliteDir();
-  try {
-    if (!dir.exists) return "";
-    for (const entry of dir.list()) if (entry.name.startsWith(`${name}${QUARANTINE}`)) entry.delete();
-  } catch {
-    /* nothing kept from an earlier fault, or it cannot be removed; the move below still matters more */
-  }
   const kept = `${name}${QUARANTINE}${new Date(at).toISOString().replace(/[:.]/g, "-")}`;
-  let moved = false;
-  for (const [i, file] of partsOf(name).entries()) {
+  const [main, ...journal] = partsOf(name);
+  try {
+    if (!main!.exists) return "";
+    main!.moveSync(new File(dir, kept));
+  } catch {
+    return "";
+  }
+  for (const [i, file] of journal.entries()) {
     try {
-      if (file.exists) {
-        file.moveSync(new File(dir, `${kept}${PARTS[i]}`));
-        moved = true;
-      }
+      if (file.exists) file.moveSync(new File(dir, `${kept}${PARTS[i + 1]}`));
     } catch {
-      /* a part that cannot be moved is left where it is; the fresh open overwrites it */
+      /* SQLite drops a journal that belongs to no database */
     }
   }
-  if (!moved) deleteDatabaseFiles(name);
-  return moved ? kept : "";
+  /* One kept file at a time, so a repeating fault cannot fill the disk; the older one goes only once this one is safe. */
+  try {
+    for (const entry of dir.list()) if (entry.name.startsWith(`${name}${QUARANTINE}`) && !entry.name.startsWith(kept)) entry.delete();
+  } catch {
+    /* an older one that cannot be removed only takes room */
+  }
+  return kept;
 }
 
 /** Renames a rebuilt database onto the name the app opens. */

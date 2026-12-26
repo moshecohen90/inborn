@@ -12,6 +12,7 @@ import {
   leftOut,
   lineAt,
   linesFromSlice,
+  carryOver,
   mergeItems,
   PAGE_MS,
   pageAt,
@@ -187,6 +188,27 @@ describe("notes", () => {
       { kind: "date", text: "Delivery on 3 May.", lines: [12] },
       { kind: "task", text: "Send the drawings to Anna.", lines: [40, 90] },
     ]);
+  });
+
+  it("keeps what the person ticked and removed when the notes are written again", () => {
+    const item = (id: string, text: string, line: number, more = {}) => ({ id, kind: "task" as const, text, lines: [line], ...more });
+    const old = [item("1", "Send the drawings to Anna.", 4, { done: true }), item("2", "Call the plumber about the boiler.", 9, { gone: true }), item("3", "Pay the invoice.", 12)];
+    const fresh = [item("a", "Send Anna the drawings.", 4), item("b", "Call the plumber about the boiler", 9), item("c", "Pay the invoice by Friday.", 12), item("d", "Send Anna the drawings.", 70)];
+    expect(carryOver(old, fresh)).toEqual([{ ...fresh[0], done: true }, fresh[2], fresh[3], old[1]]);
+  });
+
+  it("gives a tick to the closest of two similar notes, and to none that says something else", () => {
+    const item = (id: string, text: string, lines: number[], more = {}) => ({ id, kind: "task" as const, text, lines, ...more });
+    const old = [item("1", "Send the lease to the landlord.", [4, 5], { gone: true }), item("2", "Send the signed lease to the landlord today.", [5, 6], { done: true }), item("3", "Take 5 mg in the evening.", [9], { done: true }), item("4", "Do not call the witness.", [12], { gone: true })];
+    const fresh = [item("a", "Send the signed lease to the landlord.", [5, 6]), item("b", "Take 10 mg in the evening.", [9]), item("c", "Call the witness.", [12])];
+    expect(carryOver(old, fresh)).toEqual([{ ...fresh[0], done: true }, fresh[1], fresh[2], old[0], old[3]]);
+  });
+
+  it("keeps two statements apart that differ in an amount or in a not", () => {
+    const part = (...texts: string[]) => ({ summary: "", items: texts.map((text, i) => ({ kind: "point" as const, text, lines: [i + 1] })) });
+    const texts = ["She takes five milligrams in the evening.", "She takes nine milligrams in the evening.", "The patient is allergic to penicillin.", "The patient is not allergic to penicillin."];
+    expect(mergeItems([part(...texts)], 60_000, "talk", "en").map((i) => i.text)).toEqual(texts);
+    expect(mergeItems([part(texts[0]!), part("In the evening she takes five milligrams.")], 60_000, "talk", "en")).toHaveLength(1);
   });
 
   it("goes on from the parts already written after an interruption", async () => {

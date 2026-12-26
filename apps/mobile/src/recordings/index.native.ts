@@ -87,6 +87,8 @@ function connect(service: RecordingsService): () => void {
     subscribeActivity((busy) => {
       if (quiet) clearTimeout(quiet);
       quiet = busy ? null : setTimeout(service.poke, QUIET_MS + 1000);
+      /* In the background Android holds timers back, and nobody is waiting for the chat there. */
+      if (!busy && AppState.currentState !== "active") service.poke();
     }),
     getVault().subscribe(service.poke),
   ];
