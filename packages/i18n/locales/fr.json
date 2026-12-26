@@ -722,6 +722,7 @@
   "record.unreadable.body": "Il est peut-être endommagé, ou d'un type qui ne peut pas être lu {device, select, phone {sur ce téléphone} tablet {sur cette tablette} computer {sur cet ordinateur} other {sur cet appareil}}.",
   "record.reminder": "Dites aux personnes présentes que vous enregistrez.",
   "record.lock": "Vous pouvez verrouiller {device, select, phone {le téléphone} tablet {la tablette} computer {l'ordinateur} other {l'appareil}}. L'enregistrement continue.",
+  "record.headings": "Annoncez ces titres en dictant : ce que vous dites ensuite se range dessous.",
   "record.silenced": "Une autre app utilise le micro, donc rien n'est entendu pour l'instant.",
   "record.free": "Free met par écrit les 30 premières minutes. L'enregistrement est gardé en entier.",
   "item.status.inBackground": "Vous pouvez quitter l'app. Cela continue en arrière-plan.",

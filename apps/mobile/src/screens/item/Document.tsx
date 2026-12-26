@@ -13,6 +13,7 @@ import { useContentMaxWidth } from "../../lib/useLayout";
 import type { ItemPlayer } from "../../recordings/player";
 import { useType } from "../../services/type";
 import { placeIn } from "../home/meta";
+import { CheckTag } from "./CheckTag";
 import { PlayedQuote } from "./Notes";
 
 const QUOTES = 2;

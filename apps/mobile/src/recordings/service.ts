@@ -11,6 +11,7 @@ import {
   newId,
   PAGE_MS,
   paperLines,
+  placeByName,
   placeDictation,
   readForm,
   titleFrom,
@@ -180,6 +181,8 @@ const isSound = (name: string) => isWav(name) || name.endsWith(".m4a");
 const againName = (id: string) => `${id}.again.wav`;
 const sliceName = (id: string) => `${id}.slice.wav`;
 
+/** What a form waits for: another form, or more of the dictation, is asked about anew. */
+const asDue = (r: Recording) => `${r.formDue} ${r.transcribedMs}`;
 /** The lines of a dictation with their clean text, also where none was stored yet. */
 const onPaper = (lines: readonly TranscriptLine[], language: string | null): TranscriptLine[] => {
   const clean = cleanByCode(lines, language);
@@ -537,7 +540,7 @@ export class RecordingsService {
     const [heard, notes, draft, forms, papers] = await Promise.all([s.lines(id), s.notes(id), s.draft(id), s.forms(id), s.papers(id)]);
     const r = this.state.recordings.find((x) => x.id === id);
     const lines = r && isDictated(r) ? onPaper(heard, r.language) : heard;
-    return { lines, notes: notes && { ...notes, items: notes.items.filter((i) => !i.gone) }, draft, forms: forms.map((f) => readForm(f, lines)), papers };
+    return { lines, notes: notes && { ...notes, items: notes.items.filter((i) => !i.gone) }, draft, forms: forms.map((f) => readForm(f, lines, r?.language ?? null)), papers };
   }
 
   path = (file: string): string => this.d.files.path(file);
@@ -868,6 +871,8 @@ export class RecordingsService {
     const open = order.filter((r) => !held.has(r.id) && !stopped.has(r.id) && !this.away.has(r.id));
     const spoken = open.find((r) => this.owesTranscript(r));
     if (spoken) return { id: spoken.id, step: "transcript" };
+    const dictated = open.find((r) => isDictated(r) && this.unnamed.get(r.id) !== asDue(r) && this.owesWriting(r)?.form);
+    if (dictated) return { id: dictated.id, step: "form", form: dictated.formDue! };
     /* While the microphone is open the language model stays out of memory. */
     if (live || !this.d.writer.model()) return null;
     for (const r of open) {
@@ -883,6 +888,9 @@ export class RecordingsService {
     if (!isDictated(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !(isThick(r) || this.d.writer.slow()))) return { step: "notes" };
     return r.formDue ? { step: "form", form: r.formDue } : null;
   }
+
+  /** Dictations whose speaker did not name the sections of the form they are to become: those wait for the model. */
+  private readonly unnamed = new Map<string, string>();
 
   /** Recordings nobody spoke in: nothing to write from. */
   private readonly wordless = new Set<string>();
@@ -989,26 +997,32 @@ export class RecordingsService {
     const { id } = job;
     const [r, { lines }] = await Promise.all([this.d.store.get(id), this.read(id)]);
     const form = formOf(job.form ?? "");
-    const modelId = this.d.writer.model();
-    if (!r || !modelId) return;
+    if (!r) return;
     if (!form) throw new Error(`unknown form ${job.form}`);
     if (!lines.some((l) => l.clean ?? l.text)) return void this.wordless.add(id);
-    await this.d.ears.free();
+    const clean = lines.map((l) => ({ no: l.no, text: l.clean ?? l.text, ...(l.check && { check: l.check }) }));
+    const named = isDictated(r) ? placeByName(form, lines, clean, r.language) : null;
+    const modelId = named ? null : this.d.writer.model();
+    if (!named) {
+      if (isDictated(r) && this.unnamed.get(id) !== asDue(r)) return void this.unnamed.set(id, asDue(r));
+      if (!modelId) return;
+      await this.d.ears.free();
+    }
     /* Read again at every write: sentences can be moved, and the form dropped, while it is being written. */
     const now = async () => (await this.d.store.forms(id)).find((f) => f.form === form.id);
     const o = { complete: this.completeFor(job), language: r.language, signal: job.ac.signal };
-    const filled = isDictated(r)
-      ? await placeDictation(form, lines, lines.map((l) => ({ no: l.no, text: l.clean ?? l.text, ...(l.check && { check: l.check }) })), o)
-      : await writeTalkForm(form, lines, {
-          ...o,
-          done: (await now())?.parts,
-          onPart: async (parts, total) => {
-            const f = await now();
-            if (f) await this.d.store.putForm({ ...f, parts: parts.map((p) => [...p]) });
-            this.keepAwake();
-            this.set({ work: { id, step: "form", form: form.id, share: parts.length / total } });
-          },
-        });
+    const talk = async () =>
+      writeTalkForm(form, lines, {
+        ...o,
+        done: (await now())?.parts,
+        onPart: async (parts, total) => {
+          const f = await now();
+          if (f) await this.d.store.putForm({ ...f, parts: parts.map((p) => [...p]) });
+          this.keepAwake();
+          this.set({ work: { id, step: "form", form: form.id, share: parts.length / total } });
+        },
+      });
+    const filled = named ?? (await (isDictated(r) ? placeDictation(form, lines, clean, o) : talk()));
     if (job.ac.signal.aborted) return;
     if (!filled) throw new Error("the model wrote nothing usable");
     const f = await now();
@@ -1118,6 +1132,7 @@ export class RecordingsService {
 
   private free(id: string): void {
     this.wordless.delete(id);
+    this.unnamed.delete(id);
     this.away.delete(id);
     if (!this.state.held.has(id) && !this.state.stopped.has(id)) return;
     const without = (ids: ReadonlySet<string>) => new Set([...ids].filter((x) => x !== id));

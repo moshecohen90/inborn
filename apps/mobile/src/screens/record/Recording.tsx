@@ -59,6 +59,7 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
           <View testID="recording-form" style={styles.form}>
             <Text style={[type.bodySmall, type.strong, styles.centred, { color: theme.text }]}>{t(`form.${form.id}`)}</Text>
             <Text style={[type.bodySmall, styles.centred, { color: theme.text2 }]}>{formOutline(t, form)}</Text>
+            <Text style={[type.bodySmall, styles.centred, styles.hint, { color: theme.text2 }]}>{t("record.headings")}</Text>
           </View>
         ) : null}
         <View accessibilityLiveRegion="polite" style={styles.status}>
@@ -101,6 +102,7 @@ const styles = StyleSheet.create({
   body: { alignItems: "center", gap: 20, paddingTop: 24 },
   centred: { textAlign: "center" },
   form: { gap: 2 },
+  hint: { paddingTop: 6 },
   status: { flexDirection: "row", alignItems: "center", gap: 10 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   time: { fontSize: 48, lineHeight: 56 },

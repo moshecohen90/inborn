@@ -182,7 +182,7 @@ describe("notes", () => {
 
   it("leaves the numbers of the lines out of what is written", () => {
     for (const text of ["6| Book a blood test.", "Line 6: Book a blood test.", "Book a blood test. (line 6)", "Book a blood test. (6)", "Book a blood test. (Zeilen 5-6)"]) expect(told(text, 6, visit)).toMatchObject({ text: "Book a blood test.", lines: [6] });
-    expect(told("Book a blood test (2)", 6, visit)).toMatchObject({ text: "Book a blood test (2)" });
+    expect(told("Book a blood test (2)", 1, talk(["Book a blood test."]))).toMatchObject({ text: "Book a blood test (2)", check: true });
   });
 
   it("takes the mark off a note that another part of the talk bears out", () => {

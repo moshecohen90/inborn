@@ -266,7 +266,8 @@ export function sourceLines(text: string, cited: number, part: readonly Transcri
   const numbers = text.match(DIGITS) ?? [];
   const contradicts = (where: string) => {
     const there: string[] = misread(where).match(DIGITS) ?? [];
-    return numbers.length > 0 && there.length > 0 && !numbers.some((n) => there.includes(n));
+    const amounts = amountsIn(text);
+    return numbers.length > 0 && there.length > 0 && !numbers.some((n) => there.includes(n)) && missingFrom(where, amounts).length === amounts.length;
   };
   /* Notes in another script than the talk share no word with it: the model's own line number is all there is. */
   if (near.length && mainScript(nearText) !== mainScript(text)) return near.some((l) => l.no === cited) ? [cited] : [];

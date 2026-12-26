@@ -722,6 +722,7 @@
   "record.unreadable.body": "Puede estar dañado o ser de un tipo que no se puede leer {device, select, phone {en este teléfono} tablet {en esta tableta} computer {en esta computadora} other {en este dispositivo}}.",
   "record.reminder": "Avisa a quienes están contigo que estás grabando.",
   "record.lock": "Puedes bloquear {device, select, phone {el teléfono} tablet {la tableta} computer {la computadora} other {el dispositivo}}. Sigue grabando.",
+  "record.headings": "Di estos títulos mientras dictas y lo que digas irá debajo de cada uno.",
   "record.silenced": "Otra app está usando el micrófono, así que ahora no se oye nada.",
   "record.free": "Free pasa a texto los primeros 30 minutos. La grabación completa se guarda.",
   "item.status.inBackground": "Puedes salir de la app. Sigue en segundo plano.",

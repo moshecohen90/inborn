@@ -722,6 +722,7 @@
   "record.unreadable.body": "檔案可能已損壞，或是{device, select, phone {這支手機} tablet {這台平板} computer {這台電腦} other {這台裝置}}無法讀取的格式。",
   "record.reminder": "請告訴在場的人你正在錄音。",
   "record.lock": "{device, select, phone {手機} tablet {平板} computer {電腦} other {裝置}}上鎖後，錄音仍會繼續。",
+  "record.headings": "口述時說出這些標題，接著說的內容就會歸到標題下。",
   "record.silenced": "其他 App 正在使用麥克風，所以現在收不到聲音。",
   "record.free": "免費版會寫下前 30 分鐘。整段錄音都會保留。",
   "item.status.inBackground": "你可以離開 App，它會在背景繼續。",

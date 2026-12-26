@@ -722,6 +722,7 @@
   "record.unreadable.body": "[Ît màÿ bé dàmàgéd, ôr ôf à kïñd thàt çàññôt bé réàd ôñ thïs {device}.~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "record.reminder": "[Téll thé péôplé wïth ÿôü thàt ÿôü àré réçôrdïñg.~~~~~~~~~~~~~~~~~~~~]",
   "record.lock": "[Yôü çàñ lôçk thé {device}. Ît kééps réçôrdïñg.~~~~~~~~~~~~~~~~]",
+  "record.headings": "[Nàmé thésé héàdïñgs às ÿôü dïçtàté, àñd whàt ÿôü sàÿ gôés üñdér thém.~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "record.silenced": "[Åñôthér àpp ïs üsïñg thé mïçrôphôñé, sô ñôthïñg ïs héàrd rïght ñôw.~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "record.free": "[Fréé wrïtés üp thé fïrst 30 mïñütés. Thé whôlé réçôrdïñg ïs képt.~~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "item.status.inBackground": "[Yôü çàñ léàvé thé àpp. Ît gôés ôñ ïñ thé bàçkgrôüñd.~~~~~~~~~~~~~~~~~~~~~]",

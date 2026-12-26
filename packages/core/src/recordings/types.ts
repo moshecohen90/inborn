@@ -114,7 +114,7 @@ export interface RecordingForm {
   recordingId: string;
   form: FormId;
   items: FormItem[];
-  /** Null until it is written. */
+  /** Null until it is written, and in one no model had a hand in: its speaker named the sections. */
   modelId: string | null;
   createdAt: number;
   /** The transcript length it was written from; 0 while it is only asked for. */

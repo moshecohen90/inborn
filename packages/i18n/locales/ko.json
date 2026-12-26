@@ -722,6 +722,7 @@
   "record.unreadable.body": "손상되었거나 {device, select, phone {이 휴대폰} tablet {이 태블릿} computer {이 컴퓨터} other {이 기기}}에서 읽을 수 없는 형식일 수 있어요.",
   "record.reminder": "함께 있는 사람에게 녹음 중이라고 알려 주세요.",
   "record.lock": "{device, select, phone {휴대폰} tablet {태블릿} computer {컴퓨터} other {기기}} 화면을 잠가도 녹음은 계속돼요.",
+  "record.headings": "구술하면서 이 제목을 말하면 이어지는 내용이 그 아래에 들어가요.",
   "record.silenced": "다른 앱이 마이크를 쓰고 있어서 지금은 아무 소리도 들리지 않아요.",
   "record.free": "무료 버전은 처음 30분을 글로 옮겨요. 녹음은 전부 남아요.",
   "item.status.inBackground": "앱을 나가도 백그라운드에서 계속돼요.",

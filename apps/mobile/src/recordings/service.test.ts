@@ -720,8 +720,8 @@ describe("RecordingsService", () => {
   it("marks a note whose number was not said there, until the person has compared it", async () => {
     const p = phone();
     await p.up();
-    p.world.says = ["The boiler costs 900 euros.", "It comes on Monday."];
-    p.world.answer = async () => JSON.stringify({ title: "Boiler", summary: "S.", items: [{ kind: "point", text: "The boiler costs 950 euros and it comes on Monday", line: 1 }, { kind: "date", text: "It comes on Monday the 14th", line: 2 }] });
+    p.world.says = ["The boiler is old.", "It comes on Monday."];
+    p.world.answer = async () => JSON.stringify({ title: "Boiler", summary: "S.", items: [{ kind: "point", text: "The boiler is old", line: 1 }, { kind: "date", text: "It comes on Monday the 14th", line: 2 }] });
     p.disk.set("content://a", 40_000);
     const id = await p.service.importAudio("content://a", "a.mp3");
     await p.quiet();
@@ -917,6 +917,15 @@ describe("RecordingsService", () => {
     expect(item).toMatchObject({ section: "facts", text: "The landlord wants 1250 euros for the boiler", lines: [1] });
     await p.service.editForm(id, "attendance", item!.id, { text: " The landlord  asks 1250 euros. " });
     expect((await p.service.read(id)).forms[0]!.items[0]).toMatchObject({ text: "The landlord asks 1250 euros.", edited: true });
+  });
+
+  it("files a dictation whose sections were named aloud without a model, and leaves any other to wait for one", async () => {
+    const p = phone({ model: null });
+    const named = await dictate(p, ["Subjective. Her knee hurts.", "Assessment. A sprain.", "Plan. Rest for two weeks."], "visit");
+    expect((await p.service.read(named)).forms[0]!.items.map((i) => [i.section, i.text])).toEqual([["subjective", "Her knee hurts."], ["assessment", "A sprain."], ["plan", "Rest for two weeks."]]);
+    expect(p.store.filled[0]).toMatchObject({ modelId: null, coveredMs: 75_000 });
+    const plain = await dictate(p, SAID, "attendance");
+    expect([p.store.filled.length, p.store.rows.get(plain)!.formDue, p.world.asked]).toEqual([1, "attendance", []]);
   });
 
   it("holds a form the model could not fill, and leaves a silent dictation alone", async () => {

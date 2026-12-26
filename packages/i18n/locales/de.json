@@ -722,6 +722,7 @@
   "record.unreadable.body": "Sie ist vielleicht beschädigt oder hat ein Format, das {device, select, phone {auf diesem Telefon} tablet {auf diesem Tablet} computer {auf diesem Computer} other {auf diesem Gerät}} nicht gelesen werden kann.",
   "record.reminder": "Sagen Sie den anderen, dass Sie aufnehmen.",
   "record.lock": "Sie können {device, select, phone {das Telefon} tablet {das Tablet} computer {den Computer} other {das Gerät}} sperren. Die Aufnahme läuft weiter.",
+  "record.headings": "Nennen Sie beim Diktieren diese Überschriften, dann steht alles darunter, was Sie dazu sagen.",
   "record.silenced": "Eine andere App nutzt das Mikrofon, deshalb ist gerade nichts zu hören.",
   "record.free": "Free schreibt die ersten 30 Minuten auf. Die ganze Aufnahme bleibt erhalten.",
   "item.status.inBackground": "Sie können die App verlassen. Es läuft im Hintergrund weiter.",

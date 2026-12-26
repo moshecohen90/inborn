@@ -722,6 +722,7 @@
   "record.unreadable.body": "It may be damaged, or of a kind that cannot be read on this {device}.",
   "record.reminder": "Tell the people with you that you are recording.",
   "record.lock": "You can lock the {device}. It keeps recording.",
+  "record.headings": "Name these headings as you dictate, and what you say goes under them.",
   "record.silenced": "Another app is using the microphone, so nothing is heard right now.",
   "record.free": "Free writes up the first 30 minutes. The whole recording is kept.",
   "item.status.inBackground": "You can leave the app. It goes on in the background.",

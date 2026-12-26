@@ -722,6 +722,7 @@
   "record.unreadable.body": "壊れているか、{device, select, phone {このスマホ} tablet {このタブレット} computer {このパソコン} other {このデバイス}}では読めない形式かもしれません。",
   "record.reminder": "録音していることを、一緒にいる人に伝えてください。",
   "record.lock": "{device, select, phone {スマホ} tablet {タブレット} computer {パソコン} other {デバイス}}をロックしても、録音は続きます。",
+  "record.headings": "口述しながらこの見出しを言うと、続く内容がその下に入ります。",
   "record.silenced": "ほかのアプリがマイクを使っているため、今は何も聞こえていません。",
   "record.free": "無料版は最初の30分を文字にします。録音はすべて残ります。",
   "item.status.inBackground": "アプリを離れても、バックグラウンドで続きます。",

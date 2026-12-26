@@ -2,8 +2,9 @@ import { languageNameOf } from "../chat/detectLanguage";
 import type { Message } from "../llm/types";
 import { evidenceTerms, sourceShare } from "../rag/citations";
 import { sameFacts } from "./facts";
+import { headed, headingOf, isSignOff } from "./headings";
 import { around, planNotes, readJson, sourceLines, tidy, titleOf } from "./notes";
-import { plainTidy, type CleanLine } from "./tidy";
+import { plainTidy, titleFrom, type CleanLine } from "./tidy";
 import type { FormId, FormItem, RecordingForm, TranscriptLine } from "./types";
 
 /** A document a dictation or a conversation is put into. Its name and the names of its sections are the app's, in its language. */
@@ -118,6 +119,34 @@ export function placeMessages(lines: readonly TranscriptLine[], form: Form, lang
   ];
 }
 
+/** The lines that leave a trace in the document, in their clean words. */
+const speakable = (lines: readonly TranscriptLine[], clean: readonly CleanLine[], language: string | null) => {
+  const texts = new Map(clean.map((c) => [c.no, c]));
+  const kept = lines.flatMap(({ no, startMs, endMs }): TranscriptLine[] => {
+    const c = texts.get(no);
+    return c?.text ? [{ no, startMs, endMs, text: c.text, ...(c.check && { check: c.check }) }] : [];
+  });
+  while (kept.length > 1 && isSignOff(kept[kept.length - 1]!.text, language)) kept.pop();
+  return kept;
+};
+
+const placedItem = (l: TranscriptLine, section: string): Said => ({ section, text: l.text, lines: [l.no], ...(l.check ? { check: true as const } : {}) });
+
+const inOrder = (form: Form, items: Said[]): Said[] => {
+  const order = [...form.sections.map((s) => s.id), UNPLACED];
+  return items.sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section) || a.lines[0]! - b.lines[0]!);
+};
+
+/** A dictation whose speaker named the sections: they sorted it themselves, and no model is asked. Null when they did not. */
+export function placeByName(form: Form, lines: readonly TranscriptLine[], clean: readonly CleanLine[], language: string | null): FilledForm | null {
+  const kept = speakable(lines, clean, language);
+  const { under, names, whole } = headed(form, kept, language);
+  if (!whole) return null;
+  const said = kept.filter((l) => !names.has(l.no));
+  const items = said.map((l) => placedItem(l, under.get(l.no) ?? form.sections[0]!.id));
+  return { title: titleFrom(said.map((l) => ({ no: l.no, text: headingOf(l.text, form, language)?.rest || l.text }))), items: inOrder(form, items) };
+}
+
 export interface FillOptions {
   /** One completion constrained to `schema`, the whole reply returned once it is done. */
   complete: (messages: Message[], schema: Record<string, unknown>, maxTokens: number) => Promise<string>;
@@ -133,9 +162,9 @@ const idle = (text: string) => evidenceTerms(text).size < 3 && !/\d/.test(text);
  * word of the document. Null when aborted, or when nothing usable came back.
  */
 export async function placeDictation(form: Form, lines: readonly TranscriptLine[], clean: readonly CleanLine[], o: FillOptions): Promise<FilledForm | null> {
-  const texts = new Map(clean.map((c) => [c.no, c]));
-  const kept = lines.filter((l) => texts.get(l.no)?.text).map((l) => ({ ...l, text: texts.get(l.no)!.text }));
+  const kept = speakable(lines, clean, o.language);
   if (!kept.length) return null;
+  const { under, names, first } = headed(form, kept, o.language);
   const placed = new Map<number, string>();
   const known = new Set(form.sections.map((s) => s.id));
   let title = "";
@@ -150,17 +179,14 @@ export async function placeDictation(form: Form, lines: readonly TranscriptLine[
     last ??= UNPLACED;
     for (const line of part) {
       const said = json?.[String(line.no)];
-      const section = typeof said === "string" && known.has(said) ? said : UNPLACED;
+      const section = first.has(line.no) || names.has(line.no) ? under.get(line.no)! : typeof said === "string" && known.has(said) ? said : UNPLACED;
       placed.set(line.no, section);
       if (section !== UNPLACED) last = section;
     }
   }
   if (!answered) return null;
-  const order = [...form.sections.map((s) => s.id), UNPLACED];
-  const items = kept
-    .filter((l) => placed.get(l.no) !== UNPLACED || !idle(l.text))
-    .map((l) => ({ section: placed.get(l.no)!, text: l.text, lines: [l.no], ...(texts.get(l.no)!.check ? { check: true as const } : {}) }));
-  return { title, items: items.sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section) || a.lines[0]! - b.lines[0]!) };
+  const items = kept.filter((l) => !names.has(l.no) && (placed.get(l.no) !== UNPLACED || !idle(l.text))).map((l) => placedItem(l, placed.get(l.no)!));
+  return { title, items: inOrder(form, items) };
 }
 
 const slices = <T>(all: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size));
@@ -276,12 +302,16 @@ export async function writeTalkForm(
 }
 
 /** A form as it is read: a dictated sentence is its line as it stands now, so correcting the line corrects every document. */
-export function readForm(form: RecordingForm, lines: readonly TranscriptLine[]): RecordingForm {
+export function readForm(form: RecordingForm, lines: readonly TranscriptLine[], language: string | null): RecordingForm {
   const at = new Map(lines.map((l) => [l.no, l]));
+  const known = formOf(form.form);
   const items = form.items.flatMap((i): FormItem[] => {
     if (i.text) return [i];
     const line = at.get(i.lines[0] ?? 0);
-    const text = line && (line.clean ?? line.text);
+    const said = line && (line.clean ?? line.text);
+    /* "Plan: start amlodipine" stands under the heading Plan already. */
+    const named = said && known ? headingOf(said, known, language) : null;
+    const text = named?.rest && named.section === i.section ? named.rest : said;
     return text ? [{ ...i, text, ...(line.check ? { check: true as const } : {}), ...(line.edited ? { edited: true as const } : {}) }] : [];
   });
   return { ...form, items };

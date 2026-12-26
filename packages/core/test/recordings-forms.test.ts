@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compactGrammar } from "../src/llm/grammar";
-import { cleanByCode, cleanLines, FORMS, formOf, paragraphs, placeDictation, placeSchema, plainTidy, readForm, talkFormSchema, titleFrom, writeTalkForm, type RecordingForm, type TranscriptLine } from "../src/recordings";
+import { cleanByCode, cleanLines, FORMS, formOf, paragraphs, placeByName, placeDictation, placeSchema, plainTidy, readForm, talkFormSchema, titleFrom, writeTalkForm, type FormId, type RecordingForm, type TranscriptLine } from "../src/recordings";
+import { headingOf } from "../src/recordings/headings";
 
 const lines = (...texts: string[]): TranscriptLine[] => texts.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4000, text }));
 const whole = (ls: TranscriptLine[]) => ls.map((l) => ({ no: l.no, text: l.text }));
@@ -80,7 +83,7 @@ describe("placeDictation", () => {
   });
   it("is still a document when nothing in it could be placed", async () => {
     const out = await placeDictation(form, said, whole(said), { language: "en", complete: async () => '{"1":"other","2":"other","3":"other","4":"other","5":"other","title":"Headaches"}' });
-    expect(out!.items.map((i) => i.section)).toEqual(["other", "other", "other", "other"]);
+    expect(out!.items.map((i) => i.section)).toEqual(["plan", "other", "other", "other"]);
   });
   it("gives nothing when the model gave nothing", async () => {
     expect(await placeDictation(form, said, whole(said), { language: "en", complete: async () => "" })).toBeNull();
@@ -105,6 +108,40 @@ describe("placeDictation", () => {
     });
     expect([asked.length, asked[0]!.includes("title"), asked[1]!.includes("The line before these was in facts.")]).toEqual([2, true, true]);
     expect(out!.items).toHaveLength(70);
+  });
+});
+
+describe("sections named aloud", () => {
+  const locale = (name: string) => JSON.parse(readFileSync(join(__dirname, `../../i18n/locales/${name}.json`), "utf8")) as Record<string, string>;
+  const placed = (id: FormId, language: string, ...said: string[]) => placeByName(formOf(id)!, lines(...said), whole(lines(...said)), language);
+  const under = (id: FormId, language: string, ...said: string[]) => placed(id, language, ...said)?.items.map((i) => [i.section, i.lines[0]]) ?? null;
+
+  it.each([["en", "en"], ["de", "de"], ["es", "es"], ["fr", "fr"], ["pt-BR", "pt"], ["ja", "ja"], ["ko", "ko"], ["zh-Hant", "zh"]])("know the names the app itself shows in %s", (name, language) => {
+    const strings = locale(name);
+    for (const form of FORMS) for (const { id } of form.sections) expect([strings[`form.${form.id}.${id}`], headingOf(`${strings[`form.${form.id}.${id}`]}.`, form, language)]).toEqual([strings[`form.${form.id}.${id}`], { section: id, rest: "" }]);
+  });
+  it("sort the dictation without a model: names leave no line, and what comes before the first one opens the document", () => {
+    const said = ["Mrs Alvarez, seen on Monday.", "Subjective.", "Her knee has hurt for two weeks.", "It is worse on stairs.", "On exam, the knee is swollen.", "Assessment.", "Probably a meniscus tear.", "Plan increase ibuprofen from 200 to 400 milligrams.", "Back in two weeks.", "That's all, thank you."];
+    expect(under("visit", "en", ...said)).toEqual([["subjective", 1], ["subjective", 3], ["subjective", 4], ["objective", 5], ["assessment", 7], ["plan", 8], ["plan", 9]]);
+    expect(placed("visit", "en", ...said)!.title).toBe("Mrs Alvarez, seen on Monday");
+  });
+  it("can be come back to", () => {
+    expect(under("client", "de", "Hintergrund.", "Die Klage liegt seit Mai beim Gericht.", "Stand der Dinge: der Termin ist am 3. März.", "Noch zum Hintergrund: der Vertrag ist von 2019.", "Nächste Schritte.", "Wir schreiben dem Gegner.", "Ende des Diktats.")).toEqual([["background", 2], ["background", 4], ["progress", 3], ["next", 6]]);
+  });
+  it("are left to the model when the speaker named only one, or only seemed to", () => {
+    expect(placed("visit", "en", "Her knee hurts.", "It is swollen.", "Plan: rest.")).toBeNull();
+    expect(placed("visit", "en", "Assessment by the physio was last week.", "History of asthma was denied.", "Plan of care was explained.")).toBeNull();
+    expect(placed("visit", "sv", "Subjective.", "Ont i knät.", "Objective.", "Svullet.", "Plan.", "Vila.")).toBeNull();
+  });
+  it("hold for the sentence that follows even when the model puts it elsewhere", async () => {
+    const said = lines("Her knee hurts.", "Plan.", "She will see the physio.");
+    const out = await placeDictation(formOf("visit")!, said, whole(said), { language: "en", complete: async () => '{"1":"subjective","2":"other","3":"subjective","title":"Knee"}' });
+    expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 1], ["plan", 3]]);
+  });
+  it("are not printed twice", () => {
+    const [line] = lines("Plan: start amlodipine 5 milligrams.");
+    const at = (section: string) => readForm({ recordingId: "a", form: "visit", items: [{ id: "1", section, text: "", lines: [1] }], modelId: null, createdAt: 1, coveredMs: 1 }, [line!], "en").items[0]!.text;
+    expect([at("plan"), at("subjective")]).toEqual(["Start amlodipine 5 milligrams.", "Plan: start amlodipine 5 milligrams."]);
   });
 });
 
@@ -148,7 +185,7 @@ describe("a form as it is read", () => {
   it("shows a dictated line as it stands now, and drops one that was taken back", () => {
     const [a, b, c] = lines("ten no five", "gone", "as heard");
     const form = stored([{ id: "1", section: "plan", text: "", lines: [1] }, { id: "2", section: "plan", text: "", lines: [2] }, { id: "3", section: "plan", text: "", lines: [3] }, { id: "4", section: "plan", text: "Written by a model.", lines: [1] }]);
-    const read = readForm(form, [{ ...a!, clean: "Five.", check: true }, { ...b!, clean: "" }, c!]);
+    const read = readForm(form, [{ ...a!, clean: "Five.", check: true }, { ...b!, clean: "" }, c!], "en");
     expect(read.items).toEqual([{ id: "1", section: "plan", text: "Five.", lines: [1], check: true }, { id: "3", section: "plan", text: "as heard", lines: [3] }, { id: "4", section: "plan", text: "Written by a model.", lines: [1] }]);
   });
 });
