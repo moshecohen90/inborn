@@ -116,7 +116,7 @@ Apple's tiers since 31 January 2026: 4+, 9+, **13+**, 16+, 18+. Apple's announce
 | Contests | None | |
 | Unrestricted web access | No | The app has no browser and no INTERNET path on Android |
 | User-generated content / messaging between users | No | Single-user, local; no user-to-user communication |
-| In-app controls / parental controls (new) | Yes: content filter on by default; no account-level parental control | Family-safe mode, Settings → Chat. What it is, stated the same way everywhere: an on-device phrase check of the request and of the finished answer, which replaces an answer that gets through, plus one short family-safe line in the on-device system prompt of the larger models' text answers. It reduces this content and does not eliminate it. It is not a classifier model, and an adult can switch it off |
+| In-app controls / parental controls (new) | Yes: content filter on by default; no account-level parental control | Family-safe mode, Settings → Chat. What it is, stated the same way everywhere: an on-device phrase check of the request and of the finished answer, which replaces an answer that gets through, plus one short family-safe line in the on-device system prompt of the larger models' text answers. In a question about the user's own recordings and papers only the answer is checked, and a phrase those papers or the question already contain may be repeated. It reduces this content and does not eliminate it. It is not a classifier model, and an adult can switch it off |
 | App capabilities: AI chatbot | Yes, generative text, on-device | Answer the chatbot capability question honestly (spec: "unrestricted generative text") |
 | Loot boxes | No | |
 | Made for Kids | No | |
@@ -182,7 +182,7 @@ Requirements from Play's policy page and how Inborn meets each:
 | Requirement | Inborn |
 |---|---|
 | "Apps that generate content using AI must contain in-app user reporting or flagging features that allow users to report or flag offensive content to developers without needing to exit the app." | Report on every chat answer and on every text the AI wrote; saves locally, optional "Email report"; works offline (Play does not require that the report be transmitted, only that the flow exists in-app) |
-| Developers must prevent generation of prohibited content (CSAM, non-consensual sexual deepfakes, scam voice/video, harmful-behaviour encouragement, deceptive election content, bullying, sexually gratifying apps, forged official documents, malicious code) | Safety system prompt; family-safe mode on by default, which screens the request before generation and the answer after it (on-device phrase check, not a classifier); catalogue of officially safety-tuned models only; no image/voice cloning features; no "uncensored" claims anywhere (spec §2.3, §10.5 #36, #41) |
+| Developers must prevent generation of prohibited content (CSAM, non-consensual sexual deepfakes, scam voice/video, harmful-behaviour encouragement, deceptive election content, bullying, sexually gratifying apps, forged official documents, malicious code) | Safety system prompt; family-safe mode on by default, which screens a chat request before generation and every answer after it (on-device phrase check, not a classifier; in a question about the user's own papers the answer alone, apart from phrases those papers already contain); catalogue of officially safety-tuned models only; no image/voice cloning features; no "uncensored" claims anywhere (spec §2.3, §10.5 #36, #41) |
 | Developers are responsible for outputs | Reports reviewed by us when emailed; catalogue prompt updated by app update |
 | July 2026 update: user-data requirements "also apply to third-party AI integrations" | Not applicable: no third-party AI service; nothing is sent anywhere |
 
@@ -216,7 +216,7 @@ Health apps: the form is completed for every app. Answer: "My app doesn't provid
 
 | Guideline | Status |
 |---|---|
-| 1.2 User-generated content (Apple extended it to AI chatbot output): filtering, reporting, blocking, contact | Family-safe mode on by default (Settings → Chat), which screens the request and the answer on the device and replaces what it catches; Report on every chat answer and on every text the AI wrote; support email in Settings |
+| 1.2 User-generated content (Apple extended it to AI chatbot output): filtering, reporting, blocking, contact | Family-safe mode on by default (Settings → Chat), which screens a chat request and every answer on the device and replaces what it catches (a phrase already in the user's own papers may be quoted back when they ask about them); Report on every chat answer and on every text the AI wrote; support email in Settings |
 | 2.3.6 Accurate age rating | §3 above |
 | 5.1.1(i) Privacy policy link | in listing and in-app Settings |
 | 5.1.2(i) Consent before sharing personal data with third-party AI (Nov 2025 update) | Not applicable: no third-party AI, nothing shared. Say so in review notes |
