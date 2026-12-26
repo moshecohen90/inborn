@@ -29,7 +29,7 @@ interface Props {
   onAddPage?: () => void;
 }
 
-type Stage = "menu" | "rename" | "language" | "delete";
+type Stage = "menu" | "rename" | "language" | "drop" | "delete";
 
 /** The rest of what can be done with an item, one sheet that changes what it asks. */
 export function ItemMenu({ visible, onClose, service, row, written, form, writes, onAddPage }: Props) {
@@ -68,7 +68,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
     afterSheetClose(() => void shareFile({ filename: "inborn-report.txt", mimeType: "text/plain", body: reportText(saved) }, t("report.email")));
   };
   const say = (text: string) => <Text style={[type.body, { color: theme.text2 }]}>{text}</Text>;
-  const heading: Record<Stage, string> = { menu: title, rename: t("chats.rename"), language: t("item.menu.language"), delete: t("item.delete.title", { title }) };
+  const heading: Record<Stage, string> = { menu: title, rename: t("chats.rename"), language: t("item.menu.language"), drop: t("item.dropForm.title"), delete: t("item.delete.title", { title }) };
   return (
     <>
       <Sheet visible={visible} onClose={close} title={heading[stage]} testID="item-menu">
@@ -88,7 +88,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
             {form ? (
               <>
                 {writes && form.coveredMs > 0 ? <SheetItem testID="form-renew" label={t("item.menu.renewForm")} onPress={act(() => service.askForm(id, form.form))} /> : null}
-                <SheetItem testID="form-drop" label={t("item.menu.dropForm")} onPress={act(() => service.dropForm(id, form.form))} />
+                <SheetItem testID="form-drop" label={t("item.menu.dropForm")} onPress={() => setStage("drop")} />
               </>
             ) : writes && !isDictated(row) && written?.lines.length ? (
               <SheetItem testID="item-renew" label={t("item.menu.renew")} onPress={act(() => service.renewNotes(id))} />
@@ -100,7 +100,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
             )}
             {row.audio ? <SheetItem testID="item-language" label={t("item.menu.language")} onPress={() => setStage("language")} /> : null}
             {made?.modelId ? <SheetItem testID="item-report" label={t("item.menu.report")} onPress={report} /> : null}
-            <SheetItem testID="item-delete" label={t("chats.delete")} danger onPress={() => setStage("delete")} />
+            <SheetItem testID="item-delete" label={t(paper ? "item.menu.deletePaper" : "item.menu.deleteRecording")} danger onPress={() => setStage("delete")} />
           </>
         ) : null}
         {stage === "rename" ? (
@@ -116,6 +116,13 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
               <SheetItem key={code} testID={`language-${code}`} label={t(`language.${code}`, { defaultValue: name })} onPress={rewrite(code)} />
             ))}
           </>
+        ) : null}
+        {stage === "drop" && form ? (
+          <View style={styles.body}>
+            {say(t("item.dropForm.body"))}
+            <Button testID="form-drop-go" variant="danger" title={t("chats.delete")} onPress={act(() => service.dropForm(id, form.form))} />
+            <Button variant="link" title={t("chats.cancel")} onPress={close} />
+          </View>
         ) : null}
         {stage === "delete" ? (
           <View style={styles.body}>

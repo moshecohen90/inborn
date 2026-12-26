@@ -144,7 +144,7 @@ export function ShareSheet({ visible, onClose, service, row, written, form, onFa
           <SheetItem testID="share-text" label={t("share.text")} onPress={take("text")} />
           <SheetItem testID="share-docx" label={t("share.docx")} trailing={tag} onPress={premium("docx")} />
           <SheetItem testID="share-html" label={t("share.html")} trailing={tag} onPress={premium("html")} />
-          {paper ? null : <SheetItem testID="share-srt" label={t("share.srt")} trailing={tag} onPress={premium("srt")} />}
+          {paper || document || isDictated(row) ? null : <SheetItem testID="share-srt" label={t("share.srt")} trailing={tag} onPress={premium("srt")} />}
         </>
       ) : null}
       {audio ? <SheetItem testID="share-audio" label={t("share.audio")} onPress={take("audio")} /> : null}

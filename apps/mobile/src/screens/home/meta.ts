@@ -17,16 +17,19 @@ export function liveState(t: T, r: Recording, state: Pick<RecordingsState, "live
   return step === "notes" ? t("home.meta.notes") : t("home.meta.writing", { percent });
 }
 
+/** While a title is only the date, the line under it says what the thing is instead of the date again. */
+const what = (t: T, r: Recording, date: () => string) => (r.origin === "sample" ? t("home.example") : r.titleSource === "date" ? t(`kind.${r.origin}`) : date());
+
 /** One line under the title in the list: when, how long, and either what is happening or what came of it. The folder is left out inside it. */
 export function rowMeta(t: T, locale: string, r: Recording, state: Pick<RecordingsState, "live" | "work">, inFolder = false): string {
   const live = liveState(t, r, state);
-  return join([!inFolder && r.folder, r.origin === "sample" ? t("home.example") : formatWhen(r.createdAt, locale), r.stage !== "recording" && size(t, r), live ?? join([...r.forms.map((f) => t(`form.${f}`)), r.openTasks > 0 && t("home.meta.tasks", { count: r.openTasks })])]);
+  return join([!inFolder && r.folder, what(t, r, () => formatWhen(r.createdAt, locale)), r.stage !== "recording" && size(t, r), live ?? join([...r.forms.map((f) => t(`form.${f}`)), r.openTasks > 0 && t("home.meta.tasks", { count: r.openTasks })])]);
 }
 
 /** The line under the title on the item page. A language we have no name for is left out. */
 export function pageMeta(t: T, locale: string, r: Recording): string {
   const language = r.language ? t(`language.${r.language}`, { defaultValue: "" }) : "";
-  return join([r.origin === "sample" ? t("home.example") : new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(r.createdAt)), size(t, r), language]);
+  return join([what(t, r, () => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(r.createdAt))), size(t, r), language]);
 }
 
 /** Where a line stands: the minute of a recording, the page of a paper. */

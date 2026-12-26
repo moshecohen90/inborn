@@ -1197,24 +1197,27 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
           ))}
         </View>
       ) : null}
-      <Composer
-        inputRef={inputRef}
-        onAttach={() => setAttachOpen(true)}
-        attachedCount={attachedNames.length}
-        onMic={onMic}
-        mic={micPhase}
-        value={draft}
-        onChange={setDraft}
-        onSend={send}
-        onStop={() => {
-          stopReason.current = "user";
-          abort.current?.abort();
-        }}
-        busy={busy}
-        disabled={status.kind === "error" || noModel}
-        line={composerLine()}
-        placeholder={t("chat.placeholder")}
-      />
+      {/* With no model there is nothing to type to; what to do about it stands in the middle of the page. */}
+      {noModel && !rows.length ? null : (
+        <Composer
+          inputRef={inputRef}
+          onAttach={() => setAttachOpen(true)}
+          attachedCount={attachedNames.length}
+          onMic={onMic}
+          mic={micPhase}
+          value={draft}
+          onChange={setDraft}
+          onSend={send}
+          onStop={() => {
+            stopReason.current = "user";
+            abort.current?.abort();
+          }}
+          busy={busy}
+          disabled={status.kind === "error" || noModel}
+          line={composerLine()}
+          placeholder={t("chat.placeholder")}
+        />
+      )}
     </>
   );
 
@@ -1252,7 +1255,6 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
         ListEmptyComponent={
           <View style={styles.empty}>
             <Seal size={72} color={theme.sealed} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={false} label={sealLabel} />
-            {noModel ? <Text style={[type.monoLabel, { color: theme.text3 }]}>{chipLabel(t, model.id)}</Text> : null}
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
               {t("onboarding.headline", { device: deviceNoun() })}
             </Text>

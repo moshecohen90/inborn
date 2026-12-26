@@ -104,7 +104,8 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onScr
         ListHeaderComponent={
           <View style={styles.top}>
             {top}
-            {prose && lines.some((l) => l.check) ? <Text style={[type.caption, { color: theme.text2 }]}>{t("item.clean.check")}</Text> : null}
+            {prose && onCorrect && lines.length ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("item.clean.hint")}</Text> : null}
+            {prose && lines.some((l) => l.check) ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("item.clean.check")}</Text> : null}
             {pages && lines.some((l) => pages.shown(pageAt(l.startMs))) ? <Text style={[type.caption, { color: theme.text2 }]}>{t("item.page.tip")}</Text> : null}
           </View>
         }
@@ -136,6 +137,18 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onScr
               await onCorrect?.(editing.no, text);
               close();
             }}
+          />
+        ) : null}
+        {editing?.check && onStrike ? (
+          <SheetItem
+            testID="line-right"
+            label={t("item.form.right")}
+            onPress={() =>
+              void save(async () => {
+                still(editing);
+                await onCorrect?.(editing.no, editing.text);
+              }, close)
+            }
           />
         ) : null}
         {editing && onStrike ? (

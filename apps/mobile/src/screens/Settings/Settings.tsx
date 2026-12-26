@@ -105,8 +105,14 @@ export function Settings() {
           onChange={(m) => updatePrefs({ themeMode: m })}
         />
         <Row testID="row-language" label={t("settings.language.ui")} value={languageName(i18n.language)} onPress={() => router.push("/settings/language")} chevron />
-        {words.length ? <Row testID="row-words" label={t("settings.words")} value={String(words.length)} onPress={() => setWordsOpen(true)} chevron /> : null}
       </Section>
+
+      {service ? (
+        <Section title={t("settings.words")}>
+          <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("settings.words.sub")}</Text>
+          {words.length ? <Row testID="row-words" label={t("settings.words.list")} value={String(words.length)} onPress={() => setWordsOpen(true)} chevron /> : null}
+        </Section>
+      ) : null}
 
       <Section title={t("settings.security")}>
         <Row testID="row-lock" label={copy.require} sub={copy.explain} toggle={prefs.lock.enabled} onToggle={toggleLock} />
@@ -116,7 +122,7 @@ export function Settings() {
             <Segmented testID="lock-timeout" options={LOCK_TIMEOUTS.map((s) => ({ value: s, label: timeoutLabel(t, s) }))} value={prefs.lock.timeoutSec} onChange={(s) => setLock({ timeoutSec: s })} />
           </View>
         ) : null}
-        {lock.kind === "passcode" ? <Row label={lock.passcodeSet ? t("passcode.change") : t("passcode.set")} onPress={() => setPasscodeOpen(true)} chevron /> : null}
+        {lock.kind === "passcode" && lock.passcodeSet ? <Row label={t("passcode.change")} onPress={() => setPasscodeOpen(true)} chevron /> : null}
         {rows.hideInSwitcher ? (
           <Row
             testID="row-hide"

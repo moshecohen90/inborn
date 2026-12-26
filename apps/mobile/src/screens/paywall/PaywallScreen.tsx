@@ -151,16 +151,16 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
         {store ? (
           <View style={styles.links}>
             {store === "licence-key" ? (
-              <Pressable testID="enter-key" accessibilityRole="button" onPress={() => setKeySheet(true)} hitSlop={8}>
+              <Pressable testID="enter-key" accessibilityRole="button" onPress={() => setKeySheet(true)} style={styles.legalLink}>
                 <Text style={[type.bodySmall, type.strong, styles.link, { color: theme.text }]}>{t("paywall.key.title")}</Text>
               </Pressable>
             ) : (
-              <Pressable testID="restore" accessibilityRole="button" disabled={busyProduct !== null || state.restore.kind === "running"} onPress={fresh(() => manager.restore())} hitSlop={8}>
+              <Pressable testID="restore" accessibilityRole="button" disabled={busyProduct !== null || state.restore.kind === "running"} onPress={fresh(() => manager.restore())} style={styles.legalLink}>
                 <Text style={[type.bodySmall, type.strong, styles.link, { color: theme.text }]}>{t("paywall.restore")}</Text>
               </Pressable>
             )}
             {manager.canRedeemStoreCode() ? (
-              <Pressable testID="redeem-code" accessibilityRole="button" disabled={busyProduct !== null || state.code.kind === "opening"} onPress={fresh(() => manager.redeemStoreCode())} hitSlop={8}>
+              <Pressable testID="redeem-code" accessibilityRole="button" disabled={busyProduct !== null || state.code.kind === "opening"} onPress={fresh(() => manager.redeemStoreCode())} style={styles.legalLink}>
                 <Text style={[type.bodySmall, type.strong, styles.link, { color: theme.text }]}>{t("paywall.code.title")}</Text>
               </Pressable>
             ) : null}
@@ -169,7 +169,6 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
           </View>
         ) : null}
 
-        <Text style={[type.bodySmall, styles.footer, { color: theme.text2 }]}>{t("paywall.footer")}</Text>
         {store ? <Text style={[type.bodySmall, styles.footer, { color: theme.text3 }]}>{t("paywall.oneStore", { store: storeName(t, store) })}</Text> : null}
         <View style={styles.legal}>
           <Pressable accessibilityRole="link" onPress={() => onOpenDoc?.("terms")} style={styles.legalLink}>
@@ -195,7 +194,7 @@ const styles = StyleSheet.create({
   cards: { gap: 12 },
   owned: { borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 4 },
   why: { borderLeftWidth: 2, paddingLeft: 10 },
-  links: { alignItems: "center", gap: 6, marginTop: 4 },
+  links: { alignItems: "center" },
   link: { textDecorationLine: "underline" },
   mono: { textAlign: "center" },
   footer: { textAlign: "center" },

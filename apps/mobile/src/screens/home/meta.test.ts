@@ -17,6 +17,13 @@ describe("the line under a title", () => {
     expect(rowMeta(t, "en", said, idle)).toMatch(/ · 2:05 · form\.visit · form\.referral$/);
     expect(liveState(t, said, { live: null, work: { id: "a", step: "form", form: "referral", share: 0.4 } })).toBe("item.status.form(form.referral,40)");
   });
+  it("says what the thing is while its title is only the date", () => {
+    const dated = row({ titleSource: "date", origin: "import" });
+    expect(rowMeta(t, "en", dated, idle)).toBe("kind.import · 2:05");
+    expect(pageMeta(t, "en", dated)).toBe("kind.import · 2:05 · English");
+    expect(rowMeta(t, "en", row({ titleSource: "date", origin: "sample" }), idle)).toMatch(/^home\.example · /);
+    expect(pageMeta(t, "en", row({ titleSource: "written" }))).toMatch(/^Jun 1, 2026/);
+  });
   it("a running recording has no length yet", () => {
     expect(rowMeta(t, "en", row({ stage: "recording" }), { live: { id: "a", paused: false, silenced: false }, work: null })).toMatch(/ · recorder\.recording$/);
     expect(liveState(t, row(), { live: { id: "b", paused: false, silenced: false }, work: null })).toBeNull();

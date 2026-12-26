@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useIsFocused } from "expo-router";
-import { SAFETY_BASELINE, formatBytes, type Message, type Session } from "@inborn/core";
+import { SAFETY_BASELINE, type Message, type Session } from "@inborn/core";
 import { Icon, radius } from "@inborn/ui";
 import { useTheme } from "../../services/theme";
 import { useAppServices } from "../../services/AppServices";
@@ -10,7 +10,7 @@ import { loadSession } from "../../engine";
 import { openAirplaneSettings, useConnectivity } from "../../proof/connectivity";
 import { Screen } from "../../components/shell/Screen";
 import { Seal } from "../../components/Seal";
-import { Button, Mono, MonoLabel, shellStyles } from "../../components/shell/primitives";
+import { Button, MonoLabel, shellStyles } from "../../components/shell/primitives";
 import { Markdown } from "../../components/chat/Markdown";
 import { font, useType } from "../../services/type";
 import { offlineKey } from "../../lib/offlineWording";
@@ -28,7 +28,7 @@ interface Props {
   doneLabel: string;
 }
 
-/** S03: the user cuts the network with their own hands and watches the work get done anyway, with OUT/IN live. */
+/** S03: the user cuts the network with their own hands and watches the work get done anyway, and nothing sent. */
 export function AirplaneTest(props: Props) {
   return Platform.OS === "web" ? <ByQuestion {...props} /> : <ByVoice {...props} />;
 }
@@ -151,17 +151,15 @@ function ByQuestion({ onDone, doneLabel }: Props) {
 interface Traffic {
   begin(): void;
   out: number;
-  in: number;
 }
 
-/** What left and entered since the test was begun. */
+/** What left since the test was begun. */
 function useTraffic(): Traffic {
   const { meter } = useAppServices();
-  const start = useRef<{ out: number; in: number } | null>(null);
+  const start = useRef<number | null>(null);
   return {
-    begin: () => void (start.current ??= { out: meter.out, in: meter.in }),
-    out: start.current ? meter.out - start.current.out : 0,
-    in: start.current ? meter.in - start.current.in : 0,
+    begin: () => void (start.current ??= meter.out),
+    out: start.current === null ? 0 : meter.out - start.current,
   };
 }
 
@@ -172,7 +170,6 @@ function Steps({ traffic, done, footer, second, children }: { traffic: Traffic; 
   const { meter } = useAppServices();
   const net = useConnectivity();
   const outSince = traffic.out;
-  const bytes = (n: number) => (meter.measured ? formatBytes(n) : t("storage.durable.state.unknown"));
   const card = [shellStyles.card, { borderColor: theme.border, backgroundColor: theme.surface1 }];
   return (
     <Screen header={{ back: true }} mesh testID="airplane-test" footer={footer}>
@@ -205,16 +202,6 @@ function Steps({ traffic, done, footer, second, children }: { traffic: Traffic; 
         {second}
       </View>
       {children}
-      <View style={[styles.readout, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
-        <Mono testID="airplane-meter" color={theme.text}>
-          {t("proof.outIn", { out: bytes(outSince), in: bytes(traffic.in) })}
-        </Mono>
-        {meter.measured ? (
-          <Text style={[styles.note, { color: theme.text3 }]}>
-            {meter.kind === "counter" ? t("airplane.meter.counter") : meter.kind === "log" && Platform.OS === "web" ? t("airplane.meter.web") : t("airplane.meter.ios")}
-          </Text>
-        ) : null}
-      </View>
       {done && (net.offline || (meter.measured && outSince === 0)) ? (
         <Text testID="airplane-verdict" style={[type.bodySmall, { color: net.offline ? theme.sealed : theme.text2 }]}>
           {net.offline ? t(offlineKey("airplane.keepIt")) : t(offlineKey("airplane.stillZero"))}
@@ -231,6 +218,4 @@ const styles = StyleSheet.create({
   input: { minHeight: 48, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 14, ...font("sans"), fontSize: 16 },
   answer: { gap: 6, paddingTop: 4 },
   answerHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  readout: { borderWidth: 1, borderRadius: radius.control, padding: 12, gap: 4 },
-  note: { ...font("sans"), fontSize: 12, lineHeight: 16 },
 });

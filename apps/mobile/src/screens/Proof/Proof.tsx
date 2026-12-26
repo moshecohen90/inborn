@@ -35,7 +35,8 @@ export function Proof() {
   const webDelivery = useMemo(lastWebDelivery, []);
   const platform = Platform.OS === "android" ? "android" : Platform.OS === "ios" ? "ios" : "web";
   const allow = networkAllowlist(platform);
-  const sealLabel = sealState === "unsealed" ? t("proof.unsealed") : sealState === "lan" ? t("proof.lan") : t("proof.sealed");
+  /* Said only when it is not as it should be; otherwise the page has its name there. */
+  const broken = sealState === "unsealed" ? t("proof.unsealed") : sealState === "lan" ? t("proof.lan") : null;
   const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "0.0.1";
   const build = Application.nativeBuildVersion ?? "web";
   const log = networkLog.list();
@@ -43,10 +44,10 @@ export function Proof() {
   const downloaded = delivery?.status === "done" && delivery.source !== "bundled";
 
   return (
-    <Screen header={{ back: true, seal: { state: sealState, label: sealLabel } }} testID="proof">
+    <Screen header={{ back: true, ...(broken ? { seal: { state: sealState, label: broken } } : { title: t("proof.title") }) }} testID="proof">
       <View testID="proof-readout" style={[styles.readout, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
         <Text testID="proof-meter" style={[type.heading, { color: theme.text }]}>
-          {t("home.sent", { sent: bytes(meter.out) })}
+          {meter.measured && meter.out === 0 ? t("home.sentNothing") : t("home.sent", { sent: bytes(meter.out) })}
         </Text>
         <Mono color={theme.text2}>{t("proof.sinceInstall", { days: daysSince(meter.since, Date.now()) })}</Mono>
         {meter.kind !== "counter" ? <Text style={[styles.note, { color: theme.text3 }]}>{Platform.OS === "web" ? t("proof.meter.web") : t("proof.meter.ios")}</Text> : null}
