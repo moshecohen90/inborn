@@ -13,6 +13,10 @@ interface Tongue {
   tail?: string;
   /** After these a name is the first word of a sentence and opens nothing: "assessment by the physio". Null: only a pause makes it a heading. */
   goesOn: string | null;
+  /** What the document itself is called, said before it begins; the page prints that name already. */
+  own: string;
+  /** How a letter begins. */
+  greets: string;
   /** Said when the dictation is over, to the device or to whoever types. */
   over: string;
   /** Something added to a section left behind: "one more thing on NAME". */
@@ -25,6 +29,8 @@ interface Tongue {
 
 const TONGUES: Record<string, Tongue> = {
   en: {
+    own: "(?:right|okay|ok|so)?[\\s,]*(?:this is |it's |start(?: of)?(?: the)? |begin(?: the)? |new |dictate |dictating )?(?:an? |the |my )?(?:new )?(?:(?:attendance|file|case|client|visit|clinic|clinical|consultation|progress|soap|telephone|phone|call|referral|meeting|interview) )+(?:note|notes|letter|memo|memorandum|update|call|report|record)",
+    greets: "(?:dear|hello|hi|good (?:morning|afternoon|evening))(?![\\p{L}]).{0,40}",
     over: "(?:that's|that is|that will be|that'll be) (?:all|it|everything)(?: for (?:now|today))?|(?:this is the )?end of (?:the |this )?(?:dictation|note|letter|recording|memo)|end dictation|thank you(?: very much)?|(?:many )?thanks",
     adds: "(?:(?:just )?(?:one|a|another|two|some)(?: (?:more|last|final|other|further|quick|small))? (?:things?|points?|facts?|details?|notes?|additions?)(?: to add)?|(?:let me |i(?:'d| would) like to |i(?:'ll| will| have to| need to| want to| forgot to) )?add(?:ing)?(?: (?:something|one more thing|one thing|a detail|a note))?|(?:an )?adden(?:dum|da)|(?:an )?addition) (?:on|about|for|to|under|regarding) (?:the |her |his |their )?NAME",
     loose: "treatment|management|client|parties|history|results|findings|background|progress|observations|vitals?|advice|answer|request|question|tasks?|actions?",
@@ -56,6 +62,8 @@ const TONGUES: Record<string, Tongue> = {
     },
   },
   de: {
+    own: "(?:das ist |dies ist |neuer? |hier |diktat |beginn |es folgt )?(?:ein |eine |einen |der |die |das )?(?:aktenvermerk|aktennotiz|gesprächs(?:notiz|vermerk)|telefon(?:notiz|vermerk)|besprechungs(?:notiz|vermerk)|besuchsnotiz|verlaufs(?:notiz|eintrag)|karteieintrag|befundnotiz|arztbrief|überweisungs(?:brief|schreiben)|mandanten(?:brief|schreiben|information)|sachstands(?:bericht|mitteilung)|vermerk)",
+    greets: "(?:sehr geehrte[rs]?|liebe[rs]?|hallo|guten (?:tag|morgen|abend))(?![\\p{L}]).{0,40}",
     over: "das (?:war|wär|wäre|ist) (?:es|alles|dann alles)|das (?:war|wär)'s|ende (?:des |der )?(?:diktats?|notiz|aufnahme|briefe?s)|diktat ende|ende|(?:vielen |besten )?dank|danke(?: schön)?",
     adds: "(?:(?:noch )?(?:ein |eine |einen )?(?:kurze[rn]? |weitere[rn]? |letzte[rn]? )?(?:nachtrag|ergänzung|punkt|detail|sache)|noch (?:etwas|eins|was)|ich (?:ergänze|möchte|muss|will)(?: noch)?(?: etwas| eins| was| eine sache| einen punkt| ein detail)?|ergänzend) (?:zum|zur|zu den|zu der|zu dem|zu ihrer|zu seiner|zu) NAME(?: (?:ergänzen|nachtragen|hinzufügen))?",
     loose: "therapie|behandlung|beschwerden|befunde?|ergebnisse|verlauf|mandant(?:in)?|beteiligte|sache|frage|bitte|auftrag|antwort|auskunft|beratung|untersuchung|neues",
@@ -87,6 +95,8 @@ const TONGUES: Record<string, Tongue> = {
     },
   },
   es: {
+    own: "(?:esta es |esto es |es |nueva? )?(?:una? |la |el )?(?:nota (?:para el expediente|de expediente|de atención|de asistencia|de reunión|de evolución|de visita|de consulta|de llamada|telefónica)|(?:carta|informe|nota) (?:de (?:derivación|remisión|referencia|interconsulta|avance)|(?:al|para el|para la) cliente))",
+    greets: "(?:estimad[oa]s?|querid[oa]s?|hola|buen(?:os|as) (?:días|tardes|noches))(?![\\p{L}]).{0,40}",
     over: "eso es todo|es todo|nada más|fin (?:del |de la )?(?:dictado|nota|grabación|carta)|(?:muchas )?gracias",
     adds: "(?:(?:un|una|otro|otra) (?:dato|detalle|cosa|punto|nota|apunte)(?: más)?|(?:quiero |voy a )?(?:añad(?:o|ir)|agreg(?:o|ar))(?: algo| un dato| una cosa| un detalle)?(?: más)?|algo más|me falt(?:ó|aba) (?:un dato|un detalle|una cosa|algo)) (?:sobre|a|al|de|del|en|para) (?:el |la |los |las |sus? )?NAME|me (?:falt(?:ó|aba)|olvidé) (?:de )?(?:un |una )?NAME",
     loose: "tratamiento|manejo|resultados|pruebas|evolución|cliente|partes|consulta|problema|respuesta|pregunta|constantes|historia|tareas|acciones",
@@ -107,6 +117,8 @@ const TONGUES: Record<string, Tongue> = {
     },
   },
   fr: {
+    own: "(?:c'est |ceci est |voici |nouvelle? )?(?:une? |la |le )?(?:notes? (?:au dossier|de dossier|pour le dossier|d'entretien|de rendez-vous|de consultation|de visite|d'appel|téléphonique)|compte[- ]rendu (?:d'entretien|de rendez-vous|de consultation|de visite|d'appel|téléphonique)|(?:lettre|courrier) (?:d'adressage|au confrère|au client|à la cliente)|point d'(?:avancement|étape)(?: au client| à la cliente)?)",
+    greets: "(?:ch(?:er|ère)s?|bonjour|bonsoir|madame|monsieur|docteur)(?![\\p{L}]).{0,40}",
     over: "c'est tout|ce sera tout|voilà|fin (?:de (?:la |l')?)?(?:dictée|note|enregistrement|lettre)|merci(?: beaucoup)?",
     adds: "(?:(?:j['’]ajoute|je rajoute|encore|il manque)(?: encore| aussi)?(?: une?(?: petite?| autre)? (?:détail|point|élément|précision|chose|mot))?|une?(?: petite?| autre| dernier| dernière)? (?:détail|point|élément|précision|chose|mot)(?: de plus| à ajouter)?) (?:sur|à|au|aux|pour|concernant) (?:les |la |le |l['’]|ses |son |sa )?NAME|(?:du )?côté NAME",
     loose: "traitement|résultats|bilan|évolution|cliente?|parties|dossier|affaire|demande|question|problème|appelante?|réponse|histoire|actions|tâches",
@@ -127,6 +139,8 @@ const TONGUES: Record<string, Tongue> = {
     },
   },
   pt: {
+    own: "(?:esta é |isto é |é |nova? )?(?:uma? |a |o )?(?:(?:ficha|nota|registro) de (?:atendimento|reunião|evolução|consulta|visita|ligação|telefonema)|nota telefônica|(?:carta|guia) de (?:encaminhamento|referência)|(?:relatório|atualização|carta|nota) (?:ao|à|para o|para a) cliente)",
+    greets: "(?:prezad[oa]s?|car[oa]s?|querid[oa]s?|olá|oi|bo[am] (?:dia|tarde|noite))(?![\\p{L}]).{0,40}",
     over: "(?:é|era) (?:só )?isso|isso é tudo|é tudo|só isso|fim (?:do |da )?(?:ditado|nota|gravação|carta)|(?:muito )?obrigad[oa]",
     adds: "(?:(?:mais )?(?:uma?|outr[oa]) (?:detalhe|dado|ponto|coisa|informação|observação)(?: a mais| a acrescentar)?|(?:quero |vou )?(?:acrescent(?:o|ar|ando)|complement(?:o|ar|ando)|adicion(?:o|ar))(?: algo| (?:mais )?um detalhe| (?:mais )?uma coisa)?|faltou (?:um detalhe|uma coisa|um dado)) (?:sobre|ao?|à|aos|às|n[oa]s?|d[oa]s?) (?:os? |as? )?NAME",
     loose: "tratamento|exames?|resultados|evolução|cliente|partes|caso|processo|queixas?|problema|dúvida|pergunta|resposta|história|tarefas|ações",
@@ -147,6 +161,8 @@ const TONGUES: Record<string, Tongue> = {
     },
   },
   ja: {
+    own: "(?:これは|新規の?)?(?:(?:法律)?相談(?:記録|メモ)|面談(?:記録|メモ)|打ち?合わ?せ(?:記録|メモ)|(?:診療|診察|外来)(?:記録|メモ)|カルテ|紹介状(?:の下書き)?|診療情報提供書|電話(?:記録|メモ)|(?:依頼者|依頼人)への(?:ご)?報告|経過報告)(?:です|になります|となります|を始めます|の口述です)?",
+    greets: ".{0,16}(?:お世話になっております|お世話になります|こんにちは|拝啓)",
     over: "以上(?:です|になります|となります)?|(?:これで)?終わり(?:です|ます)?|ありがとうございま(?:す|した)",
     adds: "NAME(?:に|について|の)も?、?(?:もう)?(?:[1１一]つ|ひとつ|[1１一]点|少し)?(?:だけ)?、?(?:追加|補足|追記)(?:です|(?:いた)?します|があります|させてください)?",
     states: { assessment: "(?:評価|見立て|アセスメント)は", plan: "(?:計画|プラン|(?:今後の|治療)?方針)は", request: "お願いしたいことは", advice: "こちらの(?:助言|アドバイス)は", actions: "(?:今後の|次の)対応は", next: "(?:今後の(?:対応|流れ|予定)|次のステップ)は", followup: "(?:今後の|次の)対応は" },
@@ -162,6 +178,8 @@ const TONGUES: Record<string, Tongue> = {
     },
   },
   ko: {
+    own: "(?:이것은 |새 )?(?:(?:법률 ?)?상담 ?(?:기록|일지|메모)|면담 ?(?:기록|메모)|진료 ?(?:기록|노트|메모)|(?:진료 ?)?의뢰서(?: ?초안)?|(?:전화|통화) ?(?:기록|메모)|의뢰인 ?(?:보고|안내)|경과 ?(?:보고|기록))(?:입니다|이에요|예요|시작합니다|을 시작합니다|를 시작합니다)?",
+    greets: ".{0,16}(?:안녕하세요|안녕하십니까).{0,14}",
     over: "이상(?:입니다)?|(?:여기까지|끝)(?:입니다|이에요|예요)?|감사합니다|고맙습니다",
     adds: "NAME(?:에|에 대해|에 대해서|에 관해)? ?(?:하나|한 ?가지|조금)?(?:만)? ?(?:더 )?(?:추가|덧붙|보충)(?:합니다|하겠습니다|할게요|입니다|이에요|임|함|이겠습니다|일게요|드립니다|드리겠습니다)?",
     loose: "처방|증상|경과|질문|문의|답변|조언|소견|진찰|의뢰인|당사자|사실|경위|배경|지시|조치",
@@ -178,6 +196,8 @@ const TONGUES: Record<string, Tongue> = {
     },
   },
   zh: {
+    own: "(?:這是|这是|以下是|新的?)?(?:一份|一封)?(?:(?:法律)?(?:諮詢|咨询|會談|会谈|面談|面谈|案件|檔案|档案)|(?:門診|门诊|看診|看诊|就診|就诊|病歷|病历)|電話|电话)(?:紀錄|記錄|记录|筆記|笔记|備忘)|(?:這是|这是)?(?:一封)?(?:轉診|转诊)(?:信|單|单)(?:草稿)?|(?:當事人|当事人|客戶|客户)(?:進度|进度)?(?:報告|报告|說明|说明)",
+    greets: ".{0,16}(?:您好|你好|早安|午安)",
     over: "以上(?:就是全部|是全部)?|(?:就)?(?:這些|这些|這樣|这样)(?:了|吧)?|(?:記錄|記录|记录|口述|錄音|录音)?(?:結束|結束了|完畢|完毕|结束)|謝謝|谢谢",
     adds: "NAME(?:的?部分|方面|[這这][邊边])?我?(?:再|[還还]?要|[還还]有)?(?:[補补]充|追加|加)(?:一[點点下項项]|一件事|一[個个])?",
     states: { assessment: "(?:我的)?(?:評估|评估|[診诊][斷断])[是為为]", plan: "(?:治[療疗])?(?:計[畫劃]|计划)是", request: "想[請请]教的是", advice: "我的建[議议]是", actions: "下一步是", next: "下一步是", followup: "下一步是" },
@@ -209,6 +229,17 @@ export function isSignOff(text: string, language: string | null): boolean {
   const [, tongue] = tongueOf(language);
   return !!tongue && new RegExp(`^\\s*(?:(?:${tongue.lead})[\\s,，、]+)*(?:(?:${tongue.over})[\\s.,!。，、！]*)+$`, "iu").test(straight(text));
 }
+
+const alone = (text: string, language: string | null, words: "own" | "greets") => {
+  const [, tongue] = tongueOf(language);
+  return !!tongue && new RegExp(`^\\s*(?:${tongue[words]})[\\s.:,!?。：，、！？]*$`, "iu").test(straight(text));
+};
+
+/** "Attendance note." */
+export const isOwnName = (text: string, language: string | null): boolean => alone(text, language, "own");
+
+/** "Dear Mr Pellan," */
+export const isGreeting = (text: string, language: string | null): boolean => alone(text, language, "greets");
 
 interface Finder {
   section: string;

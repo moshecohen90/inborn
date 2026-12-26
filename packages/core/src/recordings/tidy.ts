@@ -1,7 +1,8 @@
 import { evidenceTerms } from "../rag/citations";
 import { amountsOf } from "./facts";
+import { isGreeting, isOwnName } from "./headings";
 import { breaksOf, withMarks } from "./spoken";
-import { findCue, speaksOfItself, takeBack } from "./takeBack";
+import { brokenOff, carriedOver, findCue, speaksOfItself, takeBack } from "./takeBack";
 import { CJK, sentences } from "./transcript";
 import type { TranscriptLine } from "./types";
 
@@ -100,19 +101,34 @@ export function cleanByCode(lines: readonly TranscriptLine[], language: string |
   const clean: CleanLine[] = [];
   const put = (no: number, text: string, check: boolean): CleanLine => ({ no, text, ...(check && text && { check: true as const }) });
   let before = -1;
+  /* A correction the line before broke off, waiting for its right words: the line it is on, and the one it is about. */
+  let hung: { on: number; about: number } | null = null;
   for (const [i, line] of lines.entries()) {
+    const due = hung;
+    hung = null;
     if (line.clean !== undefined || line.edited) {
       clean.push(put(line.no, line.clean ?? line.text, !!line.check));
     } else {
       const said = withMarks(plainTidy(line.text, language), language);
       let { text, guessed: check } = said;
+      const over = due && carriedOver(clean[due.on]!.text, text, due.about === due.on ? null : clean[due.about]!.text, language!);
+      if (over) {
+        clean[due.on] = put(clean[due.on]!.no, "", false);
+        clean[due.about] = put(clean[due.about]!.no, over.right, true);
+        before = due.about;
+        text = over.rest;
+      }
       for (let from = 0, n = 0; n < TAKEN_BACK; n++) {
         const cue = findCue(text, language, from);
         if (!cue) break;
         const earlier = before < 0 || lines[before]!.edited ? null : clean[before]!.text;
         const taken = takeBack(text, cue, earlier, language!);
         if (!taken) {
-          if (cue.kind !== "bare" && !(cue.kind === "weak" && cue.opens)) check = true;
+          if (cue.kind !== "bare" && !(cue.kind === "weak" && cue.opens)) {
+            check = true;
+            /* "Weight is 171." "No, sorry, 174.": of the two it is the first that is wrong. */
+            if (earlier && !text.slice(0, cue.from).trim()) clean[before]!.check = true;
+          }
           from = cue.to;
           continue;
         }
@@ -121,7 +137,10 @@ export function cleanByCode(lines: readonly TranscriptLine[], language: string |
         text = taken.text;
         from = 0;
       }
-      clean.push(put(line.no, text, check || speaksOfItself(text, language)));
+      const broken = brokenOff(text, language);
+      const about = broken && /[\p{L}\p{N}]/u.test(text.slice(0, broken.from)) ? i : before;
+      if (broken && about >= 0 && !lines[about]!.edited) hung = { on: i, about };
+      clean.push(put(line.no, text, check || Boolean(broken?.sure) || speaksOfItself(text, language)));
     }
     if (clean[i]!.text) before = i;
   }
@@ -141,15 +160,19 @@ export function cleanLines(lines: readonly TranscriptLine[], language: string | 
   return out;
 }
 
-const TITLE_CHARS = 56;
+const TITLE_CHARS = 64;
 
 /** A dictation nobody named is called by how it begins. */
-export function titleFrom(clean: readonly CleanLine[]): string {
-  const first = clean.find((c) => evidenceTerms(c.text).size > 1)?.text ?? clean.find((c) => c.text)?.text ?? "";
-  const sentence = bare(sentences(first)[0] ?? "");
+export function titleFrom(clean: readonly CleanLine[], language: string | null = null): string {
+  const tells = clean.filter((c) => !isGreeting(c.text, language) && !isOwnName(c.text, language));
+  const first = [...tells, ...clean].find((c) => evidenceTerms(c.text).size > 1)?.text ?? clean.find((c) => c.text)?.text ?? "";
+  const sentence = bare(sentences(first)[0] ?? "").replace(/^\p{Ll}(?=[\p{Ll}\s])/u, (c) => c.toUpperCase());
   const most = CJK.test(sentence) ? TITLE_CHARS / 2 : TITLE_CHARS;
   if (sentence.length <= most) return sentence;
   const cut = sentence.slice(0, most);
+  /* "Attendance on Helen Carter at our office, 9 November" says it; "…, 35 minutes" may go. */
+  const clause = Math.max(...[...cut.matchAll(/[，、；]|[,;:](?=\s)/gu)].map((m) => m.index));
+  if (clause > most / 2) return bare(cut.slice(0, clause));
   const space = cut.lastIndexOf(" ");
   return `${bare(space > most / 2 ? cut.slice(0, space) : cut)}…`;
 }

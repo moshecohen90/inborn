@@ -238,6 +238,19 @@ function amidAmounts(text: string, language: string, cues: Cues, after: number, 
   return null;
 }
 
+/** "She paid 1100, no, sorry." and a pause to look it up: where the words that take it back begin when the right ones are still to come. A bare "No." may also be an answer. */
+export function brokenOff(text: string, language: string | null): { from: number; sure: boolean; unpaused?: true } | null {
+  const cues = cuesOf(language);
+  if (!cues) return null;
+  const nothing = (from: number) => !/[\p{L}\p{N}]/u.test(text.slice(from));
+  for (let cue = findCue(text, language); cue; cue = findCue(text, language, cue.to)) {
+    if ((cue.kind === "fix" || cue.kind === "weak") && cue.until === undefined && nothing(cue.to)) return { from: cue.from, sure: cue.kind === "fix" || !cue.opens };
+  }
+  if (!cues.between) return null;
+  const last = new RegExp(`${/^(?:ja|zh)/i.test(language!) ? "" : "(?<![\\p{L}])"}(?:${cues.between})[\\s${PAUSE}${STOP}]*$`, "iu").exec(text);
+  return last && !quoted(text, last.index) && tokens(text.slice(0, last.index), language!).slice(-2).some((t) => t.kind === "number") ? { from: last.index, sure: true, unpaused: true } : null;
+}
+
 /** Words that speak of the dictation itself, or two sides or units in one breath ("8 centimetres, millimetres,"): for a person to look at. */
 export function speaksOfItself(text: string, language: string | null): boolean {
   const cues = cuesOf(language);
@@ -436,6 +449,24 @@ export interface Taken {
   /** The line before, when the words belonged there. */
   earlier?: string;
   text: string;
+}
+
+/** A line that broke off (`brokenOff`) and the line that brings the right words: the first one put right, and what is left of the second. */
+export function carriedOver(broken: string, next: string, earlier: string | null, language: string): { right: string; rest: string } | null {
+  const off = brokenOff(broken, language);
+  if (!off) return null;
+  const end = firstSentence(next);
+  const first = tokens(next.slice(0, end), language)[0];
+  /* A new line starts with a capital: "bis zum 12., Korrektur." "Zum 14. November." */
+  const words = first && (first.kind === "number" || joins(first)) ? next[0]!.toLowerCase() + next.slice(1, end) : next.slice(0, end);
+  const whole = `${off.unpaused ? broken.replace(ENDS, "") : broken}${/^(?:ja|zh)/i.test(language) ? "" : " "}${words}`;
+  const cue = findCue(whole, language, off.from);
+  const taken = cue && takeBack(whole, cue, earlier, language);
+  if (!taken) return null;
+  const right = taken.earlier ?? taken.text;
+  /* Nothing kept of the first line: the second then has to say the same thing again, not go on to the next one. */
+  if (fold(right) === fold(words) && sourceShare([...evidenceTerms(broken.slice(0, off.from))], [words]) < 0.5) return null;
+  return { right, rest: next.slice(end).trim() };
 }
 
 /** One thing taken back, carried out; null when it takes understanding to do it. */

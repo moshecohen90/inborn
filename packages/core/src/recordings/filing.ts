@@ -1,4 +1,3 @@
-import { languageNameOf } from "../chat/detectLanguage";
 import type { Message } from "../llm/types";
 import de from "./filed/de.json";
 import en from "./filed/en.json";
@@ -62,7 +61,7 @@ const KINDS: Record<FormId, Kinds> = {
 };
 
 /** A dictation filed by hand for each document, shown to the model before the speaker's own: [sentence, kind]. */
-const FILED: Record<string, Record<FormId, string[][]> & { titles: Record<FormId, string> }> = { de, en, es, fr, ja, ko, pt, zh };
+const FILED: Record<string, Record<FormId, string[][]>> = { de, en, es, fr, ja, ko, pt, zh };
 
 const said = (l: TranscriptLine) => l.text.replace(/\n/g, " ");
 const numbered = (lines: readonly TranscriptLine[]) => lines.map((l) => `${l.no}| ${said(l)}`).join("\n");
@@ -77,17 +76,17 @@ export function lineKey(line: TranscriptLine): string {
 export const sectionOf = (form: Form, kind: unknown): string | null => (kind === UNPLACED ? UNPLACED : (KINDS[form.id].find(([k]) => k === kind)?.[1] ?? null));
 
 /** A kind for every line, in order. The lines are the keys, so none can be skipped, moved or made up. */
-export function placeSchema(lines: readonly TranscriptLine[], form: Form, withTitle: boolean): Record<string, unknown> {
+export function placeSchema(lines: readonly TranscriptLine[], form: Form): Record<string, unknown> {
   const kinds = [...KINDS[form.id].map(([kind]) => kind), UNPLACED];
   return {
     type: "object",
-    properties: { ...Object.fromEntries(lines.map((l) => [lineKey(l), { type: "string", enum: kinds }])), ...(withTitle ? { title: { type: "string", maxLength: 70 } } : {}) },
-    required: [...lines.map(lineKey), ...(withTitle ? ["title"] : [])],
+    properties: Object.fromEntries(lines.map((l) => [lineKey(l), { type: "string", enum: kinds }])),
+    required: lines.map(lineKey),
     additionalProperties: false,
   };
 }
 
-/** `before`: the kind of the line before these; undefined for the first lines, which also get the title. */
+/** `before`: the kind of the line before these; undefined for the first lines. */
 export function placeMessages(lines: readonly TranscriptLine[], form: Form, language: string | null, before?: string): Message[] {
   const filed = FILED[language?.split("-")[0] ?? ""] ?? en;
   const example = filed[form.id].map(([text, kind], i) => ({ line: { no: i + 1, startMs: 0, endMs: 0, text: text! }, kind: kind! }));
@@ -95,7 +94,7 @@ export function placeMessages(lines: readonly TranscriptLine[], form: Form, lang
     {
       role: "system",
       content: [
-        `You file a ${form.group === "law" ? "lawyer's" : "clinician's"} dictation. Each line starts with its number. For every line, say what kind of line it is.${before !== undefined ? "" : ` Then a title, three to seven words naming the person, if one is named, and what it is about, in ${language ? languageNameOf(language) : "the language of the dictation"}.`}`,
+        `You file a ${form.group === "law" ? "lawyer's" : "clinician's"} dictation. Each line starts with its number. For every line, say what kind of line it is.`,
         "Kinds:",
         ...KINDS[form.id].map(([kind, , brief]) => `${kind}: ${brief}`),
         `${UNPLACED}: a word to the device, a greeting, or only the name of a section`,
@@ -105,7 +104,7 @@ export function placeMessages(lines: readonly TranscriptLine[], form: Form, lang
       ].join("\n"),
     },
     { role: "user", content: numbered(example.map((e) => e.line)) },
-    { role: "assistant", content: JSON.stringify({ ...Object.fromEntries(example.map((e) => [lineKey(e.line), e.kind])), ...(before === undefined && { title: filed.titles[form.id] }) }) },
+    { role: "assistant", content: JSON.stringify(Object.fromEntries(example.map((e) => [lineKey(e.line), e.kind]))) },
     { role: "user", content: numbered(lines) },
   ];
 }

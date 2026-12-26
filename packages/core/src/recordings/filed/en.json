@@ -1,11 +1,4 @@
 {
-"titles": {
-"attendance": "Deposit dispute with the landlord",
-"client": "Unpaid invoice for design work",
-"visit": "Left knee pain since running again",
-"referral": "Hearing loss in both ears",
-"phone": "Dressing lifted after a shower"
-},
 "attendance": [
 [
 "Start a new attendance note.",

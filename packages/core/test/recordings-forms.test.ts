@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { compactGrammar } from "../src/llm/grammar";
 import { cleanByCode, cleanLines, FORMS, formOf, lineKey, paragraphs, placeByName, placeDictation, placeSchema, plainTidy, readForm, talkFormSchema, titleFrom, writeTalkForm, type FormId, type RecordingForm, type TranscriptLine } from "../src/recordings";
 import { placeMessages, sectionOf } from "../src/recordings/filing";
-import { headingOf } from "../src/recordings/headings";
+import { headingOf, isGreeting, isOwnName } from "../src/recordings/headings";
 
 const lines = (...texts: string[]): TranscriptLine[] => texts.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4000, text }));
 const whole = (ls: TranscriptLine[]) => ls.map((l) => ({ no: l.no, text: l.text }));
@@ -32,6 +32,39 @@ describe("cleanByCode", () => {
     const out = cleanByCode(lines("Um, the patient takes ten, no sorry, five milligrams.", "She sleeps well.", "The wound is dry comma clean."), "en");
     expect(out.map((l) => l.text)).toEqual(["The patient takes five milligrams.", "She sleeps well.", "The wound is dry, clean."]);
     expect(out.map((l) => !!l.check)).toEqual([true, false, false]);
+  });
+  it.each([
+    ["en", ["She paid a deposit of 1100, no, sorry.", "1050 pounds by bank transfer."], ["She paid a deposit of 1050 pounds by bank transfer.", ""]],
+    ["en", ["The hearing is on Tuesday, correction.", "Thursday the 14th. She will be there."], ["The hearing is on Thursday the 14th.", "She will be there."]],
+    ["en", ["Her weight is 171 pounds.", "No, sorry.", "174 pounds."], ["Her weight is 174 pounds.", "", ""]],
+    ["de", ["Die Frist endet am 12., Korrektur.", "Am 14. November."], ["Die Frist endet am 14. November.", ""]],
+    ["es", ["Ganaba 12.500, perdón.", "13.500 pesos al mes."], ["Ganaba 13.500 pesos al mes.", ""]],
+    ["fr", ["Le loyer est de 720 euros, pardon.", "740 euros par mois."], ["Le loyer est de 740 euros par mois.", ""]],
+    ["pt", ["Peso de 81, desculpa.", "84 quilos."], ["Peso de 84 quilos.", ""]],
+    ["ja", ["敷金は15万円失礼しました。", "17万円を預けています"], ["敷金は17万円を預けています", ""]],
+    ["ko", ["보증금은 3천만 원, 아니.", "5천만 원입니다."], ["보증금은 5천만 원입니다.", ""]],
+    ["zh", ["押金三萬四千，抱歉。", "三萬六千元。"], ["押金三萬六千元。", ""]],
+  ])("carries out a correction whose right words come after a pause (%s)", (language, said, meant) => {
+    const clean = cleanByCode(lines(...said), language);
+    expect(clean.map((l) => l.text)).toEqual(meant);
+    expect(clean[0]!.check).toBe(true);
+  });
+  it.each([
+    ["en", ["She paid 1100, no, sorry.", "Let me look that up."], [true, false]],
+    ["en", ["Her blood pressure is 142 over 90, sorry.", "Pulse 76."], [true, false]],
+    ["en", ["Does she smoke?", "No.", "She has 3 children."], [false, false, false]],
+    ["en", ["I told her I was sorry.", "She has 3 children."], [false, false]],
+    ["ja", ["お待たせして失礼しました。", "本日は3名来ました。"], [false, false]],
+    ["ko", ["보증금은 3천만 원, 아니.", "월세는 60만 원입니다."], [true, false]],
+  ])("leaves a line that goes on to something else as it was said (%s %#)", (language, said, marks) => {
+    const clean = cleanByCode(lines(...said), language);
+    expect(clean.map((l) => l.text)).toEqual(said);
+    expect(clean.map((l) => !!l.check)).toEqual(marks);
+  });
+  it("marks both lines when the second corrects the first and cannot be carried out", () => {
+    const marks = (...texts: string[]) => cleanByCode(lines(...texts), "en").map((l) => !!l.check);
+    expect(marks("Her weight is 171.", "No, sorry, the left knee is the bad one.")).toEqual([true, true]);
+    expect(marks("He came alone.", "Her weight is 171. No, sorry, the left knee is the bad one.")[0]).toBe(false);
   });
   it("leaves what only sounds like a correction or a mark", () => {
     expect(cleaned("en", "She said no, sorry is not enough.", "The trial period ended in May.")).toEqual(["She said no, sorry is not enough.", "The trial period ended in May."]);
@@ -86,15 +119,24 @@ describe("titleFrom", () => {
   const clean = (...texts: string[]) => texts.map((text, i) => ({ no: i + 1, text }));
   it("calls a dictation by its first sentence that says something", () => {
     expect(titleFrom(clean("", "OK.", "Meeting with the tenant about the boiler. He was late."))).toBe("Meeting with the tenant about the boiler");
-    expect(titleFrom(clean("Mrs Alvarez came in today because of a swollen left knee that started two weeks ago."))).toBe("Mrs Alvarez came in today because of a swollen left…");
-    expect(titleFrom(clean("昨日より右膝の痛みがあり、階段の昇り降りで特に強くなるとのことで来院された患者さんです。")).length).toBeLessThanOrEqual(29);
+    expect(titleFrom(clean("Mrs Alvarez came in today because of a swollen left knee that started two weeks ago."))).toBe("Mrs Alvarez came in today because of a swollen left knee that…");
+    expect(titleFrom(clean("昨日より右膝の痛みがあり階段の昇り降りで特に強くなるとのことで来院された患者さんです。")).length).toBe(33);
     expect(titleFrom(clean("Besprechung mit Frau Sabine Krüger am 9. November. Neues Mandat."))).toBe("Besprechung mit Frau Sabine Krüger am 9. November");
     expect(titleFrom([])).toBe("");
+  });
+  it("passes over a greeting and the document's own name, unless there is nothing else", () => {
+    expect(titleFrom(clean("Sehr geehrte Frau Lindner,", "die Wand ist repariert."), "de")).toBe("Die Wand ist repariert");
+    expect(titleFrom(clean("相談記録です。", "佐藤美咲さんと面談しました。"), "ja")).toBe("佐藤美咲さんと面談しました");
+    expect(titleFrom(clean("Dear Mr Pellan,"), "en")).toBe("Dear Mr Pellan");
+  });
+  it("cuts a long one where a clause ends", () => {
+    expect(titleFrom(clean("Attendance on Helen Carter at our office, 9th of November, 35 minutes."))).toBe("Attendance on Helen Carter at our office, 9th of November");
+    expect(titleFrom(clean("昨日より右膝の痛みがあり、階段の昇り降りで特に強くなる、とのことで来院された患者さんです。"))).toBe("昨日より右膝の痛みがあり、階段の昇り降りで特に強くなる");
   });
 });
 
 /** What the model answers: a kind for each of these lines. */
-const filed = (said: readonly TranscriptLine[], kinds: Record<number, string>, title?: string) => JSON.stringify({ ...Object.fromEntries(said.filter((l) => kinds[l.no]).map((l) => [lineKey(l), kinds[l.no]])), ...(title && { title }) });
+const filed = (said: readonly TranscriptLine[], kinds: Record<number, string | undefined>) => JSON.stringify(Object.fromEntries(said.filter((l) => kinds[l.no]).map((l) => [lineKey(l), kinds[l.no]])));
 
 describe("placeDictation", () => {
   const form = formOf("visit")!;
@@ -102,9 +144,8 @@ describe("placeDictation", () => {
   it("sorts the speaker's own sentences and loses none of them", async () => {
     const out = await placeDictation(form, said, whole(said), {
       language: "en",
-      complete: async () => filed(said, { 1: "treatment", 2: "complaint", 3: "measured_or_seen", 4: "other", 5: "other" }, "Headaches and blood pressure"),
+      complete: async () => filed(said, { 1: "treatment", 2: "complaint", 3: "measured_or_seen", 4: "other", 5: "other" }),
     });
-    expect(out!.title).toBe("Headaches and blood pressure");
     expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 2], ["objective", 3], ["plan", 1], ["other", 5]]);
     expect(out!.items[2]!.text).toBe(said[0]!.text);
   });
@@ -112,22 +153,29 @@ describe("placeDictation", () => {
   const plain = lines("Start Amlodipine 5 milligrams.", ...said.slice(1).map((l) => l.text));
   it("shows what could not be placed instead of dropping it", async () => {
     const out = await placeDictation(form, plain, whole(plain), { language: "en", complete: async () => filed(plain, { 2: "complaint" }) });
-    expect(out!.items.map((i) => i.lines[0])).toEqual([2, 1, 3, 5]);
+    expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 1], ["subjective", 2], ["other", 3], ["other", 5]]);
   });
   it("is still a document when nothing in it could be placed", async () => {
-    const out = await placeDictation(form, plain, whole(plain), { language: "en", complete: async () => filed(plain, { 1: "other", 2: "other", 3: "other", 4: "other", 5: "other" }, "Headaches") });
-    expect(out!.items.map((i) => i.section)).toEqual(["other", "other", "other", "other"]);
+    const out = await placeDictation(form, plain, whole(plain), { language: "en", complete: async () => filed(plain, { 1: "other", 2: "other", 3: "other", 4: "other", 5: "other" }) });
+    expect(out!.items.map((i) => i.section)).toEqual(["subjective", "other", "other", "other"]);
   });
-  it("is called by what was said, not by a word of the form or of the instructions", async () => {
-    const titled = async (title: string) => (await placeDictation(form, said, whole(said), { language: "en", complete: async () => filed(said, { 2: "complaint" }, title) }))!.title;
-    for (const title of ["Dictation", "English", "other", "2 She has had headaches", "Visit note"]) expect([title, await titled(title)]).toEqual([title, "Start Amlodipine 5 milligrams"]);
-    expect(await titled("Headaches for two weeks")).toBe("Headaches for two weeks");
+  it("puts what it is about first, when the model could not place it", async () => {
+    const note = lines("Attendance note.", "Attendance on Helen Carter at our office, 9th of November, 35 minutes.", "She rents a flat from Peter Marsh.", "I will send the letter by the 13th.");
+    const at = async (first: string, form: FormId = "attendance", said = note) => (await placeDictation(formOf(form)!, said, whole(said), { language: "en", complete: async () => filed(said, { 1: "other", 2: first, 3: said.length > 3 ? "event" : "news", ...(said.length > 3 ? { 4: "to_do" } : {}) }) }))!.items.map((i) => [i.section, i.lines[0]]);
+    expect((await at("other"))[0]).toEqual(["matter", 2]);
+    expect((await at("to_do"))[0]).toEqual(["matter", 2]);
+    expect((await at("lawyer_explained"))[0]).not.toEqual(["matter", 2]);
+    const letter = lines("Dear Mr Pellan of Pellan and Sons,", "This is about the collision on Mill Hill last Tuesday.", "The insurer has the report.");
+    expect((await at("other", "client", letter)).slice(0, 2)).toEqual([["background", 1], ["background", 2]]);
   });
-  it("is not called by something the speaker ruled out, nor by words mixed from further on", async () => {
-    const dizzy = lines("Back about the room spinning since yesterday.", "No ringing in the ears.", "Worse lying on the right.", "Settles in half a minute.", "Ears look normal.", "Likely positional vertigo.");
-    const titled = async (title: string) => (await placeDictation(form, dizzy, whole(dizzy), { language: "en", complete: async () => filed(dizzy, { 1: "complaint", 3: "complaint" }, title) }))!.title;
-    for (const title of ["Ringing in the ears", "Spinning from vertigo"]) expect(await titled(title)).toBe("Back about the room spinning since yesterday");
-    expect(await titled("Room spinning since yesterday")).toBe("Room spinning since yesterday");
+  it("is called by the speaker's first sentence that says something, whatever the model answers", async () => {
+    const titled = async (...texts: string[]) => {
+      const note = lines(...texts);
+      return (await placeDictation(form, note, whole(note), { language: "en", complete: async () => JSON.stringify({ ...JSON.parse(filed(note, { 2: "complaint", 3: "complaint" })), title: "Dizziness" }) }))!.title;
+    };
+    expect(await titled("Back about the room spinning since yesterday.", "No ringing in the ears.")).toBe("Back about the room spinning since yesterday");
+    expect(await titled("Visit note.", "Tom Baker, sixty two, high blood pressure.", "He feels well.")).toBe("Tom Baker, sixty two, high blood pressure");
+    expect(await titled("Dear Mr Pellan,", "This is about the collision on Mill Hill last Tuesday.", "The insurer has the report.")).toBe("This is about the collision on Mill Hill last Tuesday");
   });
   it("asks the model only about what the speaker did not settle", async () => {
     const mixed = lines("Tom Baker, sixty two, high blood pressure.", "Pressure today 150 over 90.", "Assessment, hypertension, not at target.", "Plan, increase amlodipine to ten milligrams.", "Back in four weeks.");
@@ -137,12 +185,12 @@ describe("placeDictation", () => {
   it("gives nothing when the model gave nothing", async () => {
     expect(await placeDictation(form, said, whole(said), { language: "en", complete: async () => "" })).toBeNull();
   });
-  it("does not make up where the first lines stood, and asks for the title once", async () => {
+  it("does not make up where the first lines stood, and never asks for a title", async () => {
     const long = lines(...Array.from({ length: 60 }, (_, i) => `Sentence ${i + 1} is about something else entirely.`));
     const asked: string[] = [];
     await placeDictation(form, long, whole(long), { language: "en", complete: async (m) => (asked.push(m[0]!.content as string), "{}") });
     expect(asked.length).toBeGreaterThan(1);
-    expect(asked.map((a) => a.includes("Then a title"))).toEqual(asked.map((_, i) => i === 0));
+    expect(asked.filter((a) => /title/i.test(a))).toEqual([]);
     expect(asked[1]).toContain("The line before these was other.");
   });
   it("tells a long dictation's later stretches where the one before ended", async () => {
@@ -152,10 +200,10 @@ describe("placeDictation", () => {
       language: "en",
       complete: async (m, schema) => {
         asked.push(m[0]!.content as string);
-        return JSON.stringify(Object.fromEntries((schema.required as string[]).map((k) => [k, k === "title" ? "Lease and rent" : "event"])));
+        return JSON.stringify(Object.fromEntries((schema.required as string[]).map((k) => [k, "event"])));
       },
     });
-    expect([asked.length, asked[0]!.includes("title"), asked[1]!.includes("The line before these was event.")]).toEqual([2, true, true]);
+    expect([asked.length, asked[1]!.includes("The line before these was event.")]).toEqual([2, true]);
     expect(out!.items).toHaveLength(70);
   });
 });
@@ -168,6 +216,27 @@ describe("sections named aloud", () => {
   it.each([["en", "en"], ["de", "de"], ["es", "es"], ["fr", "fr"], ["pt-BR", "pt"], ["ja", "ja"], ["ko", "ko"], ["zh-Hant", "zh"]])("know the names the app itself shows in %s", (name, language) => {
     const strings = locale(name);
     for (const form of FORMS) for (const { id } of form.sections) expect([strings[`form.${form.id}.${id}`], headingOf(`${strings[`form.${form.id}.${id}`]}.`, form, language)]).toEqual([strings[`form.${form.id}.${id}`], { section: id, rest: "" }]);
+  });
+  it.each([["en", "en"], ["de", "de"], ["es", "es"], ["fr", "fr"], ["pt-BR", "pt"], ["ja", "ja"], ["ko", "ko"], ["zh-Hant", "zh"]])("are not mistaken for the document's own name in %s, which the page prints already", (name, language) => {
+    const strings = locale(name);
+    for (const form of FORMS) {
+      const own = strings[`form.${form.id}`]!;
+      expect([own, isOwnName(`${own}.`, language), isOwnName(own, language), headingOf(`${own}.`, form, language)]).toEqual([own, true, true, null]);
+      for (const { id } of form.sections) expect([id, isOwnName(`${strings[`form.${form.id}.${id}`]}.`, language)]).toEqual([id, false]);
+    }
+  });
+  it.each([
+    ["en", "Attendance note on Helen Carter.", "Dear Mr Pellan,", "Dear oh dear, what a morning that was at the county court."],
+    ["de", "Aktenvermerk zu Frau Krüger.", "Sehr geehrte Frau Lindner,", "Sehr geehrte Damen waren keine anwesend, nur der Hausmeister mit seinem Sohn."],
+    ["fr", "La note au dossier est prête.", "Cher confrère,", "Le loyer est cher."],
+    ["ja", "相談記録を送りました。", "石田様、いつもお世話になっております。", "石田様は来ませんでした。"],
+    ["ko", "상담 기록을 보냈습니다.", "안녕하세요, 이사님.", "이사님은 오지 않았습니다."],
+    ["zh", "諮詢紀錄已經寄出了。", "林小姐您好。", "林小姐沒有來。"],
+  ])("leave a sentence in %s that only mentions the document, and know a greeting from one", (language, mentions, greets, not) => {
+    expect([isOwnName(mentions, language), isGreeting(greets, language), isGreeting(not, language)]).toEqual([false, true, false]);
+  });
+  it("does not write the document's own name into it", () => {
+    expect(under("visit", "ja", "診療メモです。", "主訴。", "膝の痛みがあります。", "所見。", "腫れています。", "計画。", "安静にします。")).toEqual([["subjective", 3], ["objective", 5], ["plan", 7]]);
   });
   it("sort the dictation without a model: names leave no line, and what comes before the first one opens the document", () => {
     const said = ["Mrs Alvarez, seen on Monday.", "Subjective.", "Her knee has hurt for two weeks.", "It is worse on stairs.", "On exam, the knee is swollen.", "Assessment.", "Probably a meniscus tear.", "Plan increase ibuprofen from 200 to 400 milligrams.", "Back in two weeks.", "That's all, thank you."];
@@ -196,7 +265,7 @@ describe("sections named aloud", () => {
   });
   it("hold for the sentence that follows even when the model puts it elsewhere", async () => {
     const said = lines("Her knee hurts.", "Plan.", "She will see the physio.");
-    const out = await placeDictation(formOf("visit")!, said, whole(said), { language: "en", complete: async () => filed(said, { 1: "complaint", 2: "other", 3: "complaint" }, "Knee") });
+    const out = await placeDictation(formOf("visit")!, said, whole(said), { language: "en", complete: async () => filed(said, { 1: "complaint", 2: "other", 3: "complaint" }) });
     expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 1], ["plan", 3]]);
   });
   it("leave a decimal that begins with its point whole", () => {
@@ -262,11 +331,10 @@ describe("a form as it is read", () => {
 it.each(["de", "en", "es", "fr", "ja", "ko", "pt", "zh"])("shows the model a filed dictation in %s for every form, with every kind of line in it", (language) => {
   for (const form of FORMS) {
     const [, asked, answered] = placeMessages(lines("x"), form, language);
-    const { title, ...filedAs } = JSON.parse(answered!.content) as Record<string, string>;
+    const filedAs = JSON.parse(answered!.content) as Record<string, string>;
     const kinds = Object.values(filedAs);
-    expect(title!.length).toBeGreaterThan(5);
     expect([form.id, kinds.length]).toEqual([form.id, asked!.content.split("\n").length]);
-    const known = (placeSchema(lines("x"), form, false).properties as Record<string, { enum: string[] }>)["1 x"]!.enum;
+    const known = (placeSchema(lines("x"), form).properties as Record<string, { enum: string[] }>)["1 x"]!.enum;
     expect([form.id, [...new Set(kinds)].sort()]).toEqual([form.id, [...known].sort()]);
     expect(new Set(kinds.map((k) => sectionOf(form, k)))).toEqual(new Set([...form.sections.map((s) => s.id), "other"]));
   }
@@ -279,15 +347,14 @@ it("every form has sections of its own, and none is called like the place for th
 describe("the forms' answers as a grammar", () => {
   const said = lines("One.", "Two.");
   it("asks for one kind per line, by the line's own number and first words", () => {
-    const g = compactGrammar(placeSchema(said, formOf("client")!, true));
+    const g = compactGrammar(placeSchema(said, formOf("client")!));
     expect(g).toContain(String.raw`"\"1 One.\": "`);
-    expect(g).toContain(String.raw`", \"title\": "`);
     for (const kind of ["subject", "news", "we_will", "other"]) expect(g).toContain(`"\\"${kind}\\""`);
     /* A rule's name in the grammar may hold only letters, digits and dashes. */
     for (const rule of g.split("\n")) expect(rule).toMatch(/^[a-zA-Z0-9-]+ ::= \S/);
   });
   it("holds whatever a line begins with, and never two rules of one name", () => {
-    const g = compactGrammar(placeSchema(lines('He said "no" \\ then left.', "敷金返還の件で、今朝、電話で打ち合わせた。", "", "1 2 3 4"), formOf("attendance")!, true));
+    const g = compactGrammar(placeSchema(lines('He said "no" \\ then left.', "敷金返還の件で、今朝、電話で打ち合わせた。", "", "1 2 3 4"), formOf("attendance")!));
     expect(g).toContain(String.raw`"\"1 He said no then\": "`);
     expect(g).toContain(String.raw`", \"2 敷金返還の件で、\": "`);
     const names = g.split("\n").map((r) => r.split(" ::= ")[0]);

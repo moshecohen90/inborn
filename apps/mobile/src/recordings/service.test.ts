@@ -842,7 +842,7 @@ describe("RecordingsService", () => {
   });
 
   const SAID = ["The client called about the flat.", "I told her to keep the deposit letter."];
-  const PLACED = JSON.stringify({ "1 The client called about": "event", "2 I told her to": "lawyer_explained", title: "Deposit on the flat" });
+  const PLACED = JSON.stringify({ "1 The client called about": "event", "2 I told her to": "lawyer_explained" });
 
   it("files a dictation in the form it was spoken for, in the speaker's own words", async () => {
     const p = phone();
@@ -851,7 +851,7 @@ describe("RecordingsService", () => {
     const form = async () => (await p.service.read(id)).forms[0]!.items.map((i) => [i.section, i.text]);
     expect(await form()).toEqual([["facts", SAID[0]], ["advice", SAID[1]]]);
     expect(p.store.filled[0]).toMatchObject({ coveredMs: 50_000, modelId: "fast", items: [{ text: "" }, { text: "" }] });
-    expect(p.store.rows.get(id)!.title).toBe("Deposit on the flat");
+    expect(p.store.rows.get(id)!.title).toBe("The client called about the flat");
 
     const [first, second] = p.store.filled[0]!.items;
     await p.service.correct(id, 2, "I told her to keep the letter.");

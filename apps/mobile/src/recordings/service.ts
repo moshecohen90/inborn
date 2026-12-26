@@ -993,7 +993,7 @@ export class RecordingsService {
   private async clean(r: Recording): Promise<void> {
     const clean = cleanByCode(await this.d.store.lines(r.id), r.language);
     await this.d.store.putClean(r.id, clean);
-    await this.name(r.id, titleFrom(clean));
+    await this.name(r.id, titleFrom(clean, r.language));
   }
 
   /** Read again: the user may have named it meanwhile. */
