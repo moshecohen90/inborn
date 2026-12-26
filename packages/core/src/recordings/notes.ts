@@ -196,6 +196,48 @@ export function leftOut(lines: readonly TranscriptLine[], notes: { summary: stri
 const misread = (text: string): string =>
   text.replace(/(?<![\p{L}\p{N}])[lI]?\d[\dOoIl.,:]*(?![\p{L}\p{N}])/gu, (n) => n.replace(/[Oo]/g, "0").replace(/[Il]/g, "1"));
 
+interface Amount {
+  whole: string;
+  /** What a date, a time or a reading is made of; empty for a plain number. */
+  pieces: string[];
+}
+
+/** "08:00" is "8:00" and "20 Uhr" its "20:00"; "1,5" is "1.5". */
+const plain = (n: string): string => n.replace(/[,:]/g, ".").replace(/^0+(?=\d)/, "").replace(/\.00?$/, "");
+
+const amountsIn = (text: string): Amount[] =>
+  numbersOf(misread(text.normalize("NFKC"))).map((n) => ({
+    whole: plain(n),
+    pieces: /[:/]|[.,]\d+[.,]/.test(n) ? n.split(/\D+/).map(plain).filter((p) => p && p !== "0") : [],
+  }));
+
+/** The amounts of an item that a text does not carry. */
+const missingFrom = (where: string, wanted: readonly Amount[]): Amount[] => {
+  const there = new Set(amountsIn(where).flatMap((a) => [a.whole, ...a.pieces]));
+  return wanted.filter((a) => !there.has(a.whole) && !(a.pieces.length && a.pieces.every((p) => there.has(p))));
+};
+
+/** An item's lines and the one that carries a number they do not; a number no such line carries is the reader's to compare. */
+function vouched(text: string, lines: number[], part: readonly TranscriptLine[]): Pick<NoteItem, "lines" | "check"> {
+  const read = (of: readonly TranscriptLine[]) => of.map((l) => l.text).join("\n");
+  const missing = missingFrom(read(part.filter((l) => lines.some((no) => Math.abs(l.no - no) <= 2))), amountsIn(text));
+  if (!missing.length) return { lines };
+  const terms = [...evidenceTerms(text)].filter((w) => !/\d/.test(w));
+  const other = part
+    .filter((l) => !missingFrom(l.text, missing).length)
+    .map((l) => ({ no: l.no, share: sourceShare(terms, [read(around(part, l.no, 1))]) }))
+    .sort((a, b) => b.share - a.share)[0];
+  return other && other.share > 0 ? { lines: [...lines, other.no] } : { lines, check: true };
+}
+
+/* The numbers in front of the lines find their way into what is written: "24| …", "Line 10: …", "… (linha 11)", "… (11)". */
+const LINE_NO = /^\s*\d+\s*\||^\s*(?:line|zeile|línea|ligne|linha)\s+\d+\s*[|:]|\s*\((?:lines?|zeilen?|líneas?|lignes?|linhas?|行|줄)\s*\d+(?:\s*[-–,]\s*\d+)*\)/giu;
+
+const written = (v: unknown, line?: unknown): string => {
+  const text = tidy(v).replace(LINE_NO, "").trim();
+  return text.endsWith(`(${line})`) ? text.slice(0, text.lastIndexOf("(")).trim() : text;
+};
+
 /** Lines around the cited one: a sentence often spans two, and a small model is off by one or two. */
 export const around = (part: readonly TranscriptLine[], no: number, reach = 2) => part.filter((l) => Math.abs(l.no - no) <= reach);
 
@@ -253,13 +295,13 @@ export function readPart(reply: string, part: readonly TranscriptLine[]): NotesP
   for (const raw of Array.isArray(json.items) ? json.items : []) {
     if (!raw || typeof raw !== "object") continue;
     const { kind, text, line } = raw as Record<string, unknown>;
-    const said = tidy(text);
+    const said = written(text, line);
     /* The model sometimes answers with the line's number instead of what was said on it. */
     if (said.length < 3 || !/\p{L}/u.test(said) || !KINDS.includes(kind as NoteKind)) continue;
     const lines = sourceLines(said, Number(line), part);
-    if (lines.length) items.push({ kind: kind as NoteKind, text: said, lines });
+    if (lines.length) items.push({ kind: kind as NoteKind, text: said, ...vouched(said, lines, part) });
   }
-  return { summary: tidy(json.summary), items };
+  return { summary: written(json.summary), items };
 }
 
 const POINTS_PER_PAGE = 12;
@@ -270,8 +312,10 @@ export function mergeItems(parts: readonly NotesPart[], durationMs: number, sour
   for (const item of parts.flatMap((p) => p.items)) {
     const said = [...evidenceTerms(item.text)];
     const same = out.find((o) => o.kind === item.kind && said.length > 0 && sameFacts(o.text, item.text, language) && sourceShare(said, [o.text]) >= 0.8 && sourceShare([...evidenceTerms(o.text)], [item.text]) >= 0.6);
-    if (same) same.lines = [...new Set([...same.lines, ...item.lines])];
-    else out.push({ ...item, lines: [...item.lines] });
+    if (same) {
+      same.lines = [...new Set([...same.lines, ...item.lines])];
+      if (!item.check) delete same.check;
+    } else out.push({ ...item, lines: [...item.lines] });
   }
   /* A talk is bounded by the items of its parts; a cap here would keep the first minutes and hide the rest. */
   const room = source === "paper" ? Math.max(6, Math.round((durationMs / PAGE_MS) * POINTS_PER_PAGE)) : Infinity;
@@ -297,20 +341,20 @@ export async function writeNotes(lines: readonly TranscriptLine[], o: WriteNotes
   if (!lines.length) return null;
   const { parts } = planNotes(lines, o.source === "paper" ? PAPER_PART_TOKENS : PART_TOKENS);
   const maxItems = o.source !== "paper" && parts.length > SHORT_TALK_PARTS ? ITEMS_IN_LONG_TALK : ITEMS;
-  const written: NotesPart[] = [...(o.done ?? [])].slice(0, parts.length);
-  for (const part of parts.slice(written.length)) {
+  const parted: NotesPart[] = [...(o.done ?? [])].slice(0, parts.length);
+  for (const part of parts.slice(parted.length)) {
     if (o.signal?.aborted) return null;
     const reply = await o.complete(partMessages(part, o.language, o.source, maxItems), partSchema(part, maxItems), PART_ANSWER_TOKENS);
     if (o.signal?.aborted) return null;
-    written.push(readPart(reply, part));
-    await o.onPart?.(written, parts.length);
+    parted.push(readPart(reply, part));
+    await o.onPart?.(parted, parts.length);
   }
-  const said = written.filter((p) => p.summary || p.items.length);
+  const said = parted.filter((p) => p.summary || p.items.length);
   if (!said.length) return null;
   const json = readJson(await o.complete(finalMessages(said, o.language, o.source), FINAL_SCHEMA, FINAL_ANSWER_TOKENS));
   if (o.signal?.aborted) return null;
   const summary = said.length === 1 && said[0]!.summary ? said[0]!.summary : tidy(json?.summary) || said.map((p) => p.summary).join(" ");
-  return { title: titleOf(tidy(json?.title)), summary, items: mergeItems(written, o.durationMs, o.source, o.language) };
+  return { title: titleOf(tidy(json?.title)), summary, items: mergeItems(parted, o.durationMs, o.source, o.language) };
 }
 
 /** A usable title, or "" to keep the one the recording has. */

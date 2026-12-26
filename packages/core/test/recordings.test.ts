@@ -165,6 +165,32 @@ describe("notes", () => {
     expect(sourceLines("재시험은 12 월 5 일 저녁에 있습니다", 2, talk(["안녕하세요.", "반갑습니다."]))).toEqual([]);
   });
 
+  const told = (text: string, line: number, lines: TranscriptLine[]) => readPart(JSON.stringify({ summary: "", items: [{ kind: "date", text, line }] }), lines).items[0];
+
+  it("shows the line that carries a number the cited one does not, and marks a number that stands nowhere", () => {
+    const letter = talk(["Meadow Power, December 3, 2026.", "Your bill is $184.60.", "Please pay it soon.", "The money goes to our bank.", "A plan is possible.", "Ask for the plan before December 14.", "We close at five."]);
+    expect(told("Ask for a payment plan before December 14, 2026", 6, letter)).toEqual({ kind: "date", text: "Ask for a payment plan before December 14, 2026", lines: [6, 1] });
+    expect(told("Ask for a payment plan before December 14, 2027", 6, letter)).toMatchObject({ lines: [6], check: true });
+    expect(told("Pay the bill of $184.60", 3, letter)).toEqual({ kind: "date", text: "Pay the bill of $184.60", lines: [2] });
+  });
+
+  it("knows a date, an hour and an amount however they are written", () => {
+    const said = talk(["Creatinine was 116 on 14.09.2026.", "Die Prüfung ist um 8 Uhr am 2. Dezember.", "La multa es de 1.840,00 euros.", "The rent is $4,2OO a month."]);
+    for (const [text, line] of [["Creatinine 116, taken on 14/9/2026", 1], ["Prüfung am 2. Dezember um 08:00 Uhr", 2], ["Multa de 1840 euros", 3], ["Rent of $4,200 a month", 4]] as const) expect(told(text, line, said)).toEqual({ kind: "date", text, lines: [line] });
+    expect(told("Prüfung am 2. Dezember um 09:00 Uhr", 2, said)).toMatchObject({ check: true });
+  });
+
+  it("leaves the numbers of the lines out of what is written", () => {
+    for (const text of ["6| Book a blood test.", "Line 6: Book a blood test.", "Book a blood test. (line 6)", "Book a blood test. (6)", "Book a blood test. (Zeilen 5-6)"]) expect(told(text, 6, visit)).toMatchObject({ text: "Book a blood test.", lines: [6] });
+    expect(told("Book a blood test (2)", 6, visit)).toMatchObject({ text: "Book a blood test (2)" });
+  });
+
+  it("takes the mark off a note that another part of the talk bears out", () => {
+    const item = (lines: number[], more = {}) => ({ summary: "", items: [{ kind: "task" as const, text: "Pay 900 euros for the boiler.", lines, ...more }] });
+    expect(mergeItems([item([4], { check: true }), item([90])], 600_000)).toEqual([{ kind: "task", text: "Pay 900 euros for the boiler.", lines: [4, 90] }]);
+    expect(mergeItems([item([4]), item([90], { check: true })], 600_000)[0]!.check).toBeUndefined();
+  });
+
   it("drops an item that is only a line number", () => {
     const part = readPart(JSON.stringify({ summary: "", items: [{ kind: "task", text: "324", line: 6 }, { kind: "task", text: "Book a blood test.", line: 6 }] }), visit);
     expect(part.items.map((i) => i.text)).toEqual(["Book a blood test."]);

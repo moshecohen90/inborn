@@ -68,6 +68,8 @@ export interface NoteItem {
   /** Lines this was taken from, first one first; an item with none is never stored. */
   lines: number[];
   done?: boolean;
+  /** Carries a number its own lines do not: the reader compares the two. */
+  check?: true;
   /** Taken out by the person; kept so that notes written again leave it out too. */
   gone?: boolean;
 }

@@ -41,6 +41,12 @@ class MemoryStore implements RecordingStore {
     await this.patch(id, { transcribedMs: 0, language, stage: "transcribing" });
     this.rows.set(id, { ...this.rows.get(id)!, languageChosen: chosen || undefined });
   };
+  retake: RecordingStore["retake"] = async (id, origin) => {
+    [this.written, this.drafts].forEach((m) => m.delete(id));
+    this.filled = this.filled.map((f) => (f.recordingId === id ? { ...f, items: [], coveredMs: 0, parts: undefined } : f));
+    this.text.set(id, (this.text.get(id) ?? []).map(({ clean, check: _, ...l }) => ({ ...l, text: l.edited && clean ? clean : l.text })));
+    this.rows.set(id, { ...this.rows.get(id)!, origin, correctedAt: undefined });
+  };
   editLine: RecordingStore["editLine"] = async (id, no, text, column = "text", at) => {
     this.text.set(id, this.text.get(id)!.map((l) => (l.no === no ? { ...l, [column]: text, check: undefined, edited: true } : l)));
     if (column === "text") this.rows.set(id, { ...this.rows.get(id)!, correctedAt: at });
@@ -91,7 +97,7 @@ class MemoryStore implements RecordingStore {
 const IDLE: RecorderState = { state: "idle", path: null, durationMs: 0, silenced: false, endedBy: null };
 
 /** A phone in memory: files are lengths, a slice is half a minute, and what is heard names the second it starts at. */
-function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
+function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: boolean } = {}) {
   const store = new MemoryStore();
   const disk = new Map<string, number>();
   let mic: RecorderState = IDLE;
@@ -189,6 +195,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
     },
     writer: {
       model: () => world.model,
+      slow: () => !!over.slow,
       busy: () => world.busy,
       release: async () => void log.push("release"),
       complete: async (m, _s, _n, signal) => {
@@ -507,6 +514,25 @@ describe("RecordingsService", () => {
     expect([...p.disk.keys()]).toEqual([]);
   });
 
+  it("on a slow phone writes notes only when somebody asks, and remembers that they did", async () => {
+    const p = phone({ slow: true });
+    await p.up();
+    p.disk.set("content://visit", 40_000);
+    const id = (await p.service.importAudio("content://visit", "visit.m4a"))!;
+    await p.quiet();
+    expect([p.store.rows.get(id)!.stage, p.world.asked.length]).toEqual(["ready", 0]);
+    p.world.busy = true;
+    await p.service.writeNow(id);
+    await p.service.close();
+    const later = p.make();
+    await later.load();
+    expect([...later.getState().asked]).toEqual([id]);
+    p.world.busy = false;
+    await later.open();
+    await p.quiet(later);
+    expect(p.store.written.has(id)).toBe(true);
+  });
+
   it("reads a thick document in, and writes its notes only when somebody asks", async () => {
     const p = phone();
     await p.up();
@@ -691,6 +717,21 @@ describe("RecordingsService", () => {
     expect(items).toMatchObject([{ text: "One sentence was said", done: true }]);
   });
 
+  it("marks a note whose number was not said there, until the person has compared it", async () => {
+    const p = phone();
+    await p.up();
+    p.world.says = ["The boiler costs 900 euros.", "It comes on Monday."];
+    p.world.answer = async () => JSON.stringify({ title: "Boiler", summary: "S.", items: [{ kind: "point", text: "The boiler costs 950 euros and it comes on Monday", line: 1 }, { kind: "date", text: "It comes on Monday the 14th", line: 2 }] });
+    p.disk.set("content://a", 40_000);
+    const id = await p.service.importAudio("content://a", "a.mp3");
+    await p.quiet();
+    const items = async () => (await p.service.read(id)).notes!.items;
+    const at = (await items()).findIndex((i) => i.kind === "date");
+    expect((await items())[at]).toMatchObject({ check: true, lines: [2] });
+    await p.service.approve(id, (await items())[at]!.id);
+    expect((await items())[at]!.check).toBeUndefined();
+  });
+
   it("starts the notes over when a line is corrected while they are written", async () => {
     const p = phone();
     await p.up();
@@ -747,6 +788,40 @@ describe("RecordingsService", () => {
     expect((await p.service.read(id)).lines[0]).toMatchObject({ clean: "The rent is 950 a month.", check: true });
     expect(p.store.rows.get(id)!.title).toBe("The rent is 950 a month");
     expect(p.world.asked).toEqual([]);
+  });
+
+  it("takes a file from somebody's own recorder as their dictation, and gives it back as a conversation", async () => {
+    const p = phone();
+    await p.up();
+    p.disk.set("content://a", 20_000);
+    p.world.says = ["Um, the tenant pays pays 900, no, sorry, 950 a month."];
+    p.world.answer = async () => NOTES;
+    const id = await p.service.importAudio("content://a", "a.mp3");
+    await p.quiet();
+    expect(p.store.written.has(id)).toBe(true);
+    await p.service.retake(id, "dictation");
+    await p.quiet();
+    expect((await p.service.read(id)).lines[0]).toMatchObject({ clean: "The tenant pays 950 a month.", check: true });
+    expect(p.store.written.has(id)).toBe(false);
+    expect(p.store.rows.get(id)).toMatchObject({ origin: "dictation", title: "The tenant pays 950 a month" });
+    await p.service.correct(id, 1, "The tenant pays 955 a month.");
+    await p.service.retake(id, "mic");
+    await p.quiet();
+    expect(p.store.text.get(id)![0]).toMatchObject({ text: "The tenant pays 955 a month." });
+    expect(p.store.text.get(id)![0]!.clean).toBeUndefined();
+    expect(p.store.written.get(id)!.summary).toBe("The boiler was discussed.");
+  });
+
+  it("cleans a file named a dictation while it is still being heard", async () => {
+    const p = phone({ model: null });
+    await p.up();
+    p.disk.set("content://a", 40_000);
+    p.world.hearMs = 20;
+    p.world.says = ["Um, the tenant pays 900.", "Um, he moved in in May."];
+    const id = await p.service.importAudio("content://a", "a.mp3");
+    await p.service.retake(id, "dictation");
+    await vi.waitFor(() => expect(p.store.rows.get(id)!.stage).toBe("ready"));
+    expect(await clean(p, id)).toEqual(["The tenant pays 900.", "He moved in in May."]);
   });
 
   const SAID = ["The client called about the flat.", "I told her to keep the deposit letter."];

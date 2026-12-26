@@ -16,7 +16,7 @@ export interface CleanLine {
 interface Speech {
   /** Sounds that are never words in this language; "um" is a filler in English and "a" in Portuguese. */
   fillers: RegExp;
-  /** Words that stand twice in a sound sentence: "nous nous voyons", "had had". */
+  /** Words that stand twice in a sound sentence: "nous nous voyons", "moved in in May". */
   twice?: RegExp;
   /** A line that is nothing but a layout command. */
   layout: RegExp;
@@ -30,7 +30,7 @@ const whole = (words: string) => new RegExp(`^(?:${words})$`, "iu");
 const SPEECH: Record<string, Speech> = {
   en: {
     fillers: word(`u+m+|u+h+|uhm+|erm+|${HUM}`),
-    twice: whole("had|that"),
+    twice: whole("had|that|in|on"),
     layout: whole("(?:new|next) (?:line|paragraph)|full stop|period"),
   },
   de: {

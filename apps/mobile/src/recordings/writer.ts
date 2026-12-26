@@ -1,5 +1,6 @@
 import { AppState } from "react-native";
 import { getEngine, loadSession, makeRoom, wasAskedWithin, wasStoppedByGuard } from "../engine";
+import { writesSlowly } from "../vault/device";
 import { getVault } from "../vault/store";
 import { WriterStopped, type Writer } from "./service";
 
@@ -16,6 +17,7 @@ export const phoneWriter: Writer = {
     const id = getVault().activeModel()?.model.id;
     return id && WRITES_NOTES.has(id) ? id : null;
   },
+  slow: writesSlowly,
   busy: () => wasAskedWithin(quietMs()),
   release: makeRoom,
   async complete(messages, schema, maxTokens, signal) {

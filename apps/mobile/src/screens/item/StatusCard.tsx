@@ -40,6 +40,12 @@ export function StatusCard({ status, onRetry, onWrite, onStop }: { status: ItemS
           <Button testID="item-write" title={t("item.status.write")} onPress={onWrite} />
         </Card>
       );
+    case "slow":
+      return (
+        <Card testID="item-status" title={t("item.writer.title")} lines={[t("item.writer.slow"), leave]}>
+          <Button testID="item-write" title={t("item.status.write")} onPress={onWrite} />
+        </Card>
+      );
     case "writer":
       return <WriterCard view={status.view} title={status.form ? t(`form.${status.form}`) : t("item.writer.title")} arriving={t(status.form ? "item.writer.formArriving" : "item.writer.arriving")} />;
   }

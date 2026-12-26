@@ -93,6 +93,11 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
             ) : writes && !isDictated(row) && written?.lines.length ? (
               <SheetItem testID="item-renew" label={t("item.menu.renew")} onPress={act(() => service.renewNotes(id))} />
             ) : null}
+            {paper || row.origin === "sample" ? null : isDictated(row) ? (
+              <SheetItem testID="item-conversation" label={t("item.menu.conversation")} onPress={act(() => service.retake(id, "mic"))} />
+            ) : (
+              <SheetItem testID="item-dictation" label={t("item.menu.dictation")} onPress={act(() => service.retake(id, "dictation"))} />
+            )}
             {row.audio ? <SheetItem testID="item-language" label={t("item.menu.language")} onPress={() => setStage("language")} /> : null}
             {made?.modelId ? <SheetItem testID="item-report" label={t("item.menu.report")} onPress={report} /> : null}
             <SheetItem testID="item-delete" label={t("chats.delete")} danger onPress={() => setStage("delete")} />

@@ -3,8 +3,8 @@
 exports[`the identity and capabilities cards speak in one voice > the texts, per locale 1`] = `
 {
   "de": {
-    "capabilities": "Ich bin Inborn und kann Fragen beantworten, Texte schreiben und überarbeiten, übersetzen und Dinge Schritt für Schritt erklären. Häng ein PDF oder ein Word-Dokument an, dann lese ich es und beantworte Fragen dazu. Das alles passiert auf diesem Telefon.",
-    "identity": "Ich bin Inborn, ein privater Assistent, der auf diesem Telefon läuft. Nichts, was du schreibst oder anhängst, verlässt das Gerät. Ich helfe bei Fragen, beim Schreiben, beim Übersetzen und mit Dokumenten. Gerade antwortet Fast.",
+    "capabilities": "Ich bin Inborn und kann Fragen beantworten, Texte schreiben und überarbeiten, übersetzen und Dinge Schritt für Schritt erklären. Hängen Sie ein PDF oder ein Word-Dokument an, dann lese ich es und beantworte Fragen dazu. Das alles passiert auf diesem Telefon.",
+    "identity": "Ich bin Inborn, ein privater Assistent, der auf diesem Telefon läuft. Nichts, was Sie schreiben oder anhängen, verlässt das Gerät. Ich helfe bei Fragen, beim Schreiben, beim Übersetzen und mit Dokumenten. Gerade antwortet Fast.",
   },
   "en": {
     "capabilities": "I'm Inborn, and I can answer questions, write and edit text, translate, and explain things step by step. Attach a PDF or a Word file and I'll read it and answer about it. All of it happens on this phone.",

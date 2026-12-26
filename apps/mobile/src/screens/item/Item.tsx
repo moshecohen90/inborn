@@ -248,7 +248,7 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
         ) : dictated ? (
           <Transcript key="clean" {...page} lines={clean} marked={marked} onCorrect={(no, text) => learn(service.correct(id, no, text))} onStrike={(no) => service.strike(id, no)} />
         ) : (
-          <Notes {...page} written={written!} onTick={(item, done) => void service.tick(id, item, done)} onDrop={(item) => void service.dropItem(id, item)} />
+          <Notes {...page} written={written!} onTick={(item, done) => void service.tick(id, item, done)} onDrop={(item) => void service.dropItem(id, item)} onRight={(item) => void service.approve(id, item)} />
         )}
       </View>
       {lines.length && writer.kind !== "none" ? (

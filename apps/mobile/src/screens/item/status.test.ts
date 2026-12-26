@@ -9,7 +9,7 @@ const row = (over: Partial<Recording> = {}): Recording => ({ id: "a", title: "Me
 const written = (lines = 1, notes = false): Written => ({ lines: Array.from({ length: lines }, (_, no) => ({ no, startMs: 0, endMs: 1, text: "x" })), notes: notes ? {} : null, draft: null, forms: [], papers: [] }) as unknown as Written;
 type Work = Pick<RecordingsState, "work" | "held" | "asked" | "stopped" | "again">;
 const state = (over: Partial<Work> = {}): Work => ({ work: null, held: new Set(), asked: new Set(), stopped: new Set(), again: null, ...over });
-const READY: WriterView = { kind: "ready" };
+const READY: WriterView = { kind: "ready", slow: false };
 const OFFER: WriterView = { kind: "offer", id: "writer", bytes: 1 };
 const of = (r: Recording, w: Written | null, s = state(), tier: LicenceTier = "free", writer: WriterView = READY) => statusOf(r, w, s, tier, writer)?.kind ?? null;
 
@@ -46,6 +46,13 @@ describe("what an item says about itself", () => {
     expect(statusOf(thick, written(), state(), "free", READY)).toEqual({ kind: "thick", pages: 21 });
     expect(of(thick, written(), state({ asked: new Set(["a"]) }))).toBe("next");
     expect(of({ ...thick, durationMs: 20 * 5000, transcribedMs: 20 * 5000 }, written())).toBe("next");
+  });
+  it("on a slow phone the notes wait until they are asked for", () => {
+    const slow: WriterView = { kind: "ready", slow: true };
+    expect(of(row(), written(), state(), "free", slow)).toBe("slow");
+    expect(of(row(), written(), state({ asked: new Set(["a"]) }), "free", slow)).toBe("next");
+    expect(of(row({ origin: "dictation" }), written(), state(), "free", slow)).toBeNull();
+    expect(of(row({ notesMs: 30 * MIN }), written(1, true), state(), "free", slow)).toBeNull();
   });
   it("offers the writer only while the notes are missing", () => {
     expect(of(row(), written(), state(), "free", OFFER)).toBe("writer");

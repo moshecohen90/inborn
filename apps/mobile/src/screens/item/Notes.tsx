@@ -12,6 +12,7 @@ import type { ItemPlayer } from "../../recordings/player";
 import type { Written } from "../../recordings/service";
 import { useType } from "../../services/type";
 import { placeIn } from "../home/meta";
+import { CheckTag } from "./CheckTag";
 import { Quote } from "./Quote";
 
 const ORDER: readonly NoteKind[] = ["task", "decision", "date", "point"];
@@ -31,12 +32,13 @@ interface Props {
   onLine: (line: TranscriptLine) => void;
   onTick: (itemId: string, done: boolean) => void;
   onDrop: (itemId: string) => void;
+  onRight: (itemId: string) => void;
 }
 
 export const sectionKey = (paper: boolean, kind: NoteKind | "summary"): string => `item.${paper ? "paper" : "section"}.${kind === "summary" ? kind : `${kind}s`}`;
 
 /** What came of it, what to do and by when, each beside the sentence it was taken from. */
-export function Notes({ row, written, player, top, end, onLine, onTick, onDrop }: Props) {
+export function Notes({ row, written, player, top, end, onLine, onTick, onDrop, onRight }: Props) {
   const theme = useTheme();
   const type = useType();
   const maxWidth = useContentMaxWidth();
@@ -109,6 +111,16 @@ export function Notes({ row, written, player, top, end, onLine, onTick, onDrop }
       {items.length || notes?.summary ? <Text style={[type.caption, { color: theme.text3 }]}>{t(paper ? "item.paper.aiNotice" : "item.aiNotice")}</Text> : null}
       {end}
       <Sheet visible={chosen !== null} onClose={() => setChosen(null)} title={items.find((i) => i.id === chosen)?.text} testID="note-menu">
+        {items.find((i) => i.id === chosen)?.check ? (
+          <SheetItem
+            testID="note-right"
+            label={t("item.form.right")}
+            onPress={() => {
+              if (chosen) onRight(chosen);
+              setChosen(null);
+            }}
+          />
+        ) : null}
         <SheetItem
           testID="note-remove"
           label={t("item.removeNote")}
@@ -150,6 +162,7 @@ function Note({ item, lines, player, place, onLine, onTick, onHold }: NoteProps)
         <Pressable accessibilityRole="button" disabled={!first} onPress={() => first && onLine(first)} onLongPress={hold}>
           <Text style={[type.body, { color: done ? theme.text3 : theme.text }, done ? styles.done : null]}>{item.text}</Text>
         </Pressable>
+        {item.check && id ? <CheckTag id={id} onPress={() => onHold(id)} /> : null}
         {lines.map((l) => (
           <PlayedQuote key={l.no} line={l} place={place(l.startMs)} player={player} onLine={onLine} />
         ))}

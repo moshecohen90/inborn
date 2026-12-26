@@ -80,8 +80,8 @@ CREATE TABLE IF NOT EXISTS recording_state (
 export const RECORDING_TABLES = ["recordings", "recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers", "recording_state"] as const;
 const OWNED = ["recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers"] as const;
 
-/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. `words`: what the person taught Inborn to write. `repaired`: the database was rebuilt, so files without a row are taken back in and not swept. */
-export type RecordingStateKey = "gift" | "example" | "words" | "repaired";
+/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. `words`: what the person taught Inborn to write. `repaired`: the database was rebuilt, so files without a row are taken back in and not swept. `asked`: ids whose notes somebody asked for. */
+export type RecordingStateKey = "gift" | "example" | "words" | "repaired" | "asked";
 
 /** Parts of the notes written before an interruption. */
 export interface NotesDraft {
@@ -110,6 +110,8 @@ export interface RecordingStore {
   commitLines(id: string, lines: readonly TranscriptLine[], transcribedMs: number, language: string | null): Promise<void>;
   /** Back to the start, to be written out again in this language; `chosen`: another one was heard before. */
   clearLines(id: string, language: string | null, chosen?: boolean): Promise<void>;
+  /** One person's dictation after all, or a conversation after all: what was written from it goes, and what was put right by hand stays. */
+  retake(id: string, origin: "dictation" | "mic"): Promise<void>;
   /** By hand. In a dictation `clean` is what the person corrects; `text` stays what was heard. */
   editLine(id: string, no: number, text: string, column?: "text" | "clean", at?: number): Promise<void>;
   /** The clean text the worker made; a line somebody corrected meanwhile keeps its correction. */
@@ -282,10 +284,23 @@ export class SqlRecordingStore implements RecordingStore {
 
   async clearLines(id: string, language: string | null, chosen = false): Promise<void> {
     await this.db.batch([
-      ...["recording_lines", "recording_notes", "recording_drafts"].map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })),
-      /* What was asked for stays asked for, and is written again from the new lines. */
-      { sql: "UPDATE recording_forms SET items = '[]', parts = NULL, model_id = NULL, covered_ms = 0, written_at = NULL WHERE recording_id = ?", params: [id] },
+      { sql: "DELETE FROM recording_lines WHERE recording_id = ?", params: [id] },
+      ...this.unwritten(id),
       { sql: "UPDATE recordings SET transcribed_ms = 0, language = ?, language_chosen = ?, stage = 'transcribing', corrected_at = NULL WHERE id = ?", params: [language, chosen ? 1 : 0, id] },
+    ]);
+  }
+
+  /* What was asked for stays asked for, and is written again. */
+  private unwritten = (id: string) => [
+    ...["recording_notes", "recording_drafts"].map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })),
+    { sql: "UPDATE recording_forms SET items = '[]', parts = NULL, model_id = NULL, covered_ms = 0, written_at = NULL WHERE recording_id = ?", params: [id] },
+  ];
+
+  async retake(id: string, origin: "dictation" | "mic"): Promise<void> {
+    await this.db.batch([
+      ...this.unwritten(id),
+      { sql: "UPDATE recording_lines SET text = CASE WHEN edited = 1 AND clean IS NOT NULL THEN clean ELSE text END, clean = NULL, doubt = 0 WHERE recording_id = ?", params: [id] },
+      { sql: "UPDATE recordings SET origin = ?, corrected_at = NULL WHERE id = ?", params: [origin, id] },
     ]);
   }
 

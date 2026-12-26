@@ -21,6 +21,8 @@ export type ItemStatus =
   | { kind: "next" }
   /** A paper too thick to be written up unasked. */
   | { kind: "thick"; pages: number }
+  /** This phone writes for longer than people talk, so it starts when they say so. */
+  | { kind: "slow" }
   /** The text is whole and the file that writes is not on the phone; `form` = what was asked for. */
   | { kind: "writer"; view: Exclude<WriterView, { kind: "ready" }>; form?: FormId };
 
@@ -43,7 +45,10 @@ export function statusOf(row: Recording, written: Written | null, state: Pick<Re
   /* A dictation can be read as soon as it was heard: nothing to wait for but a form. */
   if (isDictated(row)) return due;
   if (row.notesMs !== null && row.notesMs >= row.transcribedMs) return due;
-  if (writer.kind === "ready" && isThick(row) && !state.asked.has(row.id)) return { kind: "thick", pages: Math.round(row.durationMs / PAGE_MS) };
+  if (writer.kind === "ready" && !state.asked.has(row.id)) {
+    if (isThick(row)) return { kind: "thick", pages: Math.round(row.durationMs / PAGE_MS) };
+    if (writer.slow) return { kind: "slow" };
+  }
   if (writer.kind === "ready") return { kind: idle ?? "next" };
   /* A phone that cannot write new notes keeps the ones it has. */
   return writer.kind === "none" && written.notes ? null : { kind: "writer", view: writer };

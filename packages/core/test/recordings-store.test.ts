@@ -115,6 +115,21 @@ describe("SqlRecordingStore", () => {
     expect((await store.search(["500", "euros"])).map((h) => h.line!.no)).toEqual([2]);
   });
 
+  it("becomes a dictation or a conversation without losing what was put right by hand", async () => {
+    const { store } = await open();
+    await store.add(recording("a", 1));
+    await store.commitLines("a", [line(1, "um the tenant paid"), line(2, "Fine.")], 5000, "en");
+    await store.putNotes({ recordingId: "a", summary: "s", items: [], modelId: "writer", coveredMs: 5000, createdAt: 1 });
+    await store.putForm({ recordingId: "a", form: "client", items: [{ id: "x", section: "next", text: "Paid.", lines: [1] }], modelId: "writer", coveredMs: 5000, createdAt: 1 });
+    await store.retake("a", "dictation");
+    expect(await store.get("a")).toMatchObject({ origin: "dictation", notesMs: null, formDue: "client" });
+    expect(await store.notes("a")).toBeNull();
+    await store.putClean("a", [{ no: 1, text: "The tenant paid.", check: true }, { no: 2, text: "Fine." }]);
+    await store.editLine("a", 1, "The tenant paid in May.", "clean");
+    await store.retake("a", "mic");
+    expect(await store.lines("a")).toEqual([{ ...line(1, "The tenant paid in May."), edited: true }, line(2, "Fine.")]);
+  });
+
   it("remembers that the language was named by hand until it is heard afresh", async () => {
     const { store } = await open();
     await store.add(recording("a", 1));

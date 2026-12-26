@@ -82,6 +82,8 @@ export interface RecordingFiles {
 export interface Writer {
   /** Id of the model that writes notes, null while none is installed. */
   model(): string | null;
+  /** Writing takes so long here that it starts only when somebody asks. */
+  slow(): boolean;
   /** Someone waits for a chat answer, or is still in the middle of a conversation. */
   busy(): boolean;
   /** Frees the weights: speech and language models do not fit side by side on most phones. Rejects when aborted. */
@@ -149,7 +151,7 @@ export interface RecordingsState {
   again: { id: string; failed: boolean } | null;
   /** Work on these stopped with an error or was cut by the phone; it starts again when the app comes back to the front. */
   held: ReadonlySet<string>;
-  /** Thick papers whose notes somebody asked for. */
+  /** Notes that would not start on their own (a thick paper, a slow phone) and somebody asked for. */
   asked: ReadonlySet<string>;
   /** The user ended the writing of these; it goes on only when they say so. */
   stopped: ReadonlySet<string>;
@@ -239,12 +241,13 @@ export class RecordingsService {
     const rows = await this.d.store.list();
     const learned = await this.d.store.state("words");
     const gift = await this.d.store.state("gift");
+    const asked = await this.d.store.state("asked");
     this.left = { rows, names };
     /* Asked last: a recording can end while the rows are being read, and nobody listens for that yet. */
     const mic = this.d.mic.state();
     /* The page can be reloaded over a recording that never stopped. */
     const live = rows.find((r) => r.stage === "recording" && r.audio && mic.state !== "idle" && mic.path?.endsWith(r.audio));
-    this.set({ gift, learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
+    this.set({ gift, asked: new Set(asked ? (JSON.parse(asked) as string[]).filter((id) => rows.some((r) => r.id === id)) : []), learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
   }
 
   /** Once per app run, after `load`: interrupted recordings are sealed, orphaned files go, and unfinished work goes on. */
@@ -634,6 +637,9 @@ export class RecordingsService {
 
   dropItem = (id: string, itemId: string): Promise<void> => this.items(id, (all) => all.map((i) => (i.id === itemId ? { ...i, gone: true } : i)));
 
+  /** The person compared the number with what was said. */
+  approve = (id: string, itemId: string): Promise<void> => this.items(id, (all) => all.map(({ check, ...i }) => (check && i.id !== itemId ? { ...i, check } : i)));
+
   private async items(id: string, change: (items: NoteItem[]) => NoteItem[]): Promise<void> {
     const notes = await this.d.store.notes(id);
     if (!notes) return;
@@ -689,6 +695,19 @@ export class RecordingsService {
     this.free(id);
   }
 
+  /** A file from somebody's own recorder is their dictation, and a dictation can turn out to be a conversation. */
+  async retake(id: string, origin: "dictation" | "mic"): Promise<void> {
+    if (this.state.live?.id === id) return;
+    await this.leave(id);
+    await this.d.store.retake(id, origin);
+    const r = await this.d.store.get(id);
+    if (origin === "dictation" && r?.stage === "ready") await this.clean(r);
+    await this.refresh();
+    this.edited();
+    this.free(id);
+    this.pump();
+  }
+
   /** Write it out again, in a language the user picked because the one heard was wrong. */
   async rewrite(id: string, language: string | null): Promise<void> {
     /* Without its audio the text is all there is. */
@@ -725,9 +744,10 @@ export class RecordingsService {
     await this.writeNow(id);
   }
 
-  /** The notes of a paper too thick to be written up unasked. */
+  /** Notes that wait to be asked for; the wish outlives the app, because on a slow phone the writing can too. */
   async writeNow(id: string): Promise<void> {
     this.set({ asked: new Set(this.state.asked).add(id) });
+    await this.d.store.putState("asked", JSON.stringify([...this.state.asked]));
     await this.first(id);
   }
 
@@ -860,7 +880,7 @@ export class RecordingsService {
   /** A dictation is clean the moment it is heard, everything else gets its notes; then the forms somebody asked for. */
   private owesWriting(r: Recording): Pick<Job, "step" | "form"> | null {
     if (r.stage !== "ready" || !r.transcribedMs || this.wordless.has(r.id)) return null;
-    if (!isDictated(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !isThick(r))) return { step: "notes" };
+    if (!isDictated(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !(isThick(r) || this.d.writer.slow()))) return { step: "notes" };
     return r.formDue ? { step: "form", form: r.formDue } : null;
   }
 

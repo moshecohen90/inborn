@@ -2,7 +2,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { formOf, isDictated, UNPLACED, type FormItem, type Recording, type RecordingForm, type TranscriptLine } from "@inborn/core";
-import { radius } from "@inborn/ui";
 import { SheetItem } from "../../components/chat/Sheet";
 import { NotSaved } from "../../components/shell/NotSaved";
 import { RenameField } from "../../components/shell/RenameField";
@@ -81,11 +80,7 @@ export function Document({ row, form, lines, player, top, end, onLine, onEdit }:
                       <Pressable testID={`form-${i.id}`} accessibilityRole="button" accessibilityHint={t("item.form.hint")} onPress={() => first && onLine(first)} onLongPress={() => setChosen(i.id)} style={({ pressed }) => (pressed ? { backgroundColor: theme.surface2 } : null)}>
                         <Text style={[type.body, { color: theme.text }]}>{i.text}</Text>
                       </Pressable>
-                      {i.check ? (
-                        <Pressable testID={`check-${i.id}`} accessibilityRole="button" hitSlop={12} onPress={() => setChosen(i.id)} style={[styles.check, { borderColor: theme.accent }]}>
-                          <Text style={[type.caption, { color: theme.accent }]}>{t("item.form.check")}</Text>
-                        </Pressable>
-                      ) : null}
+                      {i.check ? <CheckTag id={i.id} onPress={() => setChosen(i.id)} /> : null}
                       {quotes(i).map((l) => (
                         <PlayedQuote key={l.no} line={l} place={placeIn(t, row, l.startMs)} player={player} onLine={onLine} />
                       ))}
@@ -124,5 +119,4 @@ const styles = StyleSheet.create({
   notice: { gap: 4 },
   section: { gap: 10 },
   item: { gap: 6 },
-  check: { alignSelf: "flex-start", borderWidth: 1, borderRadius: radius.tag, paddingHorizontal: 6, paddingVertical: 1 },
 });
