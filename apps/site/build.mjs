@@ -406,6 +406,11 @@ const legalLabel = (l, route) => t(l, `ui.legal.${route.slice(1)}`);
 export const TOKENS = ["PRICE", "SIZE_APP", "SIZE_WRITER", "SIZE_EARS_EU", "SIZE_EARS_ASIA", "WRITER_PHONES", "DATE", "BADGES", "IPHONE_LINE", "EXAMPLE", "QR", "LANGUAGE_ROWS", "COMPUTER"];
 
 /** Two locales read a dollar price with a comma; the amount and the currency stay the ones the store charges in the US. */
+/** The same file size as each language writes it: a decimal comma where the language has one, octets in French. */
+const size = (l, text) => {
+  const number = new Intl.NumberFormat(l.code).format(1.5).includes(",") ? text.replace(/(\d)\.(\d)/, "$1,$2") : text;
+  return l.code === "fr" ? number.replace(/([MG])B$/, "$1o") : number;
+};
 const price = (l) => new Intl.NumberFormat(l.code, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol" }).format(Number(FACTS.PRICE_USD));
 
 function badges(l, place) {
@@ -427,11 +432,11 @@ function languageRows(l) {
 function quote(l, s) {
   const facts = {
     PRICE: price(l),
-    SIZE_APP: t(l, "fact.size-app").replace("{{APP_SIZE}}", FACTS.APP_SIZE),
-    SIZE_WRITER: FACTS.SIZE_WRITER,
-    SIZE_EARS_EU: FACTS.SIZE_EARS_EU,
-    SIZE_EARS_ASIA: FACTS.SIZE_EARS_ASIA,
-    WRITER_PHONES: t(l, "fact.writer-phones").replace("{{WRITER_MEMORY}}", FACTS.WRITER_MEMORY),
+    SIZE_APP: t(l, "fact.size-app").replace("{{APP_SIZE}}", size(l, FACTS.APP_SIZE)),
+    SIZE_WRITER: size(l, FACTS.SIZE_WRITER),
+    SIZE_EARS_EU: size(l, FACTS.SIZE_EARS_EU),
+    SIZE_EARS_ASIA: size(l, FACTS.SIZE_EARS_ASIA),
+    WRITER_PHONES: t(l, "fact.writer-phones").replace("{{WRITER_MEMORY}}", size(l, FACTS.WRITER_MEMORY)),
   };
   return s.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => facts[k] ?? m);
 }

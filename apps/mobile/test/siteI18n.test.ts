@@ -231,11 +231,12 @@ describe("the examples and the pages for one profession", () => {
 });
 
 describe("the home page's one script and where the site sends people", () => {
-  it("runs the examples' player on the home page and nothing anywhere else", () => {
+  it("runs the examples' player on the home page, the reader of our mark on its own page and nothing anywhere else", () => {
     for (const l of site.LOCALES) {
       for (const p of PAGES) {
         const scripts = [...pageOf(l, p).matchAll(/<script(?! type="application\/ld\+json")[^>]*>/g)].map((m) => m[0]);
-        if (p === "/index.html") expect(scripts, l.code).toEqual([expect.stringMatching(/^<script src="\/demo\.js\?v=[0-9a-f]+" defer>$/)]);
+        const own = p === "/index.html" ? /^<script src="\/demo\.js\?v=[0-9a-f]+" defer>$/ : p === "/ai-mark.html" ? /^<script src="\/mark\.js\?v=[0-9a-f]+" type="module">$/ : null;
+        if (own) expect(scripts, `${l.code}${p}`).toEqual([expect.stringMatching(own)]);
         else expect(scripts, `${l.code}${p}`).toEqual([]);
       }
     }
