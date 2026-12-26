@@ -26,6 +26,8 @@ export function pageSource(papers: readonly RecordingPaper[], page: number): { p
 
 const LIST_LINE = /^\s*(?:[-*•·–]|\d{1,2}[.)]|[a-z][.)])\s/iu;
 const STOPS = /[.!?…:。！？：]["”’)]?$/u;
+/** "Sehr geehrte Frau Krüger," under the subject line of a letter. */
+const SALUTATION = /^\p{Lu}.*[,:]$/u;
 
 /** The paragraphs of a page. A scan and a PDF end every printed line with a break; only the ones that end a thought are kept. */
 export function paperParagraphs(page: string): string[] {
@@ -45,7 +47,7 @@ export function paperParagraphs(page: string): string[] {
     for (const [i, line] of lines.entries()) {
       const previous = lines[i - 1];
       /* A line that stops well before the margin was ended on purpose: an address, a row of a form, the end of a paragraph. */
-      const ended = previous !== undefined && (LIST_LINE.test(line) || previous.length < width * 0.6 || (STOPS.test(previous) && previous.length < width * 0.85));
+      const ended = previous !== undefined && (LIST_LINE.test(line) || previous.length < width * 0.6 || ((STOPS.test(previous) || (SALUTATION.test(line) && line.length < width * 0.6)) && previous.length < width * 0.85));
       if (!open || ended) {
         if (open) out.push(open);
         open = line;

@@ -31,6 +31,28 @@ describe("tables on a photographed page", () => {
     const letter = all.find((p) => p.name.startsWith("a letter"))!.pieces;
     expect(joinRows(letter).split("\n").filter(Boolean)).toEqual(letter.map((p) => p.text));
   });
+  const read = (text: string) => paperLines([joinRows([{ text: "", x: 0, y: 0, width: 1, height: 0.02 }], text)]).map((l) => l.text);
+  it("closes the blank lines the reader left inside a sentence", () => {
+    expect(read("Dear Ms Carter,\n\nIhave looked over the flat after you moved out. I am\n\nkeeping the deposit of £1,050 for the following:\n\nProfessional cleaning: £720.00\nReplacement blind, bedroom: £330.00\n\nIf you do not agree, please write to me by 30 November\n2026.\n\nYours sincerely,\nPeter Marsh")).toEqual([
+      "Dear Ms Carter,",
+      "I have looked over the flat after you moved out.",
+      "I am keeping the deposit of £1,050 for the following:",
+      "Professional cleaning: £720.00",
+      "Replacement blind, bedroom: £330.00",
+      "If you do not agree, please write to me by 30 November 2026.",
+      "Yours sincerely,",
+      "Peter Marsh",
+    ]);
+  });
+  it("keeps every medicine of a list on its own", () => {
+    const list = ["amlodipine 5 mg once daily", "bisoprolol 2.5 mg once daily", "atorvastatin 20 mg at night"];
+    expect(read(list.join("\n\n"))).toEqual(list);
+    const note = "Please take these medicines until we see you again in the clinic:";
+    expect(read([note, ...list].join("\n\n"))).toEqual([note, ...list]);
+  });
+  it("keeps the subject of a letter apart from the salutation under it", () => {
+    expect(read("Kündigung Ihres Arbeitsverhältnisses\nSehr geehrte Frau Krüger,\n\nhiermit kündigen wir Ihr Arbeitsverhältnis aus\nbetriebsbedingten Gründen fristgerecht zum 28. Februar\n2027.").slice(0, 2)).toEqual(["Kündigung Ihres Arbeitsverhältnisses", "Sehr geehrte Frau Krüger,"]);
+  });
 });
 
 describe("a line on the picture of its page", () => {
