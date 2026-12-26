@@ -7,6 +7,7 @@ import { NotSaved } from "../../components/shell/NotSaved";
 import { RenameField } from "../../components/shell/RenameField";
 import { MonoLabel } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
+import { heldAction } from "../../lib/heldAction";
 import { useSaving } from "../../lib/saving";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
@@ -79,7 +80,7 @@ export function Document({ row, form, lines, player, top, end, onLine, onScroll,
                   const first = byNo.get(i.lines[0] ?? -1);
                   return (
                     <View key={i.id} style={styles.item}>
-                      <Pressable testID={`form-${i.id}`} accessibilityRole="button" accessibilityHint={t("item.form.hint")} onPress={() => first && onLine(first)} onLongPress={() => setChosen(i.id)} style={({ pressed }) => (pressed ? { backgroundColor: theme.surface2 } : null)}>
+                      <Pressable testID={`form-${i.id}`} accessibilityRole="button" accessibilityHint={t("item.form.hint")} onPress={() => first && onLine(first)} onLongPress={() => setChosen(i.id)} {...heldAction(t("item.editLine"), () => setChosen(i.id))} style={({ pressed }) => (pressed ? { backgroundColor: theme.surface2 } : null)}>
                         <Text style={[type.body, { color: theme.text }]}>{i.text}</Text>
                       </Pressable>
                       {i.check ? <CheckTag id={i.id} onPress={() => setChosen(i.id)} /> : null}
@@ -97,7 +98,7 @@ export function Document({ row, form, lines, player, top, end, onLine, onScroll,
       ) : null}
       {end}
       <Sheet visible={!!held} onClose={close} title={writing ? t("item.editLine") : held?.text} testID="form-menu">
-        {held && writing ? <RenameField testID="form-text" multiline value={held.text} onCancel={close} onSave={(text) => write({ text })?.then(close)} /> : null}
+        {held && writing ? <RenameField testID="form-text" multiline of={held.id} value={held.text} onCancel={close} onSave={(text) => write({ text })?.then(close)} /> : null}
         {held && !writing ? (
           <>
             {held.check ? <SheetItem testID="form-right" label={t("item.form.right")} onPress={() => edit({ text: held.text })} /> : null}

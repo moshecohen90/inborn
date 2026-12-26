@@ -9,13 +9,24 @@ import { shape } from "../chat/styles";
 import { NotSaved } from "./NotSaved";
 import { Button } from "./primitives";
 
-/** One line of text with Save and Cancel, for a sheet: a title, a sentence that was heard wrong. `onSave` closes it once the text is written. */
-export function RenameField({ value, label, multiline, onSave, onCancel, testID }: { value: string; label?: string; multiline?: boolean; onSave: (text: string) => unknown; onCancel: () => void; testID: string }) {
+interface Props {
+  value: string;
+  /** Which of several this is about: what was typed for one never comes up for another with the same text. */
+  of?: string | number;
+  label?: string;
+  multiline?: boolean;
+  onSave: (text: string) => unknown;
+  onCancel: () => void;
+  testID: string;
+}
+
+/** One line of text with Save and Cancel, for a sheet: a title, a sentence that was heard wrong. `onSave` closes it once the text is written; closed any other way, what was typed is there again. */
+export function RenameField({ value, of = "", label, multiline, onSave, onCancel, testID }: Props) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
   const drafts = useContext(SheetDrafts);
-  const draft = `${testID} ${value}`;
+  const draft = `${testID} ${of} ${value}`;
   const [text, setText] = useState(() => drafts?.get(draft) ?? value);
   const change = (next: string) => {
     drafts?.set(draft, next);
@@ -26,7 +37,7 @@ export function RenameField({ value, label, multiline, onSave, onCancel, testID 
     onCancel();
   };
   const { failed, save } = useSaving();
-  const submit = () => void (text.trim() && save(() => onSave(text.trim())));
+  const submit = () => void (text.trim() && save(() => onSave(text.trim()), () => drafts?.delete(draft)));
   return (
     <>
       <TextInput

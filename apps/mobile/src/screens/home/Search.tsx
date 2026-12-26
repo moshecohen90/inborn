@@ -36,7 +36,7 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState("");
   const [asking, setAsking] = useState(false);
-  const { hits, words } = useHits(service, query, state.revision);
+  const { hits, words, failed } = useHits(service, query, state.revision);
   const { recordings, live, work } = state;
   const byId = useMemo(() => new Map(recordings.map((r) => [r.id, r])), [recordings]);
   const ids = useMemo(() => recordings.filter((r) => r.id !== live?.id).map((r) => r.id), [recordings, live?.id]);
@@ -46,7 +46,7 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
     return r ? placeIn(t, r, l.startMs) : "";
   };
   const column = { width: "100%", maxWidth, alignSelf: "center" } as const;
-  const empty = !query.trim() ? t("search.start") : hits && !hits.length ? t("chats.noResults") : null;
+  const empty = !query.trim() ? t("search.start") : failed ? t("vault.error.unknown") : hits && !hits.length ? t("chats.noResults") : null;
   return (
     <View testID="search" style={[styles.flex, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
       <Header title={t("chats.search")} />
@@ -103,9 +103,11 @@ interface Hits {
   hits: RecordingHit[] | null;
   /** The words these were found by. */
   words: string;
+  /** The last search did not work. */
+  failed: boolean;
 }
 
-const NO_HITS: Hits = { hits: null, words: "" };
+const NO_HITS: Hits = { hits: null, words: "", failed: false };
 
 /** The list of the last words stays up while the next one is looked for. */
 function useHits(service: RecordingsService, query: string, revision: number): Hits {
@@ -115,8 +117,11 @@ function useHits(service: RecordingsService, query: string, revision: number): H
     if (!words) return setHits(NO_HITS);
     let alive = true;
     service.search(words).then(
-      (hits) => alive && setHits({ hits, words }),
-      (e: unknown) => console.warn("[search]", e),
+      (hits) => alive && setHits({ hits, words, failed: false }),
+      (e: unknown) => {
+        console.warn("[search]", e);
+        if (alive) setHits({ ...NO_HITS, failed: true });
+      },
     );
     return () => {
       alive = false;

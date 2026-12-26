@@ -571,7 +571,7 @@ export class RecordingsService {
    */
   async correct(id: string, no: number, text: string): Promise<LearnedWord | null> {
     const r = this.state.recordings.find((x) => x.id === id);
-    if (!r) return null;
+    if (!r) throw new Error("no such item");
     /* A spoken "new paragraph" can stand inside a line of clean text. */
     const said = isDictated(r) ? text.replace(/[^\S\n]+/g, " ").replace(/\s*\n\s*/g, "\n").trim() : text.replace(/\s+/g, " ").trim();
     if (!said) return null;
@@ -627,7 +627,8 @@ export class RecordingsService {
   async editForm(id: string, form: FormId, itemId: string, change: { section?: string; text?: string } | null): Promise<LearnedWord | null> {
     const f = (await this.d.store.forms(id)).find((x) => x.form === form);
     const item = f?.items.find((i) => i.id === itemId);
-    if (!f || !item) return null;
+    /* Written again meanwhile: what was typed must not look saved. */
+    if (!f || !item) throw new Error("no such sentence");
     const text = change?.text?.replace(/\s+/g, " ").trim();
     if (text !== undefined && !item.text) return this.correct(id, item.lines[0]!, text);
     if (text === "") return null;

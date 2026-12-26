@@ -22,8 +22,7 @@ export function PlayerBar({ player, peaks }: { player: ItemPlayer; peaks: readon
   const share = drag ?? (durationMs ? Math.min(1, positionMs / durationMs) : 0);
   const at = drag === null ? positionMs : drag * durationMs;
   const shareAt = (e: GestureResponderEvent) => (width ? Math.max(0, Math.min(1, e.nativeEvent.locationX / width)) : 0);
-  if (failed) return <Text style={[type.bodySmall, { color: theme.danger }]}>{t("item.player.failed")}</Text>;
-  return (
+  const bar = (
     <View style={[styles.bar, { backgroundColor: theme.surface1, borderColor: theme.border }]}>
       <Pressable testID="item-play" accessibilityRole="button" accessibilityLabel={playing ? t("recorder.pause") : t("item.player.play")} onPress={() => player.toggle()} style={[styles.play, { backgroundColor: theme.ctaFill }]}>
         <Icon name={playing ? "pause" : "play"} size={20} color={theme.ctaText} />
@@ -33,6 +32,7 @@ export function PlayerBar({ player, peaks }: { player: ItemPlayer; peaks: readon
           testID="item-position"
           accessible
           accessibilityRole="adjustable"
+          hitSlop={{ top: 8, bottom: 8 }}
           accessibilityLabel={t("item.player.position", { time: clock(at), total: clock(durationMs) })}
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(e) => player.seek(positionMs + (e.nativeEvent.actionName === "increment" ? STEP_MS : -STEP_MS))}
@@ -61,6 +61,16 @@ export function PlayerBar({ player, peaks }: { player: ItemPlayer; peaks: readon
       <Pressable testID="item-speed" accessibilityRole="button" accessibilityLabel={t("item.player.speed", { speed })} onPress={() => player.nextSpeed()} style={styles.speed}>
         <Text style={[type.mono, { color: theme.text2 }]}>{`${speed}×`}</Text>
       </Pressable>
+    </View>
+  );
+  return (
+    <View style={styles.box}>
+      {bar}
+      {failed ? (
+        <Text accessibilityRole="alert" style={[type.bodySmall, { color: theme.danger }]}>
+          {t("item.player.failed")}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -92,6 +102,7 @@ export function wavePath(peaks: readonly number[], width: number): string {
 }
 
 const styles = StyleSheet.create({
+  box: { gap: 4 },
   bar: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 12, paddingVertical: 10, borderWidth: 1, borderRadius: radius.card },
   play: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: "center", justifyContent: "center" },
   middle: { flex: 1, gap: 2 },

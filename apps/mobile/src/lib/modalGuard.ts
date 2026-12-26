@@ -25,5 +25,5 @@ export function useModalsHeld(locked: boolean): boolean {
   return locked || held;
 }
 
-/** What was typed in a sheet and not saved yet, by the text it started from: a held sheet unmounts its fields. */
+/** What was typed in a sheet and not saved yet, by the text it started from: a sheet that is held or swiped away unmounts its fields. */
 export const SheetDrafts = createContext<Map<string, string> | null>(null);

@@ -126,7 +126,7 @@ describe("F247 · the sealed green means the seal and nothing else (§9.9)", () 
 describe("F250 · no second empty state", () => {
   it("the documents readout gives way to the screen's own empty state", () => {
     const docs = source("screens/documents/DocumentsScreen.tsx");
-    expect(docs).toMatch(/\{state\.documents\.length \? <Text[^>]*>\{t\("documents\.storage"/);
+    expect(docs).toMatch(/\{documents\.length \? <Text[^>]*>\{t\("documents\.storage"/);
     expect(docs).toContain('testID="documents-empty"');
   });
 });

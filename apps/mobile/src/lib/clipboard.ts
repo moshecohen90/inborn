@@ -1,5 +1,6 @@
 import { AppState, Platform } from "react-native";
 import * as Clipboard from "expo-clipboard";
+import { copyPrivately } from "../../modules/secure-screen";
 import { ExpiringClipboard, type Pasteboard } from "./clipboardExpiry";
 
 type WebClipboard = { writeText(t: string): Promise<void>; readText?(): Promise<string> };
@@ -27,7 +28,7 @@ const web: Pasteboard = {
 
 const native: Pasteboard = {
   write: async (t) => {
-    await Clipboard.setStringAsync(t);
+    if (!(await copyPrivately(t))) await Clipboard.setStringAsync(t);
   },
   read: async () => {
     if (AppState.currentState !== "active") return "";

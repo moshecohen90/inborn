@@ -864,6 +864,14 @@ describe("RecordingsService", () => {
     expect((await p.service.sources([id]))[0]!.lines).toHaveLength(1);
   });
 
+  it("says so when the sentence that was corrected is no longer there, so what was typed stays", async () => {
+    const p = phone();
+    p.world.answer = async () => PLACED;
+    const id = await dictate(p, SAID, "attendance");
+    await expect(p.service.editForm(id, "attendance", "gone", { text: "The client rang." })).rejects.toThrow();
+    await expect(p.service.correct("gone", 1, "The client rang.")).rejects.toThrow();
+  });
+
   it("writes one dictation in several forms, writes one again and drops one", async () => {
     const p = phone();
     p.world.answer = async () => PLACED;

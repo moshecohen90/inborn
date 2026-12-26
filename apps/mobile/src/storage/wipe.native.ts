@@ -15,15 +15,17 @@ export interface WipeOptions {
 export interface WipeReport {
   deletedFiles: number;
   keptModels: number;
+  /** What the system would not delete. */
+  leftFiles: number;
 }
 
 /** Emergency wipe (spec §5.7): encrypted DB, every Keychain item (key, passcode) and every file in the app's documents; no recovery. */
 export async function wipe(opts: WipeOptions): Promise<WipeReport> {
-  const report: WipeReport = { deletedFiles: 0, keptModels: 0 };
+  const report: WipeReport = { deletedFiles: 0, keptModels: 0, leftFiles: 0 };
   /* The index's own connection to this file: while it is open expo-sqlite refuses the delete below (F419). */
-  await closeRagStore();
+  await closeRagStore().catch((e: unknown) => console.warn("[wipe] index", e));
   await SQLite.deleteDatabaseAsync(DB_NAME).catch(() => undefined);
-  await wipeSecureItems((item) => SecureStore.deleteItemAsync(item, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }));
+  report.leftFiles += (await wipeSecureItems((item) => SecureStore.deleteItemAsync(item, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }))).length;
   await clearShareInbox().catch((e: unknown) => console.warn("[wipe] shared files", e));
   for (const dir of [new Directory(Paths.document), new Directory(Paths.cache)]) {
     if (!dir.exists) continue;
@@ -38,8 +40,9 @@ export async function wipe(opts: WipeOptions): Promise<WipeReport> {
         if (entry instanceof File) entry.delete();
         else if (entry instanceof Directory) entry.delete();
         report.deletedFiles++;
-      } catch {
-        /* a file held open by the OS; the next launch retries nothing, it is already unreadable without the key */
+      } catch (e: unknown) {
+        report.leftFiles++;
+        console.warn("[wipe] not deleted", e);
       }
     }
   }

@@ -19,7 +19,7 @@ export function Language() {
   return (
     <Screen header={{ back: true, title: t("settings.language.ui") }} testID="language">
       {[...LAUNCH_LOCALES, ...(__DEV__ ? ["pseudo"] : [])].map((tag) => (
-        <Row key={tag} testID={`lang-${tag}`} label={languageName(tag)} sub={tag} value={tag === i18n.language ? "✓" : undefined} onPress={() => choose(tag)} />
+        <Row key={tag} testID={`lang-${tag}`} label={languageName(tag)} sub={tag} value={tag === i18n.language ? "✓" : undefined} selected={tag === i18n.language} onPress={() => choose(tag)} />
       ))}
     </Screen>
   );

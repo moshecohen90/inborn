@@ -28,10 +28,12 @@ export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleS
   const s = { text: st.text, color: { progress: theme.accent, waiting: theme.text3, ready: theme.sealed, attention: theme.accent, paused: theme.text2, error: theme.danger }[st.tone] };
   const canSelect = isSearchable(doc);
   return (
-    <Pressable testID={`doc-row-${doc.id}`} onPress={onPress} style={[styles.row, { backgroundColor: theme.surface1, borderColor: selected ? theme.accent : theme.border }]}>
+    <Pressable testID={`doc-row-${doc.id}`} accessibilityRole="button" onPress={onPress} style={[styles.row, { backgroundColor: theme.surface1, borderColor: selected ? theme.accent : theme.border }]}>
       <Pressable
         testID={`doc-select-${doc.id}`}
         accessibilityRole="checkbox"
+        accessibilityLabel={doc.name}
+        hitSlop={13}
         accessibilityState={{ checked: selected, disabled: !canSelect }}
         onPress={canSelect ? onToggleSelect : undefined}
         style={[styles.check, { borderColor: canSelect ? theme.text2 : theme.border, backgroundColor: selected ? theme.accent : "transparent" }]}
@@ -62,7 +64,7 @@ export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleS
 
 function Action({ label, theme, onPress, testID }: { label: string; theme: Theme; onPress: () => void; testID: string }) {
   return (
-    <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={[styles.action, { borderColor: theme.border, backgroundColor: theme.surface2 }]}>
+    <Pressable testID={testID} accessibilityRole="button" hitSlop={8} onPress={onPress} style={[styles.action, { borderColor: theme.border, backgroundColor: theme.surface2 }]}>
       <Text style={[styles.actionText, { color: theme.text }]}>{label}</Text>
     </Pressable>
   );

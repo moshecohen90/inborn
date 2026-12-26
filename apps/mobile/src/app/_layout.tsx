@@ -117,7 +117,8 @@ function Shell() {
       [router],
     ),
   );
-  const cover = (lock.covered && prefs.lock.enabled && prefs.lock.hideInSwitcher) || (captured && prefs.lock.screenshotProtection);
+  /* Android empties the preview itself; without a lock the cover would only flash behind permission questions there. */
+  const cover = (lock.covered && prefs.lock.hideInSwitcher && (prefs.lock.enabled || Platform.OS === "ios")) || (captured && prefs.lock.screenshotProtection);
   const held = useModalsHeld(lock.locked);
   const guard = useMemo(() => ({ held, cover: cover ? <PrivacyCover captured={captured} /> : null }), [held, cover, captured]);
   const stack = (

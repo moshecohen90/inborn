@@ -8,6 +8,7 @@ import { Button } from "../../components/shell/primitives";
 import { RenameField } from "../../components/shell/RenameField";
 import { Header } from "../../components/shell/Screen";
 import { useKeyboardLift } from "../../lib/keyboard";
+import { SheetDrafts } from "../../lib/modalGuard";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import { openPage, type PagePicture } from "../../recordings/pagePicture";
@@ -15,6 +16,7 @@ import type { RecordingsService, Written } from "../../recordings/service";
 import { useItem } from "../../recordings/useItem";
 import { useType } from "../../services/type";
 import { HeaderButton } from "./HeaderButton";
+import { ReadFailed } from "./ReadFailed";
 import { Zoom } from "./Zoom";
 
 interface Props {
@@ -27,9 +29,22 @@ interface Props {
 /** A page as it was photographed, with one sentence of its text beside it: the way to check a number that was read from paper. */
 export function PageScreen(props: Props) {
   const theme = useTheme();
-  const { service, state, row, written } = useItem(props.id);
+  const insets = useSafeAreaInsets();
+  const { service, state, row, written, failed, retry } = useItem(props.id);
   if (!service || (state && (!row || !isPaper(row)))) return <Redirect href="/" />;
-  if (!row || !written) return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
+  if (!row || !written)
+    return (
+      <View style={[styles.flex, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
+        {row && failed ? (
+          <>
+            <Header title={row.title} />
+            <View style={styles.unread}>
+              <ReadFailed onRetry={retry} />
+            </View>
+          </>
+        ) : null}
+      </View>
+    );
   return <Pages {...props} service={service} row={row} written={written} />;
 }
 
@@ -41,14 +56,15 @@ function Pages({ service, row, written, page: first, line: no }: Props & { servi
   const maxWidth = useContentMaxWidth();
   const { t } = useTranslation();
   const [page, setPage] = useState(first);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<TranscriptLine | null>(null);
+  const [drafts] = useState(() => new Map<string, string>());
   const pages = Math.max(1, Math.round(row.durationMs / PAGE_MS));
   const lines = written.lines.filter((l) => pageAt(l.startMs) === page);
   const line = lines.find((l) => l.no === no) ?? null;
   const { picture, failed } = usePagePicture(service, written, page);
   const { found, looking } = useFound(picture, lines, line);
   const turn = (to: number) => {
-    setEditing(false);
+    setEditing(null);
     setPage(to);
   };
   const state = failed ? t("item.page.failed") : !line || editing ? null : looking ? t("item.page.looking") : found.length ? null : t("item.page.notFound");
@@ -75,16 +91,20 @@ function Pages({ service, row, written, page: first, line: no }: Props & { servi
         <View style={[styles.panel, { borderTopColor: theme.border, paddingBottom: (lift ? 0 : insets.bottom) + 12 }]}>
           <View style={[styles.column, { maxWidth }]}>
             {line && editing ? (
-              <RenameField
-                testID="page-line-text"
-                multiline
-                value={line.text}
-                onCancel={() => setEditing(false)}
-                onSave={async (text) => {
-                  await service.correct(row.id, line.no, text);
-                  setEditing(false);
-                }}
-              />
+              <SheetDrafts.Provider value={drafts}>
+                <RenameField
+                  testID="page-line-text"
+                  multiline
+                  of={editing.no}
+                  value={editing.text}
+                  onCancel={() => setEditing(null)}
+                  onSave={async (text) => {
+                    if (line.no !== editing.no || line.text !== editing.text) throw new Error("the sentence is not there any more");
+                    await service.correct(row.id, line.no, text);
+                    setEditing(null);
+                  }}
+                />
+              </SheetDrafts.Provider>
             ) : line ? (
               <Text testID="page-line" selectable style={[type.body, { color: theme.text }]}>
                 {line.text}
@@ -95,7 +115,7 @@ function Pages({ service, row, written, page: first, line: no }: Props & { servi
                 {state}
               </Text>
             ) : null}
-            {line && !editing ? <Button testID="page-correct" variant="secondary" title={t("item.editLine")} onPress={() => setEditing(true)} /> : null}
+            {line && !editing ? <Button testID="page-correct" variant="secondary" title={t("item.editLine")} onPress={() => setEditing(line)} /> : null}
           </View>
         </View>
       ) : null}
@@ -161,6 +181,7 @@ function useFound(picture: PagePicture | null, lines: TranscriptLine[], line: Tr
 }
 
 const styles = StyleSheet.create({
+  unread: { padding: 16 },
   flex: { flex: 1 },
   waiting: { alignItems: "center", justifyContent: "center" },
   panel: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 12 },

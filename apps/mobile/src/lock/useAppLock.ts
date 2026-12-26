@@ -46,6 +46,7 @@ export function useAppLock({ prefs, onWipe }: Options): AppLock {
   wipeRef.current = onWipe;
   const [attempts] = useState(() => new FailedAttempts({ limit: () => prefsRef.current.wipeAfterFailed, save: writeFailed, show: setFailed, wipe: () => wipeRef.current() }));
   const trying = useRef(false);
+  const asking = useRef(false);
 
   /* Fingerprints can be removed, or a phone code added, while the app is away. */
   const readDevice = useCallback(async () => {
@@ -80,8 +81,8 @@ export function useAppLock({ prefs, onWipe }: Options): AppLock {
         setCovered(false);
         void readDevice();
       } else {
-        // "inactive" also fires for the Face ID sheet and system alerts; only a real background counts as leaving.
-        if (s === "background") backgroundedAt.current ??= Date.now();
+        // "inactive" also fires for the Face ID sheet and system alerts, and Android 10 and older send the app to "background" for the phone's own code screen: neither counts as leaving.
+        if (s === "background" && !asking.current) backgroundedAt.current ??= Date.now();
         setCovered(true);
       }
     };
@@ -101,7 +102,16 @@ export function useAppLock({ prefs, onWipe }: Options): AppLock {
     },
     [attempts],
   );
-  const unlock = useCallback(async (prompt: string, cancel: string) => settle(await authenticate(prompt, cancel)), [settle]);
+  const unlock = useCallback(
+    async (prompt: string, cancel: string) => {
+      asking.current = true;
+      const outcome = await authenticate(prompt, cancel);
+      asking.current = false;
+      if (outcome !== "success" && AppState.currentState === "background") backgroundedAt.current ??= Date.now();
+      return settle(outcome);
+    },
+    [settle],
+  );
   const unlockWithPasscode = useCallback(
     async (code: string) => {
       /* A second code while the first is still being checked is a double tap, not a wrong try. */

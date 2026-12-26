@@ -37,14 +37,18 @@ const readsTraditional = () => [i18next.language, ...getLocales().map((l) => l.l
 
 let opened: Promise<() => Promise<void>> | null = null;
 
-/** The list is there when this resolves; a recording cut off by a crash is repaired after it. */
-export async function openRecordings(): Promise<void> {
-  if (!recorder) return;
+/** The list is there when this resolves true; a recording cut off by a crash is repaired after it. */
+export async function openRecordings(): Promise<boolean> {
+  if (!recorder) return true;
   opened ??= start(recorder);
-  await opened.catch((e: unknown) => {
-    opened = null;
-    console.warn("[recordings] not available", e);
-  });
+  return opened.then(
+    () => true,
+    (e: unknown) => {
+      opened = null;
+      console.warn("[recordings] not available", e);
+      return false;
+    },
+  );
 }
 
 async function start(mic: NonNullable<typeof recorder>): Promise<() => Promise<void>> {

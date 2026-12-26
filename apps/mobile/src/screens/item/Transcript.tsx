@@ -7,6 +7,7 @@ import { NotSaved } from "../../components/shell/NotSaved";
 import { RenameField } from "../../components/shell/RenameField";
 import { MonoLabel } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
+import { heldAction } from "../../lib/heldAction";
 import { listClipping } from "../../lib/listClipping";
 import { useSaving } from "../../lib/saving";
 import { useTheme } from "../../lib/theme";
@@ -52,6 +53,10 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onScr
   const follow = useRef(true);
   const [editing, setEditing] = useState<TranscriptLine | null>(null);
   const { failed, save, forget } = useSaving();
+  /* The text can be written out anew while a sentence is open; its number then stands for another one. */
+  const still = (line: TranscriptLine) => {
+    if (!onCorrect || !lines.some((l) => l.no === line.no && l.text === line.text)) throw new Error("the sentence is not there any more");
+  };
   const close = () => {
     setEditing(null);
     forget();
@@ -123,16 +128,28 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onScr
           <RenameField
             testID="line-text"
             multiline
+            of={editing.no}
             value={editing.text}
             onCancel={close}
             onSave={async (text) => {
+              still(editing);
               await onCorrect?.(editing.no, text);
               close();
             }}
           />
         ) : null}
         {editing && onStrike ? (
-          <SheetItem testID="line-strike" label={t("item.takeOut")} danger onPress={() => void save(() => onStrike(editing.no), close)} />
+          <SheetItem
+            testID="line-strike"
+            label={t("item.takeOut")}
+            danger
+            onPress={() =>
+              void save(() => {
+                still(editing);
+                return onStrike(editing.no);
+              }, close)
+            }
+          />
         ) : null}
         <NotSaved shown={failed} />
       </Sheet>
@@ -171,7 +188,14 @@ const Block = memo(function Block({ block, active, prose, pages, onLine, onEdit 
       ) : null}
       <Text style={[type.body, { color: theme.text }]}>
         {block.lines.map((l) => (
-          <Text key={l.no} testID={`line-${l.no}`} onPress={() => onLine(l)} onLongPress={onEdit && (() => onEdit(l))} style={[prose && l.check ? styles.check : null, l.no === active ? { backgroundColor: theme.surface2, color: theme.accent } : null]}>
+          <Text
+            key={l.no}
+            testID={`line-${l.no}`}
+            onPress={() => onLine(l)}
+            onLongPress={onEdit && (() => onEdit(l))}
+            {...(onEdit && heldAction(t("item.editLine"), () => onEdit(l)))}
+            style={[prose && l.check ? styles.check : null, l.no === active ? { backgroundColor: theme.surface2, color: theme.accent } : null]}
+          >
             {NO_SPACE.test(l.text) || /[。！？]$/u.test(l.text) ? l.text : `${l.text} `}
           </Text>
         ))}

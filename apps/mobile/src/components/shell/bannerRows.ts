@@ -14,6 +14,8 @@ export interface BannerInput {
   device: DeviceState;
   storageFull: boolean;
   repair: RepairOutcome | null;
+  /** Delete everything left something behind. */
+  wipeLeft?: boolean;
   /** The guard paused an answer of the chat on screen (QA F28). */
   pausedHere: boolean;
   delivery: DeliveryState | null;
@@ -21,6 +23,7 @@ export interface BannerInput {
 
 export interface BannerActions {
   dismissRepair(): void;
+  dismissWipe?(): void;
   manageStorage(): void;
   switchToInstant(): void;
   switchBack(): void;
@@ -31,7 +34,7 @@ export interface BannerActions {
 type T = (key: string, params?: Record<string, unknown>) => string;
 
 /** §8.8 system-wide states as rows of the strip under the header; Banners.tsx only draws them. */
-export function bannerRows({ device, storageFull, repair, pausedHere, delivery }: BannerInput, act: BannerActions, t: T): BannerRow[] {
+export function bannerRows({ device, storageFull, repair, wipeLeft, pausedHere, delivery }: BannerInput, act: BannerActions, t: T): BannerRow[] {
   const rows: BannerRow[] = [];
   const rec = device.recommendation;
   /* The database was damaged. The app kept the old file and said so, because a silent recovery reads as "my chats are gone". */
@@ -43,6 +46,7 @@ export function bannerRows({ device, storageFull, repair, pausedHere, delivery }
       text: repair.kind === "started-fresh" ? t("state.dbStartedFresh") : t("state.dbRepaired", { count: repair.lost }),
       action: { label: t("safety.dismiss"), onPress: act.dismissRepair },
     });
+  if (wipeLeft) rows.push({ key: "wipe", tone: "danger", icon: "▲", text: t("wipe.failed"), action: { label: t("safety.dismiss"), onPress: () => act.dismissWipe?.() } });
   if (rec.kind === "storageFull" || storageFull) rows.push({ key: "storage", tone: "amber", icon: "▲", text: t("state.storageFull"), action: { label: t("state.manageStorage"), onPress: act.manageStorage } });
   if (device.thermal === "critical" || (rec.kind === "pause" && rec.reason === "thermal"))
     rows.push({ key: "thermal-critical", tone: "danger", text: t("state.thermalCritical"), action: { label: t("state.continue"), onPress: act.continueGeneration } });

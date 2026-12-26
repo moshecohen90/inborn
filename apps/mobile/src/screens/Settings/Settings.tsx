@@ -7,7 +7,7 @@ import { LOCALE_NAMES, biometricLabel } from "@inborn/i18n";
 import type { ThemeMode } from "@inborn/ui";
 import { useTheme } from "../../services/theme";
 import { useAppServices } from "../../services/AppServices";
-import { canBlockScreenshots } from "../../../modules/secure-screen";
+import { canBlockScreenshots, hidesInRecents } from "../../../modules/secure-screen";
 import { setDeviceStateForPreview } from "../../device/useDeviceState";
 import { idleDeviceState } from "../../device/types";
 import { Screen } from "../../components/shell/Screen";
@@ -46,7 +46,7 @@ export function Settings() {
   const label = biometricLabel(t, lock.kind);
   const copy = lockCopy(t, lock.kind, label);
   const setLock = (patch: Partial<typeof prefs.lock>) => updatePrefs((p) => ({ lock: { ...p.lock, ...patch } }));
-  const rows = securityRows(Platform.OS, prefs.lock.enabled);
+  const rows = securityRows(Platform.OS, prefs.lock.enabled, hidesInRecents());
 
   const runExport = async () => {
     const file = await exportAll(store, { facts: t("export.facts"), personas: t("export.personas") });
@@ -171,7 +171,12 @@ export function Settings() {
 
       <Section title={t("settings.storageSection")}>
         <Row testID="row-storage" label={t("storage.title")} onPress={() => router.push("/settings/storage")} chevron />
-        <Row testID="row-export" label={t("export.all")} sub={exported ?? t("export.allHint")} onPress={() => void runExport()} chevron />
+        <Row testID="row-export" label={t("export.all")} sub={exported ?? t("export.allHint")} onPress={() =>
+          void runExport().catch((e: unknown) => {
+            console.warn("[export]", e);
+            setExported(t("share.sendFailed"));
+          })
+        } chevron />
         <Row testID="row-proof" label={t("proof.title")} onPress={() => router.push("/proof")} chevron />
         <Row testID="row-wipe" label={t("wipe.title")} sub={t("wipe.row")} onPress={() => setWipeOpen(true)} danger chevron />
       </Section>

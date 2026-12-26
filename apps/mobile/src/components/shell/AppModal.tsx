@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Modal, type ModalProps, type NativeSyntheticEvent } from "react-native";
 import { useEarlyEscape } from "../../lib/earlyEscape";
 import { SheetDrafts, useModalGuard } from "../../lib/modalGuard";
@@ -23,9 +23,6 @@ export function AppModal({ attempt, children, ...props }: AppModalProps) {
     },
     [escapeShown, onShow],
   );
-  useEffect(() => {
-    if (!open) drafts.clear();
-  }, [open, drafts]);
   return (
     <Modal key={attempt} {...props} visible={visible} animationType={held ? "none" : props.animationType} onShow={shown}>
       <SheetDrafts.Provider value={drafts}>{children}</SheetDrafts.Provider>

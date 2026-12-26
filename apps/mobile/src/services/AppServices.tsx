@@ -20,9 +20,10 @@ import { getDeviceGuard } from "../device/guard";
 import { openPersistentStorage } from "../storage/persistent";
 import type { PersistenceKind } from "../storage/types";
 import { wipe, type WipeOptions } from "../storage/wipe";
+import { reportWipeLeft } from "../storage/wipeNotice";
 import { getLicence, rekeyLicence, wipeLicence } from "../licence";
 import { useAppLock, type AppLock } from "../lock/useAppLock";
-import { isCaptured, onCapturedChange, setSecure } from "../../modules/secure-screen";
+import { isCaptured, onCapturedChange, setHiddenInRecents, setSecure } from "../../modules/secure-screen";
 import { meterKind, sample, type MeterKind } from "../proof/meterSource";
 import { priorTransfers } from "../proof/webDelivery";
 import { drainTransfers, subscribeTransfers } from "../proof/transfers";
@@ -67,6 +68,9 @@ export interface AppServices {
   store: ChatStore;
   storageKind: PersistenceKind;
   engine: Engine;
+  notOpened: boolean;
+  /** Closes what is half open and tries the storage again. */
+  openAgain(): Promise<void>;
   prefs: Prefs;
   updatePrefs(patch: Partial<Prefs> | ((p: Prefs) => Partial<Prefs>)): void;
   lock: AppLock;
@@ -115,26 +119,30 @@ interface Booted {
   store: ChatStore;
   storageKind: PersistenceKind;
   engine: Engine;
+  /** What is kept on this phone could not be opened; nothing of it was deleted. */
+  notOpened: boolean;
 }
 
 async function boot(prefs: Prefs): Promise<Booted> {
   const tags = getLocales().map((l) => l.languageTag);
-  await Promise.all([initI18n(prefs.locale ?? tags[0] ?? "en", tags, { device: deviceNoun() }), prepareEngine()]);
+  await Promise.all([initI18n(prefs.locale ?? tags[0] ?? "en", tags, { device: deviceNoun() }), prepareEngine().catch((e: unknown) => console.warn("[engine] prepare", e))]);
   startDeviceGuard();
-  await applyBootFloor();
+  await applyBootFloor().catch((e: unknown) => console.warn("[device] boot floor", e));
   let repository: ChatRepository;
   let storageKind: PersistenceKind;
+  let notOpened: boolean;
   try {
     const opened = await openPersistentStorage();
     repository = opened.repository;
     storageKind = opened.kind;
-    await openRecordings();
+    notOpened = !(await openRecordings());
   } catch (e: unknown) {
     console.warn("Encrypted storage unavailable; chats stay in memory for this run.", e);
     repository = new InMemoryChatRepository();
     storageKind = "memory";
+    notOpened = Platform.OS !== "web";
   }
-  return { store: new ChatStore(repository), storageKind, engine: getEngine() };
+  return { store: new ChatStore(repository), storageKind, engine: getEngine(), notOpened };
 }
 
 const bootGate = createBootGate<Booted>();
@@ -216,11 +224,14 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     if (prefs.locale && i18next.isInitialized && i18next.language !== prefs.locale) void i18next.changeLanguage(prefs.locale);
   }, [prefs.locale]);
 
-  // Android: one flag covers both rows; FLAG_SECURE is what blanks the recents thumbnail as well as screenshots.
   useEffect(() => {
     if (Platform.OS !== "android") return;
-    void setSecure(prefs.lock.screenshotProtection || (prefs.lock.enabled && prefs.lock.hideInSwitcher));
-  }, [prefs.lock.screenshotProtection, prefs.lock.enabled, prefs.lock.hideInSwitcher]);
+    setSecure(prefs.lock.screenshotProtection).catch((e: unknown) => console.warn("[screen] screenshots", e));
+  }, [prefs.lock.screenshotProtection]);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    setHiddenInRecents(prefs.lock.hideInSwitcher).catch((e: unknown) => console.warn("[screen] recents", e));
+  }, [prefs.lock.hideInSwitcher]);
 
   useEffect(() => {
     setCaptured(isCaptured());
@@ -341,25 +352,48 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
   const wipeAll = useCallback(async (opts: WipeOptions) => {
     /* A shared file still waiting in line would be taken into the empty app. */
     setArrivals([]);
-    await wipeLicence();
+    let whole = true;
+    /* One thing that will not go never keeps the rest. */
+    const step = async (name: string, work: () => unknown) => {
+      try {
+        await work();
+      } catch (e: unknown) {
+        whole = false;
+        console.warn(`[wipe] ${name}`, e);
+      }
+    };
+    await step("licence", wipeLicence);
     /* Closed first: expo-sqlite refuses to delete a cached open file, and the next boot would be handed the old handle on the unlinked one (QA F15). */
     await bootedRef.current?.store.close().catch((e: unknown) => console.warn("[storage] close before wipe", e));
     await closeRecordings().catch((e: unknown) => console.warn("[recordings] close before wipe", e));
     /* The library's jobs and records go before the files; the index's own connection closes inside wipe() (F419). */
-    await retireLibrary();
-    await wipe(opts);
+    await step("documents", retireLibrary);
+    await step("files", async () => {
+      if ((await wipe(opts)).leftFiles) whole = false;
+    });
     /* The vault and the engine still held the deleted models in memory; the next persist() wrote them back as installed. */
-    await getVault().rescan();
-    await resetEngine();
-    resetLibrary();
+    await step("models", () => getVault().rescan());
+    await step("engine", resetEngine);
+    await step("library", resetLibrary);
     bootGate.next();
-    await lockRef.current?.refresh();
-    deletePrefs();
+    await step("lock", () => lockRef.current?.refresh());
     const fresh = defaultPrefs(Date.now());
-    writePrefsRaw(fresh);
+    await step("settings", () => {
+      deletePrefs();
+      writePrefsRaw(fresh);
+    });
     setPrefs(fresh);
     drafts.clear();
     setActive({ id: null, key: 0 });
+    setBooted(null);
+    setGeneration((g) => g + 1);
+    if (!whole) reportWipeLeft();
+  }, []);
+
+  const openAgain = useCallback(async () => {
+    await bootedRef.current?.store.close().catch((e: unknown) => console.warn("[storage] close before retry", e));
+    await closeRecordings().catch((e: unknown) => console.warn("[recordings] close before retry", e));
+    bootGate.next();
     setBooted(null);
     setGeneration((g) => g + 1);
   }, []);
@@ -437,8 +471,9 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       switchBack: () => getDeviceGuard().switchBack(),
       continueGeneration: () => getDeviceGuard().continueGeneration(),
       wipeAll,
+      openAgain,
     };
-  }, [booted, prefs, updatePrefs, lock, captured, sealState, networkLog, meter, active, arrivals, delivery, wipeAll, chatsVersion]);
+  }, [booted, prefs, updatePrefs, lock, captured, sealState, networkLog, meter, active, arrivals, delivery, wipeAll, openAgain, chatsVersion]);
 
   if (!value) return <>{fallback}</>;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

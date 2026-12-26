@@ -247,6 +247,7 @@ export function Home() {
         {chosen && menu.renaming ? (
           <RenameField
             testID="item-title"
+            of={chosen.id}
             value={chosen.title}
             onCancel={closeMenu}
             onSave={(title) => service.rename(chosen.id, title).then(closeMenu)}

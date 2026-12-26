@@ -35,6 +35,7 @@ import { HeaderButton } from "./HeaderButton";
 import { ItemMenu } from "./Menu";
 import { Notes } from "./Notes";
 import { PlayerBar } from "./PlayerBar";
+import { ReadFailed } from "./ReadFailed";
 import { ShareSheet } from "./ShareSheet";
 import { StatusCard } from "./StatusCard";
 import { Transcript } from "./Transcript";
@@ -46,7 +47,7 @@ import { WordSheet } from "./WordSheet";
 export function ItemScreen({ id, line, spoken }: { id: string; line: number | null; spoken: boolean }) {
   const theme = useTheme();
   const router = useRouter();
-  const { service, state, row, written } = useItem(id);
+  const { service, state, row, written, failed, retry } = useItem(id);
   const live = state?.live?.id === id;
   const gone = !!state && !row;
   useEffect(() => {
@@ -57,7 +58,7 @@ export function ItemScreen({ id, line, spoken }: { id: string; line: number | nu
   }, [live, gone, router]);
   if (!service) return <Redirect href="/" />;
   if (!state || !row || live) return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
-  return <Item service={service} state={state} row={row} written={written} line={line} spoken={spoken} />;
+  return <Item service={service} state={state} row={row} written={written} line={line} spoken={spoken} unread={failed && !written} onReadAgain={retry} />;
 }
 
 interface ItemProps {
@@ -67,9 +68,12 @@ interface ItemProps {
   written: Written | null;
   line: number | null;
   spoken: boolean;
+  /** Nothing of it could be read. */
+  unread: boolean;
+  onReadAgain: () => void;
 }
 
-function Item({ service, state, row, written, line, spoken }: ItemProps) {
+function Item({ service, state, row, written, line, spoken, unread, onReadAgain }: ItemProps) {
   const theme = useTheme();
   const type = useType();
   const insets = useSafeAreaInsets();
@@ -80,6 +84,9 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
   const paper = isPaper(row);
   const dictated = isDictated(row);
   const own = row.origin !== "sample" && !paper;
+  /* The text on the screen is about to be replaced: a correction would land in the new one. */
+  const again = state.again?.id === id ? state.again : null;
+  const fixed = !!again && !again.failed;
   const itemTier = service.tierOf(id);
   const writer = useWriter();
   const listener = useListener(own ? row.language : null);
@@ -178,7 +185,8 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
         )}
       </View>
       {cut ? <Card testID="cut-short" lines={[cut.reason && t(`item.cut.${cut.reason}`, { time: clock(row.durationMs) }), cut.silencedMs >= 1000 && t("item.cut.silenced", { time: clock(cut.silencedMs) })]} /> : null}
-      {state.again?.id === id && state.again.failed ? <Card testID="not-read" lines={[t("item.rewrite.failed")]} /> : null}
+      {unread ? <ReadFailed onRetry={onReadAgain} /> : null}
+      {again?.failed ? <Card testID="not-read" lines={[t("item.rewrite.failed")]} /> : null}
       {status ? <StatusCard status={status} onRetry={() => (row.stage === "recording" ? service.look() : void service.first(id))} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
       {stale && !status ? (
         <Card testID="item-stale" lines={[t("item.stale")]}>
@@ -235,13 +243,13 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
       </View>
       <View style={styles.flex}>
         {!made ? (
-          <Transcript key="spoken" {...page} lines={lines} marked={marked} pages={pages} onUse={stay} onCorrect={dictated ? undefined : (no, text) => service.correct(id, no, text)} />
+          <Transcript key="spoken" {...page} lines={lines} marked={marked} pages={pages} onUse={stay} onCorrect={dictated || fixed ? undefined : (no, text) => service.correct(id, no, text)} />
         ) : form ? (
           <Document key={form.form} {...page} form={form} lines={lines} onEdit={(item, change) => learn(service.editForm(id, form.form, item, change))} />
         ) : dictated ? (
-          <Transcript key="clean" {...page} lines={clean} marked={marked} onCorrect={(no, text) => learn(service.correct(id, no, text))} onStrike={(no) => service.strike(id, no)} />
+          <Transcript key="clean" {...page} lines={clean} marked={marked} onCorrect={fixed ? undefined : (no, text) => learn(service.correct(id, no, text))} onStrike={(no) => service.strike(id, no)} />
         ) : (
-          <Notes {...page} written={written!} onTick={(item, done) => void service.tick(id, item, done)} onDrop={(item) => void service.dropItem(id, item)} onRight={(item) => void service.approve(id, item)} />
+          <Notes {...page} written={written!} onTick={(item, done) => service.tick(id, item, done)} onDrop={(item) => service.dropItem(id, item)} onRight={(item) => service.approve(id, item)} />
         )}
       </View>
       {lines.length && writer.kind !== "none" ? (
@@ -252,7 +260,7 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
         </View>
       ) : null}
       <AskSheet visible={sheet === "ask"} onClose={closeSheet} service={service} ids={ids} scope={paper ? "paper" : "talk"} place={(l) => placeIn(t, row, l.startMs)} onSource={showSource} />
-      <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} />
+      <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} onFailed={() => setSheet("share")} />
       <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} writes={writer.kind === "ready"} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
       <PaperSheet flow={more} visible={sheet === null && !word} />
       <FormsSheet visible={sheet === "forms"} onClose={closeSheet} title={t("form.make")} lead={leadGroup(prefs.dictationForm, forms[0]?.form)} without={forms.map((f) => f.form)} onPick={make} />

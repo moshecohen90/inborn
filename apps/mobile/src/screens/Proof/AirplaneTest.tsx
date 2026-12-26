@@ -227,7 +227,7 @@ function Steps({ traffic, done, footer, second, children }: { traffic: Traffic; 
 const styles = StyleSheet.create({
   step: { flexDirection: "row", alignItems: "center", gap: 12 },
   grow: { flex: 1 },
-  pill: { minHeight: 36, paddingHorizontal: 12, justifyContent: "center", borderWidth: 1, borderRadius: 999 , flexDirection: "row", alignItems: "center", gap: 6 },
+  pill: { minHeight: 48, paddingHorizontal: 12, justifyContent: "center", borderWidth: 1, borderRadius: 999 , flexDirection: "row", alignItems: "center", gap: 6 },
   input: { minHeight: 48, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 14, ...font("sans"), fontSize: 16 },
   answer: { gap: 6, paddingTop: 4 },
   answerHead: { flexDirection: "row", alignItems: "center", gap: 8 },

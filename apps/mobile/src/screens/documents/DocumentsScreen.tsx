@@ -10,9 +10,11 @@ import { writeDevResult } from "../../adapters/devModel";
 import { ocrEngine } from "../../../modules/doc-extract";
 import { DEV_AUTOASK, DEV_AUTOINDEX } from "../../documents/devFlags";
 import { readsPhotos } from "../../documents/extract";
-import { devFileUri, sizeOf } from "../../documents/files";
+import { deleteFile, devFileUri, sizeOf } from "../../documents/files";
 import { listClipping } from "../../lib/listClipping";
+import { afterSheetClose } from "../../lib/sheetHandover";
 import { useContentMaxWidth } from "../../lib/useLayout";
+import { useUndo } from "../../lib/useUndo";
 import { useDocuments } from "../../documents/hooks";
 import { PICK_TYPES, pickedName, sniffPicked } from "../../documents/office";
 import { chooseFile } from "../../documents/chooseFile";
@@ -38,6 +40,8 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
   const insets = useSafeAreaInsets();
   const contentMax = useContentMaxWidth();
   const { library, state } = useDocuments();
+  const { pending, leaving, failed: notDeleted, request, undo } = useUndo((id) => library.remove(id));
+  const documents = state.documents.filter((d) => d.id !== pending && !leaving.includes(d.id));
   const { vault } = useVault();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [details, setDetails] = useState<DocumentRecord | null>(null);
@@ -102,9 +106,14 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
       const picked = await chooseFile(PICK_TYPES);
       if (!picked) return;
       const name = pickedName(picked.uri, picked.name);
-      const kind = sniffPicked(picked.uri, name);
-      if (kind === "image" && !readsPhotos()) return setToast(t("documents.error.unsupported"));
-      await importUri(picked.uri, name);
+      try {
+        const kind = sniffPicked(picked.uri, name);
+        if (kind === "image" && !readsPhotos()) return setToast(t("documents.error.unsupported"));
+        await importUri(picked.uri, name);
+      } finally {
+        /* The iPhone hands over a copy of its own, which nothing else deletes. */
+        if (Platform.OS === "ios") deleteFile(picked.uri);
+      }
     } catch (e: unknown) {
       console.warn("[documents] pick", e);
     }
@@ -143,11 +152,11 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
     });
 
   const askSelected = () => {
-    const docs = state.documents.filter((d) => selected.has(d.id) && isSearchable(d));
+    const docs = documents.filter((d) => selected.has(d.id) && isSearchable(d));
     if (docs.length) setAsk({ docs });
   };
 
-  const totalBytes = state.documents.reduce((n, d) => n + d.bytes, 0);
+  const totalBytes = documents.reduce((n, d) => n + d.bytes, 0);
 
   return (
     <View testID="documents-screen" style={[styles.root, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
@@ -165,8 +174,8 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
         </Pressable>
       </View>
       <BannerSpacer />
-      {state.documents.length ? <Text style={[styles.mono, styles.centered, { color: theme.text3 }]}>{t("documents.storage", { count: state.documents.length, size: formatBytes(totalBytes) })}</Text> : null}
-      {state.documents.length ? null : (
+      {documents.length ? <Text style={[styles.mono, styles.centered, { color: theme.text3 }]}>{t("documents.storage", { count: documents.length, size: formatBytes(totalBytes) })}</Text> : null}
+      {documents.length ? null : (
         <View testID="documents-empty" style={styles.empty}>
           <Text style={[styles.emptyTitle, { color: theme.text }]}>{t("documents.empty.title")}</Text>
           <Text style={[styles.body, styles.centered, { color: theme.text2 }]}>{t("documents.empty.hint")}</Text>
@@ -174,7 +183,7 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
       )}
       <FlatList
         {...listClipping}
-        data={state.documents}
+        data={documents}
         keyExtractor={(d) => d.id}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
@@ -209,6 +218,15 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
         <View style={[styles.toast, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
           <Text style={[styles.body, { color: theme.text }, nameLine(toast)]}>{toast}</Text>
         </View>
+      ) : pending || notDeleted ? (
+        <View testID="undo-toast" style={[styles.toast, styles.undoToast, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
+          <Text style={[styles.body, styles.flex, { color: theme.text }]}>{pending ? t("documents.deleted") : t("vault.error.unknown")}</Text>
+          {pending ? (
+            <Pressable testID="undo" accessibilityRole="button" onPress={undo} style={styles.undo}>
+              <Text style={[styles.btnText, { color: theme.accent }]}>{t("chats.undo")}</Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
       {details ? (
         <DocumentDetails
@@ -219,7 +237,7 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
           onAsk={() => {
             const d = library.document(details.id);
             setDetails(null);
-            if (d) setAsk({ docs: [d] });
+            if (d) afterSheetClose(() => setAsk({ docs: [d] }));
           }}
           onDelete={() => {
             const id = details.id;
@@ -229,7 +247,8 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
               next.delete(id);
               return next;
             });
-            void library.remove(id).then(() => setToast(t("documents.deleted")));
+            setToast(null);
+            request(id);
           }}
         />
       ) : null}
@@ -248,9 +267,10 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  flex: { flex: 1 },
   stack: { flex: 1, width: "100%", alignSelf: "center" },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, height: 44 },
-  headerBtn: { minWidth: 64, height: 44, justifyContent: "center" },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, minHeight: 48 },
+  headerBtn: { minWidth: 64, minHeight: 48, justifyContent: "center" },
   headerBtnText: { ...font("sans"), fontSize: 16 },
   right: { textAlign: "right" },
   title: { ...font("sans", "600"), fontSize: 17, textAlign: "center" },
@@ -263,7 +283,9 @@ const styles = StyleSheet.create({
   empty: { paddingVertical: 32, paddingHorizontal: 24, alignItems: "center", gap: 8 },
   emptyTitle: { ...font("sans", "600"), fontSize: 20 },
   footer: { padding: 12, borderTopWidth: 1, gap: 6 },
-  btn: { height: 44, borderRadius: radius.control, alignItems: "center", justifyContent: "center" },
+  btn: { minHeight: 48, borderRadius: radius.control, alignItems: "center", justifyContent: "center" },
   btnText: { ...font("sans", "600"), fontSize: 16 },
   toast: { position: "absolute", left: 16, right: 16, bottom: 96, padding: 12, borderRadius: radius.card, borderWidth: 1 },
+  undoToast: { flexDirection: "row", alignItems: "center", gap: 12 },
+  undo: { minHeight: 48, justifyContent: "center" },
 });

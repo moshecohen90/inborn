@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { Platform } from "react-native";
 import { useTranslation } from "react-i18next";
 import { assertImportable, detectLanguage, ExtractError, type ExtractFailure } from "@inborn/core";
 import { chooseFile } from "../../documents/chooseFile";
@@ -111,7 +112,13 @@ export function usePaper({ add, from = 0, importAudio }: Options): PaperFlow {
 
   const open = async () => {
     const file = await chooseFile(ITEM_TYPES).catch(() => null);
-    if (file) await take({ uri: file.uri, name: pickedName(file.uri, file.name) });
+    if (!file) return;
+    try {
+      await take({ uri: file.uri, name: pickedName(file.uri, file.name) });
+    } finally {
+      /* The iPhone hands over a copy of its own, which nothing else deletes. */
+      if (Platform.OS === "ios") deleteFile(file.uri);
+    }
   };
 
   const take = async ({ uri, name, mimeType }: PickedFile, folder?: string | null) => {

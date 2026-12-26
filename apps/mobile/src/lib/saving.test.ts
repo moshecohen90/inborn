@@ -43,5 +43,5 @@ const read = (file: string) => readFileSync(join(__dirname, "..", file), "utf8")
 it("no editor of an item lets go of its save", () => {
   for (const f of ["screens/item/Transcript.tsx", "screens/item/Document.tsx", "screens/item/PageScreen.tsx", "screens/item/FolderSheet.tsx", "screens/item/Item.tsx", "screens/home/Home.tsx"])
     expect(read(f), f).not.toMatch(/void service\??\.(correct|strike|editForm|rename|renameFolder|putFolder)\(/);
-  expect(read("components/shell/RenameField.tsx")).toContain("save(() => onSave(text.trim()))");
+  expect(read("components/shell/RenameField.tsx")).toContain("save(() => onSave(text.trim()), ");
 });
