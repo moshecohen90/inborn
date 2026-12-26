@@ -84,11 +84,12 @@ class PhoneEars implements Ears {
 
   /**
    * Parakeet makes about a third of Whisper base's mistakes across a meeting table but does not say which language it
-   * heard, so the small model listens first until the language is settled.
+   * heard, so the small model listens first until the language is settled. Nor can it be told one: where it heard the
+   * wrong language, Whisper writes the one the person chose.
    */
-  async hear(path: string, language: string | null, speech: SpeechSpan[], signal: AbortSignal): Promise<Heard> {
+  async hear(path: string, language: string | null, speech: SpeechSpan[], signal: AbortSignal, chosen = false): Promise<Heard> {
     const parakeet = installed(PARAKEET_ID);
-    if (language && parakeet && PARAKEET_LANGUAGES.has(language)) return { segments: await this.hearParakeet(parakeet, path, signal), speech, language };
+    if (language && !chosen && parakeet && PARAKEET_LANGUAGES.has(language)) return { segments: await this.hearParakeet(parakeet, path, signal), speech, language };
     const heard = await this.hearWhisper(path, language, signal);
     const phone = getLocales().flatMap((l) => l.languageCode ?? []);
     /* Heard again in the phone's language, and left out of the count that settles it (scribe.ts). */

@@ -1,0 +1,212 @@
+{
+"attendance": [
+[
+"Start a new attendance note.",
+"other"
+],
+[
+"Spoke to our client by phone today about her deposit dispute with the landlord.",
+"who_and_when"
+],
+[
+"The landlord offered to return half the deposit.",
+"event"
+],
+[
+"I explained that accepting the offer would settle the whole deposit dispute.",
+"lawyer_explained"
+],
+[
+"The checkout photos show the oven was clean when she left.",
+"paper_or_proof"
+],
+[
+"I'll ask the landlord for a copy of the cleaning invoice.",
+"to_do"
+],
+[
+"She wants the full deposit back.",
+"client_decided"
+],
+[
+"I'll draft a reply for her to approve.",
+"to_do"
+],
+[
+"She's already handed back all the keys.",
+"event"
+],
+[
+"The landlord's offer expires on Friday.",
+"deadline_or_time"
+]
+],
+"client": [
+[
+"Start a new client letter.",
+"other"
+],
+[
+"I'm writing about the unpaid invoice for your design work.",
+"subject"
+],
+[
+"You approved the draft payment reminder when we spoke on Tuesday.",
+"earlier"
+],
+[
+"The company has now offered to pay in two instalments.",
+"news"
+],
+[
+"Please let me know whether you'd accept payment in instalments.",
+"client_must"
+],
+[
+"The original invoice was due at the end of May.",
+"earlier"
+],
+[
+"I'll draft a reply once I hear from you.",
+"we_will"
+],
+[
+"The company still hasn't said when it would make the first payment.",
+"news"
+],
+[
+"I'll ask them to confirm both payment dates in writing.",
+"we_will"
+],
+[
+"Thanks again for bearing with us.",
+"closing_words"
+]
+],
+"visit": [
+[
+"Start a new visit note.",
+"other"
+],
+[
+"Left knee pain since she started running again last week.",
+"complaint"
+],
+[
+"She's been taking ibuprofen on and off since the weekend.",
+"earlier_or_medicine"
+],
+[
+"Squatting reproduced the pain around the kneecap.",
+"measured_or_seen"
+],
+[
+"This looks like patellofemoral pain.",
+"diagnosis"
+],
+[
+"She says going downstairs hurts more than going up.",
+"complaint"
+],
+[
+"I advised her to take a break from running.",
+"treatment"
+],
+[
+"There was no effusion on exam.",
+"measured_or_seen"
+],
+[
+"I showed her two quadriceps exercises to do at home.",
+"treatment"
+],
+[
+"We'll review the knee in two weeks.",
+"next_step"
+]
+],
+"referral": [
+[
+"Start a new referral letter.",
+"other"
+],
+[
+"I'm referring a patient in her late sixties for hearing loss in both ears.",
+"who_and_why"
+],
+[
+"Her daughter noticed her turning the television up over the winter.",
+"course"
+],
+[
+"Both eardrums looked normal on examination.",
+"measured_or_seen"
+],
+[
+"Could you assess her hearing with formal audiometry?",
+"asks_colleague"
+],
+[
+"She's been asking people to repeat themselves more often lately.",
+"course"
+],
+[
+"She had recurrent ear infections as a child.",
+"earlier_or_medicine"
+],
+[
+"There was no wax blocking either ear canal.",
+"measured_or_seen"
+],
+[
+"I'd appreciate your advice on whether hearing aids would help.",
+"asks_colleague"
+],
+[
+"Many thanks for your help with her care.",
+"closing_words"
+]
+],
+"phone": [
+[
+"Open a new telephone note.",
+"other"
+],
+[
+"The patient's daughter rang about her mum's dressing.",
+"who_called"
+],
+[
+"One corner lifted after her shower this morning.",
+"problem"
+],
+[
+"I told her to leave the dressing in place for now.",
+"told_the_caller"
+],
+[
+"She says the pad itself is still dry.",
+"problem"
+],
+[
+"The practice nurse will check it tomorrow morning.",
+"agreed_next"
+],
+[
+"I advised her to keep the dressing dry until the appointment.",
+"told_the_caller"
+],
+[
+"Her mum hasn't noticed any new pain around the cut.",
+"problem"
+],
+[
+"Her daughter will bring her to the appointment tomorrow.",
+"agreed_next"
+],
+[
+"I asked her to ring back today if redness starts spreading.",
+"when_to_call"
+]
+]
+}

@@ -854,8 +854,6 @@
   "item.status.write": "ノートを書く",
   "home.form": "口述のまとめ方：{form}",
   "home.formTitle": "口述のまとめ方",
-  "home.meta.tidying": "文章を整えています",
-  "item.status.tidying": "文章を整えています · {percent}%",
   "item.status.form": "{form} · {percent}%",
   "item.writer.formArriving": "ファイルが届いたら、作成します。",
   "item.clean.check": "下線のある行を、録音と照らし合わせてください。",

@@ -20,6 +20,8 @@ export interface Recording {
   stage: RecordingStage;
   /** ISO 639-1; null until heard or chosen. */
   language: string | null;
+  /** The person said so after another one was heard. */
+  languageChosen?: true;
   /** Audio up to here has been transcribed; a run resumes from it. */
   transcribedMs: number;
   /** Peaks 0..1 for the waveform. */
@@ -28,8 +30,6 @@ export interface Recording {
   notesMs: number | null;
   /** To-dos not ticked yet; read and stored like `notesMs`. */
   openTasks: number;
-  /** A dictation with lines nobody has put into clean text yet. */
-  untidy: boolean;
   /** A form that was asked for and not written, or written from less of the recording than there is now. */
   formDue: FormId | null;
   /** The forms it is written in, first one first. */
@@ -51,10 +51,12 @@ export interface TranscriptLine {
   text: string;
   /** In a dictation: the line as it should read on paper, "" when it leaves no trace there. Missing until it was looked at. */
   clean?: string;
-  /** The speaker corrected themselves here: worth a look before it is filed. */
+  /** The speaker took something back here, or a word may have been punctuation: worth a look before it is filed. */
   check?: true;
   /** Put right by hand: `clean` in a dictation, where `text` stays what was heard. */
   edited?: boolean;
+  /** In a clean text: the speaker asked for a new paragraph before it. */
+  begins?: true;
 }
 
 export type NoteKind = "point" | "decision" | "task" | "date";

@@ -4,7 +4,7 @@ import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Icon, MIN_TOUCH } from "@inborn/ui";
-import { clock, formOf, FORMS, isDictated, isPaper, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type LearnedWord, type Recording, type TranscriptLine } from "@inborn/core";
+import { cleanLines, clock, formOf, FORMS, isDictated, isPaper, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type LearnedWord, type Recording, type TranscriptLine } from "@inborn/core";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Button, Segmented } from "../../components/shell/primitives";
@@ -38,7 +38,6 @@ import { Notes } from "./Notes";
 import { PlayerBar } from "./PlayerBar";
 import { ShareSheet } from "./ShareSheet";
 import { StatusCard } from "./StatusCard";
-import { cleanLines } from "./textBlocks";
 import { Transcript } from "./Transcript";
 import { lockedMinutes, statusOf } from "./status";
 import { WordSheet } from "./WordSheet";
@@ -154,7 +153,7 @@ function Item({ service, state, row, written, line, spoken }: ItemProps) {
   /* Sharing, writing again and deleting are about what is on the screen. */
   const shownForm = made ? form : null;
   const base = t(dictated ? "form.clean" : "item.notes");
-  const clean = useMemo(() => (dictated ? cleanLines(lines) : lines), [dictated, lines]);
+  const clean = useMemo(() => (dictated ? cleanLines(lines, row.language) : lines), [dictated, lines, row.language]);
   const status = statusOf(row, written, state, itemTier, writer);
   /* What the model wrote does not follow a correction by itself; a dictation shows the corrected sentences themselves. */
   const writtenAt = made && !dictated ? (form ? form.writtenAt : written?.notes?.createdAt) : undefined;

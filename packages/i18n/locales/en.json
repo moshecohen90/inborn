@@ -854,8 +854,6 @@
   "item.status.write": "Write the notes",
   "home.form": "Dictations are written as: {form}",
   "home.formTitle": "Write my dictations as",
-  "home.meta.tidying": "Tidying the text",
-  "item.status.tidying": "Tidying the text · {percent}%",
   "item.status.form": "{form} · {percent}%",
   "item.writer.formArriving": "It is written once the file is here.",
   "item.clean.check": "Check the underlined lines against the recording.",

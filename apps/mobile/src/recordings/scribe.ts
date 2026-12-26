@@ -18,8 +18,8 @@ export interface Heard {
 export interface Ears {
   /** Speech in a slice; empty when nobody spoke. */
   speech(path: string): Promise<SpeechSpan[]>;
-  /** Rejects soon after `signal` aborts. */
-  hear(path: string, language: string | null, speech: SpeechSpan[], signal: AbortSignal): Promise<Heard>;
+  /** Rejects soon after `signal` aborts. `chosen`: the person named the language, against what was heard before. */
+  hear(path: string, language: string | null, speech: SpeechSpan[], signal: AbortSignal, chosen?: boolean): Promise<Heard>;
 }
 
 export interface Slice {
@@ -29,7 +29,7 @@ export interface Slice {
 }
 
 export interface ScribeOptions {
-  recording: Pick<Recording, "id" | "transcribedMs" | "language">;
+  recording: Pick<Recording, "id" | "transcribedMs" | "language" | "languageChosen">;
   store: Pick<RecordingStore, "commitLines" | "lastLine">;
   ears: Ears;
   /** The next stretch of audio, or null when there is not enough of it yet (live) or none left. */
@@ -69,7 +69,7 @@ export async function transcribe(o: ScribeOptions): Promise<number> {
     }
     const speech = slice.peakDb < SILENT_PEAK_DB ? [] : await o.ears.speech(slice.path);
     if (o.signal.aborted) break;
-    const heard = speech.length ? await o.ears.hear(slice.path, language, speech, o.signal) : null;
+    const heard = speech.length ? await o.ears.hear(slice.path, language, speech, o.signal, o.recording.languageChosen) : null;
     if (o.signal.aborted) break;
     if (heard?.language && !language) {
       same = heard.language === guess ? same + 1 : 1;

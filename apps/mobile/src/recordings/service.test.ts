@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isDictated, type FormId, type NewRecording, type NotesDraft, type Recording, type RecordingForm, type RecordingNotes, type RecordingPaper, type RecordingStore, type TranscriptLine } from "@inborn/core";
+import { type FormId, type NewRecording, type NotesDraft, type Recording, type RecordingForm, type RecordingNotes, type RecordingPaper, type RecordingStore, type TranscriptLine } from "@inborn/core";
 import type { AudioSlice, RecorderState } from "../../modules/recorder";
 import type { Heard } from "./scribe";
 import { RecordingsService, WriterStopped, type Example, type RecordingsDeps } from "./service";
@@ -19,13 +19,12 @@ class MemoryStore implements RecordingStore {
   get = async (id: string) => (this.rows.has(id) ? this.shown(this.rows.get(id)!) : null);
   private shown = (r: Recording): Recording => ({
     ...r,
-    untidy: isDictated(r) && (this.text.get(r.id) ?? []).some((l) => l.clean === undefined),
     formDue: this.filled.find((f) => f.recordingId === r.id && f.coveredMs < r.transcribedMs)?.form ?? null,
     forms: this.filled.filter((f) => f.recordingId === r.id && f.coveredMs > 0).map((f) => f.form),
     notesMs: this.written.get(r.id)?.coveredMs ?? null,
     openTasks: this.written.get(r.id)?.items.filter((i) => i.kind === "task" && !i.done && !i.gone).length ?? 0,
   });
-  add = async (r: NewRecording) => void this.rows.set(r.id, { ...r, notesMs: null, openTasks: 0, untidy: false, formDue: null, forms: [] });
+  add = async (r: NewRecording) => void this.rows.set(r.id, { ...r, notesMs: null, openTasks: 0, formDue: null, forms: [] });
   patch: RecordingStore["patch"] = async (id, p) => void (this.rows.has(id) && this.rows.set(id, { ...this.rows.get(id)!, ...p }));
   remove = async (id: string) => void [this.rows, this.text, this.written, this.drafts].forEach((m) => m.delete(id));
   lines = async (id: string) => this.text.get(id) ?? [];
@@ -36,10 +35,11 @@ class MemoryStore implements RecordingStore {
     this.text.set(id, [...(this.text.get(id) ?? []), ...lines]);
     this.rows.set(id, { ...r, transcribedMs, language: r.language ?? language });
   };
-  clearLines: RecordingStore["clearLines"] = async (id, language) => {
+  clearLines: RecordingStore["clearLines"] = async (id, language, chosen) => {
     [this.text, this.written, this.drafts].forEach((m) => m.delete(id));
     this.filled = this.filled.map((f) => (f.recordingId === id ? { ...f, items: [], coveredMs: 0, parts: undefined } : f));
     await this.patch(id, { transcribedMs: 0, language, stage: "transcribing" });
+    this.rows.set(id, { ...this.rows.get(id)!, languageChosen: chosen || undefined });
   };
   editLine: RecordingStore["editLine"] = async (id, no, text, column = "text", at) => {
     this.text.set(id, this.text.get(id)!.map((l) => (l.no === no ? { ...l, [column]: text, check: undefined, edited: true } : l)));
@@ -97,7 +97,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
   let mic: RecorderState = IDLE;
   let listen: Parameters<RecordingsDeps["onMic"]>[0] | null = null;
   const log: string[] = [];
-  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, says: null as string[] | null, asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
+  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, says: null as string[] | null, asked: [] as string[], chosen: [] as boolean[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
   const deps: RecordingsDeps = {
     store,
     mic: {
@@ -156,7 +156,8 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
     },
     ears: {
       speech: async () => [{ startMs: 0, endMs: 5000 }],
-      hear: async (_p, language, speech, signal): Promise<Heard> => {
+      hear: async (_p, language, speech, signal, chosen): Promise<Heard> => {
+        world.chosen.push(!!chosen);
         world.loadedEars = true;
         world.hearing++;
         await after(signal, world.hearMs);
@@ -447,6 +448,28 @@ describe("RecordingsService", () => {
     expect(p.store.text.get(id)).toHaveLength(3);
   });
 
+  it("tells the ears when a language was named against the one they heard, and only then", async () => {
+    const p = phone({ model: null });
+    await p.up();
+    p.disk.set("content://a", 40_000);
+    const id = await p.service.importAudio("content://a", "a.mp3");
+    await p.quiet();
+    await p.service.rewrite(id, "en");
+    await p.quiet();
+    await p.service.rewrite(id, "de");
+    await p.quiet();
+    expect(p.world.chosen).toEqual([false, false, false, false, true, true]);
+  });
+
+  it("keeps the gift when the file could not be taken in", async () => {
+    const p = phone();
+    await p.up();
+    p.disk.set("content://a", 40 * MIN);
+    p.world.unreadable.add("content://a");
+    await expect(p.service.importAudio("content://a", "a.mp3")).rejects.toThrow();
+    expect([p.service.getState().gift, p.store.facts.get("gift")]).toEqual([null, undefined]);
+  });
+
   it("gives the first long recording whole, and no second one after it was deleted", async () => {
     const p = phone();
     await p.up();
@@ -718,17 +741,12 @@ describe("RecordingsService", () => {
     }
   });
 
-  it("has a correction put right by the model, and says which line to check until then", async () => {
+  it("puts a correction right at once, without a language model, and says which line to check", async () => {
     const p = phone({ model: null });
     const id = await dictate(p, ["The rent is 900, no, sorry, 950 a month."]);
-    expect((await p.service.read(id)).lines[0]).toMatchObject({ check: true });
-    p.world.answer = async () => JSON.stringify({ 1: "The rent is 950 a month." });
-    p.world.model = "writer";
-    p.service.poke();
-    await vi.waitFor(async () => expect(await clean(p, id)).toEqual(["The rent is 950 a month."]));
-    await p.quiet();
+    expect((await p.service.read(id)).lines[0]).toMatchObject({ clean: "The rent is 950 a month.", check: true });
     expect(p.store.rows.get(id)!.title).toBe("The rent is 950 a month");
-    expect(p.world.asked).toHaveLength(1);
+    expect(p.world.asked).toEqual([]);
   });
 
   const SAID = ["The client called about the flat.", "I told her to keep the deposit letter."];
@@ -927,7 +945,7 @@ describe("RecordingsService", () => {
     ];
     await p.service.addExamples(examples);
     const rows = p.service.getState().recordings;
-    expect(rows).toMatchObject([{ origin: "sample", title: "Knee pain", forms: ["visit"] }, { origin: "sample", title: "Harbour Street", stage: "ready", forms: ["attendance"], formDue: null, untidy: false }]);
+    expect(rows).toMatchObject([{ origin: "sample", title: "Knee pain", forms: ["visit"] }, { origin: "sample", title: "Harbour Street", stage: "ready", forms: ["attendance"], formDue: null }]);
     expect((await p.service.read(rows[1]!.id)).forms[0]!.items).toMatchObject([{ section: "facts", text: "The client called." }]);
     for (const r of rows) await p.service.remove(r.id);
     await p.service.addExamples(examples);

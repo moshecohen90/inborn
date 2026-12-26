@@ -14,8 +14,6 @@ export type ItemStatus =
   | { kind: "stopped" }
   | { kind: "silent" }
   | { kind: "writing"; percent: number; slow: boolean }
-  /** The words of a dictation are being cleaned up. */
-  | { kind: "tidying"; percent: number }
   | { kind: "form"; form: FormId; percent: number; slow: boolean }
   /** The form was asked for and its turn has not come yet. */
   | { kind: "formNext"; form: FormId }
@@ -36,15 +34,14 @@ export function statusOf(row: Recording, written: Written | null, state: Pick<Re
   if (work?.id === row.id) {
     const percent = Math.min(99, Math.floor(work.share * 100));
     if (work.step === "form" && work.form) return { kind: "form", form: work.form, percent, slow: !!work.slow };
-    if (work.step === "tidy") return { kind: "tidying", percent };
     return work.step === "notes" ? { kind: "writing", percent, slow: !!work.slow } : { kind: "transcribing", percent };
   }
   if (row.audio && (row.stage === "transcribing" || row.transcribedMs < allowance(tier, row.durationMs).writtenMs)) return { kind: idle ?? "waiting" };
   if (!written) return null;
   if (!written.lines.length) return { kind: "silent" };
   const due = row.formDue ? formStatus(row.formDue, writer, idle) : null;
-  /* The words of a dictation can be read before they are tidied: nothing to wait for but a form. */
-  if (isDictated(row)) return due ?? (row.untidy && idle === "stopped" ? { kind: idle } : null);
+  /* A dictation can be read as soon as it was heard: nothing to wait for but a form. */
+  if (isDictated(row)) return due;
   if (row.notesMs !== null && row.notesMs >= row.transcribedMs) return due;
   if (writer.kind === "ready" && isThick(row) && !state.asked.has(row.id)) return { kind: "thick", pages: Math.round(row.durationMs / PAGE_MS) };
   if (writer.kind === "ready") return { kind: idle ?? "next" };

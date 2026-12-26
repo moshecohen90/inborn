@@ -30,6 +30,6 @@ export function useItem(id: string): OpenItem {
     return () => {
       alive = false;
     };
-  }, [service, id, row?.stage, row?.transcribedMs, row?.notesMs, row?.durationMs, row?.untidy, row?.formDue, row?.forms.join(), work?.step, work?.form, work?.share, state?.revision]);
+  }, [service, id, row?.stage, row?.transcribedMs, row?.notesMs, row?.durationMs, row?.formDue, row?.forms.join(), work?.step, work?.form, work?.share, state?.revision]);
   return { service, state, row, written };
 }

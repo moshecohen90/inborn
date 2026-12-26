@@ -1,0 +1,212 @@
+{
+"attendance": [
+[
+"Reçu le client ce matin pour le litige avec son garagiste.",
+"who_and_when"
+],
+[
+"Le garage lui a rendu la voiture vendredi.",
+"event"
+],
+[
+"Je lui avais conseillé de demander un devis écrit avant les travaux.",
+"lawyer_explained"
+],
+[
+"La facture mentionne le remplacement de deux pièces.",
+"paper_or_proof"
+],
+[
+"Je vais demander au garage le détail des heures facturées.",
+"to_do"
+],
+[
+"Le client préfère qu’on trouve un accord avec le garage.",
+"client_decided"
+],
+[
+"Il m’enverra ses échanges de SMS avec le garagiste.",
+"to_do"
+],
+[
+"Le garagiste a reconnu avoir dépassé le devis.",
+"event"
+],
+[
+"Temps passé sur cet entretien, vingt minutes.",
+"deadline_or_time"
+],
+[
+"Tu peux arrêter la dictée.",
+"other"
+]
+],
+"client": [
+[
+"Je vous écris au sujet de la succession de votre père.",
+"subject"
+],
+[
+"Nous avions déjà transmis l’acte de notoriété à la banque.",
+"earlier"
+],
+[
+"Merci de me confirmer votre adresse postale actuelle.",
+"client_must"
+],
+[
+"La banque vient de nous adresser le relevé du compte courant.",
+"news"
+],
+[
+"Je transmettrai ce relevé au notaire.",
+"we_will"
+],
+[
+"Vous aviez choisi de conserver les titres.",
+"earlier"
+],
+[
+"Il manque encore le relevé du compte-titres.",
+"news"
+],
+[
+"Pouvez-vous me renvoyer le dernier relevé du compte-titres que vous avez ?",
+"client_must"
+],
+[
+"Laisse une ligne blanche ici.",
+"other"
+],
+[
+"Je vous souhaite une bonne journée.",
+"closing_words"
+]
+],
+"visit": [
+[
+"Plaques qui démangent sur les mains depuis une semaine.",
+"complaint"
+],
+[
+"Elle applique déjà un émollient tous les soirs depuis lundi.",
+"earlier_or_medicine"
+],
+[
+"Plaques sèches sur le dos des deux mains.",
+"measured_or_seen"
+],
+[
+"Aspect compatible avec un eczéma des mains.",
+"diagnosis"
+],
+[
+"Je lui prescris un dermocorticoïde à appliquer sur les plaques.",
+"treatment"
+],
+[
+"Pas de fissure ni de suintement à l’examen.",
+"measured_or_seen"
+],
+[
+"À revoir dans deux semaines si les plaques persistent.",
+"next_step"
+],
+[
+"Les démangeaisons la réveillent la nuit.",
+"complaint"
+],
+[
+"Je lui conseille de mettre des gants pour faire la vaisselle.",
+"treatment"
+],
+[
+"Tu peux passer au dossier suivant.",
+"other"
+]
+],
+"referral": [
+[
+"Ouvre un nouveau courrier médical.",
+"other"
+],
+[
+"Je vous adresse cette patiente pour une douleur persistante de l’épaule droite.",
+"who_and_why"
+],
+[
+"La douleur a commencé après avoir repeint son salon.",
+"course"
+],
+[
+"Pourriez-vous examiner la coiffe des rotateurs ?",
+"asks_colleague"
+],
+[
+"L’élévation active est limitée par la douleur.",
+"measured_or_seen"
+],
+[
+"Elle prend du paracétamol depuis une semaine.",
+"earlier_or_medicine"
+],
+[
+"Depuis quinze jours, la douleur la réveille la nuit.",
+"course"
+],
+[
+"Pas de calcification sur les radiographies.",
+"measured_or_seen"
+],
+[
+"Une échographie vous paraît-elle utile à ce stade ?",
+"asks_colleague"
+],
+[
+"Je vous remercie par avance pour votre aide.",
+"closing_words"
+]
+],
+"phone": [
+[
+"Ouvre une nouvelle note d’appel.",
+"other"
+],
+[
+"Appel de la mère au sujet de sa fille.",
+"who_called"
+],
+[
+"Sa fille n’a pas eu de selles depuis dimanche.",
+"problem"
+],
+[
+"J’ai conseillé à la mère de lui proposer régulièrement à boire.",
+"told_the_caller"
+],
+[
+"Sa fille se plaint surtout quand elle essaie d’aller à la selle.",
+"problem"
+],
+[
+"La mère me rappellera demain matin pour faire le point.",
+"agreed_next"
+],
+[
+"Sa fille mange comme d’habitude, d’après elle.",
+"problem"
+],
+[
+"Je lui ai conseillé de laisser sa fille prendre son temps aux toilettes.",
+"told_the_caller"
+],
+[
+"Je transmets le compte rendu de l’appel à son médecin.",
+"agreed_next"
+],
+[
+"Je lui ai dit de rappeler plus tôt si sa fille vomit.",
+"when_to_call"
+]
+]
+}

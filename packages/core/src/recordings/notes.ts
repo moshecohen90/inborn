@@ -2,7 +2,7 @@ import { languageNameOf } from "../chat/detectLanguage";
 import type { Message } from "../llm/types";
 import { Bm25Index } from "../rag/bm25";
 import { evidenceTerms, mainScript, sourceShare } from "../rag/citations";
-import { estimateTokens } from "../rag/tokens";
+import { clipToTokens, estimateTokens } from "../rag/tokens";
 import { numbersOf, sameFacts } from "./facts";
 import { PAGE_MS } from "./paper";
 import { CJK } from "./transcript";
@@ -129,10 +129,12 @@ export function partMessages(part: readonly TranscriptLine[], language: string |
 
 /** Title and summary of the whole, written from the parts. */
 export function finalMessages(parts: readonly NotesPart[], language: string | null, source: NotesSource = "talk"): Message[] {
-  let room = FINAL_TOKENS;
-  const fits = (text: string) => (room -= estimateTokens(text) + 4) >= 0;
-  /* Every part's summary comes before any part's details, so the end of a long document is still heard. */
-  const summaries = parts.map((p) => (fits(p.summary) ? p.summary : ""));
+  const cost = (text: string) => estimateTokens(text) + 4;
+  /* Every part's summary comes before any part's details, and a very long one shortens them all: the end is heard as well as the beginning. */
+  const each = parts.reduce((sum, p) => sum + cost(p.summary), 0) > FINAL_TOKENS ? Math.floor(FINAL_TOKENS / parts.length) - 4 : null;
+  const summaries = parts.map((p) => (each === null ? p.summary : clipToTokens(p.summary, each)));
+  let room = FINAL_TOKENS - summaries.reduce((sum, s) => sum + cost(s), 0);
+  const fits = (text: string) => (room -= cost(text)) >= 0;
   const body = parts
     .map((p, i) => [`Part ${i + 1}: ${summaries[i]}`, ...p.items.filter((it) => it.kind !== "point" && fits(it.text)).map((it) => `- ${it.text}`)])
     .filter((said, i) => summaries[i] || said.length > 1)

@@ -38,7 +38,7 @@ const PHANTOMS: readonly RegExp[] = [
 const bare = (text: string) =>
   text
     .toLowerCase()
-    .replace(/[.,!?;:…"“”。！？、，]+/gu, "")
+    .replace(/(?<!\p{N})[.,:]|[.,:](?!\p{N})|[!?;…"“”。！？、，]+/gu, "")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -47,14 +47,14 @@ export const isPhantom = (text: string): boolean => {
   return !t || PHANTOMS.some((p) => p.test(t));
 };
 
-/** Collapses "I I I I I" and "no no no no no": more than three of the same run of words is a decoder loop, not speech. */
+/** Collapses "I I I I I" and "no no no no no": more than three of the same run of words is a decoder loop, not speech. A number said over and over stays: it may be a file number. */
 export function unloop(text: string): string {
   let out = text;
   for (let words = 6; words >= 1; words--) {
     const unit = `((?:[^\\s]+\\s+){${words - 1}}[^\\s]+)`;
-    out = out.replace(new RegExp(`(^|\\s)${unit}(?:\\s+\\2){3,}(?=\\s|$)`, "giu"), "$1$2");
+    out = out.replace(new RegExp(`(^|\\s)${unit}(?:\\s+\\2){3,}(?=\\s|$)`, "giu"), (all: string, lead: string, said: string) => (/\p{N}/u.test(said) ? all : lead + said));
   }
-  return out.replace(/(.{2,12}?)\1{5,}/gu, "$1");
+  return out.replace(/(.{2,12}?)\1{5,}/gu, (all: string, said: string) => (/\p{L}/u.test(said) && !/\p{N}/u.test(said) ? said : all));
 }
 
 /** Sentence ends, then clause ends for a speaker who never stops. Abbreviations and decimals stay whole. */
@@ -153,13 +153,15 @@ export interface Paragraph {
   lines: TranscriptLine[];
 }
 
-/** Lines grouped for reading: a pause of two seconds or about a minute of talk starts a new paragraph. */
+/** Lines grouped for reading: a pause of two seconds or about a minute of talk starts a new paragraph. Who says "new paragraph" decides it alone. */
 export function paragraphs(lines: readonly TranscriptLine[], pauseMs = 2000, longMs = 60_000): Paragraph[] {
   const out: Paragraph[] = [];
+  const said = lines.some((l) => l.begins || l.text.includes("\n"));
+  const breaks = (line: TranscriptLine, last: TranscriptLine, startMs: number) => line.startMs - last.endMs >= pauseMs || (line.startMs - startMs >= longMs && ENDS.test(last.text));
   for (const line of lines) {
     const open = out[out.length - 1];
     const last = open?.lines[open.lines.length - 1];
-    if (!open || !last || line.startMs - last.endMs >= pauseMs || (line.startMs - open.startMs >= longMs && ENDS.test(last.text))) out.push({ startMs: line.startMs, lines: [line] });
+    if (!open || !last || (said ? line.begins : breaks(line, last, open.startMs))) out.push({ startMs: line.startMs, lines: [line] });
     else open.lines.push(line);
   }
   return out;

@@ -8,8 +8,7 @@ import { join } from "node:path";
 import { compactGrammar } from "../src/llm/grammar";
 import type { Message } from "../src/llm/types";
 import { formOf, UNPLACED } from "../src/recordings/forms";
-import { readJson } from "../src/recordings/notes";
-import { tidyLines } from "../src/recordings/tidy";
+import { cleanByCode } from "../src/recordings/tidy";
 import type { TranscriptLine } from "../src/recordings/types";
 import { VARIANTS } from "./variants";
 
@@ -81,9 +80,7 @@ for (const set of sets) {
       for (const d of cases.dictations) {
         const form = formOf(d.form)!;
         const lines = linesOf(d.lines.map(([text]) => text));
-        const reply = await complete(v.messages(lines, form, lang), v.schema(lines, form), v.maxTokens(lines));
-        const json = readJson(reply) ?? {};
-        const got = lines.map((l) => v.section(json, l, form));
+        const got = await v(complete, lines, form, lang);
         const end = form.sections[form.sections.length - 1]!.id;
         for (const [i, [, ...want]] of d.lines.entries()) {
           sum.lines++;
@@ -94,7 +91,7 @@ for (const set of sets) {
             if (want.includes(got[i]!)) sum.lastRight++;
           }
         }
-        save({ kind: "place", set, lang, variant: name, id: d.id, form: d.form, title: json.title ?? null, lines: d.lines.map(([text, ...want], i) => ({ text, want, got: got[i] })) });
+        save({ kind: "place", set, lang, variant: name, id: d.id, form: d.form, lines: d.lines.map(([text, ...want], i) => ({ text, want, got: got[i] })) });
       }
       console.log(`${set} ${lang} ${name}: ${sum.right}/${sum.lines} lines right, ${sum.lost} left out, last section ${sum.lastRight}/${sum.last}`);
     }
@@ -102,7 +99,7 @@ for (const set of sets) {
       const sum = { all: 0, exact: 0, right: 0, kept: 0, flagged: 0, wrong: 0 };
       for (const c of cases.corrections) {
         const lines = linesOf(c.lines);
-        const clean = (await tidyLines(lines, { language: lang, complete }))!;
+        const clean = cleanByCode(lines, lang);
         const text = plain(clean.map((l) => l.text).join(" "));
         const facts = c.must.every((m) => text.includes(plain(m))) && !c.never.some((n) => text.includes(plain(n)));
         const verdict = text === plain(c.want.join(" ")) ? "exact" : facts ? "right" : text === plain(c.lines.join(" ")) ? (clean.some((l) => l.check) ? "kept" : "wrong") : clean.some((l) => l.check) ? "flagged" : "wrong";

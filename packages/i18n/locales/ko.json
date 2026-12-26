@@ -854,8 +854,6 @@
   "item.status.write": "노트 쓰기",
   "home.form": "받아쓴 내용 정리 형식: {form}",
   "home.formTitle": "받아쓴 내용을 정리할 형식",
-  "home.meta.tidying": "글을 다듬고 있어요",
-  "item.status.tidying": "글을 다듬고 있어요 · {percent}%",
   "item.status.form": "{form} · {percent}%",
   "item.writer.formArriving": "파일이 도착하면 작성해요.",
   "item.clean.check": "밑줄 친 줄을 녹음과 대조해 확인하세요.",

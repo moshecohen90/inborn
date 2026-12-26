@@ -28,8 +28,6 @@ export function StatusCard({ status, onRetry, onWrite, onStop }: { status: ItemS
       return <Card testID="item-status" title={t("item.status.silent")} lines={[t("item.status.silentBody")]} />;
     case "writing":
       return <Card testID="item-status" title={t("item.status.writing", { percent: status.percent })} percent={status.percent} lines={[status.slow && t("item.status.slow"), t("item.status.parts"), leave]}>{stop}</Card>;
-    case "tidying":
-      return <Card testID="item-status" title={t("item.status.tidying", { percent: status.percent })} percent={status.percent} lines={[leave]}>{stop}</Card>;
     case "form":
       return <Card testID="item-status" title={t("item.status.form", { form: t(`form.${status.form}`), percent: status.percent })} percent={status.percent} lines={[status.slow && t("item.status.slow"), leave]}>{stop}</Card>;
     case "formNext":

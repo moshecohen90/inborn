@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compactGrammar } from "../src/llm/grammar";
-import { FORMS, formOf, keepsFacts, placeDictation, placeSchema, plainTidy, readForm, talkFormSchema, tidyLines, titleFrom, writeTalkForm, type RecordingForm, type TranscriptLine } from "../src/recordings";
+import { cleanByCode, cleanLines, FORMS, formOf, paragraphs, placeDictation, placeSchema, plainTidy, readForm, talkFormSchema, titleFrom, writeTalkForm, type RecordingForm, type TranscriptLine } from "../src/recordings";
 
 const lines = (...texts: string[]): TranscriptLine[] => texts.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4000, text }));
 const whole = (ls: TranscriptLine[]) => ls.map((l) => ({ no: l.no, text: l.text }));
@@ -22,52 +22,33 @@ describe("plainTidy", () => {
   });
 });
 
-describe("keepsFacts", () => {
-  it("refuses a number nobody spoke, and one that went missing", () => {
-    expect(keepsFacts("Amlodipine 5 milligrams daily.", "Amlodipine 10 milligrams daily.", false)).toBe(false);
-    expect(keepsFacts("Amlodipine 5 milligrams daily, comma, 30 tablets.", "Amlodipine 5 milligrams daily, tablets.", false)).toBe(false);
-    expect(keepsFacts("Amlodipine 10, no sorry, 5 milligrams daily.", "Amlodipine 5 milligrams daily.", true)).toBe(true);
+describe("cleanByCode", () => {
+  const cleaned = (language: string, ...said: string[]) => cleanByCode(lines(...said), language).map((l) => l.text);
+  it("carries out what the speaker took back and puts spoken marks in, without a language model", () => {
+    const out = cleanByCode(lines("Um, the patient takes ten, no sorry, five milligrams.", "She sleeps well.", "The wound is dry comma clean."), "en");
+    expect(out.map((l) => l.text)).toEqual(["The patient takes five milligrams.", "She sleeps well.", "The wound is dry, clean."]);
+    expect(out.map((l) => !!l.check)).toEqual([true, false, false]);
   });
-  it("refuses a statement turned round", () => {
-    expect(keepsFacts("No fever comma no chest pain.", "No fever, chest pain.", false, "en")).toBe(false);
-    expect(keepsFacts("Kein Fieber Komma keine Schmerzen.", "Kein Fieber, keine Schmerzen.", false, "de")).toBe(true);
-    expect(keepsFacts("患者沒有發燒逗號有咳嗽。", "患者有發燒，有咳嗽。", false, "zh-Hant")).toBe(false);
+  it("leaves what only sounds like a correction or a mark", () => {
+    expect(cleaned("en", "She said no, sorry is not enough.", "The trial period ended in May.")).toEqual(["She said no, sorry is not enough.", "The trial period ended in May."]);
+    expect(cleaned("en", "No fever comma no chest pain.")).toEqual(["No fever, no chest pain."]);
+    expect(cleaned("de", "Kein Fieber Komma keine Schmerzen.")).toEqual(["Kein Fieber, keine Schmerzen."]);
   });
-  it("refuses words that were never said and a line cut to half", () => {
-    expect(keepsFacts("The knee is swollen comma warm.", "The knee is swollen, warm, probably infected.", false)).toBe(false);
-    expect(keepsFacts("The landlord refused the repair comma twice comma in writing.", "The landlord refused.", false)).toBe(false);
+  it("never touches a line somebody put right", () => {
+    const [line] = lines("Give ten, no sorry, five milligrams.");
+    expect(cleanByCode([{ ...line!, clean: "Give 5 mg.", edited: true }], "en")).toEqual([{ no: 1, text: "Give 5 mg." }]);
+  });
+  it("leaves a language it does not know as it was heard", () => {
+    expect(cleaned("sv", "Um, tio, nej, fem.")).toEqual(["Um, tio, nej, fem."]);
   });
 });
 
-describe("tidyLines", () => {
-  const said = lines("Um, the patient takes ten, no sorry, five milligrams.", "She sleeps well.", "The wound is dry comma clean.");
-  it("asks a model only about lines that need one, and marks what the speaker took back", async () => {
-    const asked: string[] = [];
-    const out = await tidyLines(said, {
-      language: "en",
-      complete: async (m) => {
-        asked.push(m[1]!.content as string);
-        return JSON.stringify({ 1: "The patient takes five milligrams.", 2: "She sleeps well.", 3: "The wound is dry, clean." });
-      },
-    });
-    expect(asked).toHaveLength(1);
-    expect(out).toEqual([{ no: 1, text: "The patient takes five milligrams.", check: true }, { no: 2, text: "She sleeps well." }, { no: 3, text: "The wound is dry, clean." }]);
-  });
-  it("asks nothing when code can do it alone", async () => {
-    const out = await tidyLines(lines("Uh, he left at nine.", "New paragraph."), { language: "en", complete: () => Promise.reject(new Error("not needed")) });
-    expect(out).toEqual([{ no: 1, text: "He left at nine." }, { no: 2, text: "" }]);
-  });
-  it("marks a correction the model could not carry out", async () => {
-    const out = await tidyLines(lines("Give ten, no sorry, five milligrams."), { language: "en", complete: async () => "" });
-    expect(out).toEqual([{ no: 1, text: "Give ten, no sorry, five milligrams.", check: true }]);
-  });
-  it("leaves a line somebody put right alone", async () => {
-    const out = await tidyLines([{ ...lines("Give ten, no sorry, five milligrams.")[0]!, clean: "Give 5 mg.", edited: true }], { language: "en", complete: async () => '{"1":"Give five milligrams."}' });
-    expect(out).toEqual([{ no: 1, text: "Give 5 mg." }]);
-  });
-  it("keeps the speaker's own words when the model changes a fact", async () => {
-    const out = await tidyLines(lines("Give 5 milligrams comma twice daily."), { language: "en", complete: async () => '{"1":"Give 50 milligrams, twice daily."}' });
-    expect(out![0]!.text).toBe("Give 5 milligrams comma twice daily.");
+describe("spoken paragraphs", () => {
+  it("start where they were asked for, and pauses then start none", () => {
+    const said = lines("He called on Monday.", "New paragraph.", "He paid.", "By card.").map((l) => (l.no === 4 ? { ...l, startMs: 60_000, endMs: 62_000 } : l));
+    const read = (ls: TranscriptLine[]) => paragraphs(cleanLines(ls.map((l, i) => ({ ...l, clean: cleanByCode(ls, "en")[i]!.text })), "en")).map((p) => p.lines.map((l) => l.no));
+    expect(read(said)).toEqual([[1], [3, 4]]);
+    expect(read(said.filter((l) => l.no !== 2))).toEqual([[1], [3], [4]]);
   });
 });
 
@@ -103,6 +84,14 @@ describe("placeDictation", () => {
   });
   it("gives nothing when the model gave nothing", async () => {
     expect(await placeDictation(form, said, whole(said), { language: "en", complete: async () => "" })).toBeNull();
+  });
+  it("does not make up where the first lines stood, and asks for the title once", async () => {
+    const long = lines(...Array.from({ length: 60 }, (_, i) => `Sentence ${i + 1} is about something else entirely.`));
+    const asked: string[] = [];
+    await placeDictation(form, long, whole(long), { language: "en", complete: async (m) => (asked.push(m[0]!.content as string), "{}") });
+    expect(asked.length).toBeGreaterThan(1);
+    expect(asked.map((a) => a.includes("then title"))).toEqual(asked.map((_, i) => i === 0));
+    expect(asked[1]).toContain("The line before these was in other.");
   });
   it("tells a long dictation's later stretches where the one before ended", async () => {
     const long = lines(...Array.from({ length: 70 }, (_, i) => `Sentence number ${i + 1} about the lease and the rent.`));

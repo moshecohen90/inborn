@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS recordings (
   transcribed_ms INTEGER NOT NULL DEFAULT 0,
   peaks TEXT NOT NULL DEFAULT '[]',
   folder TEXT,
-  corrected_at INTEGER
+  corrected_at INTEGER,
+  language_chosen INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS recordings_order ON recordings (created_at DESC);
 CREATE TABLE IF NOT EXISTS recording_lines (
@@ -33,7 +34,6 @@ CREATE TABLE IF NOT EXISTS recording_lines (
   doubt INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (recording_id, no)
 );
-CREATE INDEX IF NOT EXISTS recording_lines_untidy ON recording_lines (recording_id) WHERE clean IS NULL;
 CREATE TABLE IF NOT EXISTS recording_notes (
   recording_id TEXT PRIMARY KEY NOT NULL REFERENCES recordings (id) ON DELETE CASCADE,
   summary TEXT NOT NULL,
@@ -95,7 +95,7 @@ export interface RecordingHit {
   line: TranscriptLine | null;
 }
 
-export type NewRecording = Omit<Recording, "notesMs" | "openTasks" | "untidy" | "formDue" | "forms" | "correctedAt">;
+export type NewRecording = Omit<Recording, "notesMs" | "openTasks" | "formDue" | "forms" | "correctedAt" | "languageChosen">;
 export type RecordingPatch = Partial<Omit<NewRecording, "id" | "origin" | "createdAt">>;
 
 export interface RecordingStore {
@@ -108,8 +108,8 @@ export interface RecordingStore {
   lastLine(id: string): Promise<TranscriptLine | null>;
   /** The new lines and how far they reach, together: after a crash the next run neither repeats nor skips a slice. */
   commitLines(id: string, lines: readonly TranscriptLine[], transcribedMs: number, language: string | null): Promise<void>;
-  /** Back to the start, to be written out again in this language. */
-  clearLines(id: string, language: string | null): Promise<void>;
+  /** Back to the start, to be written out again in this language; `chosen`: another one was heard before. */
+  clearLines(id: string, language: string | null, chosen?: boolean): Promise<void>;
   /** By hand. In a dictation `clean` is what the person corrects; `text` stays what was heard. */
   editLine(id: string, no: number, text: string, column?: "text" | "clean", at?: number): Promise<void>;
   /** The clean text the worker made; a line somebody corrected meanwhile keeps its correction. */
@@ -151,9 +151,9 @@ type RecordingRow = {
   peaks: string;
   folder: string | null;
   corrected_at: number | null;
+  language_chosen: number;
   notes_ms: number | null;
   open_tasks: number | null;
-  untidy: number;
   form_due: FormId | null;
   forms: string | null;
 };
@@ -177,11 +177,11 @@ const toRecording = (r: RecordingRow): Recording => ({
   peaks: JSON.parse(r.peaks) as number[],
   notesMs: r.notes_ms,
   openTasks: r.open_tasks ?? 0,
-  untidy: !!r.untidy,
   formDue: r.form_due,
   forms: r.forms ? (r.forms.split(",") as FormId[]) : [],
   folder: r.folder,
   ...(r.corrected_at ? { correctedAt: r.corrected_at } : {}),
+  ...(r.language_chosen ? { languageChosen: true as const } : {}),
 });
 
 const toLine = (r: LineRow): TranscriptLine => ({
@@ -208,7 +208,6 @@ const COLUMNS: Record<keyof RecordingPatch, string> = {
 };
 
 const SELECT_RECORDING = `SELECT r.*, n.covered_ms AS notes_ms, n.open_tasks,
-  r.origin IN ('dictation', 'sample') AND EXISTS (SELECT 1 FROM recording_lines l WHERE l.recording_id = r.id AND l.clean IS NULL) AS untidy,
   (SELECT f.form FROM recording_forms f WHERE f.recording_id = r.id AND f.covered_ms < r.transcribed_ms ORDER BY f.created_at, f.form LIMIT 1) AS form_due,
   (SELECT group_concat(w.form) FROM (SELECT f.recording_id, f.form FROM recording_forms f WHERE f.covered_ms > 0 ORDER BY f.created_at, f.form) w WHERE w.recording_id = r.id) AS forms
   FROM recordings r LEFT JOIN recording_notes n ON n.recording_id = r.id`;
@@ -281,12 +280,12 @@ export class SqlRecordingStore implements RecordingStore {
     ]);
   }
 
-  async clearLines(id: string, language: string | null): Promise<void> {
+  async clearLines(id: string, language: string | null, chosen = false): Promise<void> {
     await this.db.batch([
       ...["recording_lines", "recording_notes", "recording_drafts"].map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })),
       /* What was asked for stays asked for, and is written again from the new lines. */
       { sql: "UPDATE recording_forms SET items = '[]', parts = NULL, model_id = NULL, covered_ms = 0, written_at = NULL WHERE recording_id = ?", params: [id] },
-      { sql: "UPDATE recordings SET transcribed_ms = 0, language = ?, stage = 'transcribing', corrected_at = NULL WHERE id = ?", params: [language, id] },
+      { sql: "UPDATE recordings SET transcribed_ms = 0, language = ?, language_chosen = ?, stage = 'transcribing', corrected_at = NULL WHERE id = ?", params: [language, chosen ? 1 : 0, id] },
     ]);
   }
 

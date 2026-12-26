@@ -18,6 +18,3 @@ export function textBlocks(row: Recording, lines: readonly TranscriptLine[], pla
   if (!isPaper(row)) return paragraphs(lines, PAUSE_MS, BLOCK_MS).map((p) => ({ key: String(p.lines[0]!.no), place: place(p.startMs), lines: p.lines }));
   return paperText(lines).map((p, i, all) => ({ key: String(p.lines[0]!.no), place: p.page === all[i - 1]?.page ? null : place(p.lines[0]!.startMs), lines: p.lines }));
 }
-
-/** A dictation without its slips of the tongue; what was only "er" is gone. */
-export const cleanLines = (lines: readonly TranscriptLine[]): TranscriptLine[] => lines.flatMap((l) => ((l.clean ?? l.text) ? [{ ...l, text: l.clean ?? l.text }] : []));

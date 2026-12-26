@@ -1,5 +1,6 @@
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
+import { finalMessages } from "../src/recordings/notes";
 import {
   allowance,
   appendLines,
@@ -93,6 +94,19 @@ describe("transcript lines", () => {
   it("collapses a decoder loop and leaves ordinary repetition", () => {
     expect(unloop("and then and then and then and then and then we left")).toBe("and then we left");
     expect(unloop("no no no, that is fine")).toBe("no no no, that is fine");
+  });
+
+  it("leaves a number alone however often it repeats itself", () => {
+    expect(unloop("The file number is 7 7 7 7 7.")).toBe("The file number is 7 7 7 7 7.");
+    expect(unloop("IBAN 00000000000000001234")).toBe("IBAN 00000000000000001234");
+    expect(appendLines({ no: 1, startMs: 0, endMs: 1000, text: "Take 1.5 milligrams." }, [{ startMs: 1000, endMs: 2000, text: "Take 15 milligrams." }]).map((l) => l.text)).toEqual(["Take 15 milligrams."]);
+  });
+
+  it("hears the end of a very long conversation as well as its beginning", () => {
+    const parts = Array.from({ length: 60 }, (_, i) => ({ summary: `Chapter ${i + 1} ${"was about the lease and the repairs ".repeat(12)}`, items: [{ kind: "task" as const, text: "Call.", lines: [1] }] }));
+    const body = finalMessages(parts, "en")[1]!.content as string;
+    for (const i of [1, 30, 60]) expect(body).toContain(`Part ${i}: Chapter ${i} was about`);
+    expect(estimateRagTokens(body)).toBeLessThan(3400);
   });
 
   it("numbers on from the stored lines and stops a line that repeats itself", () => {
@@ -308,7 +322,7 @@ describe("a paper", () => {
     const words: ExportWords = { summary: "What it says", tasks: "What it wants from you", decisions: "Decided", dates: "By when", points: "Worth knowing", transcript: "The text", aiNotice: "Written by AI.", page: (n) => `p. ${n}` };
     const file = exportRecording(
       {
-        recording: { title: "Power bill", createdAt: Date.UTC(2026, 11, 24, 9), durationMs: 2 * PAGE_MS, origin: "paper" },
+        recording: { title: "Power bill", createdAt: Date.UTC(2026, 11, 24, 9), durationMs: 2 * PAGE_MS, origin: "paper", language: "en" },
         notes: { summary: "A yearly power bill.", items: [{ id: "a", kind: "task", text: "Pay 312.40 euros by 15 January.", lines: [due.no] }] },
         lines,
         words,
@@ -387,7 +401,7 @@ describe("the free part", () => {
 describe("exports", () => {
   const words: ExportWords = { summary: "Summary", tasks: "Next steps", decisions: "Decisions", dates: "Dates", points: "Good to know", transcript: "Transcript", aiNotice: "Summary written by AI on this phone. Check it before use.", page: (n) => `p. ${n}` };
   const input = {
-    recording: { title: "Doctor <visit> & tests", createdAt: new Date(2026, 4, 2, 9, 30).getTime(), durationMs: 40_000, origin: "mic" as const },
+    recording: { title: "Doctor <visit> & tests", createdAt: new Date(2026, 4, 2, 9, 30).getTime(), durationMs: 40_000, origin: "mic" as const, language: "en" },
     notes: { summary: "Blood pressure is still high.", items: [{ id: "1", kind: "task" as const, text: "Book a blood test.", lines: [6], done: true }] },
     lines: visit,
     words,
@@ -420,7 +434,9 @@ describe("exports", () => {
   it("sends a dictation as the clean text, without a heading, times or a mark", () => {
     const body = exportRecording(note, "text").body as string;
     expect(body).toMatch(/^Hart\n[^\n]+\n\nMeeting with Mrs Hart\.\n\nShe wants to settle\. Limit is 40,000 euros\.\n$/);
-    expect(exportRecording(note, "srt").body).toContain("Um, meeting with Mrs Hart.");
+    const srt = exportRecording(note, "srt").body as string;
+    expect(srt).toContain("\nMeeting with Mrs Hart.\n");
+    expect(srt).not.toContain("Um,");
   });
 
   const form = {
@@ -449,6 +465,14 @@ describe("exports", () => {
     expect(exportRecording(input, "html").body).toContain("digitalsourcetype/trainedAlgorithmicMedia");
     expect(parts({ ...note, form })["docProps/custom.xml"]).toBeUndefined();
     expect(exportRecording(note, "html").body).not.toContain("digitalsourcetype");
+  });
+
+  it("keeps a paragraph that was asked for inside a line, in every kind of file", () => {
+    const said = { ...note, lines: [{ ...visit[0]!, text: "He called new paragraph he paid.", clean: "He called.\nHe paid." }] };
+    expect(exportRecording(said, "text").body).toContain("He called.\nHe paid.");
+    expect(exportRecording(said, "html").body).toContain("He called.<br>He paid.");
+    expect(new TextDecoder().decode(unzipSync(exportRecording(said, "docx").body as Uint8Array)["word/document.xml"]!)).toContain("He called.</w:t><w:br/><w:t");
+    expect(exportRecording(said, "srt").body).toContain("He called. He paid.");
   });
 
   it("joins Japanese sentences without a space", () => {

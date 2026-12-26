@@ -854,8 +854,6 @@
   "item.status.write": "Escribir las notas",
   "home.form": "Los dictados se escriben como: {form}",
   "home.formTitle": "Escribir mis dictados como",
-  "home.meta.tidying": "Puliendo el texto",
-  "item.status.tidying": "Puliendo el texto · {percent} %",
   "item.status.form": "{form} · {percent} %",
   "item.writer.formArriving": "Se escribirá cuando llegue el archivo.",
   "item.clean.check": "Comprueba con la grabación las líneas subrayadas.",

@@ -63,7 +63,7 @@ describe("SqlRecordingStore", () => {
     await store.add({ ...recording("b", 2), peaks: [0.1, 0.9] });
     await store.patch("a", { stage: "transcribing", durationMs: 61_000, audio: null });
     expect((await store.list()).map((r) => r.id)).toEqual(["b", "a"]);
-    expect(await store.get("a")).toEqual({ ...recording("a", 1), stage: "transcribing", durationMs: 61_000, audio: null, notesMs: null, openTasks: 0, untidy: false, formDue: null, forms: [] });
+    expect(await store.get("a")).toEqual({ ...recording("a", 1), stage: "transcribing", durationMs: 61_000, audio: null, notesMs: null, openTasks: 0, formDue: null, forms: [] });
     expect((await store.get("b"))!.peaks).toEqual([0.1, 0.9]);
     expect(await store.get("none")).toBeNull();
   });
@@ -103,20 +103,26 @@ describe("SqlRecordingStore", () => {
     expect((await store.get("a"))!.openTasks).toBe(0);
   });
 
-  it("knows a dictation that nobody tidied, and never writes over a correction", async () => {
+  it("never writes over a correction", async () => {
     const { store } = await open();
     await store.add({ ...recording("a", 1), origin: "dictation" });
-    await store.add(recording("talk", 2));
     await store.commitLines("a", [line(1, "um the tenant paid"), line(2, "Ten, no, five hundred.")], 5000, "en");
-    await store.commitLines("talk", [line(1, "Hello.")], 5000, "en");
-    expect([(await store.get("a"))!.untidy, (await store.get("talk"))!.untidy]).toEqual([true, false]);
     await store.editLine("a", 1, "The tenant paid on time.", "clean");
     await store.putClean("a", [{ no: 1, text: "The tenant paid." }, { no: 2, text: "Five hundred.", check: true }]);
-    expect((await store.get("a"))!.untidy).toBe(false);
     expect(await store.lines("a")).toEqual([{ ...line(1, "um the tenant paid"), clean: "The tenant paid on time.", edited: true }, { ...line(2, "Ten, no, five hundred."), clean: "Five hundred.", check: true }]);
     await store.editLine("a", 2, "500 euros.", "clean");
     expect((await store.lines("a"))[1]).toEqual({ ...line(2, "Ten, no, five hundred."), clean: "500 euros.", edited: true });
     expect((await store.search(["500", "euros"])).map((h) => h.line!.no)).toEqual([2]);
+  });
+
+  it("remembers that the language was named by hand until it is heard afresh", async () => {
+    const { store } = await open();
+    await store.add(recording("a", 1));
+    await store.commitLines("a", [line(1, "Hallo.")], 5000, "nl");
+    await store.clearLines("a", "de", true);
+    expect(await store.get("a")).toMatchObject({ language: "de", languageChosen: true, transcribedMs: 0 });
+    await store.clearLines("a", null);
+    expect((await store.get("a"))!.languageChosen).toBeUndefined();
   });
 
   it("keeps the forms of a recording in the order they were asked for, and asks again after a new transcript", async () => {

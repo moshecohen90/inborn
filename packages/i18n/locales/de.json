@@ -854,8 +854,6 @@
   "item.status.write": "Notizen schreiben",
   "home.form": "Diktate werden geschrieben als: {form}",
   "home.formTitle": "Meine Diktate schreiben als",
-  "home.meta.tidying": "Text wird geglättet",
-  "item.status.tidying": "Text wird geglättet · {percent} %",
   "item.status.form": "{form} · {percent} %",
   "item.writer.formArriving": "Es wird geschrieben, sobald die Datei da ist.",
   "item.clean.check": "Prüf die unterstrichenen Zeilen an der Aufnahme.",

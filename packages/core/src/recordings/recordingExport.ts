@@ -3,6 +3,7 @@ import { AI_SOURCE, safeFilename, stamp } from "../chat/export";
 import { directionOf } from "../chat/language";
 import { isPaper, pageAt, paperText } from "./paper";
 import { clock, joinText, paragraphs } from "./transcript";
+import { cleanLines } from "./tidy";
 import { isDictated, type FormItem, type NoteItem, type NoteKind, type Recording, type RecordingNotes, type TranscriptLine } from "./types";
 
 export type RecordingFormat = "text" | "docx" | "html" | "srt";
@@ -28,7 +29,7 @@ export interface ExportWords {
 }
 
 export interface RecordingExportInput {
-  recording: Pick<Recording, "title" | "createdAt" | "durationMs" | "origin">;
+  recording: Pick<Recording, "title" | "createdAt" | "durationMs" | "origin" | "language">;
   notes: Pick<RecordingNotes, "summary" | "items"> | null;
   lines: readonly TranscriptLine[];
   words: ExportWords;
@@ -87,7 +88,7 @@ function blocks(o: RecordingExportInput): Block[] {
     if (rows.length) out.push({ title: heading(kind, o.words), list: true, rows });
   }
   if (o.notesOnly) return out;
-  if (dictated) out.push({ rows: paragraphs(o.lines.map((l) => ({ ...l, text: l.clean ?? l.text })).filter((l) => l.text)).map((p) => ({ text: joined(p.lines) })) });
+  if (dictated) out.push({ rows: paragraphs(cleanLines(o.lines, o.recording.language)).map((p) => ({ text: joined(p.lines) })) });
   else if (isPaper(o.recording)) out.push({ title: o.words.transcript, rows: paperText(o.lines).map((p, i, all) => ({ time: p.page !== all[i - 1]?.page ? o.words.page(p.page) : "", text: joined(p.lines) })) });
   else out.push({ title: o.words.transcript, rows: paragraphs(o.lines).map((p) => ({ time: clock(p.startMs), text: joined(p.lines) })) });
   return out.filter((b) => b.rows.length);
@@ -122,13 +123,15 @@ const xml = (s: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+const xmlLines = (s: string) => xml(s).replace(/\n/g, "<br>");
+
 /** A page for the phone's own print service, which makes the PDF. */
 function asHtml(o: RecordingExportInput): string {
   const dir = directionOf(o.recording.title + (o.notes?.summary ?? "") + (o.lines[0]?.text ?? ""));
   const time = (i: Row) => (i.time ? `<span>${xml(i.time)}</span>` : "");
   const body = blocks(o)
     .map((b) => {
-      const rows = b.list ? `<ul>${b.rows.map((i) => `<li${i.done ? ' class="done"' : ""}>${xml(i.text)} ${time(i)}</li>`).join("")}</ul>` : b.rows.map((p) => `<p dir="auto">${time(p)} ${xml(p.text)}</p>`).join("");
+      const rows = b.list ? `<ul>${b.rows.map((i) => `<li${i.done ? ' class="done"' : ""}>${xmlLines(i.text)} ${time(i)}</li>`).join("")}</ul>` : b.rows.map((p) => `<p dir="auto">${time(p)} ${xmlLines(p.text)}</p>`).join("");
       return (b.title ? `<h2>${xml(b.title)}</h2>` : "") + rows;
     })
     .join("");
@@ -143,7 +146,7 @@ ${body}</body></html>`;
 
 function asDocx(o: RecordingExportInput): Uint8Array {
   const rtl = (t: string) => directionOf(t) === "rtl";
-  const run = (text: string, props = "") => `<w:r><w:rPr>${props}${rtl(text) ? "<w:rtl/>" : ""}</w:rPr><w:t xml:space="preserve">${xml(text)}</w:t></w:r>`;
+  const run = (text: string, props = "") => `<w:r><w:rPr>${props}${rtl(text) ? "<w:rtl/>" : ""}</w:rPr>${text.split("\n").map((l) => `<w:t xml:space="preserve">${xml(l)}</w:t>`).join("<w:br/>")}</w:r>`;
   const para = (runs: string, style = "", bidi = false) => `<w:p><w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ""}${bidi ? "<w:bidi/>" : ""}</w:pPr>${runs}</w:p>`;
   const quiet = '<w:color w:val="777777"/><w:sz w:val="18"/>';
   const body = [para(run(o.recording.title), "Title", rtl(o.recording.title)), para(run(subtitle(o), quiet))];
@@ -201,6 +204,6 @@ export function exportRecording(o: RecordingExportInput, format: RecordingFormat
     case "html":
       return { filename: `${stem}.html`, mimeType: "text/html", body: asHtml(o) };
     case "srt":
-      return { filename: `${stem}.srt`, mimeType: "application/x-subrip", body: asSrt(o.lines) };
+      return { filename: `${stem}.srt`, mimeType: "application/x-subrip", body: asSrt(isDictated(o.recording) ? cleanLines(o.lines, o.recording.language).map((l) => ({ ...l, text: l.text.replace(/\n/g, " ") })) : o.lines) };
   }
 }

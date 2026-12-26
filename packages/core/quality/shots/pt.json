@@ -1,0 +1,212 @@
+{
+"attendance": [
+[
+"Hoje falei por telefone com o locatário sobre a infiltração na sala comercial.",
+"who_and_when"
+],
+[
+"O locador disse ontem que o reparo ficaria por conta do locatário.",
+"event"
+],
+[
+"Orientei o cliente na reunião a guardar os comprovantes do conserto.",
+"lawyer_explained"
+],
+[
+"As fotos de segunda mostram água escorrendo pela parede.",
+"paper_or_proof"
+],
+[
+"Vou conferir a cláusula de manutenção no contrato.",
+"to_do"
+],
+[
+"O cliente prefere resolver isso direto com o locador.",
+"client_decided"
+],
+[
+"Vou pedir ao advogado do locador uma resposta por escrito.",
+"to_do"
+],
+[
+"O prazo interno pra revisar o caso ficou pra sexta.",
+"deadline_or_time"
+],
+[
+"A infiltração começou depois da chuva de domingo.",
+"event"
+],
+[
+"Pode parar de gravar agora.",
+"other"
+]
+],
+"client": [
+[
+"Pode começar a gravar agora.",
+"other"
+],
+[
+"Estou escrevendo sobre o reembolso da matrícula do curso de fotografia.",
+"subject"
+],
+[
+"Na nossa última conversa, combinamos de aguardar a resposta da escola.",
+"earlier"
+],
+[
+"A escola respondeu hoje oferecendo metade do valor da matrícula.",
+"news"
+],
+[
+"Me mande o comprovante do pagamento da matrícula, por favor.",
+"client_must"
+],
+[
+"Vou conferir os valores e te retorno na quinta.",
+"we_will"
+],
+[
+"Antes da nossa conversa, você já tinha pedido a devolução integral por escrito.",
+"earlier"
+],
+[
+"Me diga se você quer aceitar a proposta da escola.",
+"client_must"
+],
+[
+"A escola ainda não informou quando faria o pagamento.",
+"news"
+],
+[
+"Um abraço e boa semana pra você.",
+"closing_words"
+]
+],
+"visit": [
+[
+"Coceira nas mãos desde que começou a usar luva nova no trabalho.",
+"complaint"
+],
+[
+"Passou pomada de assadura por conta própria antes da consulta.",
+"earlier_or_medicine"
+],
+[
+"Tem placas avermelhadas no dorso das duas mãos.",
+"measured_or_seen"
+],
+[
+"Minha hipótese é dermatite de contato pela luva.",
+"diagnosis"
+],
+[
+"Orientei trocar o modelo de luva no trabalho.",
+"treatment"
+],
+[
+"Não vi fissuras nem secreção nas lesões.",
+"measured_or_seen"
+],
+[
+"Pedi retorno em duas semanas pra reavaliar a pele.",
+"next_step"
+],
+[
+"A coceira melhora nas folgas, segundo a paciente.",
+"complaint"
+],
+[
+"Prescrevi hidratante sem perfume pra usar depois de lavar as mãos.",
+"treatment"
+],
+[
+"Pode encerrar a gravação agora.",
+"other"
+]
+],
+"referral": [
+[
+"Pode gravar a carta agora.",
+"other"
+],
+[
+"Encaminho paciente com dificuldade pra ouvir do lado direito.",
+"who_and_why"
+],
+[
+"Começou há uns seis meses e foi piorando aos poucos.",
+"course"
+],
+[
+"Teve otites de repetição na infância.",
+"earlier_or_medicine"
+],
+[
+"Na otoscopia, o tímpano direito estava íntegro.",
+"measured_or_seen"
+],
+[
+"Peço avaliação da perda auditiva em consulta de rotina.",
+"asks_colleague"
+],
+[
+"Nunca fez cirurgia de ouvido, segundo o paciente.",
+"earlier_or_medicine"
+],
+[
+"O conduto direito estava livre de cerume ao exame.",
+"measured_or_seen"
+],
+[
+"A família percebeu que ele aumentou bastante o volume da televisão.",
+"course"
+],
+[
+"Agradeço desde já pela avaliação.",
+"closing_words"
+]
+],
+"phone": [
+[
+"O pai ligou por causa do filho.",
+"who_called"
+],
+[
+"O menino vomitou uma vez depois do almoço.",
+"problem"
+],
+[
+"Orientei o pai a oferecer água em pequenos goles.",
+"told_the_caller"
+],
+[
+"Ele contou depois que o menino também teve diarreia de manhã.",
+"problem"
+],
+[
+"Ficou combinado que a enfermagem vai ligar no fim da tarde.",
+"agreed_next"
+],
+[
+"Pedi que ligasse antes se o menino voltasse a vomitar.",
+"when_to_call"
+],
+[
+"O pai disse que o menino já tinha tomado um pouco de água.",
+"problem"
+],
+[
+"Expliquei que não precisava forçar comida naquele momento.",
+"told_the_caller"
+],
+[
+"Combinamos que o pai vai anotar o horário se houver outro vômito.",
+"agreed_next"
+],
+[
+"Pode fechar a nota agora.",
+"other"
+]
+]
+}

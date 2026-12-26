@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PAGE_MS, paperLines, type Recording, type TranscriptLine } from "@inborn/core";
-import { cleanLines, textBlocks } from "./textBlocks";
+import { cleanLines, PAGE_MS, paperLines, type Recording, type TranscriptLine } from "@inborn/core";
+import { textBlocks } from "./textBlocks";
 
 const row = (over: Partial<Recording> = {}) => ({ id: "a", origin: "mic", audio: "a.m4a", ...over }) as Recording;
 const line = (no: number, startMs: number, text = `Line ${no}.`, over: Partial<TranscriptLine> = {}): TranscriptLine => ({ no, startMs, endMs: startMs + 4000, text, ...over });
@@ -26,6 +26,11 @@ describe("the text of an item, as it is read", () => {
 describe("a dictation without its slips", () => {
   it("shows the tidied words, the spoken ones where nothing was tidied yet, and drops what was only a filler", () => {
     const lines = [line(0, 0, "Um, he called.", { clean: "He called." }), line(1, 4000, "Er.", { clean: "" }), line(2, 8000, "He paid.")];
-    expect(cleanLines(lines).map((l) => [l.no, l.text])).toEqual([[0, "He called."], [2, "He paid."]]);
+    expect(cleanLines(lines, "en").map((l) => [l.no, l.text])).toEqual([[0, "He called."], [2, "He paid."]]);
+  });
+  it("begins a paragraph where the speaker asked for one, and nowhere else", () => {
+    const said = [line(0, 0, "He called."), line(1, 4000, "New paragraph."), line(2, 9000, "He paid."), line(3, 30_000, "By card.")];
+    const clean = cleanLines(said.map((l) => ({ ...l, clean: l.no === 1 ? "" : l.text })), "en");
+    expect(textBlocks(row({ origin: "dictation" }), clean, place, true).map((b) => b.lines.map((l) => l.no))).toEqual([[0], [2, 3]]);
   });
 });

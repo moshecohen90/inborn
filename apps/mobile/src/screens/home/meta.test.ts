@@ -16,7 +16,6 @@ describe("the line under a title", () => {
     const said = row({ origin: "dictation", forms: ["visit", "referral"] });
     expect(rowMeta(t, "en", said, idle)).toMatch(/ · 2:05 · form\.visit · form\.referral$/);
     expect(liveState(t, said, { live: null, work: { id: "a", step: "form", form: "referral", share: 0.4 } })).toBe("item.status.form(form.referral,40)");
-    expect(liveState(t, said, { live: null, work: { id: "a", step: "tidy", share: 0.4 } })).toBe("home.meta.tidying");
   });
   it("a running recording has no length yet", () => {
     expect(rowMeta(t, "en", row({ stage: "recording" }), { live: { id: "a", paused: false, silenced: false }, work: null })).toMatch(/ · recorder\.recording$/);

@@ -854,8 +854,6 @@
   "item.status.write": "Rédiger les notes",
   "home.form": "Les dictées sont rédigées ainsi : {form}",
   "home.formTitle": "Rédiger mes dictées en",
-  "home.meta.tidying": "Mise au propre du texte",
-  "item.status.tidying": "Mise au propre du texte · {percent} %",
   "item.status.form": "{form} · {percent} %",
   "item.writer.formArriving": "La rédaction commencera quand le fichier sera là.",
   "item.clean.check": "Vérifiez les lignes soulignées avec l'enregistrement.",

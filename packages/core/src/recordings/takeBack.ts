@@ -1,0 +1,450 @@
+import { evidenceTerms, sourceShare } from "../rag/citations";
+import { foldDiacritics } from "../rag/text";
+import { amountsOf, NUMBER_WORDS } from "./facts";
+import { CJK } from "./transcript";
+
+/** "The left, sorry, the right heel": what a speaker takes back while dictating, and how to carry it out without a model. */
+interface Cues {
+  /** Set off on both sides, "…, sorry, …": the same word inside a sentence is just a word. */
+  word: string;
+  /** Said for nothing else, so a pause before it is enough. */
+  phrase: string;
+  /** "I mean": takes something back, or says what a word stands for. */
+  means?: string;
+  /** Also the start of an ordinary sentence ("No, she never smoked."): at the start of a line only a plain swap counts. */
+  weak: string;
+  /** A weak word that no pause follows, "…, actually 1,850": only ever for a plain swap. */
+  bare?: string;
+  /** "Let me start again": what comes takes the place of the sentence from where it begins the same. */
+  restart: string;
+  /** Takes the whole last sentence back; said with "that" alone it needs a pause on both sides. */
+  erase: string;
+  eraseThat?: string;
+  /** Said after the right words: "two weeks, it should read". */
+  trail?: string;
+  /** Between the cue and the right words: "sorry, I meant …", "no, the date is …". */
+  lead: string;
+  /** "Not Thursday but Friday" said about the sentence before. */
+  contrast: string;
+  /** The speaker talks about the dictation: nothing code can carry out, but somebody has to look. */
+  about: string;
+}
+
+const CUES: Record<string, Cues> = {
+  en: {
+    word: "(?:oh,? |no,? )?sorry|(?:a )?correction|(?:no,? )?(?:wait|hang on|hold on)|rather|excuse me|(?:i )?beg your pardon|my mistake|oops|i misspoke",
+    phrase: "no,? sorry|make (?:that|it)|or rather|let me (?:rephrase|correct) that|i (?:misread|misspoke|got that wrong)[^,.;]{0,30}(?=[,.;])",
+    means: "i mean|i meant",
+    weak: "no|actually",
+    bare: "actually",
+    restart: "let me (?:start|say|do) (?:that|this|it|over)?(?: (?:bit|sentence|part|one))?,? ?(?:again|over|once more)|(?:i['’]ll |let me )?start(?:ing)? (?:again|over)",
+    erase: "(?:no,? |wait,? )?(?:please )?(?:scratch|strike|delete|erase|cross out|take (?:back|out)|remove) (?:(?:that|this|the) (?:(?:last|previous|whole|entire) )+(?:sentence|paragraph|bit|part)|(?:that|this) (?:sentence|paragraph))(?: please)?",
+    eraseThat: "(?:no,? )?(?:scratch|strike|delete|erase) (?:that|this)",
+    trail: "(?:it|that) should (?:read|say|be)",
+    lead: "that(?:['’]s| is| was| should be)|it(?:['’]s| is| was| should be)|i meant?|make (?:that|it)|should be|the (?:date|dose|name|address|amount|figure|time) (?:is|was|should be)|(?:i['’]ve|i) (?:got|had|said|read) (?:that|it|this|those) [^,.;]{0,20}(?:wrong|backwards|mixed up)[^,.;]{0,12}[,.;]",
+    contrast: "not (?<was>.+?),? (?:but |it['’]s )?(?<is>.+)",
+    about: "(?:the|that) (?:last|previous) sentence|what i(?:['’]ve)? just said|start (?:that|this) [\\p{L} ]{0,20}again|^correction (?:to|on|for) ",
+  },
+  de: {
+    word: "(?:nein,? )?(?:entschuldigung|verzeihung|pardon|sorry)|korrektur|(?:ach )?quatsch|(?:oder )?vielmehr|(?:nein,? |ach,? )?(?:halt|moment(?: mal)?)|ach|ich habe mich versprochen|versprecher",
+    phrase: "ich korrigiere|besser gesagt|ach quatsch|genauer gesagt|oder vielmehr",
+    means: "ich meine|ich meinte",
+    weak: "nein",
+    bare: "ach",
+    restart: "ich (?:setze|fange|beginne) (?:noch ?mal|nochmals|noch einmal)(?: neu| von vorne?)? ?(?:an)?|noch ?mal von vorne?",
+    erase: "(?:nein,? |halt,? )?(?:bitte )?(?:den|diesen) (?:(?:letzten|vorigen|ganzen) )*satz (?:bitte )?(?:ganz |komplett |wieder )?(?:streichen|löschen|weglassen|rausnehmen)|(?:bitte )?(?:streichen|löschen) sie (?:bitte )?(?:den|diesen) (?:(?:letzten|vorigen|ganzen) )*satz|(?:bitte )?letzten satz (?:bitte )?(?:streichen|löschen)",
+    eraseThat: "(?:nein,? )?(?:das (?:bitte )?(?:streichen|löschen)|(?:bitte )?streichen sie das)",
+    trail: "(?:so )?(?:muss|müsste|sollte) (?:es|das) (?:heißen|lauten)",
+    lead: "(?:es|das) (?:ist|war|sind|waren)|ich (?:meine|meinte)|richtig ist|(?:das datum|die dosis|der name|der betrag|die adresse) ist",
+    contrast: "nicht (?<was>.+?),? sondern (?<is>.+)",
+    about: "(?:letzte|vorige)[nr]? satz|(?:den|der) satz mit|(?:eben|gerade) gesagt|durch [\\p{L}\\p{N}]+ ersetzen|^(?:beim|bei der) \\p{L}+ bitte ",
+  },
+  es: {
+    word: "(?:no,? )?(?:perdón|perdon[ae]|disculp[ae])|corrección|digo|(?:no,? )?(?:un momento|espera|espere)|me equivoqué|me he equivocado",
+    phrase: "corrijo|rectifico|mejor dicho",
+    means: "quiero decir|quise decir",
+    weak: "no",
+    restart: "(?:a ver,? )?(?:empiezo|comienzo|vuelvo a empezar|empecemos)(?: otra vez| de nuevo| de cero)?",
+    erase: "(?:no,? )?(?:por favor,? )?(?:borr[ae]|tach[ae]|elimin[ae]|quit[ae]|suprim[ae]) (?:(?:esa|esta|la) (?:(?:última|anterior) )*(?:frase|oración)(?: anterior| última| entera| completa)*|(?:toda )(?:esa|esta|la) (?:última )?frase(?: anterior)?|(?:eso |esto )?(?:lo )?último|lo anterior)",
+    eraseThat: "(?:no,? )?(?:borr[ae]|tach[ae]|elimin[ae]|quit[ae]) (?:eso|esto)",
+    trail: "debe decir|debería decir",
+    lead: "es|son|era|eran|fue|fueron|quise decir|quiero decir|(?:la fecha|la dosis|el nombre|el importe|la dirección) es",
+    contrast: "no (?<was>.+?),? sino (?<is>.+)",
+    about: "última frase|frase anterior|acabo de decir|^en (?:el|la) \\p{L}+ pon(?:é|er|ga|gan)? ",
+  },
+  fr: {
+    word: "(?:non,? )?pardon|correction|excusez-moi|plutôt|(?:non,? )?attendez|je me suis trompée?",
+    phrase: "je corrige|je rectifie|je me trompe|je me reprends|ou plutôt|c['’]est l['’]inverse",
+    means: "(?:enfin,? )?je veux dire|(?:enfin,? )?je voulais dire",
+    weak: "non|enfin",
+    restart: "je (?:reprends|recommence)(?: depuis le début| du début| au début)?|(?:on )?reprend(?:s|re|ons) (?:depuis le|du|au) début",
+    erase: "(?:non,? |attendez,? )?(?:effacez|efface|supprimez|supprime|rayez|retirez|retire|enlevez|enlève) (?:toute )?(?:la|cette) (?:dernière )?phrase(?: précédente| d['’]avant| entière)*",
+    eraseThat: "(?:non,? )?(?:on reprend|on efface|(?:effacez|efface|supprimez|supprime|rayez) (?:ça|cela))",
+    trail: "il faut lire|faut-il lire",
+    lead: "c['’](?:est|était)|ce sont|je v(?:eux|oulais) dire|en fait|(?:la date|la dose|le nom|le montant|l['’]adresse) est",
+    contrast: "(?:pas|non(?: pas)?) (?<was>.+?),? mais (?<is>.+)",
+    about: "dernière phrase|phrase précédente|je viens de dire|(?<=[,;] ?)enfin (?:en|de|du|le|la|à|au|tous|toutes)|il faut lire",
+  },
+  pt: {
+    word: "(?:não,? )?(?:desculpas?|desculp[ae]m?|perdão|espera|espere)|correção|opa|ops|digo|minto|me enganei|um momento",
+    phrase: "ou melhor|melhor dizendo|eu corrijo|(?:deixa(?: eu)?|vou|deixe-me) corrigir(?: [\\p{L}]+){0,3}(?=[,.])|corrigindo(?: só)?(?: [\\p{L}]+){0,3}(?=[,.])",
+    means: "quer dizer|quero dizer",
+    weak: "não|aliás",
+    bare: "aliás",
+    restart: "(?:vou |deixa eu )?(?:recomeçar|recomeço|recomeçando|começar de novo|começo de novo)",
+    erase: "(?:não,? )?(?:pode |favor |por favor,? )?(?:apag\\p{L}+|risc\\p{L}+|risque|tir[ae]r?|retir[ae]r?|exclu\\p{L}+|elimin\\p{L}+) (?:toda )?(?:(?:essa|esta|a) (?:última )?frase(?: anterior| inteira| toda)*|(?:essa|esta) (?:última )?parte)",
+    eraseThat: "(?:não,? )?(?:pode )?(?:apag\\p{L}+|risc\\p{L}+|risque|tir[ae]r?) isso",
+    trail: "deve constar|deveria ser",
+    lead: "é|são|era|eram|foi|foram|na verdade|qu(?:ero|is) dizer|(?:a data|a dose|o nome|o valor|o endereço) é",
+    contrast: "não (?<was>.+?),? (?:mas|e sim) (?<is>.+)",
+    about: "última frase|frase anterior|acabei de dizer",
+  },
+  ja: {
+    word: "訂正|すみません|ごめんなさい|失礼|違う|違います|いや待って|待って|(?:今|さっき|先ほど)の[^、。]{0,14}(?:は|が)(?:訂正|間違い|誤り)(?:で|です|でした)?",
+    phrase: "訂正(?:します|いたします|です)|失礼(?:しました|いたしました)|じゃなくて|ではなくて|(?:言い)?間違えました",
+    weak: "あ|いや|いえ",
+    restart: "言い直します|言い直すと|最初から(?:言い)?(?:直し|やり直し)ます",
+    erase: "(?:すみません、?)?(?:今|さっき|先ほど|前|直前)の(?:一?文|文章|行|部分)?(?:は|を|ごと)?(?:全部|すべて)?(?:取り消し|取り消す|削除|なし|消し|削っ)[ぁ-ん]*",
+    lead: "正しくは|正確には|(?:日付|用量|名前|金額|住所|時間)は",
+    contrast: "(?<was>[^、。]+?)(?:じゃなくて|ではなくて|ではなく)、?(?<is>.+)",
+    about: "今の(?:一?文|話)|言い直|[にを]訂正|^(?:左|右)でした",
+  },
+  ko: {
+    word: "정정|죄송합니다|죄송해요|잠깐만요?|잠시만요|(?:제가 )?[가-힣]{1,6}(?:을|를) 잘못 [가-힣]{1,3}(?:네요|습니다|어요)|단위가 [가-힣]+네요",
+    phrase: "정정합니다|정정할게요|정정하겠습니다|정정해서|(?:아,? )?(?:제가 )?(?:잘못 말|말을 잘못)(?:했네요|했습니다|했어요)",
+    weak: "아니요?|아니 아니|그게 아니라|아 참|아",
+    restart: "다시 (?:할게요|말할게요|말씀드리면|하겠습니다)|처음부터 다시(?: 할게요)?",
+    erase: "(?:아니다?,? )?(?:방금|마지막|앞|그|이) ?문장(?:은|는|을|를)? ?(?:전부 |통째로 |모두 )?(?:취소|삭제|빼|지워|없던 (?:걸|것으)로)(?:하고|합니다|할게요|고)?(?: ?해)?(?: ?(?:주세요|주십시오|줘요?))?|(?:방금|마지막) ?(?:말|거|건)(?:은|는|을|를)? ?(?:취소|삭제|빼|지워)(?:하고|합니다|할게요|고)?(?: ?해)?(?: ?(?:주세요|주십시오|줘요?))?",
+    lead: "정확히는|사실은|(?:성함|이름|날짜|금액|용량|시간|주소)(?:은|는|이|가)",
+    contrast: "(?<was>[^,.]+?)(?:이|가)? 아니라,? (?<is>.+)",
+    about: "방금 (?:문장|말)|그 문장|좌우 정정|(?:으로|로) (?:고쳐|정정해) ?(?:주세요|주십시오)",
+  },
+  zh: {
+    word: "更正(?:一下)?|啊?不對|啊?不对|我?(?:剛才|剛剛|刚才|刚刚)?[看說講说讲念唸讀][錯错]了?|抱歉|對不起|对不起|不好意思|啊不是|[喔哦啊]不|等一下|等等|[啊]?，?我[念唸看讀]到[^，。]{1,8}了",
+    phrase: "應該說|应该说",
+    weak: "不是|不|欸|誒",
+    restart: "(?:我)?重[講讲說说來来](?:一次|一遍)?|(?:我)?再[講讲說说]一[次遍]",
+    erase: "(?:不，?)?(?:剛剛|剛才|刚刚|刚才|剛|上面|前面|最後|最后)?(?:那|這|这|上一|前一)?(?:整|一)?句(?:話|话)?(?:請|请)?(?:全部|都)?(?:刪掉|刪除|删掉|删除|劃掉|不要(?:寫|写|了)?|取消)[吧了]?",
+    lead: "(?:地址|名字|日期|金額|金额|劑量|剂量|時間|时间)?(?:應該是|应该是|是)",
+    contrast: "不是(?<was>[^，。]+?)，?(?:而)?是(?<is>.+)",
+    about: "[剛刚上][剛才刚]?那?一?句|^改一下|[那這这][邊边]改成",
+  },
+};
+
+const cuesOf = (language: string | null): Cues | null => CUES[(language ?? "").toLowerCase().split("-")[0]!] ?? null;
+
+const PAUSE = ",，、;；:…–—\\-";
+const STOP = ".!?。！？";
+const END = "(?![\\p{L}\\p{N}])";
+/* "Delete that last sentence, I mixed up the notes." */
+const REASON = "(?:,? (?:que|porque|because|parce que|car|weil|denn|since)(?![\\p{L}])[^.!?]*)?";
+
+export interface Cue {
+  kind: "fix" | "weak" | "bare" | "restart" | "erase";
+  /** Where the words before it end, and where the words after it begin. */
+  from: number;
+  to: number;
+  /** Where the right words end, when the cue comes after them. */
+  until?: number;
+  /** A new sentence or a new line begins with it. */
+  opens: boolean;
+}
+
+const SAID = /(?:^|[^\p{L}])(?:said|says|say|told (?:me|him|her|us|them)|answered|replied|sagte?|meinte|antwortete|dijo|dice|dicen|respondió|contestó|dit|répond|répondu|disse|diz|respondeu)$/iu;
+
+/* "Quand je parle du dépôt, je veux dire …" says what a word stands for. */
+const DEFINES = /^\s*(?:when|if|by|wenn|mit|unter|cuando|al|por|si|quand|par|quando|se)(?![\p{L}])/iu;
+const THAT = "(?![\\s,]*(?:that|what|how|dass|was|wie|qu(?:e|['’])|o que|lo que|ce que)(?![\\p{L}]))";
+
+/** Whether a quotation is still open here: what somebody else said is not the speaker's own correction. */
+function quoted(text: string, at: number): boolean {
+  let open = false;
+  for (const c of text.slice(0, at)) {
+    if ("„«「『".includes(c)) open = true;
+    else if ("»」』”".includes(c)) open = false;
+    else if (c === "“" || c === "\"") open = !open;
+  }
+  return open;
+}
+
+/** The first thing taken back in a text, looking from `after` on. */
+export function findCue(text: string, language: string | null, after = 0): Cue | null {
+  const cues = cuesOf(language);
+  if (!cues) return null;
+  const cjk = /^(?:ja|zh)/i.test(language!);
+  const trail = cues.trail && !after ? new RegExp(`[${PAUSE}\\s]+(?:${cues.trail})[\\s${STOP}]*$`, "iu").exec(text) : null;
+  if (trail && !/[.!?]\s/.test(text.slice(0, trail.index))) return { kind: "fix", from: 0, to: 0, until: trail.index, opens: true };
+  const before = `(^|[${PAUSE}${STOP}])(\\s*)`;
+  const then = `[\\s${PAUSE}${STOP}]*`;
+  const both = `(?=\\s*[${PAUSE}${STOP}]|$)`;
+  const end = cjk ? "" : END;
+  const kinds: [Cue["kind"], string | undefined, string][] = [
+    ["erase", cues.erase, `${end}${REASON}`],
+    ["erase", cues.eraseThat, both],
+    ["restart", cues.restart, both],
+    ["fix", cues.phrase, end],
+    ["fix", cues.means, end + THAT],
+    ["fix", cues.word, both],
+    ["weak", cues.weak, /^ko/i.test(language!) ? "(?=[\\s,，.])" : both],
+    ["bare", cues.bare, "(?=\\s)"],
+  ];
+  let best: Cue | null = null;
+  for (const [kind, words, tail] of kinds) {
+    if (!words) continue;
+    const re = new RegExp(`${before}(?:${words})${tail}${then}`, "giu");
+    re.lastIndex = after;
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+      if (best && m.index >= best.from) break;
+      const said = text.slice(0, m.index);
+      const opens = m[1] === "" || STOP.includes(m[1]!);
+      const sentence = said.slice(lastSentence(said));
+      if (quoted(text, m.index + 1) || (kind === "weak" && SAID.test(said.trimEnd())) || (kind === "bare" && opens) || (words === cues.means && DEFINES.test(sentence))) {
+        re.lastIndex = m.index + 1;
+        continue;
+      }
+      const lead = new RegExp(`^(?:${cues.lead})${cjk ? "" : "(?=\\s)"}\\s*`, "iu").exec(text.slice(m.index + m[0].length));
+      best = { kind, from: m.index, to: m.index + m[0].length + (lead?.[0].length ?? 0), opens };
+      break;
+    }
+  }
+  return best;
+}
+
+/** Words that speak of the dictation itself, or two sides or units in one breath ("8 centimetres, millimetres,"): for a person to look at. */
+export function speaksOfItself(text: string, language: string | null): boolean {
+  const cues = cuesOf(language);
+  if (!cues) return false;
+  if (new RegExp(cues.about, "iu").test(text)) return true;
+  return [...text.matchAll(/([\p{L}]+)[,，、]\s*([\p{L}]+)(?=\s*[,，、.。])/gu)].some(([, a, b]) => ONE_OF.some((f) => f.test(fold(a!)) && f.test(fold(b!)) && fold(a!) !== fold(b!)));
+}
+
+interface Token {
+  key: string;
+  start: number;
+  end: number;
+  kind: "number" | "article" | "word";
+}
+
+const ARTICLES = "one|eine?[nmrs]?|un[oa]?|une|uma?";
+const KOREAN_COUNTS = "한|두|세|네|반|다섯|여섯|일곱|여덟|아홉|열|스무";
+const DIGITS = "[£$€¥₩]?[\\d０-９][\\d０-９.,:]*(?<![.,:])%?";
+const LATIN = new RegExp(`(?<number>${DIGITS}|(?:${NUMBER_WORDS})(?![\\p{L}\\p{N}])(?:(?:\\s+(?:and|und|y|e|et)\\s+|\\s+|-)(?:${NUMBER_WORDS}|${ARTICLES})(?![\\p{L}\\p{N}]))*)|(?<article>(?:${ARTICLES})(?![\\p{L}\\p{N}]))|(?<word>[\\p{L}\\p{M}\\p{N}]+(?:['’.](?=\\p{L}))?)`, "giu");
+const HAN = /(?<number>[\d０-９][\d０-９.,:]*[十百千万萬億]*|[〇一二三四五六七八九十百千万萬億半両兩]+)|(?<word>[A-Za-z]+|[ァ-ヺー]+|公分|毫米|公[釐厘]|厘米|公尺|毫克|微克|公克|公斤|毫升|公升|小[時时]|分[鐘钟]|[\p{L}ー])/gu;
+const HANGUL = new RegExp(`(?<number>[\\d][\\d.,:]*(?:만|천|백|억)?|(?:${KOREAN_COUNTS})(?=\\s))|(?<word>[\\p{L}]+)`, "gu");
+
+const fold = (s: string) => foldDiacritics(s.normalize("NFKC").toLowerCase()).replace(/['’.]$/, "");
+
+function tokens(text: string, language: string): Token[] {
+  const re = /^(?:ja|zh)/i.test(language) ? HAN : /^ko/i.test(language) ? HANGUL : LATIN;
+  return [...text.matchAll(re)].map((m) => ({
+    key: fold(m[0]),
+    start: m.index,
+    end: m.index + m[0].length,
+    kind: m.groups!.number !== undefined ? "number" : m.groups!.article !== undefined ? "article" : "word",
+  }));
+}
+
+/* Words that stand for one another in the same place of a sentence, without accents. */
+const FAMILIES = [
+  "left|right|both|links|rechts|(?:link|recht|beid)e[nmrs]?|izquierd[oa]s?|derech[oa]s?|amb[oa]s|gauches?|droite?s?|esquerd[oa]s?|direit[oa]s?|左|右|왼쪽|오른쪽|양쪽|왼|오른",
+  "upper|lower|ober(?:e[nmrs]?)|unter(?:e[nmrs]?)|superior(?:es)?|inferior(?:es)?|superieure?s?|inferieure?s?|上|下|위|아래",
+  "mornings?|afternoons?|evenings?|nights?|noon|midnight|bedtime|morgens?|vormittags?|mittags?|nachmittags?|abends?|nachts?|mananas?|tardes?|noches?|matins?|midi|apres-midi|soirs?|nuits?|manhas?|noites?|朝|昼|夕|晩|夜|早|中|晚|아침(?:에)?|점심(?:에)?|저녁(?:에)?|밤(?:에)?",
+  "before|after|vor|nach|antes|despues|avant|apres|depois|前|後|后|전|후|오전|오후",
+  "today|tomorrow|yesterday|heute|morgen|gestern|hoy|manana|ayer|aujourd|demain|hier|hoje|amanha|ontem|今|明|昨|오늘|내일|어제",
+  "(?:mon|tues|wednes|thurs|fri|satur|sun)days?|(?:mon|diens|donners|frei|sams|sonn)tags?|mittwochs?|lunes|martes|miercoles|jueves|viernes|sabado|domingo|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|segunda|terca|quarta|quinta|sexta|(?:월|화|수|목|금|토|일)요일(?:에)?",
+  "january|february|march|april|may|june|july|august|september|october|november|december|januar|februar|marz|mai|juni|juli|oktober|dezember|enero|febrero|marzo|abril|mayo|junio|julio|agosto|sept?iembre|octubre|noviembre|diciembre|janvier|fevrier|mars|avril|juin|juillet|aout|septembre|octobre|novembre|decembre|janeiro|fevereiro|marco|maio|junho|julho|setembro|outubro|novembro|dezembro",
+  "天|週|周|小時|小时|分鐘|分钟|日間|週間|days?|weeks?|months?|years?|tagen?|wochen?|monaten?|jahren?|dias?|semanas?|mes(?:es)?|anos?|jours?|semaines?|mois|ans?|annees?",
+  "(?:centi|milli|kilo)?met(?:er|re)s?|(?:zenti|milli)meter|(?:centi|mili|milli)?metros?|centimetres?|cm|mm|センチ(?:メートル)?|ミリ(?:メートル)?|(?:센티|밀리)미터(?:입니다)?|센티|밀리|公分|毫米|公釐|公厘|厘米|公尺",
+  "(?:milli)?lit(?:er|re)s?|(?:mili)?litros?|ml|毫升|公升|밀리리터|리터",
+  "毫克|微克|公克|公斤|ミリグラム|マイクログラム|グラム|밀리그램|마이크로그램|그램|milligrams?|micrograms?|grams?|(?:milli|mikro)?gramm|(?:mili|micro)?gram[oa]s?|(?:milli|micro)?grammes?|mg|g|mcg|µg",
+].map((words) => new RegExp(`^(?:${words})$`, "u"));
+
+/* The sides and the units of length: one after the other they are never a list. */
+const ONE_OF = [FAMILIES[0]!, FAMILIES.find((f) => f.test("mm"))!, FAMILIES.find((f) => f.test("mg"))!];
+
+/* "Del fondo, mejor dicho, de la entrada": the same preposition, grown together with its article or not. */
+const PREPOSITIONS = ["de|del|du|des|do|da|dos|das|d", "a|al|au|aux|ao|aos|as|an|am", "em|no|na|nos|nas|in|im|ins", "zu|zum|zur", "von|vom", "por|pelo|pela", "the|der|die|das|dem|den|el|la|los|las|le|les|o|os"].map((w) => new RegExp(`^(?:${w})$`));
+
+/** "Omeprazole" and "pantoprazole", "솔비내로" and "달비내로": names that are taken for one another sound alike. */
+function alike(a: string, b: string): boolean {
+  const least = /[a-z]/.test(a) ? 5 : 3;
+  if (a.length < least || b.length < least) return false;
+  let row = new Array<number>(b.length + 1).fill(0);
+  for (const c of a) row = row.reduce<number[]>((next, _, j) => (j ? [...next, c === b[j - 1] ? row[j - 1]! + 1 : Math.max(row[j]!, next[j - 1]!)] : [0]), []);
+  return row[b.length]! / Math.max(a.length, b.length) >= 0.55;
+}
+
+const swaps = (a: Token, b: Token): boolean =>
+  (a.kind !== "word" && b.kind !== "word") || (a.kind === "word" && b.kind === "word" && (FAMILIES.some((f) => f.test(a.key) && f.test(b.key)) || alike(a.key, b.key)));
+const linked = (a: Token, b: Token): boolean => PREPOSITIONS.some((p) => p.test(a.key) && p.test(b.key));
+const joins = (t: Token): boolean => t.kind === "article" || PREPOSITIONS.some((p) => p.test(t.key));
+const COPULA = /(?:입니다|이에요|예요|이요|요|でした|です|だ|的)$/u;
+
+/* A Korean noun carries its particle, and the verb "to be": "원", "원을" and "원입니다" are the same word. */
+const equal = (a: Token, b: Token): boolean => {
+  if (a.key === b.key) return true;
+  if (!/^[가-힯]+$/.test(a.key + b.key) || a.kind !== b.kind) return false;
+  const [x, y] = [a.key.replace(COPULA, ""), b.key.replace(COPULA, "")];
+  return !!x && !!y && Math.abs(x.length - y.length) <= 2 && (x.startsWith(y) || y.startsWith(x));
+};
+
+interface Fit {
+  same: number;
+  swapped: number;
+  free: number;
+}
+const fit = (a: readonly Token[], b: readonly Token[]): Fit => {
+  const f = { same: 0, swapped: 0, free: 0 };
+  a.forEach((t, i) => void (equal(t, b[i]!) || linked(t, b[i]!) ? f.same++ : swaps(t, b[i]!) ? f.swapped++ : f.free++));
+  return f;
+};
+const worth = (f: Fit) => 2 * f.same + 1.5 * f.swapped - f.free;
+
+const ENDS = new RegExp(`[\\s${PAUSE}${STOP}]+$`, "u");
+const NEGATED = /(?<![\p{L}])(?:not|never|nicht|kein\p{L}*|pas|não|ohne|without|sans|sin)\s*$/iu;
+const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+
+const isWeak = (kind: Cue["kind"]) => kind === "weak" || kind === "bare";
+
+/** "Dr Mayes" + "Dr Hayes at the surgery": where the words after the cue stand for the last words before it; -1 when that is not plain. */
+function takesOver(left: string, right: string, language: string, kind: Cue["kind"]): number {
+  const [l, r] = [tokens(left, language), tokens(right, language)];
+  const han = /^(?:ja|zh)/i.test(language);
+  let best = { at: -1, worth: 0 };
+  for (let k = 1; k <= Math.min(l.length, r.length, han ? 12 : 7); k++) {
+    const f = fit(l.slice(-k), r.slice(0, k));
+    const [from, to] = [l[l.length - k]!, r[0]!];
+    if (!f.swapped && !l.slice(-k).some((t, i) => equal(t, r[i]!) && !joins(t))) continue;
+    if (f.free > (han ? f.same / 2 : Math.min(2, f.same))) continue;
+    /* "Du dépôt" against "le dépôt": another case, another part of the sentence. */
+    if (!han && joins(from) !== joins(to) && !equal(from, to)) continue;
+    if (kind === "bare" && !(f.free === 0 && f.swapped) && !(f.same > 1 && f.free < 2)) continue;
+    /* "She said, no, she would not pay." restarts a sentence, it corrects nothing. */
+    if (isWeak(kind) && k === l.length && !f.swapped && (f.same < 2 || f.free > 1)) continue;
+    if (worth(f) > best.worth) best = { at: from.start, worth: worth(f) };
+  }
+  return best.at;
+}
+
+/** "To the lab at Ridge Road" + "to the clinic": where the sentence is taken up again with the same word, a few words back. */
+function takesUp(left: string, right: string, language: string, kind: Cue["kind"]): number {
+  const [l, r] = [tokens(left, language), tokens(right, language)];
+  if (!l.length || !r.length) return -1;
+  const han = /^(?:ja|zh)/i.test(language);
+  const reach = l.slice(-(han ? 14 : 8));
+  const head = han && !FAMILIES.some((f) => f.test(r[0]!.key)) ? 2 : 1;
+  for (let i = reach.length - head; i >= 0; i--) {
+    if (isWeak(kind) && reach[i] === l[0]) continue;
+    const meets = reach.slice(i, i + head).every((t, n) => r[n] && (equal(t, r[n]) || (!han && linked(t, r[n]!))));
+    /* Every sentence is full of "the" and "of": those only count right before the cue. */
+    if (!meets || (!han && joins(reach[i]!) && i < reach.length - 4)) continue;
+    /* A sum or a dose may only go when another one comes. */
+    const lost = amountsOf(left.slice(reach[i]!.start)).length > 0 && !amountsOf(right).length;
+    return lost ? -1 : reach[i]!.start;
+  }
+  return -1;
+}
+
+/** "Let me start again": the sentence from where it now begins the same; null when it begins in another way. */
+function anew(sentence: string, right: string, language: string): string | null {
+  const [l, r] = [tokens(sentence, language), tokens(right, language)];
+  let best = { at: -1, run: 0 };
+  for (let i = 0; i < l.length; i++) {
+    let run = 0;
+    while (r[run] && l[i + run] && equal(l[i + run]!, r[run]!)) run++;
+    if (run > best.run && (i === 0 || run > 1 || !joins(l[i]!))) best = { at: i, run };
+  }
+  if (best.at < 0) return null;
+  return best.at ? sentence.slice(0, l[best.at]!.start) + right : upper(right);
+}
+
+/** "Not Thursday but Friday": the one put in the other's place; null when it does not stand there exactly once. */
+function contrasted(sentence: string, right: string, language: string): string | null {
+  const m = new RegExp(`^${cuesOf(language)!.contrast}$`, "iu").exec(right.trim().replace(ENDS, ""));
+  if (!m?.groups) return null;
+  const [was, is] = [m.groups.was!.trim().toLowerCase(), m.groups.is!.trim().replace(COPULA, "")];
+  const at = sentence.toLowerCase().indexOf(was);
+  if (!was || !is || at < 0 || sentence.toLowerCase().includes(was, at + 1) || tokens(is, language).length > tokens(was, language).length + 2) return null;
+  return sentence.slice(0, at) + is + sentence.slice(at + was.length);
+}
+
+/** "Lease runs to 30 June." + "31 July": the words put in their place, the rest of the sentence kept; null when the place is not plain. */
+function putInto(earlier: string, right: string, language: string, strict: boolean): string | null {
+  const p = tokens(earlier, language);
+  const said = right.replace(ENDS, "").replace(COPULA, "");
+  const r = tokens(said, language);
+  if (!r.length || !p.length || (strict && r.length > 6 && !CJK.test(said))) return null;
+  const places: { at: number; worth: number }[] = [];
+  for (let i = 0; i + r.length <= p.length; i++) {
+    const f = fit(p.slice(i, i + r.length), r);
+    if ((!f.same && !f.swapped) || f.free > (strict ? 0 : Math.floor(f.same / 2)) || f.swapped + f.free === 0) continue;
+    places.push({ at: i, worth: worth(f) });
+  }
+  places.sort((a, b) => b.worth - a.worth);
+  if (!places.length || (places[1] && places[1].worth === places[0]!.worth)) return null;
+  let out = earlier;
+  for (let n = r.length - 1; n >= 0; n--) {
+    const t = p[places[0]!.at + n]!;
+    if (!equal(t, r[n]!)) out = out.slice(0, t.start) + said.slice(r[n]!.start, r[n]!.end) + out.slice(t.end);
+  }
+  return out;
+}
+
+const SHORTENED = /(?:^|[^\p{L}])(?:\d+|dr|mr|mrs|ms|st|prof|nr|bzw|ca|z|b|sr|sra|dra|m|mme|no|art|abs)$/iu;
+
+/** Where the last sentence of a text begins. */
+function lastSentence(text: string): number {
+  let at = 0;
+  for (const m of text.matchAll(/[.!?](?=\s+\S)|[。！？](?=\S)/gu)) if (!SHORTENED.test(text.slice(0, m.index))) at = m.index + m[0].length;
+  return at + /^\s*/.exec(text.slice(at))![0].length;
+}
+const firstSentence = (text: string): number => {
+  for (const m of text.matchAll(/[.!?](?=\s+\S)|[。！？](?=\S)/gu)) if (!SHORTENED.test(text.slice(0, m.index))) return m.index + m[0].length;
+  return text.length;
+};
+
+export interface Taken {
+  /** The line before, when the words belonged there. */
+  earlier?: string;
+  text: string;
+}
+
+/** One thing taken back, carried out; null when it takes understanding to do it. */
+export function takeBack(text: string, cue: Cue, earlier: string | null, language: string): Taken | null {
+  const left = text.slice(0, cue.from);
+  const right = text.slice(cue.to, cue.until);
+  const own = cue.opens && /[\p{L}\p{N}]/u.test(left);
+  /* What the correction is about: the sentence before it on its own line, or the end of the line before. */
+  const whole = own ? text.slice(0, cue.from + 1) : cue.opens ? earlier : left;
+  if (!whole) return null;
+  const at = lastSentence(whole);
+  const [kept, sentence] = [whole.slice(0, at), whole.slice(at)];
+  const cut = firstSentence(right);
+  const [said, rest] = [right.slice(0, cut), right.slice(cut)];
+  const back = (now: string): Taken => (cue.opens && !own ? { earlier: `${kept}${now}`.trim(), text: upper(rest.trim()) } : { text: `${kept}${now}${rest}`.trim() });
+
+  if (cue.kind === "erase") return cue.opens && !own ? { earlier: kept.trim(), text: upper(right.trim()) } : { text: `${kept}${upper(right)}`.trim() };
+  if (!/[\p{L}\p{N}]/u.test(said)) return null;
+  if (cue.kind === "restart") {
+    const now = anew(sentence, said, language);
+    return now === null ? null : back(now);
+  }
+  /* The sentence before keeps its own full stop; one broken off takes the one that came. */
+  const stop = cue.opens ? "" : (/[.!?。！？]\s*$/u.exec(said)?.[0] ?? "");
+  const placed = contrasted(sentence, said, language);
+  if (placed !== null) return back(placed + stop);
+  if (cue.opens) {
+    const put = putInto(sentence, said, language, isWeak(cue.kind));
+    if (put !== null) return back(put);
+    /* Said again as a whole sentence. */
+    const terms = [...evidenceTerms(sentence)];
+    return cue.kind === "fix" && terms.length > 1 && sourceShare(terms, [said]) >= 0.6 ? back(upper(said)) : null;
+  }
+  const from = takesOver(left, right, language, cue.kind);
+  const put = from < 0 && cue.kind !== "bare" ? putInto(sentence, said, language, isWeak(cue.kind)) : null;
+  if (put !== null) return back(put + stop);
+  const start = from < 0 && cue.kind !== "bare" ? takesUp(left, right, language, cue.kind) : from;
+  /* "Not the left, actually the right": that is what was meant, not a slip. */
+  if (start < 0 || NEGATED.test(left.slice(0, start))) return null;
+  return { text: left.slice(0, start).trim() ? left.slice(0, start) + right : upper(right) };
+}

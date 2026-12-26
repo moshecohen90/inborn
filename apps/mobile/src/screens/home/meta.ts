@@ -14,7 +14,6 @@ export function liveState(t: T, r: Recording, state: Pick<RecordingsState, "live
   const { step, form, share } = state.work;
   const percent = Math.floor(share * 100);
   if (step === "form" && form) return t("item.status.form", { form: t(`form.${form}`), percent });
-  if (step === "tidy") return t("home.meta.tidying");
   return step === "notes" ? t("home.meta.notes") : t("home.meta.writing", { percent });
 }
 

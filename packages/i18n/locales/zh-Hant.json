@@ -854,8 +854,6 @@
   "item.status.write": "寫筆記",
   "home.form": "口述內容整理成：{form}",
   "home.formTitle": "把我的口述整理成",
-  "home.meta.tidying": "正在整理文字",
-  "item.status.tidying": "正在整理文字 · {percent}%",
   "item.status.form": "{form} · {percent}%",
   "item.writer.formArriving": "檔案到了就會開始撰寫。",
   "item.clean.check": "請對照錄音，確認畫底線的句子。",
