@@ -26,7 +26,7 @@ const EXODUS = "https://reports.exodus-privacy.eu.org/en/reports/search/com.inbo
 /** S50: what the app does with the reader's work, in plain words first; the readings for an IT or data protection officer are folded away below. */
 export function Proof() {
   const type = useType();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const router = useRouter();
   const { meter, networkLog, sealState, delivery } = useAppServices();
@@ -150,7 +150,7 @@ export function Proof() {
         {log.length === 0 ? (
           <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("proof.log.empty")}</Text>
         ) : (
-          log.map((r, i) => <Mono key={i}>{`${new Date(r.at).toLocaleTimeString()} · ${r.host} · ↑${formatBytes(r.bytesOut)} ↓${formatBytes(r.bytesIn)}`}</Mono>)
+          log.map((r, i) => <Mono key={i}>{`${new Date(r.at).toLocaleTimeString(i18n.language)} · ${r.host} · ↑${formatBytes(r.bytesOut)} ↓${formatBytes(r.bytesIn)}`}</Mono>)
         )}
         <Text style={[styles.note, { color: theme.text3 }]}>{t("proof.log.note")}</Text>
       </Sheet>

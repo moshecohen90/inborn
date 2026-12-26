@@ -24,10 +24,10 @@ Rule from the spec: anything we bundle or serve from our CDN makes us a distribu
 | Embeddings (document index) | multilingual-e5-large-instruct (GGUF Q6_K) | MIT | Microsoft. https://huggingface.co/intfloat/multilingual-e5-large-instruct | Copyright notice on the Licences screen | shipped |
 | Embeddings (Pro) | Qwen3-Embedding-0.6B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-Embedding-0.6B | same | catalogue |
 | Embeddings (low-end) | all-MiniLM-L6-v2 | Apache-2.0 | sentence-transformers / UKPLab | same | catalogue |
-| Speech-to-text | whisper base / small (ggml) | MIT | OpenAI (weights and code). https://github.com/openai/whisper/blob/main/LICENSE | Copyright notice | catalogue |
-| Speech-to-text (alt) | Parakeet (Core ML) | CC-BY-4.0 (NVIDIA) | NVIDIA | Attribution with the CC-BY text; **CC-BY is fine for a closed app** (attribution only) | planned |
+| Speech-to-text | whisper base / small (ggml) | MIT | OpenAI (weights and code). https://github.com/openai/whisper/blob/main/LICENSE | Copyright notice | base ships in the app, small in the catalogue |
+| Speech-to-text (14 languages) | Cohere Transcribe 2.0 nano (decoder and encoder, GGUF) | Apache-2.0 | https://huggingface.co/ggml-org/cohere-transcribe-2.0-nano-GGUF | LICENSE + attribution | catalogue |
 | TTS (desktop Pro) | Kokoro-82M (ONNX) | Apache-2.0 | hexgrad | Attribution. **Do not ship espeak-ng (GPL-3) as G2P**; use misaki (MIT) or another permissive G2P | planned |
-| VAD | Silero VAD | MIT | Silero team | Copyright notice | planned |
+| VAD | Silero VAD | MIT | Silero team | Copyright notice | ships in the app |
 | Platform | Apple Foundation Models | Apple platform terms | Apple | Not redistributed; Acceptable Use Requirements apply (no medical/legal/financial autonomous outputs, no adult content, no dependency loops). Not used in Work medical/legal flows | not shipped in 1.0 (adapter exists for the iOS 26 simulator only; declared cut) |
 | Platform | Gemini Nano (AICore) | Google platform terms | Google | Not redistributed; foreground only | planned |
 
@@ -97,7 +97,6 @@ corepack pnpm licenses list --prod --json > /tmp/lic.json   # then run the NOTIC
 | Gemma family, Llama family, LFM, MRL models | see §2 | Use restrictions must be passed on; "Built with Llama" branding; revenue caps | Keep out of the default catalogue; if a user imports one, show the licence and require a tap |
 | ShieldGemma for the family-safe classifier | Gemma Terms | Would force a terms-acceptance screen in onboarding | Prefer an Apache-2.0 classifier (spec §11.4 alternative) |
 | Apple Foundation Models | Apple AUR | Prohibits medical/legal/financial autonomous outputs and "dependency or spiraling" | Route Work medical/legal personas to GGUF models only; family-safe stays on |
-| Parakeet | CC-BY-4.0 | Attribution only; fine | Attribution text in NOTICE when added |
 
 ## 6. What the in-app Licences screen shows (S-settings › Licences)
 

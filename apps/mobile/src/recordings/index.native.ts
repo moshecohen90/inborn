@@ -7,6 +7,7 @@ import { setMakeWay, subscribeActivity } from "../engine";
 import { DEV_TIER } from "../licence/devFlags";
 import { clearOutgoing } from "../lib/share";
 import { getLicence, licenceIfStarted } from "../licence/licence";
+import { sentence } from "../lock/lockCopy";
 import { openKeyedDb } from "../storage/keyedDb";
 import { getVault } from "../vault/store";
 import { setRecordings } from "./current";
@@ -31,7 +32,7 @@ const words = () => ({
   stop: t("recorder.stop"),
 });
 
-const dateTitle = (at: number) => new Intl.DateTimeFormat(i18next.language, { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(at));
+const dateTitle = (at: number) => sentence(new Intl.DateTimeFormat(i18next.language, { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(at)));
 
 const readsTraditional = () => [i18next.language, ...getLocales().map((l) => l.languageTag)].some((tag) => shippedLocale(tag) === "zh-Hant");
 

@@ -20,7 +20,7 @@ export interface DocumentDetailsProps {
 
 /** S40 document details: chunks, detected language, OCR pages, flagged lines, delete, "Ask this document". */
 export function DocumentDetails({ doc, theme, ocrEngine, onClose, onAsk, onDelete }: DocumentDetailsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rows: Array<[string, string]> = [
     [t("documents.details.type"), kindLabel(doc.kind)],
     [t("documents.details.pages"), doc.pages ? String(doc.pages) : "—"],
@@ -29,7 +29,7 @@ export function DocumentDetails({ doc, theme, ocrEngine, onClose, onAsk, onDelet
     [t("documents.details.language"), doc.language ? t(`documents.language.${doc.language}`, { defaultValue: doc.language }) : "—"],
     [t("documents.details.ocrPages"), doc.ocrPages ? `${doc.ocrPages} · ${ocrEngine}` : "0"],
     [t("documents.details.flagged"), String(doc.flaggedLines)],
-    [t("documents.details.added"), new Date(doc.addedAt).toLocaleString()],
+    [t("documents.details.added"), new Date(doc.addedAt).toLocaleString(i18n.language)],
   ];
   useOpenSheet(true, onClose);
   return (

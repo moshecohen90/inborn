@@ -10,7 +10,7 @@ import { closeRecordings, getRecordings, openRecordings } from "../recordings";
 import { setClipboardExpiry, watchClipboardReturn } from "../lib/clipboard";
 import { textFile } from "../lib/share";
 import { captionOf } from "../share/caption";
-import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload } from "@inborn/core";
+import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload, writeSizesFor } from "@inborn/core";
 import { prepareEngine, type Engine } from "../adapters";
 import { getEngine, hasSessionOverride, isGenerating, resetEngine, subscribeActivity, subscribeEngineState } from "../engine";
 import { getVault } from "../vault/store";
@@ -126,6 +126,8 @@ interface Booted {
 async function boot(prefs: Prefs): Promise<Booted> {
   const tags = getLocales().map((l) => l.languageTag);
   await Promise.all([initI18n(prefs.locale ?? tags[0] ?? "en", tags, { device: deviceNoun() }), prepareEngine().catch((e: unknown) => console.warn("[engine] prepare", e))]);
+  writeSizesFor(i18next.language);
+  i18next.on("languageChanged", writeSizesFor);
   startDeviceGuard();
   await applyBootFloor().catch((e: unknown) => console.warn("[device] boot floor", e));
   let repository: ChatRepository;
