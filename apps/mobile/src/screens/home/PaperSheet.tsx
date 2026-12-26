@@ -67,7 +67,7 @@ export function PaperSheet({ flow, visible }: { flow: PaperFlow; visible: boolea
       {stage?.kind === "failed" || stage?.kind === "blankFile" || stage?.kind === "error" ? (
         <>
           {body(stage.kind === "error" ? t(`documents.error.${stage.reason}`) : t(stage.kind === "failed" ? "scan.failed.body" : "scan.blankFile"))}
-          <Button title={t("a11y.close")} onPress={close} />
+          <Button testID="scan-close" title={t("a11y.close")} onPress={close} />
         </>
       ) : null}
     </Sheet>

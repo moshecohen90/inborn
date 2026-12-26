@@ -1,5 +1,5 @@
-import { Directory, File, Paths } from "expo-file-system";
-import { newId, resolveStoredPath, toStoredPath } from "@inborn/core";
+import { Directory, File, FileMode, Paths } from "expo-file-system";
+import { MAX_DOCUMENT_BYTES, newId, resolveStoredPath, toStoredPath } from "@inborn/core";
 import { fileSha256 } from "../vault/hash";
 
 const DOCUMENTS_DIR = "documents";
@@ -33,14 +33,26 @@ export const resolveDocUri = (stored: string): string => resolveStoredPath(store
 export const storedDocPath = (uri: string): string => toStoredPath(uri, root());
 const fileOf = (uri: string): File => new File(resolveDocUri(uri));
 
-export function readHead(uri: string, n = 16): Uint8Array {
-  const f = fileOf(uri);
+function headOf(f: File, n: number): Uint8Array {
+  const handle = f.open(FileMode.ReadOnly);
   try {
-    const handle = f.open();
+    return handle.readBytes(n);
+  } finally {
+    handle.close();
+  }
+}
+
+export function readHead(uri: string, n = 16): Uint8Array {
+  try {
+    const f = fileOf(uri);
+    if (!uri.startsWith("content:")) return headOf(f, n);
+    if ((f.size ?? 0) > MAX_DOCUMENT_BYTES) return new Uint8Array();
+    /* expo-file-system refuses a handle on an address another app shared, and can only copy it. */
+    const copy = new File(tempCopy(uri, ""));
     try {
-      return handle.readBytes(n);
+      return headOf(copy, n);
     } finally {
-      handle.close();
+      copy.delete();
     }
   } catch {
     return new Uint8Array();
