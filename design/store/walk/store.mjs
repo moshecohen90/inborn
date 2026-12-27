@@ -11,8 +11,8 @@ const CLIENTS = {
   fr: { client: "Claire Lambert", said: "Message vocal de Claire Lambert", ask: "Combien retient-il pour chaque pièce ?" },
   "pt-BR": { client: "Márcia Oliveira", said: "Mensagem de voz de Márcia Oliveira", ask: "Qual é o valor total e em quantas parcelas?" },
   ja: { client: "佐藤美咲", said: "佐藤美咲さんからの音声メッセージ", ask: "部屋ごとの金額はいくらですか？" },
-  ko: { client: "한지영", said: "한지영 님의 음성 메시지", ask: "언제, 얼마씩 돌려준다고 하나요?" },
-  "zh-Hant": { client: "黃淑娟", said: "黃淑娟的語音訊息", ask: "每個房間的粉刷費用是多少？" },
+  ko: { client: "한지영", said: "한지영 님의 음성 메시지", ask: "언제, 얼마를 돌려받나요?" },
+  "zh-Hant": { client: "黃淑芬", said: "黃淑芬的語音訊息", ask: "每個房間的粉刷費用是多少？" },
 };
 const { client, said, ask } = CLIENTS[locale];
 const clock = (at) => sh(`date ${at}2026.00`);
