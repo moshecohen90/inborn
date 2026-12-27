@@ -3,7 +3,8 @@ import { useTheme } from "../../lib/theme";
 import { useType } from "../../services/type";
 
 interface Props {
-  text: string;
+  /** Null where the words already stand right above. */
+  text: string | null;
   /** The minute or the page. */
   place: string;
   /** Which item it is from, where several are on screen. */
@@ -28,9 +29,11 @@ export function Quote({ text, place, from, active, onPress, testID }: Props) {
           </Text>
         ) : null}
       </View>
-      <Text numberOfLines={3} style={[type.bodySmall, { color: active ? theme.text : theme.text2 }]}>
-        {text}
-      </Text>
+      {text === null ? null : (
+        <Text numberOfLines={3} style={[type.bodySmall, { color: active ? theme.text : theme.text2 }]}>
+          {text}
+        </Text>
+      )}
     </Pressable>
   );
 }

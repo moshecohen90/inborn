@@ -128,6 +128,38 @@ describe("clipboard expiry (§7.5 Security setting, §10.6 case 58)", () => {
     expect(h.pending).toHaveLength(0);
   });
 
+  it("a copy whose time passed while the app was away is cleared on the way back", async () => {
+    const h = harness();
+    h.clipboard.setExpiry(60);
+    await h.clipboard.copy("secret");
+    h.setContent("");
+    await h.fireAll();
+    await h.clipboard.settled();
+    expect(h.calls).not.toContain("clear");
+    h.setContent("secret");
+    h.clipboard.resume();
+    await h.clipboard.settled();
+    expect(h.content).toBe("");
+    expect(h.clipboard.pendingText).toBeNull();
+  });
+
+  it("coming back early clears nothing, and never what another app copied since", async () => {
+    const h = harness();
+    h.clipboard.setExpiry(60);
+    await h.clipboard.copy("secret");
+    h.clipboard.resume();
+    await h.clipboard.settled();
+    expect(h.content).toBe("secret");
+    h.setContent("");
+    await h.fireAll();
+    await h.clipboard.settled();
+    h.setContent("a shopping list");
+    h.clipboard.resume();
+    await h.clipboard.settled();
+    expect(h.content).toBe("a shopping list");
+    expect(h.clipboard.pendingText).toBeNull();
+  });
+
   it("survives a pasteboard that throws on read", async () => {
     const throwing: Pasteboard = { write: async () => undefined, read: async () => { throw new Error("denied"); }, clear: async () => { throw new Error("denied"); } };
     const clipboard = new ExpiringClipboard(throwing, { set: (fn) => { fn(); return 1; }, clear: () => undefined });

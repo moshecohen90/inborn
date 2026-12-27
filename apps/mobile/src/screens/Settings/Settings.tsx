@@ -7,7 +7,7 @@ import { LOCALE_NAMES, biometricLabel } from "@inborn/i18n";
 import type { ThemeMode } from "@inborn/ui";
 import { useTheme } from "../../services/theme";
 import { useAppServices } from "../../services/AppServices";
-import { canBlockScreenshots } from "../../../modules/secure-screen";
+import { canBlockScreenshots, hidesInRecents } from "../../../modules/secure-screen";
 import { setDeviceStateForPreview } from "../../device/useDeviceState";
 import { idleDeviceState } from "../../device/types";
 import { Screen } from "../../components/shell/Screen";
@@ -17,9 +17,9 @@ import { PasscodeSheet } from "../../lock/PasscodeSheet";
 import { WipeSheet } from "./WipeSheet";
 import { WordsSheet } from "./WordsSheet";
 import { useRecordings } from "../../recordings/current";
-import { securityRows } from "./securityRows";
+import { securityRows, turnedOffBy } from "./securityRows";
 import { reportProblem } from "../../lib/problemReport";
-import { lockCopy, timeoutLabel } from "../../lock/lockCopy";
+import { lockCopy, timeoutLabel, wipeWarning } from "../../lock/lockCopy";
 import { useType } from "../../services/type";
 import { exportAll } from "../../lib/exportAll";
 import { shareFile } from "../../lib/share";
@@ -36,6 +36,7 @@ export function Settings() {
   const { prefs, updatePrefs, lock, setDelivery, engine, store, storageKind } = useAppServices();
   const { tier } = useEntitlement();
   const { manager, state: licence } = useLicenceState();
+  const [passcode, setPasscode] = useState<"set" | "change" | "off">("set");
   const [passcodeOpen, setPasscodeOpen] = useState(false);
   const [wipeOpen, setWipeOpen] = useState(false);
   const [wordsOpen, setWordsOpen] = useState(false);
@@ -46,7 +47,7 @@ export function Settings() {
   const label = biometricLabel(t, lock.kind);
   const copy = lockCopy(t, lock.kind, label);
   const setLock = (patch: Partial<typeof prefs.lock>) => updatePrefs((p) => ({ lock: { ...p.lock, ...patch } }));
-  const rows = securityRows(Platform.OS, prefs.lock.enabled);
+  const rows = securityRows(Platform.OS, prefs.lock.enabled, hidesInRecents());
 
   const runExport = async () => {
     const file = await exportAll(store, { facts: t("export.facts"), personas: t("export.personas") });
@@ -63,9 +64,31 @@ export function Settings() {
     return r?.kind === "failed" ? t("paywall.restoreFailed") : undefined;
   };
 
-  const toggleLock = (on: boolean) => {
-    if (on && lock.kind === "passcode" && !lock.passcodeSet) setPasscodeOpen(true);
-    else setLock({ enabled: on });
+  const askPasscode = (what: typeof passcode) => {
+    setPasscode(what);
+    setPasscodeOpen(true);
+  };
+  /* Whoever is handed the open phone can turn the lock on, not off, and not put their own passcode in place of the owner's. */
+  const toggleLock = async (on: boolean) => {
+    if (on) return lock.kind === "passcode" ? askPasscode("set") : setLock({ enabled: true });
+    const by = turnedOffBy(lock);
+    if (by === "passcode") askPasscode("off");
+    else if (!by || (await lock.unlock(t("lock.turnOff"), t("chats.cancel")))) setLock({ enabled: false });
+  };
+  const submitPasscode = async (code: string) => {
+    if (passcode === "set") {
+      await lock.setPasscode(code);
+      setPasscodeOpen(false);
+      setLock({ enabled: true });
+      return true;
+    }
+    if (!(await lock.unlockWithPasscode(code))) return false;
+    if (passcode === "change") setPasscode("set");
+    else {
+      setPasscodeOpen(false);
+      setLock({ enabled: false });
+    }
+    return true;
   };
 
   const applyPreview = (p: (typeof PREVIEWS)[number]) => {
@@ -84,7 +107,7 @@ export function Settings() {
         return setDeviceStateForPreview({ ...idleDeviceState, battery: { level: 0.18, lowPowerMode: false }, recommendation: { kind: "switchToInstant", reason: "battery", auto: false } });
       case "delivering":
         setDeviceStateForPreview(idleDeviceState);
-        return setDelivery({ name: "FAST", status: "delivering", progress: 0.41, totalBytes: 1.3 * 1024 ** 3, source: Platform.OS === "android" ? "play" : "https" });
+        return setDelivery({ id: "writer", status: "delivering", progress: 0.41, totalBytes: 1.3 * 1024 ** 3, source: Platform.OS === "android" ? "play" : "https" });
       default:
         return setDeviceStateForPreview(idleDeviceState);
     }
@@ -105,18 +128,24 @@ export function Settings() {
           onChange={(m) => updatePrefs({ themeMode: m })}
         />
         <Row testID="row-language" label={t("settings.language.ui")} value={languageName(i18n.language)} onPress={() => router.push("/settings/language")} chevron />
-        {words.length ? <Row testID="row-words" label={t("settings.words")} value={String(words.length)} onPress={() => setWordsOpen(true)} chevron /> : null}
       </Section>
 
+      {service ? (
+        <Section title={t("settings.words")}>
+          <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("settings.words.sub")}</Text>
+          {words.length ? <Row testID="row-words" label={t("settings.words.list")} value={String(words.length)} onPress={() => setWordsOpen(true)} chevron /> : null}
+        </Section>
+      ) : null}
+
       <Section title={t("settings.security")}>
-        <Row testID="row-lock" label={copy.require} sub={copy.explain} toggle={prefs.lock.enabled} onToggle={toggleLock} />
+        <Row testID="row-lock" label={copy.require} sub={copy.explain} toggle={prefs.lock.enabled} onToggle={(on) => void toggleLock(on)} />
         {prefs.lock.enabled ? (
           <View style={styles.inset}>
             <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("lock.delay")}</Text>
             <Segmented testID="lock-timeout" options={LOCK_TIMEOUTS.map((s) => ({ value: s, label: timeoutLabel(t, s) }))} value={prefs.lock.timeoutSec} onChange={(s) => setLock({ timeoutSec: s })} />
           </View>
         ) : null}
-        {lock.kind === "passcode" ? <Row label={lock.passcodeSet ? t("passcode.change") : t("passcode.set")} onPress={() => setPasscodeOpen(true)} chevron /> : null}
+        {lock.kind === "passcode" && lock.passcodeSet ? <Row label={t("passcode.change")} onPress={() => askPasscode(prefs.lock.enabled ? "change" : "set")} chevron /> : null}
         {rows.hideInSwitcher ? (
           <Row
             testID="row-hide"
@@ -156,6 +185,7 @@ export function Settings() {
           value={prefs.clipboardExpirySec}
           onChange={(s) => updatePrefs({ clipboardExpirySec: s })}
         />
+        {Platform.OS === "web" ? null : <Text style={[type.caption, { color: theme.text3 }]}>{t("settings.security.clipboard.sub")}</Text>}
       </Section>
 
       <Section title={t("settings.chat")}>
@@ -170,7 +200,12 @@ export function Settings() {
 
       <Section title={t("settings.storageSection")}>
         <Row testID="row-storage" label={t("storage.title")} onPress={() => router.push("/settings/storage")} chevron />
-        <Row testID="row-export" label={t("export.all")} sub={exported ?? t("export.allHint")} onPress={() => void runExport()} chevron />
+        <Row testID="row-export" label={t("export.all")} sub={exported ?? t("export.allHint")} onPress={() =>
+          void runExport().catch((e: unknown) => {
+            console.warn("[export]", e);
+            setExported(t("share.sendFailed"));
+          })
+        } chevron />
         <Row testID="row-proof" label={t("proof.title")} onPress={() => router.push("/proof")} chevron />
         <Row testID="row-wipe" label={t("wipe.title")} sub={t("wipe.row")} onPress={() => setWipeOpen(true)} danger chevron />
       </Section>
@@ -213,14 +248,11 @@ export function Settings() {
 
       <PasscodeSheet
         visible={passcodeOpen}
-        mode="set"
+        mode={passcode === "set" ? "set" : "verify"}
+        action={t(passcode === "off" ? "lock.turnOff" : "passcode.change")}
+        warning={passcode === "set" ? null : wipeWarning(t, lock.failed, prefs.lock.wipeAfterFailed)}
         onClose={() => setPasscodeOpen(false)}
-        onSubmit={async (code) => {
-          await lock.setPasscode(code);
-          setPasscodeOpen(false);
-          setLock({ enabled: true });
-          return true;
-        }}
+        onSubmit={submitPasscode}
       />
       <WipeSheet visible={wipeOpen} onClose={() => setWipeOpen(false)} />
       {service ? <WordsSheet visible={wordsOpen && words.length > 0} onClose={() => setWordsOpen(false)} words={words} onForget={(w) => void service.forget(w)} /> : null}

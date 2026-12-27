@@ -8,6 +8,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
@@ -16,8 +17,8 @@ import java.util.Locale
 
 /**
  * Read-aloud on Android with an explicit engine (QA T44): the default synthesiser is bound only when it reports the
- * language, another installed engine otherwise, none when no voice exists. Every engine is asked what it can do
- * (isLanguageAvailable, local voices) before any text goes to it; nothing here opens an activity.
+ * language, another installed engine otherwise, none when no voice exists. Only a voice that is on the device is ever
+ * given text: an online voice would send what is read aloud to a server. Nothing here opens an activity.
  */
 class ReadAloudModule : Module() {
   private var tts: TextToSpeech? = null
@@ -45,13 +46,8 @@ class ReadAloudModule : Module() {
     AsyncFunction("probe") { engine: String, language: String, promise: Promise ->
       bind(engine) { t ->
         if (t == null) return@bind promise.resolve(mapOf("available" to false, "voices" to emptyList<String>()))
-        val locale = localeOf(language)
-        val availability = try { t.isLanguageAvailable(locale) } catch (_: Exception) { TextToSpeech.LANG_NOT_SUPPORTED }
-        val voices = try {
-          t.voices.filter { v -> v.locale.language == locale.language && !v.isNetworkConnectionRequired && !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }.map { it.name }
-        } catch (_: Exception) { emptyList() }
-        val available = availability >= TextToSpeech.LANG_AVAILABLE && (voices.isNotEmpty() || availability >= TextToSpeech.LANG_COUNTRY_AVAILABLE)
-        promise.resolve(mapOf("available" to available, "voices" to voices))
+        val voices = offlineVoices(t, language).map { it.name }
+        promise.resolve(mapOf("available" to voices.isNotEmpty(), "voices" to voices))
       }
     }
 
@@ -62,9 +58,13 @@ class ReadAloudModule : Module() {
           return@bind
         }
         try {
+          val offline = offlineVoices(t, language)
+          val chosen = offline.firstOrNull { it.name == voice } ?: offline.firstOrNull()
+          if (chosen == null || t.setVoice(chosen) != TextToSpeech.SUCCESS) {
+            promise.reject(CodedException("ERR_TTS_VOICE", "no offline voice for $language", null))
+            return@bind
+          }
           t.setSpeechRate(rate)
-          t.language = localeOf(language)
-          if (voice != null) t.voices.firstOrNull { it.name == voice }?.let(t::setVoice)
           val r = t.speak(text, TextToSpeech.QUEUE_ADD, Bundle(), id)
           if (r == TextToSpeech.SUCCESS) promise.resolve(null) else promise.reject(CodedException("ERR_TTS_SPEAK", "speak returned $r", null))
         } catch (e: Exception) {
@@ -83,6 +83,20 @@ class ReadAloudModule : Module() {
   private fun context(): Context = appContext.reactContext ?: throw CodedException("ERR_NO_CONTEXT", "no context", null)
 
   private fun localeOf(tag: String): Locale = Locale.forLanguageTag(tag.replace('_', '-'))
+
+  /* Some engines name a language with three letters ("heb"), so both sides are compared in that form. */
+  private fun iso3(locale: Locale): String = try { locale.isO3Language } catch (_: Exception) { locale.language }
+
+  private fun offlineVoices(t: TextToSpeech, language: String): List<Voice> {
+    val wanted = localeOf(language)
+    return try {
+      t.voices.orEmpty()
+        .filter { v -> iso3(v.locale) == iso3(wanted) && !v.isNetworkConnectionRequired && v.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true }
+        .sortedByDescending { it.locale.country == wanted.country }
+    } catch (_: Exception) {
+      emptyList()
+    }
+  }
 
   private fun release() {
     try { tts?.shutdown() } catch (_: Exception) {}

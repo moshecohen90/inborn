@@ -10,7 +10,7 @@ import { BUNDLED_MANIFEST, type CatalogModel, type InstallState } from "@inborn/
  */
 vi.mock("react-native", () => {
   const host = (tag: string) => ({ children, testID }: { children?: ReactNode; testID?: string }) => createElement(tag, { "data-testid": testID }, children);
-  return { Pressable: host("button"), View: host("div"), Text: host("span"), StyleSheet: { create: <T>(s: T) => s }, Platform: { OS: "ios", select: (o: Record<string, unknown>) => o.ios ?? o.default } };
+  return { Pressable: host("button"), View: host("div"), Text: host("span"), StyleSheet: { create: <T>(s: T) => s }, useWindowDimensions: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }), Platform: { OS: "ios", select: (o: Record<string, unknown>) => o.ios ?? o.default } };
 });
 vi.mock("@inborn/ui", () => ({ MIN_TOUCH: 44, radius: {} }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? k, i18n: { language: "en" } }) }));
@@ -64,8 +64,8 @@ describe("the strip under the header", () => {
   const act = { dismissRepair() {}, manageStorage() {}, switchToInstant() {}, switchBack() {}, continueGeneration() {}, continuePaused() {} };
   const t = (k: string, o?: Record<string, unknown>) => `${k}${o ? JSON.stringify(o) : ""}`;
   it("says the model waits for a connection instead of 'Delivering 0%'", () => {
-    const rows = bannerRows({ device, storageFull: false, repair: null, pausedHere: false, delivery: { name: "FAST", status: "delivering", progress: 0, totalBytes: 1, source: "https", waiting: true } }, act, t);
-    expect(rows.map((r) => r.text)).toEqual(['state.deliveryWaiting{"name":"FAST"}']);
+    const rows = bannerRows({ device, storageFull: false, repair: null, pausedHere: false, delivery: { id: "writer", status: "delivering", progress: 0, totalBytes: 1, source: "https", waiting: true } }, act, t);
+    expect(rows.map((r) => r.text)).toEqual([expect.stringMatching(/^state\.deliveryWaiting.*models\.name\.writer/)]);
   });
 });
 

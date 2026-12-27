@@ -59,13 +59,9 @@ describe("F52 · the Android backup sentence matches allowBackup=\"false\"", () 
     expect(source("screens/Settings/Storage.tsx")).toContain('"storage.backup.android"');
     expect(en["storage.backup.android"]).toMatch(/backs up nothing/i);
   });
-  /* The merge with main exposed the same bug one platform over: the policy now says a restored iOS backup
-     cannot open the old chats (the SQLCipher key is WHEN_UNLOCKED_THIS_DEVICE_ONLY), while the screen still
-     said they are "included in your device backup", which a user reads as "a restore brings them back". */
-  it("the non-Android wording says a restored backup cannot open the chats, as the privacy policy does", () => {
-    expect(en["storage.backup"]).toMatch(/never leaves this device/i);
-    expect(en["storage.backup"]).toMatch(/restored backup cannot open/i);
-    expect(en["storage.backup"]).not.toMatch(/included in your device backup/i);
+  it("the iPhone wording says the same of recordings, papers and chats, which storage/backup.ts keeps out of the backup", () => {
+    expect(en["storage.backup"]).toMatch(/backup holds nothing/i);
+    for (const kept of [/recordings/, /papers/, /chats/]) expect(en["storage.backup"]).toMatch(kept);
   });
   it("all three platform strings exist and say different things", () => {
     const [android, other, web] = [en["storage.backup.android"]!, en["storage.backup"]!, en["storage.backup.web"]!];
@@ -84,7 +80,7 @@ describe("F54 · every model we distribute can show its licence on a device with
     "sharp-phi": "phi-4-mini-instruct",
     writer: "ternary-bonsai-2-4b",
     "embed-e5": "multilingual-e5-large-instruct",
-    "speech-parakeet": "parakeet",
+    "speech-cohere": "cohere-transcribe",
     "speech-whisper-small": "whisper-base",
     "vision-qwen35": "qwen3.5-mmproj",
     "vision-qwen35-2b": "qwen3.5-mmproj",

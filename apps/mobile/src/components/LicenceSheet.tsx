@@ -26,7 +26,7 @@ export function LicenceSheet({ visible, subject, onClose }: { visible: boolean; 
   const type = useType();
   const text = subject ? licenceText(subject.license, subject.attribution) : null;
   return (
-    <Sheet visible={visible && subject !== null} onClose={onClose} title={subject ? t("licenses.sheet.title", { name: subject.name }) : ""} testID="licence-sheet">
+    <Sheet visible={visible && subject !== null} onClose={onClose} title={subject ? t("licenses.sheet.title", { name: subject.name }) : ""} testID="licence-sheet" scroll={false}>
       <Text style={[type.mono, { color: theme.text3 }]}>{subject?.license}</Text>
       {text ? (
         <ScrollView style={styles.body}>

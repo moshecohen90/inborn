@@ -69,6 +69,10 @@ export class HttpsDelivery implements ModelDelivery {
     return all ? modelFile(model.file).uri : null;
   }
 
+  held(model: CatalogModel): number {
+    return modelParts(model).reduce((sum, p) => sum + (fileSize(modelFile(p.file)) || fileSize(partialFile(p.file))), 0);
+  }
+
   /** Shards download one after another; progress is cumulative so the card shows one bar for the whole model. */
   async deliver(model: CatalogModel, emit: (e: InstallEvent) => void): Promise<string> {
     let done = 0;
@@ -87,7 +91,8 @@ export class HttpsDelivery implements ModelDelivery {
   private async deliverPart(model: CatalogModel, shard: ModelPart, emit: (e: InstallEvent) => void, progress: (bytes: number) => void): Promise<void> {
     const url = this.url(model, shard);
     if (!url) throw new Error(`no allowed https delivery for ${model.id}`);
-    await this.waitForPath(model, shard.bytes, emit);
+    /* The whole model decides, or its small part would go over the data plan. */
+    await this.waitForPath(model, model.bytes, emit);
     const part = partialFile(shard.file);
     /* Every byte already here (a verify that failed after the transfer, QA F20): rename, never fetch from 0 again. */
     if (fileSize(part) === shard.bytes) {
@@ -127,7 +132,7 @@ export class HttpsDelivery implements ModelDelivery {
         this.ctx.saveDownload(model.id, state);
         const why = park.reason();
         if (!why) throw new PausedError();
-        if (why === "network") await this.waitForPath(model, shard.bytes, emit);
+        if (why === "network") await this.waitForPath(model, model.bytes, emit);
         else await this.untilOnScreen(model.id);
         task = DownloadTask.fromSavable({ ...state, fileUri: part.uri }, opts);
         this.tasks.set(model.id, task);
@@ -291,7 +296,12 @@ export class HttpsDelivery implements ModelDelivery {
       t.cancel();
       this.tasks.delete(model.id);
     }
-    for (const shard of modelParts(model)) safeDelete(partialFile(shard.file));
+    /* A finished part of a model that is not whole has no row to delete it from. */
+    const whole = this.locate(model) !== null;
+    for (const shard of modelParts(model)) {
+      safeDelete(partialFile(shard.file));
+      if (!whole) safeDelete(modelFile(shard.file));
+    }
     this.ctx.saveDownload(model.id, null);
   }
 

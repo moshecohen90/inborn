@@ -47,7 +47,7 @@ export function ChatsPane({ embedded = false, onClose }: { embedded?: boolean; o
             s.newChat();
             after();
           }}
-          onDeleted={s.chatDeleted}
+          onDeleted={(id) => s.chatsDeleted([id])}
           autoDeleteDays={s.prefs.autoDeleteDays}
           version={s.chatsVersion}
         />

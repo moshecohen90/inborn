@@ -31,7 +31,7 @@ const ALLOWED = [
 ];
 
 /** Shaped like what `processReleaseManifest` writes: a <uses-sdk> block and no tools namespace. */
-function merged(permissions: string[]): string {
+function merged(permissions: string[], transfer = 'android:dataExtractionRules="@xml/nothing_leaves"'): string {
   return [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<manifest xmlns:android="http://schemas.android.com/apk/res/android"',
@@ -40,7 +40,7 @@ function merged(permissions: string[]): string {
     '    android:versionName="1.0.0" >',
     '    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />',
     ...permissions.map((p) => `    <uses-permission android:name="${p}" />`),
-    '    <application android:allowBackup="false" android:label="Inborn" />',
+    `    <application android:allowBackup="false" ${transfer} android:label="Inborn" />`,
     "</manifest>",
   ].join("\n");
 }
@@ -80,6 +80,12 @@ describe("check-android-permissions.sh", () => {
   it("fails on a permission a library added that nobody documented", () => {
     const r = gate("stray", merged([...ALLOWED, "android.permission.ACCESS_FINE_LOCATION"]));
     expect(r.out).toContain("FAIL: permission not in the allowlist: android.permission.ACCESS_FINE_LOCATION");
+    expect(r.code).toBe(1);
+  });
+
+  it("fails when nothing keeps the files out of a phone-to-phone transfer", () => {
+    const r = gate("transfer", merged(ALLOWED, ""));
+    expect(r.out).toContain("FAIL: no dataExtractionRules");
     expect(r.code).toBe(1);
   });
 

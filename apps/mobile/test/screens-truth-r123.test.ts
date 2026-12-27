@@ -54,9 +54,10 @@ describe("F446 · Settings on the web shows no dead switch", () => {
     expect(securityRows("web", false)).toEqual({ hideInSwitcher: false, screenshots: false, panicWipe: false });
     expect(securityRows("web", true)).toEqual({ hideInSwitcher: false, screenshots: false, panicWipe: true });
     expect(securityRows("ios", false)).toEqual({ hideInSwitcher: true, screenshots: true, panicWipe: false });
-    expect(securityRows("android", true)).toEqual({ hideInSwitcher: true, screenshots: true, panicWipe: true });
+    expect(securityRows("android", false, true)).toEqual({ hideInSwitcher: true, screenshots: true, panicWipe: false });
+    expect(securityRows("android", true, false)).toEqual({ hideInSwitcher: false, screenshots: true, panicWipe: true });
     const settings = read("screens/Settings/Settings.tsx");
-    expect(settings).toContain("securityRows(Platform.OS, prefs.lock.enabled)");
+    expect(settings).toContain("securityRows(Platform.OS, prefs.lock.enabled, hidesInRecents())");
     expect(settings).not.toContain("settings.security.hideInSwitcher.web");
     expect(settings).not.toContain("settings.security.screenshots.web");
   });

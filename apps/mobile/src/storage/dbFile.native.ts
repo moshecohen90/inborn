@@ -1,5 +1,5 @@
 import { Directory, File, Paths } from "expo-file-system";
-import type { SqlDriver, SqlValue } from "@inborn/core";
+import type { RepairOutcome, SqlDriver, SqlValue } from "@inborn/core";
 import type * as SQLite from "expo-sqlite";
 
 /** A WAL database is three files; moving the main one without its journal loses the last commits. */
@@ -10,6 +10,36 @@ const QUARANTINE = ".corrupt-";
 const sqliteDir = (): Directory => new Directory(Paths.document, "SQLite");
 
 const partsOf = (name: string): File[] => PARTS.map((suffix) => new File(sqliteDir(), `${name}${suffix}`));
+
+/* A crash between "put aside" and "marked in the new database" would make every recording look like a leftover. */
+const repairMark = (name: string): File => new File(sqliteDir(), `${name}.repairing`);
+
+export function markRepair(name: string, outcome: RepairOutcome): void {
+  try {
+    repairMark(name).write(JSON.stringify(outcome));
+  } catch (e: unknown) {
+    console.warn("[storage] repair mark not written", e);
+  }
+}
+
+export function pendingRepair(name: string): RepairOutcome | null {
+  const mark = repairMark(name);
+  if (!mark.exists) return null;
+  try {
+    return JSON.parse(mark.textSync()) as RepairOutcome;
+  } catch {
+    return { kind: "started-fresh", copied: 0, lost: 0, quarantined: "" };
+  }
+}
+
+export function clearRepair(name: string): void {
+  try {
+    const mark = repairMark(name);
+    if (mark.exists) mark.delete();
+  } catch (e: unknown) {
+    console.warn("[storage] repair mark not cleared", e);
+  }
+}
 
 export function deleteDatabaseFiles(name: string): void {
   for (const file of partsOf(name)) {
@@ -23,31 +53,33 @@ export function deleteDatabaseFiles(name: string): void {
 
 /**
  * Moves a damaged database aside instead of deleting it: chats live in this file and nowhere else, so a file the
- * app cannot read today is still the user's only copy. One kept file at a time, so a repeating fault cannot fill
- * the disk. Returns the name it was kept under, or "" when even the move failed.
+ * app cannot read today is still the user's only copy. Returns the name it was kept under, or "" when it could not
+ * be moved; then nothing was touched.
  */
 export function quarantineDatabase(name: string, at: number = Date.now()): string {
   const dir = sqliteDir();
-  try {
-    if (!dir.exists) return "";
-    for (const entry of dir.list()) if (entry.name.startsWith(`${name}${QUARANTINE}`)) entry.delete();
-  } catch {
-    /* nothing kept from an earlier fault, or it cannot be removed; the move below still matters more */
-  }
   const kept = `${name}${QUARANTINE}${new Date(at).toISOString().replace(/[:.]/g, "-")}`;
-  let moved = false;
-  for (const [i, file] of partsOf(name).entries()) {
+  const [main, ...journal] = partsOf(name);
+  try {
+    if (!main!.exists) return "";
+    main!.moveSync(new File(dir, kept));
+  } catch {
+    return "";
+  }
+  for (const [i, file] of journal.entries()) {
     try {
-      if (file.exists) {
-        file.moveSync(new File(dir, `${kept}${PARTS[i]}`));
-        moved = true;
-      }
+      if (file.exists) file.moveSync(new File(dir, `${kept}${PARTS[i + 1]}`));
     } catch {
-      /* a part that cannot be moved is left where it is; the fresh open overwrites it */
+      /* SQLite drops a journal that belongs to no database */
     }
   }
-  if (!moved) deleteDatabaseFiles(name);
-  return moved ? kept : "";
+  /* One kept file at a time, so a repeating fault cannot fill the disk; the older one goes only once this one is safe. */
+  try {
+    for (const entry of dir.list()) if (entry.name.startsWith(`${name}${QUARANTINE}`) && !entry.name.startsWith(kept)) entry.delete();
+  } catch {
+    /* an older one that cannot be removed only takes room */
+  }
+  return kept;
 }
 
 /** Renames a rebuilt database onto the name the app opens. */

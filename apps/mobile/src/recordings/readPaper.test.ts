@@ -30,6 +30,14 @@ describe("reading a paper", () => {
     const p = paper([{ text: "", needsOcr: true }, { text: PRINTED, needsOcr: false }]);
     expect((await readPaper(source(), { extractors: [p.extractor], ocr: p.ocr, signal: new AbortController().signal })).pages).toEqual(["", PRINTED]);
   });
+  it("reads a scan that has a printed page number, and keeps the printed words where OCR found no more", async () => {
+    const p = paper([{ text: "Page 1", needsOcr: true }, { text: "12", needsOcr: true }]);
+    expect((await readPaper(source(), { extractors: [p.extractor], ocr: p.ocr, signal: new AbortController().signal })).pages).toEqual(["Page 1", PRINTED]);
+  });
+  it("keeps the few printed words of a page", async () => {
+    const p = paper([{ text: "Annex A", needsOcr: false }, { text: " \n ", needsOcr: false }]);
+    expect((await readPaper(source(), { extractors: [p.extractor], ocr: p.ocr, signal: new AbortController().signal })).pages).toEqual(["Annex A", ""]);
+  });
   it("stops between pages when it is called off, and lets go of the file", async () => {
     const p = paper([{ text: PRINTED, needsOcr: false }, { text: PRINTED, needsOcr: false }]);
     const ac = new AbortController();

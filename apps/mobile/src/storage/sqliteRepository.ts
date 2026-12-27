@@ -31,7 +31,7 @@ import {
   salvage,
 } from "@inborn/core";
 import { SECURE_ITEMS } from "./secureItems";
-import { deleteDatabaseFiles, promoteDatabase, quarantineDatabase, sqlDriverOf } from "./dbFile";
+import { clearRepair, deleteDatabaseFiles, markRepair, pendingRepair, promoteDatabase, quarantineDatabase, sqlDriverOf } from "./dbFile";
 import { reportRepair } from "./repairNotice";
 import { DB_NAME, FTS_SQL, MIGRATIONS, PRAGMAS_SQL, SQL, ftsQuery, inList } from "./schema";
 import { errorChain } from "./reopen";
@@ -191,7 +191,7 @@ async function quickCheck(db: SQLite.SQLiteDatabase): Promise<string[]> {
  * old code did here was delete the file, which on an app whose whole promise is that chats live only on this
  * device is not a recovery at all.
  */
-async function rebuild(damaged: SQLite.SQLiteDatabase, key: string, damage: string[]): Promise<{ db: SQLite.SQLiteDatabase; version: number; outcome: RepairOutcome }> {
+async function rebuild(damaged: SQLite.SQLiteDatabase, key: string, damage: string[]): Promise<{ db: SQLite.SQLiteDatabase; version: number; outcome: RepairOutcome | null }> {
   console.warn(`[storage] chat database failed quick_check, rebuilding: ${damage.slice(0, 3).join(" · ")}`);
   deleteDatabaseFiles(REPAIR_DB_NAME);
   const fresh = await openKeyed(key, REPAIR_DB_NAME);
@@ -203,10 +203,16 @@ async function rebuild(damaged: SQLite.SQLiteDatabase, key: string, damage: stri
   const report = await salvage(sqlDriverOf(damaged), sqlDriverOf(fresh), SALVAGE_TABLES);
   await fresh.closeAsync().catch(() => undefined);
   await damaged.closeAsync().catch(() => undefined);
+  markRepair(DB_NAME, { kind: "rebuilt", copied: report.copied, lost: report.lost, quarantined: "" });
   const quarantined = quarantineDatabase(DB_NAME);
-  promoteDatabase(REPAIR_DB_NAME, DB_NAME);
+  /* The original could not be put aside, so it stays the one in use: replacing it would destroy the only copy. */
+  if (quarantined) promoteDatabase(REPAIR_DB_NAME, DB_NAME);
+  else {
+    deleteDatabaseFiles(REPAIR_DB_NAME);
+    clearRepair(DB_NAME);
+  }
   const db = await openKeyed(key);
-  return { db, version: await migrate(db), outcome: { kind: "rebuilt", copied: report.copied, lost: report.lost, quarantined } };
+  return { db, version: await migrate(db), outcome: quarantined ? { kind: "rebuilt", copied: report.copied, lost: report.lost, quarantined } : null };
 }
 
 /** SQLCipher-encrypted chats + library (expo-sqlite with `useSQLCipher`). */
@@ -226,6 +232,7 @@ export class SqliteChatRepository implements ChatRepository, LibraryRepository {
     } catch (e) {
       if (!isUnreadableDatabase(describe(e))) throw e;
       // Kept, never deleted: this file is the user's only copy, and a key restored later may still open it.
+      markRepair(DB_NAME, { kind: "started-fresh", copied: 0, lost: 0, quarantined: "" });
       repaired = { kind: "started-fresh", copied: 0, lost: 0, quarantined: quarantineDatabase(DB_NAME) };
       db = await openKeyed(key);
     }
@@ -278,7 +285,14 @@ export class SqliteChatRepository implements ChatRepository, LibraryRepository {
         }, 5);
       }, DEV_DEAD_DB_MS);
     }
-    if (repaired) reportRepair(repaired);
+    repaired ??= pendingRepair(DB_NAME);
+    if (repaired) {
+      /* Not caught: without this mark the recordings service would take every recording the damaged file listed for a leftover and delete it. */
+      await db.execAsync(RECORDINGS_SCHEMA_SQL);
+      await db.runAsync("INSERT OR REPLACE INTO recording_state (key, value) VALUES ('repaired', 'all')");
+      clearRepair(DB_NAME);
+      reportRepair(repaired);
+    }
     return new SqliteChatRepository(owned, fts, version);
   }
 

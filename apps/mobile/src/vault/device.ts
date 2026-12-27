@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import * as Device from "expo-device";
 import { Paths } from "expo-file-system";
 import { androidChipName, chipClassFor, ramGBFromBytes, type ChipClass, type DeviceClass, type DeviceProfile } from "@inborn/core";
-import { socModel, totalMemoryBytes, usableDiskBytes } from "../../modules/vault-native";
+import { dotProduct, socModel, totalMemoryBytes, usableDiskBytes } from "../../modules/vault-native";
 import { DEV_RAM_GB, devBuild } from "./devFlags";
 
 export interface DeviceInfo extends DeviceProfile {
@@ -20,6 +20,9 @@ export function ramBytes(): number | null {
 
 /** Marketing SoC name on Android (Build.SOC_MODEL or the model code); null elsewhere or when unknown. */
 export const chipName = (): string | null => (Platform.OS === "android" ? androidChipName(socModel(), Device.modelName) : null);
+
+/** On such a phone the notes of a talk can take longer than the talk. */
+export const writesSlowly = (): boolean => Platform.OS === "android" && !dotProduct();
 
 const os = (): DeviceInfo["os"] => (Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "web");
 

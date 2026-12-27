@@ -6,6 +6,7 @@ interface NativeVault {
   excludeFromBackup(path: string): boolean;
   socModel?(): string | null;
   usableDiskBytes?(): number;
+  dotProduct?(): boolean;
 }
 
 /** iOS + Android; on the web every call falls back (RAM unknown, hashing done in JS by the caller). */
@@ -27,6 +28,11 @@ export async function sha256File(path: string): Promise<string> {
 /** Android 12+ `Build.SOC_MODEL` ("SM8550"); null elsewhere. */
 export function socModel(): string | null {
   return native?.socModel?.() ?? null;
+}
+
+/** False on processors from before about 2019: on them the language model writes for longer than people talk. */
+export function dotProduct(): boolean {
+  return native?.dotProduct?.() ?? true;
 }
 
 /** Android: bytes this app may still write (statvfs f_bavail); null where expo's own number is right. */

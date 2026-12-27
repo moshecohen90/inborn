@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Image, PanResponder, StyleSheet, V
 import type { TextPiece } from "@inborn/core";
 import { glow, radius, withAlpha } from "@inborn/ui";
 import { useTheme } from "../../lib/theme";
-import { boundsOf, fit, keepIn, placeFor, WHOLE, zoomAt, type Placed, type Size } from "./pinch";
+import { boundsOf, fit, keepIn, onPhoto, placeFor, WHOLE, zoomAt, type Placed, type Size } from "./pinch";
 
 interface Props {
   uri: string;
@@ -30,8 +30,9 @@ interface Touches {
 }
 
 /** A page that can be pinched, dragged and double-tapped, and that goes by itself to the sentence it was opened for. */
-export function Zoom({ uri, ratio, found, label }: Props) {
+export function Zoom({ uri, ratio, found: read, label }: Props) {
   const theme = useTheme();
+  const found = useMemo(() => read.map((p) => onPhoto(p, ratio)), [read, ratio]);
   const [box, setBox] = useState<Size | null>(null);
   const fitted = useMemo(() => (box ? fit(box, ratio) : null), [box, ratio]);
   const frame = useRef<View>(null);
@@ -154,7 +155,7 @@ export function Zoom({ uri, ratio, found, label }: Props) {
         >
           <Image source={{ uri }} style={large} resizeMode="stretch" fadeDuration={0} />
           {found.map((p, i) => (
-            <View key={i} style={[styles.lit, { left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${p.width * 100}%`, height: `${p.height * 100}%` }]} />
+            <View key={i} style={[styles.lit, { left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${p.width * 100}%`, height: `${p.height * 100}%`, transform: [{ rotate: `${p.lean ?? 0}deg` }] }]} />
           ))}
         </Animated.View>
       ) : null}

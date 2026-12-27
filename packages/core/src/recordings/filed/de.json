@@ -1,0 +1,212 @@
+{
+"attendance": [
+[
+"Heute mit der Mandantin wegen der Mietkaution telefoniert.",
+"who_and_when"
+],
+[
+"Der Vermieter hat die Kaution bisher einbehalten.",
+"event"
+],
+[
+"Ich hatte ihr schon beim letzten Termin von einer Klage abgeraten.",
+"lawyer_explained"
+],
+[
+"Das Übergabeprotokoll liegt vor und vermerkt keine Mängel.",
+"paper_or_proof"
+],
+[
+"Ich fordere den Vermieter schriftlich zur Abrechnung auf.",
+"to_do"
+],
+[
+"Die Mandantin möchte vorerst keine Klage erheben.",
+"client_decided"
+],
+[
+"Sie schickt mir noch den Kontoauszug zur Kautionszahlung.",
+"to_do"
+],
+[
+"Der Vermieter hat gestern zum ersten Mal einen Wasserschaden erwähnt.",
+"event"
+],
+[
+"Wiedervorlage in zwei Wochen, bitte.",
+"deadline_or_time"
+],
+[
+"So, das war das Diktat.",
+"other"
+]
+],
+"client": [
+[
+"Es geht um die Reparatur Ihres Gebrauchtwagens.",
+"subject"
+],
+[
+"Beim Kauf war eine Durchsicht vor der Übergabe vereinbart.",
+"earlier"
+],
+[
+"Der Händler hat jetzt einen Werkstatttermin angeboten.",
+"news"
+],
+[
+"Bitte schicken Sie mir noch die Rechnung vom Abschleppdienst.",
+"client_must"
+],
+[
+"Zu den Abschleppkosten hat sich der Händler bisher nicht geäußert.",
+"news"
+],
+[
+"Ich frage beim Händler wegen der Abschleppkosten nach.",
+"we_will"
+],
+[
+"Bei der Abholung hatten Sie das Ruckeln gleich angesprochen.",
+"earlier"
+],
+[
+"Am Freitag melde ich mich wieder bei Ihnen.",
+"we_will"
+],
+[
+"Ich wünsche Ihnen ein schönes Wochenende.",
+"closing_words"
+],
+[
+"Bitte hier das Diktat beenden.",
+"other"
+]
+],
+"visit": [
+[
+"Seit gestern Schmerzen am rechten Knöchel nach Umknicken beim Joggen.",
+"complaint"
+],
+[
+"Hat gestern Abend einmal Ibuprofen genommen.",
+"earlier_or_medicine"
+],
+[
+"Außenknöchel leicht geschwollen, kein Druckschmerz am Knochen.",
+"measured_or_seen"
+],
+[
+"Am ehesten eine leichte Distorsion des rechten Sprunggelenks.",
+"diagnosis"
+],
+[
+"Ab heute tagsüber eine Sprunggelenkbandage tragen.",
+"treatment"
+],
+[
+"Vier Schritte im Zimmer waren ohne Hilfe möglich.",
+"measured_or_seen"
+],
+[
+"Zur Kontrolle in einer Woche wieder einbestellt.",
+"next_step"
+],
+[
+"Denselben Knöchel hatte sie sich letzten Sommer schon einmal verstaucht.",
+"earlier_or_medicine"
+],
+[
+"Beim Sitzen soll sie den Fuß immer wieder hochlagern.",
+"treatment"
+],
+[
+"Stopp, das war der Eintrag.",
+"other"
+]
+],
+"referral": [
+[
+"Guten Tag, liebe Kolleginnen und Kollegen.",
+"other"
+],
+[
+"Ich überweise den Patienten wegen einer langsam zunehmenden Hörminderung rechts.",
+"who_and_why"
+],
+[
+"Seit dem Frühjahr muss er den Fernseher immer öfter lauter stellen.",
+"course"
+],
+[
+"Der rechte Gehörgang ist frei und das Trommelfell reizlos.",
+"measured_or_seen"
+],
+[
+"Ich bitte um eine Audiometrie und Mitbeurteilung der rechtsseitigen Hörminderung.",
+"asks_colleague"
+],
+[
+"Als Kind hatte er mehrfach Mittelohrentzündungen.",
+"earlier_or_medicine"
+],
+[
+"In Gesprächen fällt ihm das schlechtere Hören vor allem bei Hintergrundgeräuschen auf.",
+"course"
+],
+[
+"Bitte prüfen Sie auch, ob eine Hörgeräteversorgung infrage kommt.",
+"asks_colleague"
+],
+[
+"Beim Flüstertest verstand er rechts deutlich weniger als links.",
+"measured_or_seen"
+],
+[
+"Vielen Dank für Ihre Unterstützung und herzliche Grüße.",
+"closing_words"
+]
+],
+"phone": [
+[
+"Die Mutter ruft wegen ihrer Tochter an.",
+"who_called"
+],
+[
+"Die Kleine hat seit heute Morgen zweimal erbrochen.",
+"problem"
+],
+[
+"Ich habe ihr geraten, der Kleinen immer wieder ein paar Schlucke Wasser anzubieten.",
+"told_the_caller"
+],
+[
+"Ein paar Schlucke Tee sind vorhin drin geblieben.",
+"problem"
+],
+[
+"Wir haben vereinbart, dass die Mutter gleich noch einmal Fieber misst.",
+"agreed_next"
+],
+[
+"Ich habe ihr geraten, die Kleine nicht zum Essen zu drängen.",
+"told_the_caller"
+],
+[
+"Wenn sie gar keine Flüssigkeit mehr bei sich behält, bitte sofort wieder anrufen.",
+"when_to_call"
+],
+[
+"Die Mutter sagt noch, dass die Kleine gerade spielt.",
+"problem"
+],
+[
+"Ich rufe die Mutter heute Nachmittag noch mal an.",
+"agreed_next"
+],
+[
+"Aufnahme bitte an dieser Stelle beenden.",
+"other"
+]
+]
+}

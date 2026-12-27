@@ -1,5 +1,5 @@
 import { foldDiacritics } from "../rag/text";
-import { turnsRound } from "./tidy";
+import { NUMBER_WORDS, turnsRound } from "./facts";
 import type { TranscriptLine } from "./types";
 
 /** A name or a term the speech model gets wrong the same way each time, and what the person wants written instead. */
@@ -12,15 +12,7 @@ const low = (s: string) => s.normalize("NFC").toLowerCase();
 const word = (words: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${words})(?![\\p{L}\\p{N}])`, "iu");
 
 /* One wrong swap in these changes a dose, a sum or a date, so they are never learned. One list over all languages. */
-const COUNTS = word(
-  [
-    "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\p{L}*teen|(?:twen|thir|for|fif|six|seven|eigh|nine)t(?:y|ies)|hundreds?|thousands?|millions?|half|quarters?|once|twice|double|single|first|second|third|(?:four|fif|six|seven|eigh|nin|ten|eleven|twelf|\\p{L}+teen|\\p{L}+tie)th",
-    "null|eins?|eine[nmrs]?|zwei|zwo|drei|vier|fünf|sechs|sieben|acht|neun|elf|zwölf|\\p{L}*zehn|\\p{L}*(?:zwan|drei|vier|fünf|sech|sieb|acht|neun)[zß]ig|\\p{L}*(?:hundert|tausend)|halb\\p{L}*|(?:ein|zwei|drei|vier|fünf|sechs)mal",
-    "un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|trece|catorce|quince|dieci\\p{L}+|veint\\p{L}+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien(?:to)?|\\p{L}*cient[oa]s|quinient[oa]s|mil|mill[oó]n(?:es)?|medi[oa]|mitad|doble",
-    "une?|deux|trois|quatre|cinq|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille|demie?|moitié",
-    "uma?|dois|duas|três|quatro|sete|oito|nove|dez|doze|treze|dez[ea]\\p{L}+|vinte|trinta|quarenta|cinquenta|sessenta|oitenta|cem|cento|\\p{L}*[cz]ent[oa]s|quinhent[oa]s|milh(?:ão|ões)|mei[oa]|metade|dobro",
-  ].join("|"),
-);
+const COUNTS = word(`${NUMBER_WORDS}|one|eine?[nmrs]?|un[oa]?|une|uma?`);
 const UNITS = word("\\p{L}*(?:gramm?e?s?|gram[oa]s?|lit(?:er|re|ro)s?|met(?:er|re|ro)s?|mètres?|grams?)|units?|einheit(?:en)?|unidad(?:es?)?|unités?|percent|prozent|euros?|dollars?|dólar(?:es)?|pounds?|francs?|franken|rea(?:l|is)|pesos?");
 /* The two halves of these pairs sound alike and mean the opposite. */
 const OPPOSITES = [/^h[iy]per/, /^h[iy]po/, /^inter/, /^intra/, /^increas/, /^decreas/, /^pre/, /^pro/];

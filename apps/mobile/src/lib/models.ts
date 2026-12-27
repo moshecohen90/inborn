@@ -21,7 +21,7 @@ export const modelNames = (): Record<string, string> => ({ ...NAMES });
 export const NULL_MODEL_ID = "null";
 
 /** What a line calls the engine: the loaded model, or the localized "no model" wording, never the raw id. */
-export const chipLabel = (t: Translate, modelId: string): string => (modelId === NULL_MODEL_ID ? t("onboarding.model.none") : modelLabel(modelId));
+export const chipLabel = (t: Translate, modelId: string): string => (modelId === NULL_MODEL_ID ? t("onboarding.model.none") : t(`models.name.${modelId}`, { defaultValue: modelLabel(modelId) }));
 
 /** The chat's load log line, naming its subject; null for the no-model engine, which has nothing to report (QA F16). Shape `<engine> loaded … in N ms` is what scripts/web-smoke.mjs reads. */
 export function describeLoad(engineId: string, modelId: string, uri: string, ms: number): string | null {

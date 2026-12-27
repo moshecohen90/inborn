@@ -1,17 +1,16 @@
 /**
- * How well the phone's writer files a dictation: every case of a set, asked the way the app asks it, against the sections
+ * How well the phone's writer files a dictation: every case of a set, through the app's own code, against the sections
  * two professionals would accept. Needs a llama-server with the writer loaded:
- *   tsx packages/core/quality/run.ts --set dev --langs en,de --place now,plain --fix now --url http://127.0.0.1:8080 --out results.jsonl
+ *   tsx packages/core/quality/run.ts --set dev --langs en,de --place yes --fix yes --url http://127.0.0.1:8080 --out results.jsonl
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { compactGrammar } from "../src/llm/grammar";
 import type { Message } from "../src/llm/types";
-import { formOf, UNPLACED } from "../src/recordings/forms";
-import { readJson } from "../src/recordings/notes";
-import { tidyLines } from "../src/recordings/tidy";
+import { UNPLACED } from "../src/recordings/filing";
+import { formOf, placeDictation } from "../src/recordings/forms";
+import { cleanByCode } from "../src/recordings/tidy";
 import type { TranscriptLine } from "../src/recordings/types";
-import { VARIANTS } from "./variants";
 
 interface Dictation {
   id: string;
@@ -44,7 +43,7 @@ const url = arg("url", "http://127.0.0.1:8080");
 const out = arg("out", "results.jsonl");
 const sets = list(arg("set", "dev"));
 const langs = list(arg("langs", "en"));
-const place = list(arg("place", ""));
+const place = arg("place", "") !== "";
 const fix = arg("fix", "") !== "";
 
 const speed = { read: 0, readMs: 0, wrote: 0, wroteMs: 0 };
@@ -75,15 +74,14 @@ writeFileSync(out, "");
 for (const set of sets) {
   for (const lang of langs) {
     const cases = JSON.parse(readFileSync(join(import.meta.dirname, "cases", set, `${lang}.json`), "utf8")) as Cases;
-    for (const name of place) {
-      const v = VARIANTS[name]!;
+    if (place) {
       const sum = { lines: 0, right: 0, lost: 0, last: 0, lastRight: 0 };
       for (const d of cases.dictations) {
         const form = formOf(d.form)!;
         const lines = linesOf(d.lines.map(([text]) => text));
-        const reply = await complete(v.messages(lines, form, lang), v.schema(lines, form), v.maxTokens(lines));
-        const json = readJson(reply) ?? {};
-        const got = lines.map((l) => v.section(json, l, form));
+        const filled = await placeDictation(form, lines, lines, { language: lang, complete });
+        const where = new Map(filled?.items.map((i) => [i.lines[0], i.section]));
+        const got = lines.map((l) => where.get(l.no) ?? UNPLACED);
         const end = form.sections[form.sections.length - 1]!.id;
         for (const [i, [, ...want]] of d.lines.entries()) {
           sum.lines++;
@@ -94,15 +92,15 @@ for (const set of sets) {
             if (want.includes(got[i]!)) sum.lastRight++;
           }
         }
-        save({ kind: "place", set, lang, variant: name, id: d.id, form: d.form, title: json.title ?? null, lines: d.lines.map(([text, ...want], i) => ({ text, want, got: got[i] })) });
+        save({ kind: "place", set, lang, variant: "app", id: d.id, form: d.form, title: filled?.title, lines: d.lines.map(([text, ...want], i) => ({ text, want, got: got[i] })) });
       }
-      console.log(`${set} ${lang} ${name}: ${sum.right}/${sum.lines} lines right, ${sum.lost} left out, last section ${sum.lastRight}/${sum.last}`);
+      console.log(`${set} ${lang} sorting: ${sum.right}/${sum.lines} lines right, ${sum.lost} left out, last section ${sum.lastRight}/${sum.last}`);
     }
     if (fix) {
       const sum = { all: 0, exact: 0, right: 0, kept: 0, flagged: 0, wrong: 0 };
       for (const c of cases.corrections) {
         const lines = linesOf(c.lines);
-        const clean = (await tidyLines(lines, { language: lang, complete }))!;
+        const clean = cleanByCode(lines, lang);
         const text = plain(clean.map((l) => l.text).join(" "));
         const facts = c.must.every((m) => text.includes(plain(m))) && !c.never.some((n) => text.includes(plain(n)));
         const verdict = text === plain(c.want.join(" ")) ? "exact" : facts ? "right" : text === plain(c.lines.join(" ")) ? (clean.some((l) => l.check) ? "kept" : "wrong") : clean.some((l) => l.check) ? "flagged" : "wrong";

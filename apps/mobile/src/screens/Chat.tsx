@@ -115,7 +115,8 @@ import { useKeyboardLift } from "../lib/keyboard";
 import { composerInset, scrollListToEnd } from "../lib/listEnd";
 import { useFontScale, useTheme } from "../lib/theme";
 import { afterSheetClose } from "../lib/sheetHandover";
-import { RAM_ATTACH_PREFIX, sharedName, useDocumentContext, useDocuments } from "../documents";
+import { sharedName, useDocumentContext, useDocuments } from "../documents";
+import { addToDraft, drafts } from "../lib/drafts";
 import { deviceNoun } from "../lib/deviceNoun";
 import { useAppServices } from "../services/AppServices";
 import { useUpdateHold } from "../web/updateHold";
@@ -205,8 +206,10 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [rows, setRowsState] = useState<Row[]>([]);
   const [chat, setChat] = useState<ChatRecord | null>(null);
-  const [draft, setDraft] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [kept] = useState(() => drafts.read(chatId));
+  const [draft, setDraft] = useState(kept.text);
+  const [editingId, setEditingId] = useState(kept.editing);
+  useEffect(() => drafts.write(chatRef.current, { text: draft, editing: editingId }), [draft, editingId]);
   const [busy, setBusy] = useState(false);
   useUpdateHold(busy);
   const [liveTps, setLiveTps] = useState(0);
@@ -235,8 +238,8 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   const [lastDictated, setLastDictated] = useState(false);
   const dictation = useDictation({ draft, setDraft, locale: i18n.language, onFinal: onDictated });
   /* Attachments key by chat id; a chat that does not exist yet attaches under a RAM-only key (§5.7). */
-  const draftKey = useRef(`${RAM_ATTACH_PREFIX}draft-${Date.now().toString(36)}`).current;
-  const [docKey, setDocKey] = useState<string>(chatId ?? draftKey);
+  const [draftKey] = useState(() => chatId ?? drafts.newChatKey());
+  const [docKey, setDocKey] = useState(draftKey);
   const docs = useDocumentContext(docKey);
   const { library } = useDocuments();
   const nCtx = session.current?.nCtx ?? 4096;
@@ -255,8 +258,6 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   useEffect(() => {
     void library.ready();
   }, [library]);
-  // RAM-only attachments end with the screen; a persistent chat keeps its list in documents.json.
-  useEffect(() => () => void (docKey.startsWith(RAM_ATTACH_PREFIX) && library.detachAll(docKey)), [docKey, library]);
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
@@ -356,6 +357,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
     chatRef.current = id;
     setChat(created);
     library.moveAttachments(draftKey, id);
+    drafts.created(id);
     setDocKey(id);
     onChatCreated(id);
     return id;
@@ -935,7 +937,8 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
           }
         }
         if (attached) flash(t("quick.filesAttached", { count: attached }));
-        if (seed.text) setDraft(seed.text);
+        const { text } = seed;
+        if (text) setDraft((d) => addToDraft(d, text));
       })();
       return;
     }
@@ -969,7 +972,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
     const q = quick;
     setQuick(null);
     if (q?.source === "processText") finishProcessText(null);
-    if (!result) return setDraft(userTurn);
+    if (!result) return setDraft((d) => addToDraft(d, userTurn));
     try {
       const chatIdNow = await ensureChat(userTurn);
       const user = await store.appendMessage({ chatId: chatIdNow, role: "user", content: userTurn });
@@ -990,6 +993,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   /* Photos of an older version stay in the chat, but the model no longer sees them, so that answer cannot be asked for again. */
   const canRetry = !lastUserRow?.images?.length;
   const noModel = model.id === NULL_MODEL_ID;
+  const getModel = noModel && sealState !== "loading" ? <EmptyModel onGet={() => onOpenStorage?.()} /> : null;
   const sealOverride = sealState && sealState !== "sealed" && sealState !== "generating" ? sealState : undefined;
   const sealLabel = sealOverride === "loading" ? t("chat.delivering") : t("chat.sealed");
   const attachedNames = docs.documents.map((d) => d.name);
@@ -1194,24 +1198,27 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
           ))}
         </View>
       ) : null}
-      <Composer
-        inputRef={inputRef}
-        onAttach={() => setAttachOpen(true)}
-        attachedCount={attachedNames.length}
-        onMic={onMic}
-        mic={micPhase}
-        value={draft}
-        onChange={setDraft}
-        onSend={send}
-        onStop={() => {
-          stopReason.current = "user";
-          abort.current?.abort();
-        }}
-        busy={busy}
-        disabled={status.kind === "error" || noModel}
-        line={composerLine()}
-        placeholder={t("chat.placeholder")}
-      />
+      {/* With no model there is nothing to type to; what to do about it stands in the middle of the page. */}
+      {noModel && !rows.length ? null : (
+        <Composer
+          inputRef={inputRef}
+          onAttach={() => setAttachOpen(true)}
+          attachedCount={attachedNames.length}
+          onMic={onMic}
+          mic={micPhase}
+          value={draft}
+          onChange={setDraft}
+          onSend={send}
+          onStop={() => {
+            stopReason.current = "user";
+            abort.current?.abort();
+          }}
+          busy={busy}
+          disabled={status.kind === "error" || noModel}
+          line={composerLine()}
+          placeholder={t("chat.placeholder")}
+        />
+      )}
     </>
   );
 
@@ -1249,13 +1256,19 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
         ListEmptyComponent={
           <View style={styles.empty}>
             <Seal size={72} color={theme.sealed} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={false} label={sealLabel} />
-            {noModel ? <Text style={[type.monoLabel, { color: theme.text3 }]}>{chipLabel(t, model.id)}</Text> : null}
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
               {t("onboarding.headline", { device: deviceNoun() })}
             </Text>
-            {noModel && sealOverride !== "loading" ? <EmptyModel onGet={() => onOpenStorage?.()} /> : null}
+            {Platform.OS === "web" ? null : (
+              <Text testID="empty-scope" style={[type.bodySmall, styles.headline, { color: theme.text2 }]}>
+                {t("chat.empty.scope")}
+              </Text>
+            )}
+            {getModel}
           </View>
         }
+        /* A chat kept from an older version whose model is gone. */
+        ListFooterComponent={rows.length ? getModel : null}
         renderItem={({ item }) =>
           item.role === "user" ? (
             <UserMessage message={item} onLongPress={() => setActionRow(item)} />

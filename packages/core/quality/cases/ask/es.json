@@ -1,0 +1,279 @@
+{
+ "language": "es",
+ "sources": [
+  {
+   "id": "insurer",
+   "paper": true,
+   "title": "Daños por agua",
+   "when": "3 de noviembre de 2026",
+   "lines": [
+    "Seguros del Norte, Departamento de Siniestros",
+    "14 de octubre de 2026",
+    "Estimada señora Vargas:",
+    "Daños por agua en Calle Molino 8, siniestro 4471",
+    "Hemos revisado su reclamación del 2 de septiembre de 2026.",
+    "Aceptamos los siguientes importes:",
+    "Piso de la cocina: $18,400.00",
+    "Techo del pasillo: $6,150.00",
+    "No aceptamos la lavadora, $4,290.00, porque tenía más de diez años.",
+    "Su deducible de $2,500.00 se descontará del pago.",
+    "Si no está de acuerdo, debe escribirnos antes del 11 de noviembre de 2026.",
+    "Atentamente, Daniel Robles"
+   ],
+   "ask": [
+    {
+     "question": "¿Cuánto pagan por cada habitación?",
+     "must": [
+      "18,400",
+      "6,150"
+     ]
+    },
+    {
+     "question": "¿Qué rechazaron y por qué?",
+     "must": [
+      "lavadora",
+      "diez|10"
+     ],
+     "then": [
+      {
+       "question": "¿Y cuánto era?",
+       "must": [
+        "4,290"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "¿Hasta cuándo puede reclamar?",
+     "must": [
+      "11 de noviembre"
+     ],
+     "then": [
+      {
+       "question": "¿Y cómo?",
+       "must": [
+        "escri"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "¿Qué se descuenta del pago?",
+     "must": [
+      "2,500"
+     ]
+    },
+    {
+     "question": "¿Qué plomero hizo la reparación?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "hospital",
+   "paper": true,
+   "title": "Informe de alta",
+   "when": "5 de noviembre de 2026",
+   "lines": [
+    "Servicio de Cardiología, Hospital del Este",
+    "Informe de alta, 3 de noviembre de 2026",
+    "Tomás Vega, nacido el 12 de mayo de 1958",
+    "Ingresó el 29 de octubre de 2026 con dolor en el pecho.",
+    "El electrocardiograma y dos pruebas de troponina fueron normales.",
+    "Medicación al alta:",
+    "Ramipril 5 mg, una vez por la mañana",
+    "Metformina 850 mg, dos veces al día",
+    "Atorvastatina 40 mg, por la noche",
+    "Se suspendió el bisoprolol por pulso lento.",
+    "Por favor, controlen la función renal en dos semanas.",
+    "No hubo infarto."
+   ],
+   "ask": [
+    {
+     "question": "¿Qué pastillas toma ahora y cuánto de cada una?",
+     "must": [
+      "ramipril",
+      "5 mg",
+      "metformina",
+      "850",
+      "atorvastatina",
+      "40"
+     ],
+     "then": [
+      {
+       "question": "¿Y a qué hora del día?",
+       "must": [
+        "mañana",
+        "noche",
+        "dos veces"
+       ]
+      },
+      {
+       "question": "Más corto, por favor.",
+       "must": [
+        "ramipril",
+        "metformina",
+        "atorvastatina"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "¿Qué medicamento se suspendió y por qué?",
+     "must": [
+      "bisoprolol",
+      "pulso"
+     ]
+    },
+    {
+     "question": "¿Tuvo un infarto?",
+     "must": [
+      "no"
+     ]
+    },
+    {
+     "question": "¿Qué nos pide el hospital?",
+     "must": [
+      "renal|riñ",
+      "dos semanas|2 semanas"
+     ]
+    },
+    {
+     "question": "¿Cuánto tenía de colesterol?",
+     "must": [],
+     "then": [
+      {
+       "question": "¿Y la troponina?",
+       "must": [
+        "normal"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "memo",
+   "paper": false,
+   "title": "Joaquín Reyes, choque",
+   "when": "5 de noviembre de 2026",
+   "lines": [
+    "Nota para el expediente, Joaquín Reyes, 5 de noviembre.",
+    "El 21 de octubre una camioneta chocó contra su coche estacionado frente a su tienda.",
+    "El conductor dejó una nota con un teléfono, pero sin nombre.",
+    "El taller pide 23,000 pesos por la puerta y 9,000 por la rueda.",
+    "Ya le pagó 5,000 al taller.",
+    "Le dije que tiene que pagar el seguro de la camioneta, pero primero necesitamos la placa.",
+    "No quiere ir a juicio.",
+    "Quiere una oferta de al menos 25,000.",
+    "Yo le escribo al conductor antes del viernes 13 de noviembre.",
+    "Él me manda las fotos del daño."
+   ],
+   "ask": [
+    {
+     "question": "¿Cuánto pide el taller y por qué cosas?",
+     "must": [
+      "puerta",
+      "23,000",
+      "rueda",
+      "9,000"
+     ],
+     "then": [
+      {
+       "question": "¿Cuánto de eso ya pagó?",
+       "must": [
+        "5,000"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "¿Qué nos falta todavía?",
+     "must": [
+      "placa"
+     ]
+    },
+    {
+     "question": "¿Quiere demandar?",
+     "must": [
+      "no"
+     ],
+     "then": [
+      {
+       "question": "¿Qué quiere entonces?",
+       "must": [
+        "25,000"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "¿Qué tengo que hacer y para cuándo?",
+     "must": [
+      "escrib",
+      "13 de noviembre"
+     ]
+    },
+    {
+     "question": "¿Hubo testigos?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "call",
+   "paper": false,
+   "title": "Fianza, primera llamada",
+   "when": "24 de noviembre de 2026",
+   "lines": [
+    "Entonces usted dejó el piso el 30 de septiembre y la fianza era de 1.450 euros.",
+    "Sí, y solo me han devuelto 300.",
+    "¿Le dieron una lista de los daños?",
+    "No, nada por escrito, solo me dijo por teléfono que la alfombra está arruinada.",
+    "Bien, yo escribo a la casera esta semana y le pido el importe completo en diez días.",
+    "Y yo le mando por correo el contrato de alquiler y las fotos antes del miércoles.",
+    "La carta cuesta 220 euros más IVA.",
+    "De acuerdo.",
+    "Del juicio todavía no hemos hablado, primero esperamos la respuesta."
+   ],
+   "ask": [
+    {
+     "question": "¿Qué tiene que hacer la clienta y qué tengo que hacer yo?",
+     "must": [
+      "contrato",
+      "fotos",
+      "miércoles",
+      "casera",
+      "diez|10"
+     ]
+    },
+    {
+     "question": "¿Está arruinada la alfombra?",
+     "must": [
+      "teléfono|dijo"
+     ]
+    },
+    {
+     "question": "¿Cuánto cuesta la carta?",
+     "must": [
+      "220"
+     ],
+     "then": [
+      {
+       "question": "¿Y con el 21 por ciento de IVA?",
+       "must": []
+      }
+     ]
+    },
+    {
+     "question": "¿Qué queda por hacer?",
+     "must": [
+      "contrato",
+      "fotos",
+      "casera"
+     ]
+    }
+   ]
+  }
+ ]
+}

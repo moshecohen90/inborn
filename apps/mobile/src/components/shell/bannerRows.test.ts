@@ -36,6 +36,17 @@ function thermalRow(device: DeviceState, act: Partial<BannerActions> = {}) {
   return bannerRows({ device, storageFull: false, repair: null, pausedHere: false, delivery: null }, actions, t).find((r) => r.key === "thermal");
 }
 
+it("after an erase that left something behind, the line stays until it is dismissed", () => {
+  const dismissWipe = vi.fn();
+  const quiet = { device: hotPhone("instant", ["instant"]), storageFull: false, repair: null, pausedHere: false, delivery: null };
+  const actions: BannerActions = { dismissRepair: noop, dismissWipe, manageStorage: noop, switchToInstant: noop, switchBack: noop, continueGeneration: noop, continuePaused: noop };
+  const row = bannerRows({ ...quiet, wipeLeft: true }, actions, t).find((r) => r.key === "wipe");
+  expect(row?.text).toBe("wipe.failed");
+  row?.action?.onPress();
+  expect(dismissWipe).toHaveBeenCalledOnce();
+  expect(bannerRows(quiet, actions, t).some((r) => r.key === "wipe")).toBe(false);
+});
+
 describe("the thermal line offers a smaller model only when there is one (F420)", () => {
   it("Instant active, nothing smaller installed (pass 20 on the iPhone): the line stays, with no action", () => {
     const row = thermalRow(hotPhone("instant", ["instant"]));

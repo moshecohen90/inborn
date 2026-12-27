@@ -23,6 +23,10 @@ const released: string[] = [];
 const cancelled: string[] = [];
 /* Ids whose delivery stays in flight until cancelled, like a Play pack mid-download. */
 const hang = new Set<string>();
+/* Bytes of a model already on the phone, the room left on it, and the packs a boot told Play to keep. */
+const onPhone = new Map<string, number>();
+let free = 64 * 1024 ** 3;
+const kept: string[][] = [];
 let record: VaultRecord;
 const sizes = new Map<string, number>();
 /* What the mocked hasher answers, so a Play delivery can be handed a bad shard. */
@@ -54,6 +58,11 @@ vi.mock("./playDelivery", () => ({
     locate = (model: CatalogModel) => (model.id === "writer" && bound.has("inborn_model_writer") ? PATH : null);
     /* A pack Play still holds comes back on request without downloading; anything else is not on this device. */
     heldOnDevice = async (model: CatalogModel) => held.has(model.id) || (model.id === "instant" && apkInstant);
+    held = (model: CatalogModel) => onPhone.get(model.id) ?? 0;
+    dropUnrequested = async (requested: ReadonlySet<string>) => {
+      kept.push([...requested]);
+      return [];
+    };
     release = async (model: CatalogModel) => void released.push(model.id);
     deliver = async (model: CatalogModel, _emit: unknown, opts?: { silent?: boolean }) => {
       fetched.push(model.id);
@@ -88,7 +97,7 @@ vi.mock("./paths", () => ({
   safeDelete: (f: FakeFile) => void deleted.push(f.uri),
   vaultDir: () => ({ list: () => [] }),
 }));
-vi.mock("./device", () => ({ readDevice: () => ({ os: "android", chip: "mid" }), freeDiskBytes: () => 64 * 1024 ** 3 }));
+vi.mock("./device", () => ({ readDevice: () => ({ os: "android", chip: "mid" }), freeDiskBytes: () => free }));
 vi.mock("./hash", () => ({ fileSha256: async () => sha }));
 vi.mock("./devFlags", () => ({ DEV_MODELS_BASE_URL: undefined, devBuild: () => false }));
 vi.mock("./network", () => ({ networkKind: async () => "wifi" }));
@@ -114,6 +123,9 @@ beforeEach(() => {
   held.clear();
   cancelled.length = 0;
   hang.clear();
+  onPhone.clear();
+  free = 64 * 1024 ** 3;
+  kept.length = 0;
 });
 
 describe("VaultStore after a Play version update (purchases run §K)", () => {
@@ -239,6 +251,64 @@ describe("VaultStore · a phone's chat model comes alone", () => {
     await vault.ready();
     await settled();
     expect(fetched).toEqual([]);
+  });
+});
+
+describe("VaultStore · a download the user asked for outlives the app", () => {
+  const ask = async () => {
+    hang.add("writer");
+    const vault = new VaultStore();
+    await vault.ready();
+    void vault.install("writer", userTap(writer.bytes));
+    await settled();
+    return vault;
+  };
+
+  it("Play finishes it while the app is closed: the next start keeps the pack and takes it in", async () => {
+    await ask();
+    expect(record.asked).toEqual({ writer: true });
+
+    hang.clear();
+    held.add("writer");
+    const next = new VaultStore();
+    await next.ready();
+    await settled();
+    await settled();
+    expect(kept.at(-1)).toContain("inborn_model_writer");
+    expect(silentFetches).toEqual(["writer"]);
+    expect(next.state("writer").kind).toBe("ready");
+    expect(record.asked).toEqual({});
+  });
+
+  it("Play did not finish it: the next start waits for a tap", async () => {
+    await ask();
+    fetched.length = 0;
+    const next = new VaultStore();
+    await next.ready();
+    await settled();
+    expect(fetched).toEqual([]);
+    expect(next.state("writer").kind).toBe("not-installed");
+  });
+
+  it("a cancelled one is not wanted any more", async () => {
+    const vault = await ask();
+    await vault.cancel("writer");
+    expect(record.asked).toEqual({});
+  });
+
+  it("asks for room only for the part that is still missing", async () => {
+    hang.add("writer");
+    free = 2 * 1024 ** 3 + writer.bytes / 2;
+    const vault = new VaultStore();
+    await vault.ready();
+    void vault.install("writer", userTap(writer.bytes));
+    await settled();
+    expect(vault.state("writer").kind).toBe("needs-space");
+
+    onPhone.set("writer", writer.bytes / 2);
+    void vault.install("writer", userTap(writer.bytes));
+    await settled();
+    expect(vault.state("writer").kind).toBe("delivering");
   });
 });
 

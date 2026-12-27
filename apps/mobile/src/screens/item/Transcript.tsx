@@ -1,12 +1,15 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, Text, View, type ScrollViewProps } from "react-native";
 import { useTranslation } from "react-i18next";
 import { lineAt, pageAt, type Recording, type TranscriptLine } from "@inborn/core";
 import { SheetItem } from "../../components/chat/Sheet";
+import { NotSaved } from "../../components/shell/NotSaved";
 import { RenameField } from "../../components/shell/RenameField";
 import { MonoLabel } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
+import { heldAction } from "../../lib/heldAction";
 import { listClipping } from "../../lib/listClipping";
+import { useSaving } from "../../lib/saving";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import type { ItemPlayer } from "../../recordings/player";
@@ -23,21 +26,26 @@ interface Props {
   top: ReactNode;
   end: ReactNode;
   onLine: (line: TranscriptLine) => void;
+  onScroll: ScrollViewProps["onScroll"];
   /** Left out where the text is only to be read. */
-  onCorrect?: (no: number, text: string) => void;
+  onCorrect?: (no: number, text: string) => Promise<unknown>;
   /** The clean text of a dictation: no minutes, doubtful sentences underlined, and any sentence can be taken out. */
-  onStrike?: (no: number) => void;
+  onStrike?: (no: number) => Promise<unknown>;
   /** A paper: which of its pages there is a picture of, and the way to it. */
   pages?: ItemPages;
+  /** Somebody is at work in this text: what arrives now must not take it off the screen. */
+  onUse?: () => void;
 }
 
 export interface ItemPages {
+  /** Those no word could be read on. */
+  unread: readonly number[];
   shown(page: number): boolean;
   open(page: number): void;
 }
 
 /** Every word, in step with the sound: a tap on a sentence plays it or shows it on its page, a long press puts it right. */
-export function Transcript({ row, lines, player, marked, top, end, onLine, onCorrect, onStrike, pages }: Props) {
+export function Transcript({ row, lines, player, marked, top, end, onLine, onScroll, onCorrect, onStrike, pages, onUse }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const type = useType();
@@ -46,7 +54,16 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
   const list = useRef<FlatList<TextBlock>>(null);
   const follow = useRef(true);
   const [editing, setEditing] = useState<TranscriptLine | null>(null);
-  const blocks = useMemo(() => textBlocks(row, lines, (ms) => placeIn(t, row, ms), prose), [row, lines, t, prose]);
+  const { failed, save, forget } = useSaving();
+  /* The text can be written out anew while a sentence is open; its number then stands for another one. */
+  const still = (line: TranscriptLine) => {
+    if (!onCorrect || !lines.some((l) => l.no === line.no && l.text === line.text)) throw new Error("the sentence is not there any more");
+  };
+  const close = () => {
+    setEditing(null);
+    forget();
+  };
+  const blocks = useMemo(() => textBlocks(row, lines, (ms) => placeIn(t, row, ms), prose, pages?.unread), [row, lines, t, prose, pages]);
   const playing = useSyncExternalStore(player.subscribe, () => player.getState().playing);
   const heard = useSyncExternalStore(player.subscribe, () => {
     const { playing: on, positionMs } = player.getState();
@@ -65,14 +82,23 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
   const play = useCallback(
     (line: TranscriptLine) => {
       follow.current = true;
+      onUse?.();
       onLine(line);
     },
-    [onLine],
+    [onLine, onUse],
   );
-  const renderItem = useCallback(({ item, index }: { item: TextBlock; index: number }) => <Block block={item} active={index === at ? active : null} prose={prose} pages={pages} onLine={play} onEdit={onCorrect ? setEditing : undefined} />, [at, active, prose, pages, play, !onCorrect]);
+  const edit = useCallback(
+    (line: TranscriptLine) => {
+      onUse?.();
+      setEditing(line);
+    },
+    [onUse],
+  );
+  const renderItem = useCallback(({ item, index }: { item: TextBlock; index: number }) => <Block block={item} active={index === at ? active : null} prose={prose} pages={pages} onLine={play} onEdit={onCorrect ? edit : undefined} />, [at, active, prose, pages, play, edit, !onCorrect]);
   return (
     <>
       <FlatList
+        keyboardShouldPersistTaps="handled"
         {...listClipping}
         ref={list}
         testID="item-text"
@@ -81,13 +107,19 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
         ListHeaderComponent={
           <View style={styles.top}>
             {top}
-            {prose && lines.some((l) => l.check) ? <Text style={[type.caption, { color: theme.text2 }]}>{t("item.clean.check")}</Text> : null}
+            {prose && onCorrect && row.audio && lines.length ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("item.clean.hint")}</Text> : null}
+            {prose && lines.some((l) => l.check) ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("item.clean.check")}</Text> : null}
             {pages && lines.some((l) => pages.shown(pageAt(l.startMs))) ? <Text style={[type.caption, { color: theme.text2 }]}>{t("item.page.tip")}</Text> : null}
           </View>
         }
         ListFooterComponent={<View style={styles.end}>{end}</View>}
         renderItem={renderItem}
-        onScrollBeginDrag={() => (follow.current = false)}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
+        onScrollBeginDrag={() => {
+          follow.current = false;
+          onUse?.();
+        }}
         onScrollToIndexFailed={({ index, averageItemLength }) => {
           /* The blocks in between have no height yet: jump near it, then land on it. */
           list.current?.scrollToOffset({ offset: averageItemLength * index, animated: false });
@@ -95,17 +127,31 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
         }}
         contentContainerStyle={[styles.page, { maxWidth }]}
       />
-      <Sheet visible={editing !== null} onClose={() => setEditing(null)} title={t("item.editLine")} testID="line-edit">
+      <Sheet visible={editing !== null} onClose={close} title={t("item.editLine")} testID="line-edit">
         {editing ? (
           <RenameField
             testID="line-text"
             multiline
+            of={editing.no}
             value={editing.text}
-            onCancel={() => setEditing(null)}
-            onSave={(text) => {
-              onCorrect?.(editing.no, text);
-              setEditing(null);
+            onCancel={close}
+            onSave={async (text) => {
+              still(editing);
+              await onCorrect?.(editing.no, text);
+              close();
             }}
+          />
+        ) : null}
+        {editing?.check && onStrike ? (
+          <SheetItem
+            testID="line-right"
+            label={t("item.form.right")}
+            onPress={() =>
+              void save(async () => {
+                still(editing);
+                await onCorrect?.(editing.no, editing.text);
+              }, close)
+            }
           />
         ) : null}
         {editing && onStrike ? (
@@ -113,12 +159,15 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onCor
             testID="line-strike"
             label={t("item.takeOut")}
             danger
-            onPress={() => {
-              onStrike(editing.no);
-              setEditing(null);
-            }}
+            onPress={() =>
+              void save(() => {
+                still(editing);
+                return onStrike(editing.no);
+              }, close)
+            }
           />
         ) : null}
+        <NotSaved shown={failed} />
       </Sheet>
     </>
   );
@@ -140,7 +189,7 @@ const Block = memo(function Block({ block, active, prose, pages, onLine, onEdit 
   const { t } = useTranslation();
   const theme = useTheme();
   const type = useType();
-  const page = pageAt(block.lines[0]!.startMs);
+  const page = block.page ?? pageAt(block.lines[0]!.startMs);
   return (
     <View style={styles.block}>
       {block.place ? (
@@ -153,9 +202,17 @@ const Block = memo(function Block({ block, active, prose, pages, onLine, onEdit 
           ) : null}
         </View>
       ) : null}
+      {block.lines.length ? null : <Text style={[type.body, { color: theme.text2 }]}>{t("scan.blank.title")}</Text>}
       <Text style={[type.body, { color: theme.text }]}>
         {block.lines.map((l) => (
-          <Text key={l.no} testID={`line-${l.no}`} onPress={() => onLine(l)} onLongPress={onEdit && (() => onEdit(l))} style={[prose && l.check ? styles.check : null, l.no === active ? { backgroundColor: theme.surface2, color: theme.accent } : null]}>
+          <Text
+            key={l.no}
+            testID={`line-${l.no}`}
+            onPress={() => onLine(l)}
+            onLongPress={onEdit && (() => onEdit(l))}
+            {...(onEdit && heldAction(t("item.editLine"), () => onEdit(l)))}
+            style={[prose && l.check ? styles.check : null, l.no === active ? { backgroundColor: theme.surface2, color: theme.accent } : null]}
+          >
             {NO_SPACE.test(l.text) || /[。！？]$/u.test(l.text) ? l.text : `${l.text} `}
           </Text>
         ))}
@@ -165,7 +222,7 @@ const Block = memo(function Block({ block, active, prose, pages, onLine, onEdit 
 });
 
 const styles = StyleSheet.create({
-  page: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 24 },
+  page: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
   top: { gap: 24, paddingBottom: 24 },
   end: { gap: 16 },
   block: { gap: 4, paddingBottom: 18 },

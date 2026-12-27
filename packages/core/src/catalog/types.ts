@@ -2,7 +2,7 @@
 export type Tier = "instant" | "fast" | "sharp" | "power" | "studio";
 export type ModelRole = "chat" | "embedding" | "speech" | "vision";
 export type Battery = "low" | "medium" | "high" | "highest";
-export type License = "Apache-2.0" | "MIT" | "CC-BY-4.0";
+export type License = "Apache-2.0" | "MIT";
 /** Catalog entries carry one of `License`; files an earlier version imported carry whatever their source declared. */
 export type LicenseTag = License | (string & {});
 

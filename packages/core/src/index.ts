@@ -30,6 +30,7 @@ export * from "./chat/ruleEcho";
 export * from "./chat/selfQuestion";
 export * from "./chat/liveDataQuestion";
 export * from "./proof/exitMeter";
+export { writeSizesFor } from "./catalog/sizes";
 export * from "./proof/allowlist";
 export * from "./lock/policy";
 export * from "./device/chip";

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { WriterView } from "../../recordings/useWriter";
+import { writesSlowly } from "../../vault/device";
 import { Card } from "./Card";
 import { DownloadCard } from "./DownloadCard";
 
@@ -7,5 +8,5 @@ import { DownloadCard } from "./DownloadCard";
 export function WriterCard({ view, title, arriving }: { view: Exclude<WriterView, { kind: "ready" }>; title: string; arriving: string }) {
   const { t } = useTranslation();
   if (view.kind === "none") return <Card testID="writer-card" lines={[t("item.writer.none")]} />;
-  return <DownloadCard testID="writer-card" view={view} title={title} offer={t("item.writer.offer")} arriving={arriving} failed={t("item.writer.failed")} safe={t("item.writer.safe")} />;
+  return <DownloadCard testID="writer-card" view={view} title={title} offer={writesSlowly() ? `${t("item.writer.offer")} ${t("item.writer.slow")}` : t("item.writer.offer")} arriving={arriving} failed={t("item.writer.failed")} safe={t("item.writer.safe")} />;
 }

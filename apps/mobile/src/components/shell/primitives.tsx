@@ -123,6 +123,7 @@ export function Row({
   danger,
   testID,
   disabled,
+  selected,
 }: {
   label: string;
   sub?: string;
@@ -134,6 +135,8 @@ export function Row({
   danger?: boolean;
   testID?: string;
   disabled?: boolean;
+  /** One of several, and whether it is the chosen one. */
+  selected?: boolean;
 }) {
   const { theme } = useTheme();
   const type = useType();
@@ -153,7 +156,7 @@ export function Row({
   const style = [styles.row, { borderBottomColor: theme.border }];
   if (onPress && !disabled)
     return (
-      <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [style, pressed ? { backgroundColor: theme.surface1 } : null]}>
+      <Pressable testID={testID} accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }} onPress={onPress} style={({ pressed }) => [style, pressed ? { backgroundColor: theme.surface1 } : null]}>
         {body}
       </Pressable>
     );
@@ -184,6 +187,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
         return (
           <Pressable
             key={String(o.value)}
+            testID={testID && `${testID}-${o.value}`}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
@@ -216,7 +220,6 @@ export function Mesh() {
 /** Layout shapes shared by the shell screens; text goes through useType(). */
 export const shellStyles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 8 },
-  well: { borderWidth: 1, borderRadius: radius.control, padding: 12 },
 });
 
 const styles = StyleSheet.create({

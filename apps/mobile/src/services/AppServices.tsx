@@ -3,11 +3,14 @@ import { AppState, Platform } from "react-native";
 import { getLocales } from "expo-localization";
 import { i18next, initI18n } from "@inborn/i18n";
 import { deviceNoun } from "../lib/deviceNoun";
+import { drafts } from "../lib/drafts";
 import { forgetPausedChat } from "../lib/pausedTurn";
-import { resetLibrary, retireLibrary } from "../documents/library";
+import { getLibrary, resetLibrary, retireLibrary } from "../documents/library";
 import { closeRecordings, getRecordings, openRecordings } from "../recordings";
-import { setClipboardExpiry } from "../lib/clipboard";
-import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload } from "@inborn/core";
+import { setClipboardExpiry, watchClipboardReturn } from "../lib/clipboard";
+import { textFile } from "../lib/share";
+import { captionOf } from "../share/caption";
+import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload, writeSizesFor } from "@inborn/core";
 import { prepareEngine, type Engine } from "../adapters";
 import { getEngine, hasSessionOverride, isGenerating, resetEngine, subscribeActivity, subscribeEngineState } from "../engine";
 import { getVault } from "../vault/store";
@@ -17,9 +20,10 @@ import { getDeviceGuard } from "../device/guard";
 import { openPersistentStorage } from "../storage/persistent";
 import type { PersistenceKind } from "../storage/types";
 import { wipe, type WipeOptions } from "../storage/wipe";
+import { reportWipeLeft } from "../storage/wipeNotice";
 import { getLicence, rekeyLicence, wipeLicence } from "../licence";
 import { useAppLock, type AppLock } from "../lock/useAppLock";
-import { isCaptured, onCapturedChange, setSecure } from "../../modules/secure-screen";
+import { isCaptured, onCapturedChange, setHiddenInRecents, setSecure } from "../../modules/secure-screen";
 import { meterKind, sample, type MeterKind } from "../proof/meterSource";
 import { priorTransfers } from "../proof/webDelivery";
 import { drainTransfers, subscribeTransfers } from "../proof/transfers";
@@ -40,7 +44,7 @@ export interface ActiveChat {
 
 /** Filled by the vault stream while the store/system delivers a model (§8.8 "model delivering"). */
 export interface DeliveryState {
-  name: string;
+  id: string;
   status: "idle" | "delivering" | "verifying" | "done" | "failed";
   progress: number;
   totalBytes: number;
@@ -55,6 +59,8 @@ export interface Meter {
   in: number;
   connections: number;
   kind: MeterKind;
+  /** False while Android's own counter gives no reading: the totals are then the last known ones, not a measurement. */
+  measured: boolean;
   since: number;
 }
 
@@ -62,6 +68,9 @@ export interface AppServices {
   store: ChatStore;
   storageKind: PersistenceKind;
   engine: Engine;
+  notOpened: boolean;
+  /** Closes what is half open and tries the storage again. */
+  openAgain(): Promise<void>;
   prefs: Prefs;
   updatePrefs(patch: Partial<Prefs> | ((p: Prefs) => Partial<Prefs>)): void;
   lock: AppLock;
@@ -75,7 +84,7 @@ export interface AppServices {
   openChat(chat: Chat): void;
   newChat(): void;
   chatCreated(id: string): void;
-  chatDeleted(id: string): void;
+  chatsDeleted(ids: readonly string[]): void;
   /** Bumped when chats vanish outside the drawer (auto-delete): a mounted drawer refreshes its list. */
   chatsVersion: number;
   /** A share-sheet / "Ask Inborn" item (§7.7, S43): text starts a fresh chat; true for files, which become items of the list on the first screen. */
@@ -110,26 +119,32 @@ interface Booted {
   store: ChatStore;
   storageKind: PersistenceKind;
   engine: Engine;
+  /** What is kept on this phone could not be opened; nothing of it was deleted. */
+  notOpened: boolean;
 }
 
 async function boot(prefs: Prefs): Promise<Booted> {
   const tags = getLocales().map((l) => l.languageTag);
-  await Promise.all([initI18n(prefs.locale ?? tags[0] ?? "en", tags, { device: deviceNoun() }), prepareEngine()]);
+  await Promise.all([initI18n(prefs.locale ?? tags[0] ?? "en", tags, { device: deviceNoun() }), prepareEngine().catch((e: unknown) => console.warn("[engine] prepare", e))]);
+  writeSizesFor(i18next.language);
+  i18next.on("languageChanged", writeSizesFor);
   startDeviceGuard();
-  await applyBootFloor();
+  await applyBootFloor().catch((e: unknown) => console.warn("[device] boot floor", e));
   let repository: ChatRepository;
   let storageKind: PersistenceKind;
+  let notOpened: boolean;
   try {
     const opened = await openPersistentStorage();
     repository = opened.repository;
     storageKind = opened.kind;
-    await openRecordings();
+    notOpened = !(await openRecordings());
   } catch (e: unknown) {
     console.warn("Encrypted storage unavailable; chats stay in memory for this run.", e);
     repository = new InMemoryChatRepository();
     storageKind = "memory";
+    notOpened = Platform.OS !== "web";
   }
-  return { store: new ChatStore(repository), storageKind, engine: getEngine() };
+  return { store: new ChatStore(repository), storageKind, engine: getEngine(), notOpened };
 }
 
 const bootGate = createBootGate<Booted>();
@@ -205,16 +220,20 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
   useEffect(() => {
     setClipboardExpiry(prefs.clipboardExpirySec);
   }, [prefs.clipboardExpirySec]);
+  useEffect(watchClipboardReturn, []);
 
   useEffect(() => {
     if (prefs.locale && i18next.isInitialized && i18next.language !== prefs.locale) void i18next.changeLanguage(prefs.locale);
   }, [prefs.locale]);
 
-  // Android: one flag covers both rows; FLAG_SECURE is what blanks the recents thumbnail as well as screenshots.
   useEffect(() => {
     if (Platform.OS !== "android") return;
-    void setSecure(prefs.lock.screenshotProtection || (prefs.lock.enabled && prefs.lock.hideInSwitcher));
-  }, [prefs.lock.screenshotProtection, prefs.lock.enabled, prefs.lock.hideInSwitcher]);
+    setSecure(prefs.lock.screenshotProtection).catch((e: unknown) => console.warn("[screen] screenshots", e));
+  }, [prefs.lock.screenshotProtection]);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    setHiddenInRecents(prefs.lock.hideInSwitcher).catch((e: unknown) => console.warn("[screen] recents", e));
+  }, [prefs.lock.hideInSwitcher]);
 
   useEffect(() => {
     setCaptured(isCaptured());
@@ -240,6 +259,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
         .then((ids) => {
           if (!ids.length) return;
           if (__DEV__) console.log(`[retention] deleted ${ids.length} chat(s) older than ${days} day(s): ${ids.join(", ")}`);
+          drafts.forget(ids);
           setChatsVersion((v) => v + 1);
         })
         .catch((e: unknown) => console.warn("[retention]", e))
@@ -275,12 +295,14 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     };
   }, [generation]);
 
+  const [counterReads, setCounterReads] = useState(() => meterKind() !== "counter" || sample() !== null);
   // Exit meter: fold the kernel counter into lifetime totals while in the foreground; persist at most every 5 s.
   useEffect(() => {
     if (meterKind() !== "counter") return;
     const tick = () => {
       if (AppState.currentState !== "active") return;
       const s = sample();
+      setCounterReads(!!s);
       if (!s) return;
       const before = prefsRef.current.meter;
       const after = accumulate(before, s);
@@ -315,11 +337,11 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       const next: DeliveryState | null = !live
         ? doneDelivery(vault.lastDelivery())
         : live.state.kind === "delivering"
-          ? { name: live.model.name.toUpperCase(), status: "delivering", progress: live.state.bytes / Math.max(1, live.state.total || live.model.bytes), totalBytes: live.state.total || live.model.bytes, source: live.state.via, waiting: !!live.state.waitingForNetwork }
+          ? { id: live.model.id, status: "delivering", progress: live.state.bytes / Math.max(1, live.state.total || live.model.bytes), totalBytes: live.state.total || live.model.bytes, source: live.state.via, waiting: !!live.state.waitingForNetwork }
           : live.state.kind === "verifying"
-            ? { name: live.model.name.toUpperCase(), status: "verifying", progress: 1, totalBytes: live.model.bytes, source: live.state.via }
+            ? { id: live.model.id, status: "verifying", progress: 1, totalBytes: live.model.bytes, source: live.state.via }
             : null;
-      setDelivery((d) => (d?.status === next?.status && d?.name === next?.name && d?.waiting === next?.waiting && Math.round((d?.progress ?? 0) * 100) === Math.round((next?.progress ?? 0) * 100) ? d : next));
+      setDelivery((d) => (d?.status === next?.status && d?.id === next?.id && d?.waiting === next?.waiting && Math.round((d?.progress ?? 0) * 100) === Math.round((next?.progress ?? 0) * 100) ? d : next));
       /* Compared by file, not id: the vault re-resolves after every install ("fast" lands and outranks "instant"), while the engine keeps whatever it loaded at boot. A guard switch (§6.5) is a run-time override the vault must not undo. */
       const wanted = vault.activeModel()?.path;
       if (wanted && bootedRef.current && !hasSessionOverride() && bootedRef.current.engine.model.uri !== wanted) reloadWhenIdle();
@@ -330,39 +352,65 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
 
   const lockRef = useRef<AppLock | null>(null);
   const wipeAll = useCallback(async (opts: WipeOptions) => {
-    await wipeLicence();
+    /* A shared file still waiting in line would be taken into the empty app. */
+    setArrivals([]);
+    let whole = true;
+    /* One thing that will not go never keeps the rest. */
+    const step = async (name: string, work: () => unknown) => {
+      try {
+        await work();
+      } catch (e: unknown) {
+        whole = false;
+        console.warn(`[wipe] ${name}`, e);
+      }
+    };
+    await step("licence", wipeLicence);
     /* Closed first: expo-sqlite refuses to delete a cached open file, and the next boot would be handed the old handle on the unlinked one (QA F15). */
     await bootedRef.current?.store.close().catch((e: unknown) => console.warn("[storage] close before wipe", e));
     await closeRecordings().catch((e: unknown) => console.warn("[recordings] close before wipe", e));
     /* The library's jobs and records go before the files; the index's own connection closes inside wipe() (F419). */
-    await retireLibrary();
-    await wipe(opts);
+    await step("documents", retireLibrary);
+    await step("files", async () => {
+      if ((await wipe(opts)).leftFiles) whole = false;
+    });
     /* The vault and the engine still held the deleted models in memory; the next persist() wrote them back as installed. */
-    await getVault().rescan();
-    await resetEngine();
-    resetLibrary();
+    await step("models", () => getVault().rescan());
+    await step("engine", resetEngine);
+    await step("library", resetLibrary);
     bootGate.next();
-    await lockRef.current?.refresh();
-    deletePrefs();
+    await step("lock", () => lockRef.current?.refresh());
     const fresh = defaultPrefs(Date.now());
-    writePrefsRaw(fresh);
+    await step("settings", () => {
+      deletePrefs();
+      writePrefsRaw(fresh);
+    });
     setPrefs(fresh);
+    drafts.clear();
     setActive({ id: null, key: 0 });
+    setBooted(null);
+    setGeneration((g) => g + 1);
+    if (!whole) reportWipeLeft();
+  }, []);
+
+  const openAgain = useCallback(async () => {
+    await bootedRef.current?.store.close().catch((e: unknown) => console.warn("[storage] close before retry", e));
+    await closeRecordings().catch((e: unknown) => console.warn("[recordings] close before retry", e));
+    bootGate.next();
     setBooted(null);
     setGeneration((g) => g + 1);
   }, []);
 
-  const lock = useAppLock({ prefs: prefs.lock, onWipe: () => void wipeAll({ models: false }) });
+  const lock = useAppLock({ prefs: prefs.lock, onWipe: () => wipeAll({ models: false }) });
   lockRef.current = lock;
 
   const meter = useMemo<Meter>(() => {
     const kind = meterKind();
     const totals = networkLog.totals();
-    if (kind === "counter") return { out: prefs.meter.outBytes, in: prefs.meter.inBytes, connections: totals.connections, kind, since: prefs.installedAt };
+    if (kind === "counter") return { out: prefs.meter.outBytes, in: prefs.meter.inBytes, connections: totals.connections, kind, measured: counterReads, since: prefs.installedAt };
     const web = sample();
-    return { out: totals.out, in: Math.max(totals.in, web?.rx ?? 0), connections: totals.connections, kind, since: prefs.installedAt };
+    return { out: totals.out, in: Math.max(totals.in, web?.rx ?? 0), connections: totals.connections, kind, measured: true, since: prefs.installedAt };
     // logTick re-runs this when the session log grows.
-  }, [prefs.meter, prefs.installedAt, networkLog, logTick]);
+  }, [prefs.meter, prefs.installedAt, networkLog, logTick, counterReads]);
 
   const value = useMemo<AppServices | null>(() => {
     if (!booted) return null;
@@ -379,24 +427,41 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       meter,
       active,
       openChat: (chat) => setActive((a) => ({ id: chat.id, key: a.key + 1 })),
-      newChat: () => setActive((a) => ({ id: null, key: a.key + 1 })),
+      newChat: () => {
+        const files = drafts.forgetNew();
+        if (files) getLibrary().detachAll(files);
+        setActive((a) => ({ id: null, key: a.key + 1 }));
+      },
       chatCreated: (id) => {
         setActive((a) => ({ ...a, id }));
         /* A chats list that stays mounted beside the chat (the §8.9 sidebar) has to see the new row; the pushed drawer reloads on mount anyway. */
         setChatsVersion((v) => v + 1);
       },
       openShared: (payload) => {
-        const items = payload.kind === "files" && !!getRecordings();
-        if (items) setArrivals((q) => [...q, ...payload.files]);
-        else setActive((a) => ({ id: null, key: a.key + 1, seed: payload }));
-        return items;
+        if (payload.kind !== "files" || !getRecordings()) {
+          setActive((a) => ({ id: null, key: a.key + 1, seed: payload }));
+          return false;
+        }
+        setArrivals((q) => [...q, ...payload.files]);
+        const caption = captionOf(payload);
+        if (caption) {
+          try {
+            const file = textFile(caption.filename, caption.body);
+            setArrivals((q) => [...q, file]);
+          } catch (e: unknown) {
+            console.warn("[share] caption", e);
+          }
+        }
+        return true;
       },
       arrivals,
       arrivalsTaken: () => setArrivals([]),
       seedConsumed: () => setActive((a) => (a.seed ? { ...a, seed: undefined } : a)),
-      chatDeleted: (id) => {
-        forgetPausedChat(id);
-        setActive((a) => (a.id === id ? { id: null, key: a.key + 1 } : a));
+      chatsDeleted: (ids) => {
+        ids.forEach(forgetPausedChat);
+        drafts.forget(ids);
+        setActive((a) => (a.id !== null && ids.includes(a.id) ? { id: null, key: a.key + 1 } : a));
+        setChatsVersion((v) => v + 1);
       },
       chatsVersion,
       modelChanged: () => setBooted((b) => (b ? { ...b, engine: getEngine() } : b)),
@@ -408,8 +473,9 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       switchBack: () => getDeviceGuard().switchBack(),
       continueGeneration: () => getDeviceGuard().continueGeneration(),
       wipeAll,
+      openAgain,
     };
-  }, [booted, prefs, updatePrefs, lock, captured, sealState, networkLog, meter, active, arrivals, delivery, wipeAll, chatsVersion]);
+  }, [booted, prefs, updatePrefs, lock, captured, sealState, networkLog, meter, active, arrivals, delivery, wipeAll, openAgain, chatsVersion]);
 
   if (!value) return <>{fallback}</>;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

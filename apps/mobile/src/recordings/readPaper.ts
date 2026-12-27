@@ -1,4 +1,4 @@
-import { detectLanguage, ExtractError, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
+import { betterReading, detectLanguage, ExtractError, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
 
 export interface PaperText {
   /** One text per page, as it was read; a page without words is an empty one, so page numbers stay true. */
@@ -38,9 +38,10 @@ export async function readPaper(source: DocSource, { extractors, ocr, signal, on
       if (page.needsOcr && ocr && opened.render) {
         check();
         /* `recognize` deletes the picture it is given, so nothing waits between the two. */
-        text = (await ocr.recognize(await opened.render(i), languages)).text;
+        const seen = (await ocr.recognize(await opened.render(i), languages)).text;
+        if (hasWords(seen)) text = betterReading(text, seen);
       }
-      pages.push(hasWords(text) ? text : "");
+      pages.push(text.trim() ? text : "");
     }
     check();
     return { pages, language: detectLanguage(pages.join("\n").slice(0, 20_000)) };

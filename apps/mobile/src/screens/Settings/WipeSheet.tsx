@@ -35,6 +35,8 @@ export function WipeSheet({ visible, onClose }: { visible: boolean; onClose: () 
       /* The browser read its catalog and OPFS once at load; the empty app must see the models gone. */
       if (Platform.OS === "web" && webDoorsApply()) location.assign("/");
       else router.replace("/");
+    } catch (e: unknown) {
+      console.warn("[wipe]", e);
     } finally {
       setBusy(false);
     }

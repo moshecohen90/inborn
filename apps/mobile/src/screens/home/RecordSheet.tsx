@@ -9,7 +9,7 @@ import { useType } from "../../services/type";
 import type { RecordFlow } from "./useRecord";
 
 /** The one sheet between the tap and the recording: the people in the room, the microphone, the space. */
-export function RecordSheet({ flow, visible, onOpenFile }: { flow: RecordFlow; visible: boolean; onOpenFile: () => void }) {
+export function RecordSheet({ flow, visible, onOpenFile }: { flow: RecordFlow; visible: boolean; onOpenFile?: () => void }) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
@@ -34,7 +34,7 @@ export function RecordSheet({ flow, visible, onOpenFile }: { flow: RecordFlow; v
         <>
           {body("record.denied.body")}
           <Button testID="record-settings" title={t("record.denied.go")} onPress={leave(() => void Linking.openSettings())} />
-          <Button variant="secondary" title={t("home.openFile")} onPress={leave(() => afterSheetClose(onOpenFile))} />
+          {onOpenFile ? <Button variant="secondary" title={t("home.openFile")} onPress={leave(() => afterSheetClose(onOpenFile))} /> : null}
         </>
       ) : null}
       {stage?.kind === "space" ? (

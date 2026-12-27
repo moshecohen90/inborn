@@ -9,6 +9,7 @@ import { sheetGeometry } from "../../lib/keyboardLayout";
 import { shape } from "./styles";
 import { useType } from "../../services/type";
 import { GlassFill, panelColor, panelStyle } from "../shell/NativeChrome";
+import { useModalGuard } from "../../lib/modalGuard";
 import { useOpenSheet } from "../../lib/openSheets";
 import { useWide } from "../../lib/useLayout";
 
@@ -32,7 +33,8 @@ export function Sheet({ visible, onClose, title, children, testID, scroll = true
   const { height: windowHeight } = useWindowDimensions();
   const geometry = sheetGeometry({ lift, safeBottom: insets.bottom, safeTop: insets.top, windowHeight, basePadding: 16, share: 0.88 });
   const Body = scroll ? ScrollView : View;
-  const presented = usePresentedOrRetry(visible);
+  const { held } = useModalGuard();
+  const presented = usePresentedOrRetry(visible && !held);
   /* §8.9: a window with a sidebar has no bottom edge to rise from — the same sheet is a centred dialog there. */
   const wide = useWide();
   useOpenSheet(visible, onClose);
@@ -47,7 +49,7 @@ export function Sheet({ visible, onClose, title, children, testID, scroll = true
     </>
   );
   return (
-    <AppModal key={presented.key} visible={visible} transparent animationType={wide ? "fade" : "slide"} onRequestClose={onClose} onShow={presented.onShow}>
+    <AppModal attempt={presented.key} visible={visible} transparent animationType={wide ? "fade" : "slide"} onRequestClose={onClose} onShow={presented.onShow}>
       <Pressable testID={testID ? `${testID}-close` : "sheet-close"} style={[shape.fill, styles.backdrop]} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("a11y.close")} />
       {wide ? (
         <View pointerEvents="box-none" style={styles.centre}>

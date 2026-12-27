@@ -1,0 +1,212 @@
+{
+"attendance": [
+[
+"Hoy hablé por teléfono con el cliente sobre la devolución del depósito del alquiler.",
+"who_and_when"
+],
+[
+"El propietario se quedó con el depósito al terminar el contrato.",
+"event"
+],
+[
+"Le expliqué al cliente que convenía pedir por escrito el motivo de la retención.",
+"lawyer_explained"
+],
+[
+"El acta de entrega deja constancia de que devolvió todas las llaves.",
+"paper_or_proof"
+],
+[
+"El cliente me enviará una copia del contrato esta tarde.",
+"to_do"
+],
+[
+"Por ahora el cliente prefiere intentar un acuerdo con el propietario.",
+"client_decided"
+],
+[
+"Mañana redactaré el primer correo al propietario.",
+"to_do"
+],
+[
+"El propietario ya se negó por teléfono a devolver siquiera una parte del depósito.",
+"event"
+],
+[
+"Revisar el asunto el próximo martes.",
+"deadline_or_time"
+],
+[
+"Hasta aquí la nota de hoy.",
+"other"
+]
+],
+"client": [
+[
+"Le escribo por la entrega de los muebles que encargó.",
+"subject"
+],
+[
+"En su último correo usted aceptó que la entrega se hiciera el viernes.",
+"earlier"
+],
+[
+"Voy a pedirle al proveedor una fecha por escrito.",
+"we_will"
+],
+[
+"El proveedor acaba de confirmar que solo tiene listas las sillas.",
+"news"
+],
+[
+"Punto y aparte, por favor.",
+"other"
+],
+[
+"Dígame si le conviene recibir primero las sillas.",
+"client_must"
+],
+[
+"La mesa sigue pendiente de envío.",
+"news"
+],
+[
+"Le avisaré en cuanto el proveedor me confirme la fecha.",
+"we_will"
+],
+[
+"Que tenga un buen día.",
+"closing_words"
+],
+[
+"Una última cosa, guarde el comprobante del anticipo.",
+"client_must"
+]
+],
+"visit": [
+[
+"Le duele el tobillo derecho desde que se lo torció ayer al bajar un escalón.",
+"complaint"
+],
+[
+"Desde ayer ha tomado paracetamol por su cuenta.",
+"earlier_or_medicine"
+],
+[
+"En la exploración no hay dolor al palpar los maléolos.",
+"measured_or_seen"
+],
+[
+"Me parece un esguince leve de tobillo.",
+"diagnosis"
+],
+[
+"Hoy le indiqué que siguiera tomando paracetamol si le dolía.",
+"treatment"
+],
+[
+"En consulta dio cuatro pasos sin ayuda.",
+"measured_or_seen"
+],
+[
+"Aquí va un punto y aparte.",
+"other"
+],
+[
+"Ya se había torcido ese mismo tobillo el año pasado.",
+"earlier_or_medicine"
+],
+[
+"Lo revisaré en una semana si sigue cojeando.",
+"next_step"
+],
+[
+"Le recomendé elevar el pie mientras descansa.",
+"treatment"
+]
+],
+"referral": [
+[
+"Le remito a una paciente adulta por pérdida de audición del lado izquierdo.",
+"who_and_why"
+],
+[
+"Empezó hace varios meses y ha ido empeorando poco a poco.",
+"course"
+],
+[
+"No tiene antecedentes de cirugía de oído.",
+"earlier_or_medicine"
+],
+[
+"En la otoscopia izquierda, el conducto está libre y el tímpano se ve íntegro.",
+"measured_or_seen"
+],
+[
+"Le pido que valore la pérdida auditiva y determine si precisa una audiometría.",
+"asks_colleague"
+],
+[
+"Su familia empezó a notar que subía el volumen del televisor.",
+"course"
+],
+[
+"Le agradecería que la citara en consulta programada.",
+"asks_colleague"
+],
+[
+"En la prueba del susurro repitió menos palabras con el oído izquierdo.",
+"measured_or_seen"
+],
+[
+"Aquí empieza el último párrafo.",
+"other"
+],
+[
+"Muchas gracias por su ayuda.",
+"closing_words"
+]
+],
+"phone": [
+[
+"Llamó el paciente al que ayer le suturamos un corte en el antebrazo.",
+"who_called"
+],
+[
+"Se le despegó el apósito al cambiarse de camisa.",
+"problem"
+],
+[
+"Le expliqué que podía cubrir la herida con una gasa limpia.",
+"told_the_caller"
+],
+[
+"Dijo que los puntos seguían en su sitio.",
+"problem"
+],
+[
+"Quedamos en que mañana pasará por enfermería para que le revisen la herida.",
+"agreed_next"
+],
+[
+"Aclaró que la herida ya no estaba sangrando.",
+"problem"
+],
+[
+"Le pedí que mantuviera el apósito limpio y seco.",
+"told_the_caller"
+],
+[
+"Le indiqué que volviera antes si aparecía enrojecimiento alrededor de la herida.",
+"when_to_call"
+],
+[
+"Acordamos mantener la cita del viernes para retirar los puntos.",
+"agreed_next"
+],
+[
+"Fin de la nota telefónica.",
+"other"
+]
+]
+}

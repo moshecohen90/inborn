@@ -59,6 +59,9 @@ fi
 if grep -q "datatransport" <<< "$manifest"; then
   echo "FAIL: Google's logging library (com.google.android.datatransport) is back in the app. plugins/withoutBillingLog.js leaves it out."; exit 1
 fi
+if ! grep -q "dataExtractionRules" <<< "$manifest"; then
+  echo "FAIL: no dataExtractionRules, so a phone-to-phone transfer copies recordings. plugins/withNoBackup.js sets them."; exit 1
+fi
 if [ "${#bad[@]}" -gt 0 ]; then
   printf 'FAIL: permission not in the allowlist: %s\n' "${bad[@]}"
   echo "Block it in apps/mobile/app.config.ts (android.blockedPermissions) or add it to ALLOWED here and to docs/legal/app-privacy-details.md §4.2."

@@ -25,7 +25,7 @@ interface Props {
   onClean?: () => void;
 }
 
-/** The documents a dictation or a conversation can be made into, by profession. */
+/** The documents a dictation can be made into, by profession. */
 export function FormsSheet({ visible, onClose, title, lead, without = [], chosen, onPick, onClean }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();

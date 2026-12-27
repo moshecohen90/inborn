@@ -10,10 +10,26 @@ final class Recorder {
     var phase = Phase.idle
     var file: URL?
     var durationMs = 0
-    /// Another app (a call) holds the microphone, and nothing is kept until it is given back.
-    var silenced = false
     /// Why the last recording ended when it was not the user: "space" or "microphone".
     var endedBy: String?
+    private var silencedAt: ContinuousClock.Instant?
+    private var lost = Duration.zero
+
+    /// Another app (a call) holds the microphone, and nothing is kept until it is given back.
+    var silenced: Bool { silencedAt != nil }
+    /// How much of this recording went by that way so far.
+    var silencedMs: Int { Int((lost + (silencedAt?.duration(to: .now) ?? .zero)) / .milliseconds(1)) }
+
+    init(phase: Phase = .idle, file: URL? = nil) {
+      self.phase = phase
+      self.file = file
+    }
+
+    mutating func silence(_ on: Bool) {
+      guard on != silenced else { return }
+      if let silencedAt { lost += silencedAt.duration(to: .now) }
+      silencedAt = on ? .now : nil
+    }
   }
 
   /// What belongs to one recording; touched only on `queue`.
@@ -22,7 +38,7 @@ final class Recorder {
     let out: FileHandle
     var written = 0
     var frames = 0
-    /// Seconds since the last frame, and how many times the microphone was opened again without giving one.
+    /// Seconds since the last frame, and how many times in a row opening the microphone again gave none.
     var quiet = 0
     var deaf = 0
     var interrupted = false
@@ -36,8 +52,9 @@ final class Recorder {
 
   static let shared = Recorder()
 
-  /// Below this the phone itself starts to fail, so the recording ends while it can still be saved.
+  /// Below this the phone itself starts to fail, so the recording ends while it can still be saved (also in index.ts).
   private static let minFreeBytes = 40 * 1024 * 1024
+  static let startFreeBytes = 2 * minFreeBytes
   /// How long the app has, after a recording ends, to say whether it goes on to write it out.
   private static let handover = 20.0
 
@@ -49,7 +66,8 @@ final class Recorder {
   private var onState: () -> Void = {}
   private var take: Take?
   private lazy var microphone = Microphone(
-    onFrame: { [unowned self] frame in queue.async { self.write(frame) } },
+    // Asked here and not on the queue: what was said before the pause is still waiting there and is kept.
+    onFrame: { [unowned self] frame in if snapshot.phase != .paused { queue.async { self.write(frame) } } },
     onChange: { [unowned self] change in queue.async { self.follow(change) } })
 
   var snapshot: Snapshot { lock.withLock { now } }
@@ -64,7 +82,7 @@ final class Recorder {
   /// Call on `queue`.
   func start(_ file: URL) throws {
     guard take == nil else { throw Failure.busy }
-    guard Self.freeBytes(file) >= Self.minFreeBytes * 2 else { throw Failure.space }
+    guard Self.freeBytes(file) >= Self.startFreeBytes else { throw Failure.space }
     try microphone.open()
     do {
       take = Take(file, try Wav.create(file))
@@ -90,7 +108,7 @@ final class Recorder {
     let moved = lock.withLock {
       guard now.phase == from else { return false }
       now.phase = to
-      now.silenced = false
+      now.silence(false)
       return true
     }
     guard moved else { return }
@@ -119,7 +137,7 @@ final class Recorder {
       // Without sound iOS suspends the app within seconds; most interruptions are over before this hold is.
       hold.take()
       microphone.hush()
-      set { $0.silenced = true }
+      set { $0.silence(true) }
     case .givenBack(let resume):
       guard take.interrupted else { return }
       take.interrupted = false
@@ -128,9 +146,9 @@ final class Recorder {
       take.interrupted = false
       reopen(take)
     case .appOpened:
-      // iOS does not promise to say that an interruption is over.
-      take.interrupted = false
+      // iOS does not promise to say that an interruption is over; while the call goes on the microphone does not open.
       if !microphone.isOpen { reopen(take) }
+      if microphone.isOpen { take.interrupted = false }
     }
   }
 
@@ -141,7 +159,9 @@ final class Recorder {
       try microphone.open()
       hold.drop()
     } catch {
-      if !snapshot.silenced { set { $0.silenced = true } }
+      // Without sound only this keeps a locked phone from suspending the app before the next try, or the end.
+      hold.take()
+      if !snapshot.silenced { set { $0.silence(true) } }
     }
   }
 
@@ -158,13 +178,13 @@ final class Recorder {
     take.deaf = 0
     let durationMs = take.written / Wav.bytesPerMs
     lock.withLock { now.durationMs = durationMs }
-    if snapshot.silenced, microphone.isOpen { set { $0.silenced = false } }
+    if snapshot.silenced, microphone.isOpen { set { $0.silence(false) } }
     lock.withLock { onLevel }(frame.withUnsafeBytes { Slicer.db($0.bindMemory(to: Int16.self)) }, durationMs)
     if take.frames % 20 == 0 { try? take.out.synchronize() }
     if take.frames % 100 == 0, Self.freeBytes(take.file) < Self.minFreeBytes { end("space") }
   }
 
-  /// A lost microphone gives no error, only no more frames.
+  /// A lost microphone gives no error, only no more frames. One that does not come back ends the recording.
   private func watch(_ watched: Take?) {
     queue.asyncAfter(deadline: .now() + 1) { [self] in
       guard let take, take === watched, !take.ending else { return }
@@ -177,10 +197,8 @@ final class Recorder {
     guard snapshot.phase == .recording, !take.interrupted else { return }
     take.quiet += 1
     guard take.quiet > 1 else { return }
-    if microphone.isOpen {
-      take.deaf += 1
-      if take.deaf > 5 { return end("microphone") }
-    }
+    take.deaf += 1
+    if take.deaf > 5 { return end("microphone") }
     reopen(take)
   }
 
@@ -199,7 +217,13 @@ final class Recorder {
     try? take.out.close()
     try? Wav.seal(take.file)
     self.take = nil
-    set { $0 = Snapshot(file: take.file, durationMs: Wav.durationMs(take.file), endedBy: reason) }
+    let durationMs = (try? Wav.durationMs(take.file)) ?? snapshot.durationMs
+    set {
+      $0.phase = .idle
+      $0.durationMs = durationMs
+      $0.endedBy = reason
+      $0.silence(false)
+    }
     queue.asyncAfter(deadline: .now() + Self.handover) { [self] in
       if self.take == nil { hold.drop() }
     }
@@ -210,7 +234,7 @@ final class Recorder {
     lock.withLock { onState }()
   }
 
-  private static func freeBytes(_ file: URL) -> Int {
+  static func freeBytes(_ file: URL) -> Int {
     let disk = try? FileManager.default.attributesOfFileSystem(forPath: file.deletingLastPathComponent().path)
     return disk?[.systemFreeSize] as? Int ?? .max
   }

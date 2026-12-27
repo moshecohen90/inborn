@@ -16,8 +16,6 @@ public class BackgroundTaskModule: Module {
 
     Events("onExpire")
 
-    Function("isSupported") { () -> Bool in true }
-
     /// The token to give back to `end`, or -1 when the OS granted nothing.
     Function("begin") { (name: String) -> Int in
       self.lock.lock()
@@ -47,12 +45,6 @@ public class BackgroundTaskModule: Module {
 
     Function("end") { (token: Int) -> Void in
       self.finish(token)
-    }
-
-    /// Seconds iOS says are left; a foreground app reports .greatestFiniteMagnitude, reported here as -1.
-    Function("remaining") { () -> Double in
-      let left = UIApplication.shared.backgroundTimeRemaining
-      return left > 1e6 ? -1 : left
     }
 
     OnDestroy {

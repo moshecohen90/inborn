@@ -111,8 +111,8 @@ export function createSurface(getHandle: () => unknown, runId: string): Surface 
     return currentRoot(fiber);
   };
   return {
-    press(testID) {
-      const target = pressTarget(root(), testID);
+    press(testID, long) {
+      const target = pressTarget(root(), testID, long);
       if (!target) {
         const mounted = findAll(root(), testID);
         throw new Error(mounted.length ? `press ${testID}: mounted but not pressable (disabled, or no handler)` : `press ${testID}: not mounted`);

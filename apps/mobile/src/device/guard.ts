@@ -61,6 +61,7 @@ const PRESSURE_RANK: Record<MemoryPressure, number> = { unknown: 0, normal: 0, w
 const TICK_MS = 5_000;
 /** §6.5: a backgrounded answer on a phone may run this long before it is paused. */
 const BACKGROUND_GRACE_MS = 15_000;
+/** The model that writes notes counts as the smallest: there is nothing below it to switch to. */
 const tierOf = (modelId: string): ModelTier => (["instant", "fast", "sharp", "power", "apple"] as ModelTier[]).find((t) => t === modelId) ?? "instant";
 
 /**

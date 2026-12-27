@@ -3,7 +3,7 @@ import { BUNDLED_MANIFEST, type InstallState } from "@inborn/core";
 
 const have = vi.hoisted(() => ({ writer: null as unknown }));
 vi.mock("../vault/hooks", () => ({ useVault: () => ({}) }));
-vi.mock("./writer", () => ({ WRITES_NOTES: new Set(["writer"]), phoneWriter: { model: () => have.writer } }));
+vi.mock("./writer", () => ({ WRITES_NOTES: new Set(["writer"]), phoneWriter: { model: () => have.writer, slow: () => false } }));
 
 import { fileView } from "./fileView";
 import { writerView } from "./useWriter";
@@ -41,6 +41,6 @@ describe("the model that writes the notes", () => {
     expect(writerView(phone(8))).toEqual({ kind: "offer", id: "writer", bytes: model.bytes });
     expect(writerView(phone(3))).toEqual({ kind: "none" });
     have.writer = {};
-    expect(writerView(phone(3))).toEqual({ kind: "ready" });
+    expect(writerView(phone(3))).toEqual({ kind: "ready", slow: false });
   });
 });

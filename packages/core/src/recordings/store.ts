@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS recordings (
   language TEXT,
   transcribed_ms INTEGER NOT NULL DEFAULT 0,
   peaks TEXT NOT NULL DEFAULT '[]',
-  folder TEXT
+  folder TEXT,
+  corrected_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS recordings_order ON recordings (created_at DESC);
 CREATE TABLE IF NOT EXISTS recording_lines (
@@ -32,10 +33,8 @@ CREATE TABLE IF NOT EXISTS recording_lines (
   doubt INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (recording_id, no)
 );
-CREATE INDEX IF NOT EXISTS recording_lines_untidy ON recording_lines (recording_id) WHERE clean IS NULL;
 CREATE TABLE IF NOT EXISTS recording_notes (
   recording_id TEXT PRIMARY KEY NOT NULL REFERENCES recordings (id) ON DELETE CASCADE,
-  summary TEXT NOT NULL,
   items TEXT NOT NULL,
   model_id TEXT NOT NULL,
   created_at INTEGER NOT NULL,
@@ -54,7 +53,6 @@ CREATE TABLE IF NOT EXISTS recording_forms (
   model_id TEXT,
   created_at INTEGER NOT NULL,
   covered_ms INTEGER NOT NULL,
-  parts TEXT,
   PRIMARY KEY (recording_id, form)
 );
 CREATE TABLE IF NOT EXISTS recording_papers (
@@ -78,8 +76,8 @@ CREATE TABLE IF NOT EXISTS recording_state (
 export const RECORDING_TABLES = ["recordings", "recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers", "recording_state"] as const;
 const OWNED = ["recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers"] as const;
 
-/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. `words`: what the person taught Inborn to write. */
-export type RecordingStateKey = "gift" | "example" | "words";
+/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. `words`: what the person taught Inborn to write. `repaired`: the database was rebuilt, so files without a row are taken back in and not swept. `asked`: ids whose notes somebody asked for. */
+export type RecordingStateKey = "gift" | "better" | "example" | "words" | "repaired" | "asked";
 
 /** Parts of the notes written before an interruption. */
 export interface NotesDraft {
@@ -93,7 +91,7 @@ export interface RecordingHit {
   line: TranscriptLine | null;
 }
 
-export type NewRecording = Omit<Recording, "notesMs" | "openTasks" | "untidy" | "formDue" | "forms">;
+export type NewRecording = Omit<Recording, "notesMs" | "openTasks" | "formDue" | "forms" | "correctedAt">;
 export type RecordingPatch = Partial<Omit<NewRecording, "id" | "origin" | "createdAt">>;
 
 export interface RecordingStore {
@@ -106,22 +104,29 @@ export interface RecordingStore {
   lastLine(id: string): Promise<TranscriptLine | null>;
   /** The new lines and how far they reach, together: after a crash the next run neither repeats nor skips a slice. */
   commitLines(id: string, lines: readonly TranscriptLine[], transcribedMs: number, language: string | null): Promise<void>;
-  clearLines(id: string): Promise<void>;
+  /** Back to the start, to be written out again in this language; `chosen`: another one was heard before. */
+  clearLines(id: string, language: string | null): Promise<void>;
+  /** One person's dictation after all, or a conversation after all: what was written from it goes, and what was put right by hand stays. A conversation has no documents: only a dictation is made into one. */
+  retake(id: string, origin: "dictation" | "mic"): Promise<void>;
   /** By hand. In a dictation `clean` is what the person corrects; `text` stays what was heard. */
-  editLine(id: string, no: number, text: string, column?: "text" | "clean"): Promise<void>;
+  editLine(id: string, no: number, text: string, column?: "text" | "clean", at?: number): Promise<void>;
   /** The clean text the worker made; a line somebody corrected meanwhile keeps its correction. */
   putClean(id: string, lines: readonly CleanLine[]): Promise<void>;
   notes(id: string): Promise<RecordingNotes | null>;
   putNotes(notes: RecordingNotes): Promise<void>;
   putItems(id: string, items: readonly NoteItem[]): Promise<void>;
-  dropNotes(id: string): Promise<void>;
+  /** The notes stay readable until the new ones take their place. */
+  renewNotes(id: string): Promise<void>;
+  /** Parts written from lines that have changed since. */
+  dropDrafts(id: string): Promise<void>;
   draft(id: string): Promise<NotesDraft | null>;
   putDraft(id: string, draft: NotesDraft): Promise<void>;
   forms(id: string): Promise<RecordingForm[]>;
   putForm(form: RecordingForm): Promise<void>;
   dropForm(id: string, form: FormId): Promise<void>;
   papers(id: string): Promise<RecordingPaper[]>;
-  addPaper(paper: RecordingPaper): Promise<void>;
+  /** The pages, their text and the new length together: after a failure none of it is there. `fresh`: the item itself, when these are its first pages. */
+  addPages(id: string, add: { papers: readonly RecordingPaper[]; lines: readonly TranscriptLine[]; durationMs: number; bytes: number }, fresh?: NewRecording): Promise<void>;
   /** Null takes everything out of it. */
   renameFolder(from: string, to: string | null): Promise<void>;
   search(terms: readonly string[], limit?: number): Promise<RecordingHit[]>;
@@ -143,15 +148,15 @@ type RecordingRow = {
   transcribed_ms: number;
   peaks: string;
   folder: string | null;
+  corrected_at: number | null;
   notes_ms: number | null;
   open_tasks: number | null;
-  untidy: number;
   form_due: FormId | null;
   forms: string | null;
 };
 type LineRow = { recording_id: string; no: number; start_ms: number; end_ms: number; text: string; edited: number; clean: string | null; doubt: number };
-type FormRow = { recording_id: string; form: FormId; items: string; model_id: string | null; created_at: number; covered_ms: number; parts: string | null };
-type NotesRow = { recording_id: string; summary: string; items: string; model_id: string; created_at: number; covered_ms: number };
+type FormRow = { recording_id: string; form: FormId; items: string; model_id: string | null; created_at: number; covered_ms: number };
+type NotesRow = { recording_id: string; items: string; model_id: string; created_at: number; covered_ms: number };
 type PaperRow = { id: string; recording_id: string; kind: RecordingPaper["kind"]; name: string; file: string; first_page: number; pages: number; added_at: number };
 
 const toRecording = (r: RecordingRow): Recording => ({
@@ -169,10 +174,10 @@ const toRecording = (r: RecordingRow): Recording => ({
   peaks: JSON.parse(r.peaks) as number[],
   notesMs: r.notes_ms,
   openTasks: r.open_tasks ?? 0,
-  untidy: !!r.untidy,
   formDue: r.form_due,
   forms: r.forms ? (r.forms.split(",") as FormId[]) : [],
   folder: r.folder,
+  ...(r.corrected_at ? { correctedAt: r.corrected_at } : {}),
 });
 
 const toLine = (r: LineRow): TranscriptLine => ({
@@ -199,14 +204,25 @@ const COLUMNS: Record<keyof RecordingPatch, string> = {
 };
 
 const SELECT_RECORDING = `SELECT r.*, n.covered_ms AS notes_ms, n.open_tasks,
-  r.origin IN ('dictation', 'sample') AND EXISTS (SELECT 1 FROM recording_lines l WHERE l.recording_id = r.id AND l.clean IS NULL) AS untidy,
   (SELECT f.form FROM recording_forms f WHERE f.recording_id = r.id AND f.covered_ms < r.transcribed_ms ORDER BY f.created_at, f.form LIMIT 1) AS form_due,
   (SELECT group_concat(w.form) FROM (SELECT f.recording_id, f.form FROM recording_forms f WHERE f.covered_ms > 0 ORDER BY f.created_at, f.form) w WHERE w.recording_id = r.id) AS forms
   FROM recordings r LEFT JOIN recording_notes n ON n.recording_id = r.id`;
 
 const INSERT_LINE = "INSERT OR REPLACE INTO recording_lines (recording_id, no, start_ms, end_ms, text, edited, clean, doubt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
-const openTasks = (items: readonly NoteItem[]) => items.filter((i) => i.kind === "task" && !i.done).length;
+const insertLine = (id: string, l: TranscriptLine) => ({ sql: INSERT_LINE, params: [id, l.no, l.startMs, l.endMs, l.text, l.edited ? 1 : 0, l.clean ?? null, l.check ? 1 : 0] as SqlValue[] });
+
+const insertRecording = (r: NewRecording) => ({
+  sql: "INSERT INTO recordings (id, title, title_source, origin, created_at, duration_ms, audio, size_bytes, stage, language, transcribed_ms, peaks, folder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  params: [r.id, r.title, r.titleSource, r.origin, r.createdAt, r.durationMs, r.audio, r.sizeBytes, r.stage, r.language, r.transcribedMs, JSON.stringify(r.peaks), r.folder] as SqlValue[],
+});
+
+const insertPaper = (p: RecordingPaper) => ({
+  sql: "INSERT OR REPLACE INTO recording_papers (id, recording_id, kind, name, file, first_page, pages, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  params: [p.id, p.recordingId, p.kind, p.name, p.file, p.firstPage, p.pages, p.addedAt] as SqlValue[],
+});
+
+const openTasks = (items: readonly NoteItem[]) => items.filter((i) => i.kind === "task" && !i.done && !i.gone).length;
 
 const escapeLike = (term: string) => term.replace(/[\\%_]/g, (c) => `\\${c}`);
 
@@ -228,10 +244,8 @@ export class SqlRecordingStore implements RecordingStore {
   }
 
   async add(r: NewRecording): Promise<void> {
-    await this.db.run(
-      "INSERT INTO recordings (id, title, title_source, origin, created_at, duration_ms, audio, size_bytes, stage, language, transcribed_ms, peaks, folder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [r.id, r.title, r.titleSource, r.origin, r.createdAt, r.durationMs, r.audio, r.sizeBytes, r.stage, r.language, r.transcribedMs, JSON.stringify(r.peaks), r.folder],
-    );
+    const { sql, params } = insertRecording(r);
+    await this.db.run(sql, params);
   }
 
   async patch(id: string, patch: RecordingPatch): Promise<void> {
@@ -257,22 +271,41 @@ export class SqlRecordingStore implements RecordingStore {
 
   async commitLines(id: string, lines: readonly TranscriptLine[], transcribedMs: number, language: string | null): Promise<void> {
     await this.db.batch([
-      ...lines.map((l) => ({ sql: INSERT_LINE, params: [id, l.no, l.startMs, l.endMs, l.text, l.edited ? 1 : 0, l.clean ?? null, l.check ? 1 : 0] as SqlValue[] })),
+      ...lines.map((l) => insertLine(id, l)),
       { sql: "UPDATE recordings SET transcribed_ms = ?, language = COALESCE(language, ?) WHERE id = ?", params: [transcribedMs, language, id] },
     ]);
   }
 
-  async clearLines(id: string): Promise<void> {
+  async clearLines(id: string, language: string | null): Promise<void> {
     await this.db.batch([
-      ...["recording_lines", "recording_notes", "recording_drafts"].map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })),
-      /* What was asked for stays asked for, and is written again from the new lines. */
-      { sql: "UPDATE recording_forms SET items = '[]', parts = NULL, model_id = NULL, covered_ms = 0 WHERE recording_id = ?", params: [id] },
-      { sql: "UPDATE recordings SET transcribed_ms = 0 WHERE id = ?", params: [id] },
+      { sql: "DELETE FROM recording_lines WHERE recording_id = ?", params: [id] },
+      ...this.unwritten(id),
+      { sql: "UPDATE recordings SET transcribed_ms = 0, language = ?, stage = 'transcribing', corrected_at = NULL WHERE id = ?", params: [language, id] },
     ]);
   }
 
-  async editLine(id: string, no: number, text: string, column: "text" | "clean" = "text"): Promise<void> {
-    await this.db.run(`UPDATE recording_lines SET ${column === "clean" ? "clean" : "text"} = ?, doubt = 0, edited = 1 WHERE recording_id = ? AND no = ?`, [text, id, no]);
+  /* What was asked for stays asked for, and is written again. */
+  private unwritten = (id: string) => [
+    ...["recording_notes", "recording_drafts"].map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })),
+    { sql: "UPDATE recording_forms SET items = '[]', model_id = NULL, covered_ms = 0 WHERE recording_id = ?", params: [id] },
+  ];
+
+  /* A person's corrected line is the clean one of a dictation too: no cleaning touches it again. */
+  async retake(id: string, origin: "dictation" | "mic"): Promise<void> {
+    const right = "CASE WHEN edited = 1 AND clean <> '' THEN clean ELSE text END";
+    await this.db.batch([
+      ...this.unwritten(id),
+      ...(origin === "mic" ? [{ sql: "DELETE FROM recording_forms WHERE recording_id = ?", params: [id] }] : []),
+      { sql: `UPDATE recording_lines SET text = ${right}, clean = ${origin === "dictation" ? `CASE WHEN edited = 1 THEN ${right} END` : "NULL"}, doubt = 0 WHERE recording_id = ?`, params: [id] },
+      { sql: "UPDATE recordings SET origin = ?, corrected_at = NULL WHERE id = ?", params: [origin, id] },
+    ]);
+  }
+
+  async editLine(id: string, no: number, text: string, column: "text" | "clean" = "text", at: number = Date.now()): Promise<void> {
+    await this.db.batch([
+      { sql: `UPDATE recording_lines SET ${column === "clean" ? "clean" : "text"} = ?, doubt = 0, edited = 1 WHERE recording_id = ? AND no = ?`, params: [text, id, no] },
+      ...(column === "text" ? [{ sql: "UPDATE recordings SET corrected_at = ? WHERE id = ?", params: [at, id] as SqlValue[] }] : []),
+    ]);
   }
 
   async putClean(id: string, lines: readonly CleanLine[]): Promise<void> {
@@ -288,19 +321,17 @@ export class SqlRecordingStore implements RecordingStore {
       modelId: r.model_id,
       createdAt: r.created_at,
       coveredMs: r.covered_ms,
-      ...(r.parts ? { parts: JSON.parse(r.parts) as RecordingForm["parts"] } : {}),
     }));
   }
 
   async putForm(f: RecordingForm): Promise<void> {
-    await this.db.run("INSERT OR REPLACE INTO recording_forms (recording_id, form, items, model_id, created_at, covered_ms, parts) VALUES (?, ?, ?, ?, ?, ?, ?)", [
+    await this.db.run("INSERT OR REPLACE INTO recording_forms (recording_id, form, items, model_id, created_at, covered_ms) VALUES (?, ?, ?, ?, ?, ?)", [
       f.recordingId,
       f.form,
       JSON.stringify(f.items),
       f.modelId,
       f.createdAt,
       f.coveredMs,
-      f.parts ? JSON.stringify(f.parts) : null,
     ]);
   }
 
@@ -310,15 +341,15 @@ export class SqlRecordingStore implements RecordingStore {
 
   async notes(id: string): Promise<RecordingNotes | null> {
     const r = (await this.db.all<NotesRow>("SELECT * FROM recording_notes WHERE recording_id = ?", [id]))[0];
-    return r ? { recordingId: r.recording_id, summary: r.summary, items: JSON.parse(r.items) as NoteItem[], modelId: r.model_id, createdAt: r.created_at, coveredMs: r.covered_ms } : null;
+    return r ? { recordingId: r.recording_id, items: JSON.parse(r.items) as NoteItem[], modelId: r.model_id, createdAt: r.created_at, coveredMs: r.covered_ms } : null;
   }
 
   /** Finished notes replace the draft they were built from. */
   async putNotes(n: RecordingNotes): Promise<void> {
     await this.db.batch([
       {
-        sql: "INSERT OR REPLACE INTO recording_notes (recording_id, summary, items, model_id, created_at, covered_ms, open_tasks) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        params: [n.recordingId, n.summary, JSON.stringify(n.items), n.modelId, n.createdAt, n.coveredMs, openTasks(n.items)],
+        sql: "INSERT OR REPLACE INTO recording_notes (recording_id, items, model_id, created_at, covered_ms, open_tasks) VALUES (?, ?, ?, ?, ?, ?)",
+        params: [n.recordingId, JSON.stringify(n.items), n.modelId, n.createdAt, n.coveredMs, openTasks(n.items)],
       },
       { sql: "DELETE FROM recording_drafts WHERE recording_id = ?", params: [n.recordingId] },
     ]);
@@ -328,8 +359,15 @@ export class SqlRecordingStore implements RecordingStore {
     await this.db.run("UPDATE recording_notes SET items = ?, open_tasks = ? WHERE recording_id = ?", [JSON.stringify(items), openTasks(items), id]);
   }
 
-  async dropNotes(id: string): Promise<void> {
-    await this.db.batch(["recording_notes", "recording_drafts"].map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })));
+  async renewNotes(id: string): Promise<void> {
+    await this.db.batch([
+      { sql: "UPDATE recording_notes SET covered_ms = 0 WHERE recording_id = ?", params: [id] },
+      { sql: "DELETE FROM recording_drafts WHERE recording_id = ?", params: [id] },
+    ]);
+  }
+
+  async dropDrafts(id: string): Promise<void> {
+    await this.db.run("DELETE FROM recording_drafts WHERE recording_id = ?", [id]);
   }
 
   async draft(id: string): Promise<NotesDraft | null> {
@@ -354,8 +392,13 @@ export class SqlRecordingStore implements RecordingStore {
     return rows.map((r) => ({ id: r.id, recordingId: r.recording_id, kind: r.kind, name: r.name, file: r.file, firstPage: r.first_page, pages: r.pages, addedAt: r.added_at }));
   }
 
-  async addPaper(p: RecordingPaper): Promise<void> {
-    await this.db.run("INSERT OR REPLACE INTO recording_papers (id, recording_id, kind, name, file, first_page, pages, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [p.id, p.recordingId, p.kind, p.name, p.file, p.firstPage, p.pages, p.addedAt]);
+  async addPages(id: string, add: { papers: readonly RecordingPaper[]; lines: readonly TranscriptLine[]; durationMs: number; bytes: number }, fresh?: NewRecording): Promise<void> {
+    await this.db.batch([
+      ...(fresh ? [insertRecording(fresh)] : []),
+      ...add.papers.map(insertPaper),
+      ...add.lines.map((l) => insertLine(id, l)),
+      { sql: "UPDATE recordings SET transcribed_ms = ?, duration_ms = ?, size_bytes = size_bytes + ? WHERE id = ?", params: [add.durationMs, add.durationMs, add.bytes, id] },
+    ]);
   }
 
   async renameFolder(from: string, to: string | null): Promise<void> {

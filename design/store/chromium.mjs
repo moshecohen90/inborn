@@ -2,16 +2,15 @@ import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-/** playwright-core from PLAYWRIGHT_CORE_DIR or the npx cache this machine already holds (same as scripts/web-smoke.mjs). */
+/** playwright-core from PLAYWRIGHT_CORE_DIR: a node_modules folder that holds it, e.g. one in the npx cache. */
 export function loadPlaywright() {
-  for (const dir of [process.env.PLAYWRIGHT_CORE_DIR, "/Users/moshecohen/.npm/_npx/9833c18b2d85bc59/node_modules"].filter(Boolean)) {
-    try {
-      return createRequire(path.join(dir, "/"))("playwright-core");
-    } catch {
-      /* try the next location */
-    }
+  const dir = process.env.PLAYWRIGHT_CORE_DIR;
+  if (!dir) return null;
+  try {
+    return createRequire(path.join(dir, "/"))("playwright-core");
+  } catch {
+    return null;
   }
-  return null;
 }
 
 /* An alpha playwright-core asks for a newer revision than the cache holds; any installed headless shell renders these pages. */

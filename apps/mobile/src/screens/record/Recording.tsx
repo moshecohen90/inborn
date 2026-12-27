@@ -13,6 +13,7 @@ import { useType } from "../../services/type";
 import { formOutline } from "../item/FormsSheet";
 
 const LAST_LINES = 3;
+const QUIET_MS = 15_000;
 
 /** While it records: that it does, for how long, and that the phone may go in a pocket. */
 export function RecordingScreen() {
@@ -35,11 +36,12 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
   const type = useType();
   const { t } = useTranslation();
   const { service, state, row, written } = useItem(id);
-  const { ms, levels } = useLevel();
+  const { ms, levels, quietMs } = useLevel();
   /* The first long one is written up whole, so the half hour is not announced before it has been given. */
   const free = !!service && !!state?.gift && writtenLimit(service.tierOf(id)) !== null;
   const lines = written?.lines.slice(-LAST_LINES) ?? [];
   const form = row?.formDue ? formOf(row.formDue) : null;
+  const trouble = silenced ? "record.silenced" : !paused && quietMs >= QUIET_MS ? "record.quiet" : null;
 
   return (
     <Screen
@@ -59,6 +61,7 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
           <View testID="recording-form" style={styles.form}>
             <Text style={[type.bodySmall, type.strong, styles.centred, { color: theme.text }]}>{t(`form.${form.id}`)}</Text>
             <Text style={[type.bodySmall, styles.centred, { color: theme.text2 }]}>{formOutline(t, form)}</Text>
+            <Text style={[type.bodySmall, styles.centred, styles.hint, { color: theme.text2 }]}>{t("record.headings")}</Text>
           </View>
         ) : null}
         <View accessibilityLiveRegion="polite" style={styles.status}>
@@ -69,7 +72,11 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
           {clock(ms)}
         </Text>
         <Levels levels={levels} color={paused ? theme.text3 : theme.text} />
-        <Text style={[type.body, styles.centred, { color: silenced ? theme.danger : theme.text2 }]}>{t(silenced ? "record.silenced" : "record.lock")}</Text>
+        {trouble || !paused ? (
+          <Text testID="recording-state" accessibilityLiveRegion="polite" style={[type.body, styles.centred, { color: trouble ? theme.danger : theme.text2 }]}>
+            {t(trouble ?? "record.lock")}
+          </Text>
+        ) : null}
         {lines.length ? (
           <View style={[styles.lines, { borderTopColor: theme.border }]}>
             {lines.map((l) => (
@@ -101,6 +108,7 @@ const styles = StyleSheet.create({
   body: { alignItems: "center", gap: 20, paddingTop: 24 },
   centred: { textAlign: "center" },
   form: { gap: 2 },
+  hint: { paddingTop: 6 },
   status: { flexDirection: "row", alignItems: "center", gap: 10 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   time: { fontSize: 48, lineHeight: 56 },

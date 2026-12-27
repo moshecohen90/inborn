@@ -7,6 +7,7 @@ import { Row, Section } from "../../components/shell/primitives";
 import { useType } from "../../services/type";
 import { buildHash } from "../../lib/appInfo";
 import { appVersion } from "../../lib/problemReport";
+import { lastAnswerCost } from "../../lib/lastAnswer";
 import { TechnicalDetails } from "./TechnicalDetails";
 
 /** About (S52): version + hash, licences, legal texts, and the numbers of the latest answer. */
@@ -32,9 +33,11 @@ export function About() {
         <Row testID="row-terms" label={t("legal.terms")} onPress={() => router.push("/legal/terms")} chevron />
         <Row testID="row-accessibility" label={t("legal.accessibility")} onPress={() => router.push("/legal/accessibility")} chevron />
       </Section>
-      <Section title={t("about.technical")}>
-        <TechnicalDetails />
-      </Section>
+      {lastAnswerCost() ? (
+        <Section title={t("about.technical")}>
+          <TechnicalDetails />
+        </Section>
+      ) : null}
       <Text style={[styles.foot, type.caption, { color: theme.text3 }]}>{t("about.footer")}</Text>
     </Screen>
   );

@@ -1,0 +1,319 @@
+{
+ "language": "fr",
+ "sources": [
+  {
+   "id": "insurer",
+   "paper": true,
+   "title": "Dégât des eaux",
+   "when": "3 novembre 2026",
+   "lines": [
+    "Assurances du Nord, service des sinistres",
+    "14 octobre 2026",
+    "Madame Vasseur,",
+    "Dégât des eaux, 8 rue du Moulin, sinistre 4471",
+    "Nous avons examiné votre déclaration du 2 septembre 2026.",
+    "Nous acceptons les montants suivants :",
+    "Sol de la cuisine : 1 840,00 €",
+    "Plafond du couloir : 615,00 €",
+    "Nous n’acceptons pas le lave-linge, 429,00 €, car il avait plus de dix ans.",
+    "Votre franchise de 250,00 € sera déduite du paiement.",
+    "Si vous n’êtes pas d’accord, vous devez nous écrire avant le 11 novembre 2026.",
+    "Cordialement, Daniel Rey"
+   ],
+   "ask": [
+    {
+     "question": "Combien versent-ils pour chaque pièce ?",
+     "must": [
+      "1 840",
+      "615"
+     ]
+    },
+    {
+     "question": "Qu’ont-ils refusé, et pourquoi ?",
+     "must": [
+      "lave-linge",
+      "dix|10"
+     ],
+     "then": [
+      {
+       "question": "Et combien coûtait-il ?",
+       "must": [
+        "429"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "Jusqu’à quand peut-elle contester ?",
+     "must": [
+      "11 novembre"
+     ],
+     "then": [
+      {
+       "question": "Et comment ?",
+       "must": [
+        "écri"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "Qu’est-ce qui est déduit du paiement ?",
+     "must": [
+      "250"
+     ]
+    },
+    {
+     "question": "Quel plombier a fait la réparation ?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "hospital",
+   "paper": true,
+   "title": "Lettre de sortie",
+   "when": "5 novembre 2026",
+   "lines": [
+    "Service de cardiologie, Hôpital de l’Est",
+    "Lettre de sortie du 3 novembre 2026",
+    "Thomas Vidal, né le 12 mai 1958",
+    "Admis le 29 octobre 2026 pour une douleur thoracique.",
+    "L’électrocardiogramme et deux dosages de troponine étaient normaux.",
+    "Traitement à la sortie :",
+    "Ramipril 5 mg, une fois le matin",
+    "Metformine 850 mg, deux fois par jour",
+    "Atorvastatine 40 mg, le soir",
+    "Le bisoprolol a été arrêté en raison d’un pouls lent.",
+    "Merci de contrôler la fonction rénale dans deux semaines.",
+    "Il n’y a pas eu d’infarctus."
+   ],
+   "ask": [
+    {
+     "question": "Quels comprimés prend-il maintenant, et combien de chacun ?",
+     "must": [
+      "ramipril",
+      "5 mg",
+      "metformine",
+      "850",
+      "atorvastatine",
+      "40"
+     ],
+     "then": [
+      {
+       "question": "Et à quel moment de la journée ?",
+       "must": [
+        "matin",
+        "soir",
+        "deux fois"
+       ]
+      },
+      {
+       "question": "Plus court, s’il te plaît.",
+       "must": [
+        "ramipril",
+        "metformine",
+        "atorvastatine"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "Quel médicament a été arrêté, et pourquoi ?",
+     "must": [
+      "bisoprolol",
+      "pouls"
+     ]
+    },
+    {
+     "question": "A-t-il fait un infarctus ?",
+     "must": [
+      "non|pas"
+     ]
+    },
+    {
+     "question": "Que nous demande l’hôpital ?",
+     "must": [
+      "rénale|rein",
+      "deux semaines|2 semaines"
+     ]
+    },
+    {
+     "question": "Quel était son cholestérol ?",
+     "must": [],
+     "then": [
+      {
+       "question": "Et sa troponine ?",
+       "must": [
+        "norma"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "memo",
+   "paper": false,
+   "title": "Jonas Renard, accident de stationnement",
+   "when": "5 novembre 2026",
+   "lines": [
+    "Note au dossier, Jonas Renard, 5 novembre.",
+    "Le 21 octobre, une camionnette a heurté sa voiture garée devant sa boutique.",
+    "Le conducteur a laissé un mot avec un numéro de téléphone mais sans nom.",
+    "Le garage demande 2 300 euros pour la portière et 900 pour la roue.",
+    "Il a déjà payé 500 au garage.",
+    "Je lui ai dit que l’assureur de la camionnette doit payer, mais il nous faut d’abord l’immatriculation.",
+    "Il ne veut pas aller au tribunal.",
+    "Il veut une offre d’au moins 2 500.",
+    "J’écris au conducteur avant le vendredi 13 novembre.",
+    "Il m’envoie les photos des dégâts."
+   ],
+   "ask": [
+    {
+     "question": "Combien demande le garage, et pour quoi ?",
+     "must": [
+      "portière",
+      "2 300",
+      "roue",
+      "900"
+     ],
+     "then": [
+      {
+       "question": "Combien a-t-il déjà payé ?",
+       "must": [
+        "500"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "Que nous manque-t-il encore ?",
+     "must": [
+      "immatriculation"
+     ]
+    },
+    {
+     "question": "Veut-il faire un procès ?",
+     "must": [
+      "non|pas"
+     ],
+     "then": [
+      {
+       "question": "Que veut-il à la place ?",
+       "must": [
+        "2 500"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "Que dois-je faire, et pour quand ?",
+     "must": [
+      "écri",
+      "13 novembre"
+     ]
+    },
+    {
+     "question": "Y avait-il des témoins ?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "landlord",
+   "paper": true,
+   "title": "Dépôt de garantie",
+   "when": "2 octobre 2026",
+   "lines": [
+    "Alain Morel",
+    "4, rue des Tilleuls",
+    "2 octobre 2026",
+    "Madame Claire Lambert",
+    "Votre dépôt de garantie",
+    "Madame,",
+    "Après votre départ, j’ai constaté que deux pièces doivent être repeintes.",
+    "Je conserve donc votre dépôt de garantie de 680 € :",
+    "Peinture du salon : 410 €",
+    "Peinture de la chambre : 270 €",
+    "Je reste à votre disposition pour toute question.",
+    "Cordialement,",
+    "Alain Morel"
+   ],
+   "ask": [
+    {
+     "question": "Combien retient-il pour chaque pièce ?",
+     "must": [
+      "410",
+      "270"
+     ]
+    },
+    {
+     "question": "Pourquoi garde-t-il l’argent ?",
+     "must": [
+      "repein|peint"
+     ]
+    },
+    {
+     "question": "Quelle est la date de l’état des lieux ?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "call",
+   "paper": false,
+   "title": "Dépôt de garantie, premier appel",
+   "when": "24 novembre 2026",
+   "lines": [
+    "Vous avez donc quitté l'appartement le 30 septembre et le dépôt de garantie était de 1 450 euros.",
+    "Oui, et ils ne m'ont rendu que 300.",
+    "Avez-vous reçu une liste des dégâts ?",
+    "Non, rien par écrit, elle m'a seulement dit au téléphone que la moquette est fichue.",
+    "Bien, j'écris à la propriétaire cette semaine et je demande la totalité sous dix jours.",
+    "Et moi, je vous envoie le bail et les photos par mail avant mercredi.",
+    "La lettre coûte 220 euros hors taxes.",
+    "C'est d'accord.",
+    "Nous n'avons pas encore parlé du tribunal, attendons d'abord la réponse."
+   ],
+   "ask": [
+    {
+     "question": "Que doit faire la cliente, et que dois-je faire ?",
+     "must": [
+      "bail",
+      "photos",
+      "mercredi",
+      "propriétaire",
+      "dix|10"
+     ]
+    },
+    {
+     "question": "La moquette est-elle fichue ?",
+     "must": [
+      "téléphone|dit"
+     ]
+    },
+    {
+     "question": "Combien coûte la lettre ?",
+     "must": [
+      "220"
+     ],
+     "then": [
+      {
+       "question": "Et avec 20 pour cent de TVA ?",
+       "must": []
+      }
+     ]
+    },
+    {
+     "question": "Que reste-t-il à faire ?",
+     "must": [
+      "bail",
+      "photos",
+      "propriétaire"
+     ]
+    }
+   ]
+  }
+ ]
+}

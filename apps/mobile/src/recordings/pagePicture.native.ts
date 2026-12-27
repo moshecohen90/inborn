@@ -1,7 +1,8 @@
 import { Image } from "react-native";
+import { i18next } from "@inborn/i18n";
 import { getLocales } from "expo-localization";
 import type { RecordingPaper, TextPiece } from "@inborn/core";
-import { closePdf, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
+import { closePdf, isScan, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
 import { deleteFile } from "../documents/files";
 import { readInItsLanguage, scanLanguages } from "../documents/scanLanguages";
 import type { PagePicture } from "./pagePicture";
@@ -17,7 +18,7 @@ const places = new Map<string, TextPiece[]>();
 
 async function readPlaces(uri: string): Promise<TextPiece[]> {
   const available = await ocrLanguages();
-  const read = await readInItsLanguage((asked) => recognizeText(uri, asked), scanLanguages(getLocales().map((l) => l.languageTag), available), available);
+  const read = await readInItsLanguage((asked) => recognizeText(uri, asked), scanLanguages([i18next.language, ...getLocales().map((l) => l.languageTag)], available), available);
   return read.pieces ?? [];
 }
 
@@ -29,7 +30,8 @@ export async function openPage(paper: RecordingPaper, index: number, path: strin
     const pdf = await openPdf(path);
     try {
       uri = await renderPage(pdf.id, index, PDF_SCALE);
-      printed = (await pageText(pdf.id, index).catch(() => null))?.pieces;
+      const text = await pageText(pdf.id, index).catch(() => null);
+      printed = text && !isScan(text) ? text.pieces : undefined;
     } finally {
       await closePdf(pdf.id).catch(() => undefined);
     }

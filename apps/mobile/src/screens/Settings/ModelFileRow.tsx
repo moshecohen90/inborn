@@ -4,6 +4,7 @@ import { formatModelBytes } from "@inborn/core";
 import { MIN_TOUCH, radius } from "@inborn/ui";
 import { Button } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
+import { useLargeText } from "../../lib/theme";
 import { useTheme } from "../../services/theme";
 import { font, useType } from "../../services/type";
 
@@ -29,10 +30,11 @@ export interface ModelFileRowProps {
 /** One file on the Storage screen: what it does, its size, and what can be done with it. */
 export function ModelFileRow({ id, name, purpose, status, tone = "plain", notes = [], percent, actions }: ModelFileRowProps) {
   const { theme } = useTheme();
+  const stacked = useLargeText();
   const color = { plain: theme.text3, good: theme.text, bad: theme.danger }[tone];
   return (
-    <View testID={`model-file-${id}`} style={[styles.row, { backgroundColor: theme.surface1, borderColor: theme.border }]}>
-      <View style={styles.body}>
+    <View testID={`model-file-${id}`} style={[styles.row, stacked ? styles.stacked : null, { backgroundColor: theme.surface1, borderColor: theme.border }]}>
+      <View style={stacked ? styles.lines : styles.body}>
         <Text style={[styles.name, { color: theme.text }]}>{name}</Text>
         {purpose ? <Text style={[styles.purpose, { color: theme.text2 }]}>{purpose}</Text> : null}
         <Text testID={`model-status-${id}`} style={[styles.mono, { color }]}>
@@ -91,7 +93,9 @@ export function RemoveFileSheet({ file, onClose }: { file: FileToRemove | null; 
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: radius.card, borderWidth: 1, marginBottom: 8 },
+  stacked: { flexDirection: "column", alignItems: "stretch" },
   body: { flex: 1, gap: 3 },
+  lines: { gap: 3 },
   name: { ...font("sans", "600"), fontSize: 16 },
   purpose: { ...font("sans"), fontSize: 13, lineHeight: 18 },
   mono: { ...font("mono"), fontSize: 11, letterSpacing: 0.4 },

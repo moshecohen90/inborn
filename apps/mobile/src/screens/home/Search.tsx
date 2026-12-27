@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-na
 import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import type { AskedLine, Recording, RecordingHit } from "@inborn/core";
+import { isDictated, type AskedLine, type Recording, type RecordingHit } from "@inborn/core";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Header } from "../../components/shell/Screen";
@@ -17,6 +17,7 @@ import { useType } from "../../services/type";
 import { AskRow } from "../ask/AskRow";
 import { AskSheet } from "../ask/AskSheet";
 import { Quote } from "../item/Quote";
+import { byRecording, found } from "./found";
 import { placeIn, rowMeta } from "./meta";
 
 /** Every word that was kept, and one question to all of it. */
@@ -35,17 +36,18 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState("");
   const [asking, setAsking] = useState(false);
-  const hits = useHits(service, query, state.revision);
+  const { hits, words, failed } = useHits(service, query, state.revision);
   const { recordings, live, work } = state;
   const byId = useMemo(() => new Map(recordings.map((r) => [r.id, r])), [recordings]);
   const ids = useMemo(() => recordings.filter((r) => r.id !== live?.id).map((r) => r.id), [recordings, live?.id]);
-  const open = (id: string, line: number | null) => router.push({ pathname: "/item/[id]", params: { id, ...(line === null ? {} : { line: String(line) }) } });
+  const open = (id: string, line: number | null, spoken = false) => router.push({ pathname: "/item/[id]", params: { id, ...(line === null ? {} : { line: String(line) }), ...(spoken ? { spoken: "1" } : {}) } });
   const place = (l: AskedLine) => {
     const r = byId.get(l.recordingId);
     return r ? placeIn(t, r, l.startMs) : "";
   };
   const column = { width: "100%", maxWidth, alignSelf: "center" } as const;
-  const empty = !query.trim() ? t("search.start") : hits && !hits.length ? t("chats.noResults") : null;
+  const rows = useMemo(() => byRecording(hits ?? []), [hits]);
+  const empty = !query.trim() ? t("search.start") : failed ? t("vault.error.unknown") : hits && !hits.length ? t("chats.noResults") : null;
   return (
     <View testID="search" style={[styles.flex, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
       <Header title={t("chats.search")} />
@@ -67,14 +69,16 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
       </View>
       <FlatList
         {...listClipping}
-        data={hits ?? []}
+        data={rows}
         keyExtractor={(h) => `${h.recordingId}-${h.line?.no ?? "title"}`}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={empty ? <Text style={[type.body, styles.empty, { color: theme.text2 }]}>{empty}</Text> : null}
-        renderItem={({ item: { recordingId, line } }) => {
+        renderItem={({ item: { recordingId, line }, index }) => {
           const row = byId.get(recordingId);
           if (!row) return null;
-          return line ? <Quote testID={`hit-${line.no}`} text={line.text} place={placeIn(t, row, line.startMs)} from={row.title} onPress={() => open(row.id, line.no)} /> : <TitleHit row={row} meta={rowMeta(t, i18n.language, row, { live, work })} onPress={() => open(row.id, null)} />;
+          if (!line) return <TitleHit row={row} meta={rowMeta(t, i18n.language, row, { live, work })} onPress={() => open(row.id, null)} />;
+          const { text, spoken } = found(line, words, isDictated(row));
+          return <Quote testID={`hit-${line.no}`} text={text} place={placeIn(t, row, line.startMs)} from={rows[index - 1]?.recordingId === recordingId ? undefined : row.title} onPress={() => open(row.id, line.no, spoken)} />;
         }}
         contentContainerStyle={[styles.list, column, { paddingBottom: insets.bottom + 24 }]}
       />
@@ -95,16 +99,30 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
   );
 }
 
-/** Null until the first answer is back; the list of the last words stays up while the next one is looked for. */
-function useHits(service: RecordingsService, query: string, revision: number): RecordingHit[] | null {
-  const [hits, setHits] = useState<RecordingHit[] | null>(null);
+interface Hits {
+  /** Null until the first answer is back. */
+  hits: RecordingHit[] | null;
+  /** The words these were found by. */
+  words: string;
+  /** The last search did not work. */
+  failed: boolean;
+}
+
+const NO_HITS: Hits = { hits: null, words: "", failed: false };
+
+/** The list of the last words stays up while the next one is looked for. */
+function useHits(service: RecordingsService, query: string, revision: number): Hits {
+  const [hits, setHits] = useState(NO_HITS);
   const words = query.trim();
   useEffect(() => {
-    if (!words) return setHits(null);
+    if (!words) return setHits(NO_HITS);
     let alive = true;
     service.search(words).then(
-      (found) => alive && setHits(found),
-      (e: unknown) => console.warn("[search]", e),
+      (hits) => alive && setHits({ hits, words, failed: false }),
+      (e: unknown) => {
+        console.warn("[search]", e);
+        if (alive) setHits({ ...NO_HITS, failed: true });
+      },
     );
     return () => {
       alive = false;

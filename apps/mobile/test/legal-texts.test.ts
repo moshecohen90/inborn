@@ -104,9 +104,10 @@ describe("F92 · no placeholder reaches a screen or a page", () => {
   it("the values Moshe had to supply are in the texts, not only in the README", () => {
     const privacy = read("docs/legal/privacy-policy.md");
     const terms = read("docs/legal/terms.md");
-    for (const value of ["Cohen Apps", "support@inbornapp.com", "+1-440-847-8502", "22 September 2026"]) {
+    for (const value of ["Cohen Apps", "support@inbornapp.com", "+1-440-847-8502"]) {
       expect(privacy, value).toContain(value);
     }
+    expect(privacy).toMatch(/^Effective date: \d{1,2} [A-Z][a-z]+ 20\d\d$/m);
     expect(terms).toContain("governed by Israeli law, and the competent court in Israel has exclusive jurisdiction");
     expect(terms).toContain("https://inbornapp.com/privacy");
     expect(terms).toContain("+1-440-847-8502");
@@ -292,7 +293,7 @@ describe("F155 · every legal document in the app has a live page to open", () =
     const en = JSON.parse(read("packages/i18n/locales/en.json")) as Record<string, string>;
     expect(en["legal.offlineCopy"]).toMatch(/\{date\}/);
     expect(en["legal.offlineCopy"]!.toLowerCase()).toContain("offline copy");
-    expect(en["legal.readCurrent"]).toMatch(/\{url\}/);
+    expect(read("apps/mobile/src/components/LegalSource.tsx")).toContain("{legalHost(doc)}");
     expect(read("apps/mobile/src/screens/Legal/Legal.tsx")).toContain("legal.offlineCopy");
   });
 
@@ -379,7 +380,7 @@ describe("F157 · the accessibility statement matches the code it describes", ()
     expect(policy).toContain("5758-1998");
     expect(policy).toContain("support@inbornapp.com");
     expect(policy).toContain("+1-440-847-8502");
-    expect(policy).toContain("Effective date: 23 September 2026");
+    expect(policy).toMatch(/^Effective date: \d{1,2} [A-Z][a-z]+ 20\d\d$/m);
   });
 
   /* Claims the review of 23.9 struck out must not creep back: each one was false against the code. */

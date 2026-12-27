@@ -1,9 +1,10 @@
-import { DocxExtractor, ExtractError, HtmlExtractor, joinRows, TextFileExtractor, XlsxExtractor, type DocKind, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
+import { asPrinted, DocxExtractor, ExtractError, HtmlExtractor, joinRows, TextFileExtractor, XlsxExtractor, type DocKind, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
+import { i18next } from "@inborn/i18n";
 import { getLocales } from "expo-localization";
-import { closePdf, hasDocExtract, ocrEngine, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
+import { closePdf, hasDocExtract, isScan, ocrEngine, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
 import { uprightPhoto } from "../images/pick";
 import { deleteFile, readBytes } from "./files";
-import { readInItsLanguage, scanLanguages } from "./scanLanguages";
+import { isReadable, readInItsLanguage, scanLanguages } from "./scanLanguages";
 
 const reasonOf = (e: unknown): ExtractError => {
   const code = (e as { code?: string }).code ?? "";
@@ -31,7 +32,7 @@ export class NativePdfExtractor implements TextExtractor {
       pages: opened.pages,
       page: async (index) => {
         const r = await pageText(id, index);
-        return { page: index + 1, text: joinRows(r.pieces ?? [], r.text), needsOcr: r.needsOcr };
+        return { page: index + 1, text: joinRows(r.pieces ?? [], r.text), needsOcr: isScan(r) };
       },
       /* Tesseract misreads small print that Vision still reads. */
       render: (index) => renderPage(id, index, ocrEngine() === "tesseract" ? 4 : 2),
@@ -62,7 +63,9 @@ export const readsPhotos = (): boolean => hasDocExtract();
 const readAndDelete: Ocr["recognize"] = async (uri, languages) => {
   try {
     const read = await readInItsLanguage((asked) => recognizeText(uri, asked), languages, await ocrLanguages());
-    return { ...read, text: joinRows(read.pieces ?? [], read.text) };
+    /* Vision counts in coarse steps, so only Tesseract's own figure can tell a guess from a reading. */
+    if ((read.engine ?? ocrEngine()) === "tesseract" && !isReadable(read)) return { ...read, text: "", pieces: [] };
+    return { ...read, text: asPrinted(joinRows(read.pieces ?? [], read.text)) };
   } finally {
     deleteFile(uri);
   }
@@ -73,7 +76,7 @@ export function nativeOcr(): Ocr | null {
   if (!hasDocExtract()) return null;
   return {
     id: ocrEngine(),
-    languages: async () => scanLanguages(getLocales().map((l) => l.languageTag), await ocrLanguages()),
+    languages: async () => scanLanguages([i18next.language, ...getLocales().map((l) => l.languageTag)], await ocrLanguages()),
     recognize: readAndDelete,
   };
 }

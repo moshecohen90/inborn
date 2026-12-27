@@ -91,7 +91,7 @@ public class DocExtractModule: Module {
           promise.reject("ERR_CORRUPT", "cannot parse PDF")
           return
         }
-        if doc.isLocked || doc.isEncrypted {
+        if doc.isLocked {
           promise.reject("ERR_ENCRYPTED", "password-protected PDF")
           return
         }
@@ -113,7 +113,7 @@ public class DocExtractModule: Module {
         }
         let text = page.string ?? ""
         let blank = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        promise.resolve(["text": text, "needsOcr": blank, "pieces": blank ? [] : self.printedLines(page)])
+        promise.resolve(["text": text, "needsOcr": blank, "imageShare": page.pageRef.map(PageImages.share) ?? 0, "pieces": blank ? [] : self.printedLines(page)])
       }
     }
 
@@ -130,7 +130,7 @@ public class DocExtractModule: Module {
           promise.reject("ERR_RENDER", "cannot encode page")
           return
         }
-        let out = FileManager.default.temporaryDirectory.appendingPathComponent("doc-extract-\(id.prefix(8))-\(index).png")
+        let out = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("doc-extract-\(id.prefix(8))-\(index).png")
         do {
           try png.write(to: out)
           promise.resolve(out.absoluteString)

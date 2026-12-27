@@ -1,3 +1,5 @@
+import { localSize } from "../catalog/sizes";
+
 /** Exit meter (spec §5.1, §9.5): bytes the app sent/received since install, from a boot-relative counter. */
 export interface MeterSample {
   /** Bytes sent by our uid since boot (Android TrafficStats.getUidTxBytes). */
@@ -31,7 +33,7 @@ const UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
 
 /** "0 B", "2 KB", "12.4 MB", "2.71 GB": three significant digits at most, no trailing zeros. */
 export function formatBytes(n: number): string {
-  if (!Number.isFinite(n) || n <= 0) return "0 B";
+  if (!Number.isFinite(n) || n <= 0) return localSize("0 B");
   let v = n;
   let i = 0;
   while (v >= 1000 && i < UNITS.length - 1) {
@@ -40,7 +42,7 @@ export function formatBytes(n: number): string {
   }
   const digits = v >= 100 ? 0 : v >= 10 ? 1 : 2;
   const s = i === 0 ? String(Math.round(v)) : v.toFixed(digits).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
-  return `${s} ${UNITS[i]}`;
+  return localSize(`${s} ${UNITS[i]}`);
 }
 
 export const daysSince = (since: number, now: number): number => Math.max(0, Math.floor((now - since) / 86_400_000));

@@ -1,17 +1,21 @@
 import { AppState, Platform } from "react-native";
-import { i18next } from "@inborn/i18n";
+import { getLocales } from "expo-localization";
+import { i18next, shippedLocale } from "@inborn/i18n";
 import { SqlRecordingStore } from "@inborn/core";
 import { onRecorder, recorder } from "../../modules/recorder";
 import { setMakeWay, subscribeActivity } from "../engine";
 import { DEV_TIER } from "../licence/devFlags";
 import { clearOutgoing } from "../lib/share";
 import { getLicence, licenceIfStarted } from "../licence/licence";
+import { sentence } from "../lock/lockCopy";
 import { openKeyedDb } from "../storage/keyedDb";
 import { getVault } from "../vault/store";
 import { setRecordings } from "./current";
 import { getEars } from "./ears";
+import { examples } from "./examples";
 import { recordingFiles } from "./files";
 import { RecordingsService } from "./service";
+import { toTraditional } from "./traditional";
 import { phoneWriter, QUIET_MS } from "./writer";
 
 export { getRecordings, useRecordings } from "./current";
@@ -21,6 +25,7 @@ const t = (key: string) => i18next.t(key);
 const words = () => ({
   channel: t("recorder.channel"),
   recording: t("recorder.recording"),
+  silenced: t("record.silenced"),
   paused: t("recorder.paused"),
   working: t("recorder.working"),
   pause: t("recorder.pause"),
@@ -28,18 +33,24 @@ const words = () => ({
   stop: t("recorder.stop"),
 });
 
-const dateTitle = (at: number) => new Intl.DateTimeFormat(i18next.language, { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(at));
+const dateTitle = (at: number) => sentence(new Intl.DateTimeFormat(i18next.language, { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(at)));
+
+const readsTraditional = () => [i18next.language, ...getLocales().map((l) => l.languageTag)].some((tag) => shippedLocale(tag) === "zh-Hant");
 
 let opened: Promise<() => Promise<void>> | null = null;
 
-/** The list is there when this resolves; a recording cut off by a crash is repaired after it. */
-export async function openRecordings(): Promise<void> {
-  if (!recorder) return;
+/** The list is there when this resolves true; a recording cut off by a crash is repaired after it. */
+export async function openRecordings(): Promise<boolean> {
+  if (!recorder) return true;
   opened ??= start(recorder);
-  await opened.catch((e: unknown) => {
-    opened = null;
-    console.warn("[recordings] not available", e);
-  });
+  return opened.then(
+    () => true,
+    (e: unknown) => {
+      opened = null;
+      console.warn("[recordings] not available", e);
+      return false;
+    },
+  );
 }
 
 async function start(mic: NonNullable<typeof recorder>): Promise<() => Promise<void>> {
@@ -60,8 +71,10 @@ async function start(mic: NonNullable<typeof recorder>): Promise<() => Promise<v
       tier: () => DEV_TIER ?? licenceIfStarted()?.tier ?? "free",
       words,
       dateTitle,
+      inTheirScript: (text) => (readsTraditional() ? toTraditional(text) : text),
     });
     await service.load();
+    await service.addExamples(examples).catch((e: unknown) => console.warn("[recordings] examples", e));
   } catch (e: unknown) {
     await db.close();
     throw e;
@@ -87,6 +100,8 @@ function connect(service: RecordingsService): () => void {
     subscribeActivity((busy) => {
       if (quiet) clearTimeout(quiet);
       quiet = busy ? null : setTimeout(service.poke, QUIET_MS + 1000);
+      /* In the background Android holds timers back, and nobody is waiting for the chat there. */
+      if (!busy && AppState.currentState !== "active") service.poke();
     }),
     getVault().subscribe(service.poke),
   ];

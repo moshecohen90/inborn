@@ -51,6 +51,14 @@ export function zoomAt(v: Placed, factor: number, at: { x: number; y: number }):
   return { scale, x: at.x - (at.x - v.x) * by, y: at.y - (at.y - v.y) * by };
 }
 
+/** Where a piece of a leaning photo stands on the photo itself: the centre of its box. The box leans by the same angle around it. */
+export function onPhoto<P extends TextPiece>(p: P, ratio: number): P {
+  const angle = ((p.lean ?? 0) * Math.PI) / 180;
+  const x = p.x + p.width / 2 - 0.5;
+  const y = (p.y + p.height / 2 - 0.5) / ratio;
+  return { ...p, x: p.x + x * (Math.cos(angle) - 1) - y * Math.sin(angle), y: p.y + (x * Math.sin(angle) + y * (Math.cos(angle) - 1)) * ratio };
+}
+
 export function boundsOf(pieces: readonly TextPiece[]): Area | null {
   if (!pieces.length) return null;
   const x = Math.min(...pieces.map((p) => p.x));

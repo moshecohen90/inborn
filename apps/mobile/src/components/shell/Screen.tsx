@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   column: { width: "100%", alignSelf: "center" },
   actionColumn: { width: "100%", alignSelf: "center", gap: 8 },
-  padded: { paddingHorizontal: 16, gap: 12 },
+  padded: { paddingHorizontal: 16, paddingTop: 12, gap: 12 },
   overlay: { position: "absolute", top: 0, left: 0, right: 0 },
   header: { flexDirection: "row", alignItems: "center", height: HEADER_HEIGHT, paddingHorizontal: 8 },
   headerSide: { width: 96, flexDirection: "row", alignItems: "center" },

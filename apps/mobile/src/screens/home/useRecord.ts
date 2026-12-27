@@ -6,18 +6,12 @@ import { useAppServices } from "../../services/AppServices";
 import { useRecordings } from "../../recordings";
 import { freeDiskBytes } from "../../vault/device";
 import { requestMicPermission } from "../../voice/dictation";
+import { recordingSpace } from "./space";
 
 export type RecordStage = { kind: "consent" | "denied" | "full" | "failed" | "noSound" | "unreadable" } | { kind: "space"; minutes: number };
 
 /** One's own voice, or a conversation other people have a say in. */
 export type RecordKind = Extract<RecordingOrigin, "mic" | "dictation">;
-
-/* 16 kHz mono PCM, and the reserve the recorder itself never writes into (modules/recorder). */
-const BYTES_PER_MINUTE = 16_000 * 2 * 60;
-const RESERVE_BYTES = 40e6;
-const TIGHT_MINUTES = 60;
-
-export const recordingMinutesLeft = (freeBytes: number): number => Math.max(0, Math.floor((freeBytes - RESERVE_BYTES) / BYTES_PER_MINUTE));
 
 export interface RecordFlow {
   /** What stands between the tap and the recording; null while nothing does. */
@@ -25,8 +19,8 @@ export interface RecordFlow {
   begin(kind: RecordKind): void;
   /** The same recording once more, after what stood in its way. */
   retry(): void;
-  /** Takes the sound out of an audio or video file; the new item's id, or null with the reason in `stage`. */
-  importAudio(file: { uri: string; name: string }): Promise<string | null>;
+  /** Takes the sound out of an audio or video file; the new item's id, or null with the reason in `stage`. `into` when it does not belong in the open folder. */
+  importAudio(file: { uri: string; name: string }, into?: string | null): Promise<string | null>;
   /** The person said the others agreed; asked before every conversation, each has other people in it. */
   told(): void;
   anyway(): void;
@@ -54,8 +48,8 @@ export function useRecord(folder: string | null): RecordFlow {
     setStage(null);
     try {
       if (!(await requestMicPermission())) return setStage({ kind: "denied" });
-      const minutes = recordingMinutesLeft(freeDiskBytes());
-      if (!tightIsFine && minutes > 0 && minutes < TIGHT_MINUTES) return setStage({ kind: "space", minutes });
+      const space = recordingSpace(freeDiskBytes());
+      if (space && !(tightIsFine && space.kind === "space")) return setStage(space);
       await allowNotification();
       await service.start(kind.current, kind.current === "dictation" && form !== "clean" ? form : null, folder);
       router.push("/recording");
@@ -68,11 +62,11 @@ export function useRecord(folder: string | null): RecordFlow {
     }
   };
 
-  const importAudio = async (file: { uri: string; name: string }) => {
+  const importAudio = async (file: { uri: string; name: string }, into = folder) => {
     if (!service) return null;
     try {
       await allowNotification();
-      return await service.importAudio(file.uri, file.name, folder);
+      return await service.importAudio(file.uri, file.name, into);
     } catch (e: unknown) {
       const code = (e as { code?: string }).code;
       if (code !== "ERR_BUSY" && code !== "ERR_CANCELLED") setStage({ kind: code === "ERR_SPACE" ? "full" : code === "ERR_NO_AUDIO" ? "noSound" : "unreadable" });

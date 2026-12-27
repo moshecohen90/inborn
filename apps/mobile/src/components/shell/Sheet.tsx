@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { AppModal } from "./AppModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -13,7 +13,7 @@ import { useOpenSheet } from "../../lib/openSheets";
 import { useWide } from "../../lib/useLayout";
 
 /** Bottom sheet (§9.4 radius 20, 280 ms): confirmations, the network log, the passcode entry. */
-export function Sheet({ visible, onClose, title, children, testID }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; testID?: string }) {
+export function Sheet({ visible, onClose, title, children, testID, scroll = true }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; testID?: string; /** Off for a sheet with a scrolling part of its own. */ scroll?: boolean }) {
   const { theme } = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -27,7 +27,13 @@ export function Sheet({ visible, onClose, title, children, testID }: { visible: 
     <>
       <GlassFill />
       {title ? <Text style={[styles.title, { color: theme.text }]}>{title}</Text> : null}
-      {children}
+      {scroll ? (
+        <ScrollView style={styles.shrink} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      ) : (
+        children
+      )}
     </>
   );
   return (
@@ -53,5 +59,7 @@ const styles = StyleSheet.create({
   sheet: { position: "absolute", left: 0, right: 0, bottom: 0, padding: 20, gap: 12, borderTopWidth: 1, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
   centre: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", padding: 24 },
   dialog: { width: "100%", maxWidth: 560, padding: 20, gap: 12, borderWidth: 1, borderRadius: radius.sheet },
+  shrink: { flexGrow: 0, flexShrink: 1 },
+  content: { gap: 12 },
   title: { ...font("sans", "600"), fontSize: 17, marginBottom: 4 },
 });

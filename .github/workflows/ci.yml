@@ -10,7 +10,7 @@ on:
         type: boolean
         default: false
       quality:
-        description: "Only score the phone's writer on the test dictations, for example: --set dev --place now,plain --fix now"
+        description: "Only score the phone's writer on the test dictations, for example: --set dev --place yes --fix yes"
         type: string
         default: ""
 jobs:

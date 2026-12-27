@@ -3,6 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import type { SqlDriver, SqlValue } from "@inborn/core";
 import { DB_NAME } from "./schema";
 import { SECURE_ITEMS } from "./secureItems";
+import { InTurn } from "./inTurn";
 import { ReopeningHandle } from "./reopen";
 
 /* Same key item as the chat repository (storage/sqliteRepository.ts): documents and recordings live in the same SQLCipher file (spec §5.3). */
@@ -44,28 +45,22 @@ export async function openKeyedDb(): Promise<KeyedDb> {
     undefined,
     (dead) => dead.closeAsync(),
   );
-  /* Two batches at once would open a transaction inside a transaction. */
-  let last: Promise<unknown> = Promise.resolve();
+  const turn = new InTurn(handle);
   return {
     driver: {
-      exec: (sql) => tagged(sql, handle.run((db) => db.execAsync(sql), never)),
-      run: async (sql, params = []) => void (await tagged(sql, handle.run((db) => db.runAsync(sql, params as SqlValue[]), never))),
-      all: <T,>(sql: string, params: SqlValue[] = []) => tagged(sql, handle.run((db) => db.getAllAsync<T>(sql, params), never)),
+      exec: (sql) => tagged(sql, turn.run((db) => db.execAsync(sql), never)),
+      run: async (sql, params = []) => void (await tagged(sql, turn.run((db) => db.runAsync(sql, params as SqlValue[]), never))),
+      all: <T,>(sql: string, params: SqlValue[] = []) => tagged(sql, turn.run((db) => db.getAllAsync<T>(sql, params), never)),
       /* withExclusiveTransactionAsync opens a second native connection that never gets the SQLCipher key; stay on this one. */
-      batch: (statements) => {
-        const mine = last.then(() =>
-          handle.run(
-            (db) =>
-              db.withTransactionAsync(async () => {
-                for (const s of statements) await tagged(s.sql, db.runAsync(s.sql, (s.params ?? []) as SqlValue[]));
-              }),
-            never,
-          ),
-        );
-        last = mine.catch(() => undefined);
-        return mine;
-      },
+      batch: (statements) =>
+        turn.run(
+          (db) =>
+            db.withTransactionAsync(async () => {
+              for (const s of statements) await tagged(s.sql, db.runAsync(s.sql, (s.params ?? []) as SqlValue[]));
+            }),
+          never,
+        ),
     },
-    close: async () => void (await handle.close()),
+    close: async () => void (await turn.close()),
   };
 }

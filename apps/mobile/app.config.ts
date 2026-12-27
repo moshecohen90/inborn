@@ -40,6 +40,7 @@ const shareIntentFilters = [
 /* iOS share sheet (S43): expo-share-intent's extension hands the item to the app through the App Group. INBORN_IOS_SHARE_EXT=0 skips the
    extension target for builds signed with the wildcard development profile only (the App ID needs the App Groups capability). */
 const iosShareExtension = process.env.INBORN_IOS_SHARE_EXT !== "0";
+const SHARE_EXTENSION = "Ask Inborn";
 /* Usage strings for the microphone, speech recognition, camera and photos (spec §11); one file per UI language, English in Info.plist itself. */
 /* Under an "ios" key so Expo never copies them into Android string resources (lintVital rejects untranslated extras). */
 const USAGE = (JSON.parse(readFileSync(path.join(__dirname, "locales/en.json"), "utf8")) as { ios: Record<string, string> }).ios;
@@ -54,7 +55,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: dev ? "Inborn (dev)" : "Inborn",
   slug: "inborn",
   scheme: "inborn",
-  version: "1.0.0",
+  version: "2.0.0",
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   /* All icon files come from design/icon/build.mjs (spec §9.8); edit the SVG master there, never these PNGs. */
@@ -67,6 +68,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     deploymentTarget: "17.0",
     /* Icon Composer bundle: Xcode 26 renders Liquid Glass + the iOS 18 light/dark/tinted fallbacks from its layers. */
     icon: "../../design/icon/Inborn.icon",
+    /* The share extension hands an item over in the App Group's UserDefaults; the reasons the libraries declare are added at pod install. */
+    privacyManifests: { NSPrivacyAccessedAPITypes: [{ NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["1C8F.1"] }] },
     infoPlist: {
       /* Only HTTPS via the OS for the model download: exempt, so TestFlight never blocks on export compliance. */
       ITSAppUsesNonExemptEncryption: false,
@@ -122,10 +125,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             "expo-share-intent",
             {
               disableAndroid: true,
-              iosShareExtensionName: "Ask Inborn",
+              iosShareExtensionName: SHARE_EXTENSION,
               iosActivationRules: { NSExtensionActivationSupportsText: true, NSExtensionActivationSupportsWebURLWithMaxCount: 1, NSExtensionActivationSupportsFileWithMaxCount: 1, NSExtensionActivationSupportsImageWithMaxCount: 1, NSExtensionActivationSupportsMovieWithMaxCount: 1 },
             },
           ] as [string, Record<string, unknown>],
+          ["./plugins/withAppGroupReason", { extension: SHARE_EXTENSION }] as [string, Record<string, unknown>],
         ]
       : []),
     /* StoreKit 2 + Play Billing (spec §12.4). Purchases are verified in @inborn/core; the plugin only links the native billing SDKs. */
@@ -148,6 +152,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     /* R8, resource shrinking and the native builds no phone loads (plugins/withReleaseSize.js). */
     "./plugins/withReleaseSize",
     "./plugins/withoutBillingLog",
+    "./plugins/withNoBackup",
     /* Spec floor is Android 8.0 (docs/qa/release-checklist.md T30). */
     ["./plugins/withMinSdk", { minSdkVersion: 26 }],
     /* The stored theme decides the night mode before the first paint; the dark ground is the FARADAY bg token (packages/ui tokens.ts). */
@@ -164,7 +169,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
 const ALL_PACKS = {
   writer: [{ name: "inborn_model_writer", deliveryType: "on-demand", assets: { "Ternary-Bonsai-2-4B-Q2_0.gguf": "Ternary-Bonsai-2-4B-Q2_0.gguf" } }],
   /* The two better listeners; the smallest one is inside the app (withBundledSpeech). */
-  parakeet: [{ name: "inborn_model_parakeet", deliveryType: "on-demand", assets: { "ggml-parakeet-tdt-0.6b-v3-q4_0.bin": "ggml-parakeet-tdt-0.6b-v3-q4_0.bin" } }],
+  listener: [
+    { name: "inborn_model_listener", deliveryType: "on-demand", assets: { "mmproj-cohere-transcribe-2.0-nano-Q8_0.gguf": "mmproj-cohere-transcribe-2.0-nano-Q8_0.gguf" } },
+    { name: "inborn_model_listener_decoder", deliveryType: "on-demand", assets: { "cohere-transcribe-2.0-nano-Q8_0.gguf": "cohere-transcribe-2.0-nano-Q8_0.gguf" } },
+  ],
   whisperSmall: [{ name: "inborn_model_whisper_small", deliveryType: "on-demand", assets: { "ggml-small-q5_1.bin": "ggml-small-q5_1.bin" } }],
 } as const;
 

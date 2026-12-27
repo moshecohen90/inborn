@@ -53,11 +53,11 @@ beforeEach(() => {
 
 describe("PlayDelivery · Play's dialog approves only what the user tapped", () => {
   it("cancels every other pack waiting for the dialog before it opens", async () => {
-    states.set("inborn_model_parakeet", WAITING_FOR_WIFI).set("inborn_model_whisper_small", REQUIRES_USER_CONFIRMATION).set("inborn_model_writer", REQUIRES_USER_CONFIRMATION);
+    states.set("inborn_model_listener", WAITING_FOR_WIFI).set("inborn_model_whisper_small", REQUIRES_USER_CONFIRMATION).set("inborn_model_writer", REQUIRES_USER_CONFIRMATION);
     await expect(new PlayDelivery(packs).deliver(writer, () => undefined)).rejects.toThrow("canceled");
     const dialog = calls.indexOf("dialog");
     expect(dialog).toBeGreaterThan(-1);
-    expect(calls.slice(0, dialog)).toEqual(expect.arrayContaining(["cancel inborn_model_parakeet", "cancel inborn_model_whisper_small"]));
+    expect(calls.slice(0, dialog)).toEqual(expect.arrayContaining(["cancel inborn_model_listener", "cancel inborn_model_whisper_small"]));
     expect(calls).not.toContain("cancel inborn_model_writer");
   });
 
@@ -76,9 +76,9 @@ describe("PlayDelivery · Play's dialog approves only what the user tapped", () 
   });
 
   it("leaves a pack Play is already downloading alone: the dialog cannot approve it", async () => {
-    states.set("inborn_model_parakeet", 2);
+    states.set("inborn_model_listener", 2);
     await expect(new PlayDelivery(packs).deliver(writer, () => undefined)).rejects.toThrow("canceled");
-    expect(calls).not.toContain("cancel inborn_model_parakeet");
+    expect(calls).not.toContain("cancel inborn_model_listener");
   });
 });
 

@@ -52,6 +52,9 @@ class VaultNativeModule : Module() {
 
     Function("socModel") { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else null }
 
+    /* An unreadable list says nothing against the phone. */
+    Function("dotProduct") { runCatching { File("/proc/cpuinfo").readText() }.getOrDefault("").let { "Features" !in it || "asimddp" in it } }
+
     /* Android excludes app files from backup through dataExtractionRules in the manifest, not per file. */
     Function("excludeFromBackup") { _: String -> true }
   }

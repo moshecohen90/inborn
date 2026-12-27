@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boundsOf, fit, keepIn, MAX_SCALE, placeFor, WHOLE, zoomAt } from "./pinch";
+import { boundsOf, fit, keepIn, MAX_SCALE, onPhoto, placeFor, WHOLE, zoomAt } from "./pinch";
 
 const box = { width: 400, height: 500 };
 /* An A4 page, upright. */
@@ -50,5 +50,17 @@ describe("a page under two fingers", () => {
     expect(boundsOf([])).toBeNull();
     const b = boundsOf([piece(0.5, 0.1), piece(0.1, 0.13)])!;
     expect([b.x, b.y, b.width, b.height].map((n) => Number(n.toFixed(2)))).toEqual([0.1, 0.1, 0.6, 0.05]);
+  });
+
+  it("finds a word of a leaning photo where it stands on the photo", () => {
+    const straight = { text: "", x: 0.65, y: 0.49, width: 0.2, height: 0.02 };
+    expect(onPhoto(straight, 0.75)).toEqual(straight);
+    /* A quarter of the width to the right of the middle; turned by a right angle, as far below it. */
+    const p = onPhoto({ ...straight, lean: 90 }, 0.75);
+    expect(p.x + p.width / 2).toBeCloseTo(0.5);
+    expect(p.y + p.height / 2).toBeCloseTo(0.5 + 0.25 * 0.75);
+    const slight = onPhoto({ ...straight, lean: 5 }, 0.75);
+    expect(slight.y).toBeGreaterThan(straight.y);
+    expect(slight.x).toBeLessThan(straight.x);
   });
 });

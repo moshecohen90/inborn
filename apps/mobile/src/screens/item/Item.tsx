@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Icon, MIN_TOUCH } from "@inborn/ui";
-import { clock, formOf, FORMS, isDictated, isPaper, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type LearnedWord, type Recording, type TranscriptLine } from "@inborn/core";
+import { cleanLines, clock, formOf, FORMS, isDictated, isPaper, isUntold, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type LearnedWord, type Recording, type TranscriptLine } from "@inborn/core";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
-import { Button, Segmented } from "../../components/shell/primitives";
+import { Button } from "../../components/shell/primitives";
 import { Header } from "../../components/shell/Screen";
 import { readsPhotos } from "../../documents/extract";
 import { afterSheetClose } from "../../lib/sheetHandover";
@@ -16,12 +16,14 @@ import { useContentMaxWidth } from "../../lib/useLayout";
 import { openPaywall, useEntitlement } from "../../licence";
 import { foldersOf } from "../../recordings/folders";
 import type { RecordingsService, RecordingsState, Written } from "../../recordings/service";
+import { listenerFor } from "../../recordings/speechModels";
 import { useItem } from "../../recordings/useItem";
 import { useListener } from "../../recordings/useListener";
 import { usePlayer } from "../../recordings/usePlayer";
 import { useWriter } from "../../recordings/useWriter";
 import { useAppServices } from "../../services/AppServices";
 import { useType } from "../../services/type";
+import { useVault } from "../../vault/hooks";
 import { AskSheet } from "../ask/AskSheet";
 import { pageMeta, placeIn } from "../home/meta";
 import { PaperSheet } from "../home/PaperSheet";
@@ -30,24 +32,25 @@ import { Card } from "./Card";
 import { Document } from "./Document";
 import { DownloadCard } from "./DownloadCard";
 import { FolderSheet } from "./FolderSheet";
-import { FormChips } from "./FormChips";
 import { FormsSheet } from "./FormsSheet";
 import { HeaderButton } from "./HeaderButton";
 import { ItemMenu } from "./Menu";
 import { Notes } from "./Notes";
 import { PlayerBar } from "./PlayerBar";
+import { ReadFailed } from "./ReadFailed";
 import { ShareSheet } from "./ShareSheet";
 import { StatusCard } from "./StatusCard";
-import { cleanLines } from "./textBlocks";
+import { unreadPages } from "./textBlocks";
 import { Transcript } from "./Transcript";
+import { ViewChips, type ItemView } from "./ViewChips";
 import { lockedMinutes, statusOf } from "./status";
 import { WordSheet } from "./WordSheet";
 
-/** One recording or paper: its sound, what came of it, and every word. `line` is where a search led. */
-export function ItemScreen({ id, line }: { id: string; line: number | null }) {
+/** One recording or paper: its sound, what came of it, and every word. `line` is where a search led, `spoken` when it found it in the words as they were said. */
+export function ItemScreen({ id, line, spoken }: { id: string; line: number | null; spoken: boolean }) {
   const theme = useTheme();
   const router = useRouter();
-  const { service, state, row, written } = useItem(id);
+  const { service, state, row, written, failed, retry } = useItem(id);
   const live = state?.live?.id === id;
   const gone = !!state && !row;
   useEffect(() => {
@@ -58,7 +61,7 @@ export function ItemScreen({ id, line }: { id: string; line: number | null }) {
   }, [live, gone, router]);
   if (!service) return <Redirect href="/" />;
   if (!state || !row || live) return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
-  return <Item service={service} state={state} row={row} written={written} line={line} />;
+  return <Item service={service} state={state} row={row} written={written} line={line} spoken={spoken} unread={failed && !written} onReadAgain={retry} />;
 }
 
 interface ItemProps {
@@ -67,12 +70,13 @@ interface ItemProps {
   row: Recording;
   written: Written | null;
   line: number | null;
+  spoken: boolean;
+  /** Nothing of it could be read. */
+  unread: boolean;
+  onReadAgain: () => void;
 }
 
-/** What was made of it, or every word as it was said. */
-type Tab = "made" | "text";
-
-function Item({ service, state, row, written, line }: ItemProps) {
+function Item({ service, state, row, written, line, spoken, unread, onReadAgain }: ItemProps) {
   const theme = useTheme();
   const type = useType();
   const insets = useSafeAreaInsets();
@@ -83,22 +87,29 @@ function Item({ service, state, row, written, line }: ItemProps) {
   const paper = isPaper(row);
   const dictated = isDictated(row);
   const own = row.origin !== "sample" && !paper;
+  /* The text on the screen is about to be replaced: a correction would land in the new one. */
+  const again = state.again?.id === id ? state.again : null;
+  const fixed = !!again && !again.failed;
   const itemTier = service.tierOf(id);
   const writer = useWriter();
   const listener = useListener(own ? row.language : null);
+  const { vault } = useVault();
+  const hasListener = !!row.language && !!vault.locate(listenerFor(row.language));
   const player = usePlayer(row.audio ? service.path(row.audio) : null, row.durationMs);
   const { prefs, updatePrefs } = useAppServices();
-  const [tab, setTab] = useState<Tab>(line === null || dictated ? "made" : "text");
-  /* A search result is a sentence: it is shown in the text, not in a document made of it. */
-  const [picked, setPicked] = useState<FormId | "base" | null>(line === null ? null : "base");
+  /* Until one is chosen the newest document is shown. A search result is a sentence: it is shown in the text, not in a document made of it. */
+  const [view, setView] = useState<ItemView | null>(line === null ? null : dictated && !spoken ? "base" : "text");
   const [marked, setMarked] = useState(line);
+  /* Notes that arrive meanwhile are a step further; they do not take the text away from whoever reads or corrects it. */
+  const stay = useCallback(() => setView("text"), []);
   const [sheet, setSheet] = useState<"ask" | "share" | "menu" | "forms" | "folder" | null>(null);
   const [word, setWord] = useState<LearnedWord | null>(null);
   /* The sheet the correction was typed in is still closing. */
-  const learn = (corrected: Promise<LearnedWord | null>) => void corrected.then((w) => w && afterSheetClose(() => setWord(w)));
+  const learn = (corrected: Promise<LearnedWord | null>) => corrected.then((w) => void (w && afterSheetClose(() => setWord(w))));
   const [ids] = useState([id]);
   const folders = useMemo(() => foldersOf(state.recordings), [state.recordings]);
   const cut = useCutShort(service, state, id);
+  useEffect(() => () => service.seenAgain(id), [service, id]);
   const closeSheet = () => setSheet(null);
   const more = usePaper({ add: (sheets) => service.addPages(id, sheets), from: row.durationMs / PAGE_MS });
 
@@ -114,17 +125,18 @@ function Item({ service, state, row, written, line }: ItemProps) {
   /* The sound of the sentence is right here; a sentence of a paper is shown on its page. */
   const router = useRouter();
   const papers = written?.papers;
-  const pages = useMemo(
-    () => (paper && papers ? { shown: (page: number) => !!pageSource(papers, page), open: (page: number, no?: number) => router.push({ pathname: "/item/page", params: { id, page, ...(no ? { line: no } : {}) } }) } : undefined),
-    [paper, papers, id, router],
-  );
+  const pages = useMemo(() => {
+    if (!paper || !papers) return undefined;
+    const shown = (page: number) => !!pageSource(papers, page);
+    return { shown, unread: unreadPages(row, lines, shown), open: (page: number, no?: number) => router.push({ pathname: "/item/page", params: { id, page, ...(no ? { line: no } : {}) } }) };
+  }, [paper, papers, row, lines, id, router]);
   const show = useCallback(
     (l: TranscriptLine) => {
       if (row.audio) return player.play(l.startMs);
       setMarked(l.no);
       const page = pageAt(l.startMs);
       if (pages?.shown(page)) pages.open(page, l.no);
-      else setTab("text");
+      else setView("text");
     },
     [player, row.audio, pages],
   );
@@ -134,29 +146,43 @@ function Item({ service, state, row, written, line }: ItemProps) {
   };
 
   const forms = written?.forms ?? [];
-  const form = picked === "base" ? null : (forms.find((f) => f.form === picked) ?? forms.at(-1) ?? null);
-  const missing = paper || writer.kind === "none" || !lines.length ? [] : FORMS.filter((f) => !forms.some((x) => x.form === f.id));
+  const form = view === "base" || view === "text" ? null : (forms.find((f) => f.form === view) ?? forms.at(-1) ?? null);
+  /* A model writing a document out of a conversation loses doses and decisions: only the speaker's own sentences become one. */
+  const missing = !dictated || writer.kind === "none" || !lines.length ? [] : FORMS.filter((f) => !forms.some((x) => x.form === f.id));
+  const retake = (origin: "dictation" | "mic") => {
+    const standing = prefs.dictationForm;
+    return service.retake(id, origin, origin === "dictation" && standing !== "clean" ? standing : null);
+  };
   const make = (id: FormId) => {
     closeSheet();
-    setTab("made");
-    setPicked(id);
+    setView(id);
     if (row.origin === "dictation" && prefs.dictationForm === null) updatePrefs({ dictationForm: id });
     void service.askForm(row.id, id);
   };
 
   const noted = !!written?.notes || !!written?.draft?.parts.length;
-  const tabbed = dictated ? !!lines.length : noted || !!forms.length;
-  const made = tabbed && tab === "made";
-  const base = t(dictated ? "form.clean" : "item.notes");
-  const clean = useMemo(() => (dictated ? cleanLines(lines) : lines), [dictated, lines]);
+  const tabbed = dictated ? !!lines.length : noted;
+  const made = tabbed && view !== "text";
+  /* Sharing, writing again and deleting are about what is on the screen. */
+  const shownForm = made ? form : null;
+  const clean = useMemo(() => (dictated ? cleanLines(lines, row.language) : lines), [dictated, lines, row.language]);
   const status = statusOf(row, written, state, itemTier, writer);
+  /* What the model wrote does not follow a correction by itself; a dictation shows the corrected sentences themselves. */
+  const writtenAt = made && !dictated && !paper ? written?.notes?.createdAt : undefined;
+  const stale = writtenAt !== undefined && row.correctedAt !== undefined && writtenAt < row.correctedAt;
   const locked = lockedMinutes(row, itemTier);
   const gift = state.gift === id && tier === "free" && row.stage === "ready" && !status;
   /* One offer at a time at the top: the notes first, they are what the recording was made for. */
   const offersWriter = status?.kind === "writer" && status.view.kind === "offer";
   const ears =
     listener && row.stage === "ready" && lines.length ? (
-      <DownloadCard testID="speech-card" view={listener} title={t("item.speech.title")} offer={t("item.speech.offer")} arriving={t("item.speech.arriving")} failed={t("item.speech.failed")} safe={t("item.writer.safe")} />
+      <DownloadCard testID="speech-card" view={listener} title={t("item.speech.title")} offer={t("item.speech.offer")} arriving={t("item.speech.arriving")} failed={t("item.speech.failed")} safe={t("item.writer.safe")} onGet={() => void service.wantsBetter(id)} />
+    ) : null;
+  const better =
+    state.better === id && !fixed && hasListener && row.stage === "ready" && row.audio && row.correctedAt === undefined ? (
+      <Card testID="speech-again" title={t("item.speech.title")} lines={[t("item.speech.here"), t("item.rewrite.body")]}>
+        <Button testID="speech-again-go" title={t("item.speech.again")} onPress={() => void service.rewrite(id, row.language).catch((e: unknown) => console.warn("[item]", e))} />
+      </Card>
     ) : null;
 
   const top = (
@@ -175,8 +201,23 @@ function Item({ service, state, row, written, line }: ItemProps) {
           </Pressable>
         )}
       </View>
-      {cut ? <Card testID="cut-short" lines={[t(`item.cut.${cut}`, { time: clock(row.durationMs) })]} /> : null}
-      {status ? <StatusCard status={status} onRetry={() => void service.first(id)} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
+      {cut ? <Card testID="cut-short" lines={[cut.reason && t(`item.cut.${cut.reason}`, { time: clock(row.durationMs) }), cut.silencedMs >= 1000 && t("item.cut.silenced", { time: clock(cut.silencedMs) })]} /> : null}
+      {unread ? <ReadFailed onRetry={onReadAgain} /> : null}
+      {made && pages?.unread.length ? <Card testID="unread-pages" lines={[`${pages.unread.map((page) => t("item.page", { page })).join(", ")}: ${t("scan.blank.title")}`]} /> : null}
+      {again?.failed ? <Card testID="not-read" lines={[t("item.rewrite.failed")]} /> : null}
+      {isUntold(row) ? (
+        <Card testID="item-kind" title={t("item.kind.title")} lines={[t("item.kind.body")]}>
+          <Button testID="item-kind-dictation" variant="secondary" title={t("item.menu.dictation")} onPress={() => void retake("dictation")} />
+          <Button testID="item-kind-talk" variant="secondary" title={t("item.menu.conversation")} onPress={() => void retake("mic")} />
+        </Card>
+      ) : null}
+      {status ? <StatusCard status={status} onRetry={() => (row.stage === "recording" ? service.look() : void service.first(id))} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
+      {stale && !status ? (
+        <Card testID="item-stale" lines={[t("item.stale")]}>
+          {writer.kind === "ready" ? <Button testID="item-write-again" variant="link" title={t("item.menu.renew")} onPress={() => void service.renewNotes(id)} /> : null}
+        </Card>
+      ) : null}
+      {better}
       {offersWriter ? null : ears}
     </>
   );
@@ -195,7 +236,17 @@ function Item({ service, state, row, written, line }: ItemProps) {
       {offersWriter ? ears : null}
     </>
   );
-  const page = { row, player, top, end, onLine: show };
+  const views: { id: ItemView; label: string }[] = [
+    ...[...forms].reverse().map((f) => ({ id: f.form, label: t(`form.${f.form}`) })),
+    ...(dictated || noted ? [{ id: "base" as const, label: t(dictated ? "form.clean" : "item.notes") }] : []),
+    { id: "text", label: t(paper ? "item.paper.text" : dictated ? "item.asSpoken" : "item.section.transcript") },
+  ];
+  const shown: ItemView = !made ? "text" : (form?.form ?? "base");
+  /* Text that slides under the controls needs an edge to slide under. */
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => setScrolled(false), [shown]);
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => setScrolled(e.nativeEvent.contentOffset.y > 4), []);
+  const page = { row, player, top, end, onLine: show, onScroll };
 
   return (
     <View testID="item" style={[styles.flex, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
@@ -208,33 +259,22 @@ function Item({ service, state, row, written, line }: ItemProps) {
         }
       />
       <BannerSpacer />
-      <View style={[styles.fixed, { maxWidth }]}>
-        {row.audio ? <PlayerBar player={player} peaks={row.peaks} /> : null}
-        {tabbed ? (
-          <Segmented
-            testID="item-tabs"
-            options={[
-              { value: "made", label: forms.length ? t("item.document") : base },
-              { value: "text", label: t(paper ? "item.paper.text" : dictated ? "item.asSpoken" : "item.section.transcript") },
-            ]}
-            value={tab}
-            onChange={setTab}
-          />
-        ) : null}
-        {made && dictated && !forms.length && missing.length ? <Button testID="make-form" variant="secondary" title={t("form.make")} onPress={() => setSheet("forms")} /> : null}
-        {made && (forms.length || (!dictated && missing.length)) ? (
-          <FormChips base={base} forms={forms.map((f) => f.form)} shown={form?.form ?? null} onShow={(f) => setPicked(f ?? "base")} onMore={missing.length ? () => setSheet("forms") : undefined} />
-        ) : null}
+      <View style={[styles.controls, { borderBottomColor: scrolled ? theme.border : "transparent" }]}>
+        <View style={[styles.fixed, { maxWidth }]}>
+          {row.audio ? <PlayerBar player={player} peaks={row.peaks} /> : null}
+          {tabbed ? <ViewChips views={views} shown={shown} onShow={setView} onMore={forms.length && missing.length ? () => setSheet("forms") : undefined} /> : null}
+          {tabbed && !forms.length && missing.length ? <Button testID="make-form" variant="secondary" title={t("form.make")} onPress={() => setSheet("forms")} /> : null}
+        </View>
       </View>
       <View style={styles.flex}>
         {!made ? (
-          <Transcript key="spoken" {...page} lines={lines} marked={marked} pages={pages} onCorrect={dictated ? undefined : (no, text) => void service.correct(id, no, text)} />
+          <Transcript key="spoken" {...page} lines={lines} marked={marked} pages={pages} onUse={stay} onCorrect={dictated || fixed ? undefined : (no, text) => service.correct(id, no, text)} />
         ) : form ? (
           <Document key={form.form} {...page} form={form} lines={lines} onEdit={(item, change) => learn(service.editForm(id, form.form, item, change))} />
         ) : dictated ? (
-          <Transcript key="clean" {...page} lines={clean} marked={marked} onCorrect={(no, text) => learn(service.correct(id, no, text))} onStrike={(no) => void service.strike(id, no)} />
+          <Transcript key="clean" {...page} lines={clean} marked={marked} onCorrect={fixed ? undefined : (no, text) => learn(service.correct(id, no, text))} onStrike={(no) => service.strike(id, no)} />
         ) : (
-          <Notes {...page} written={written!} onTick={(item, done) => void service.tick(id, item, done)} onDrop={(item) => void service.dropItem(id, item)} />
+          <Notes {...page} written={written!} onTick={(item, done) => service.tick(id, item, done)} onDrop={(item) => service.dropItem(id, item)} onRight={(item) => service.approve(id, item)} />
         )}
       </View>
       {lines.length && writer.kind !== "none" ? (
@@ -245,11 +285,11 @@ function Item({ service, state, row, written, line }: ItemProps) {
         </View>
       ) : null}
       <AskSheet visible={sheet === "ask"} onClose={closeSheet} service={service} ids={ids} scope={paper ? "paper" : "talk"} place={(l) => placeIn(t, row, l.startMs)} onSource={showSource} />
-      <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={form} />
-      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={form} writes={writer.kind === "ready"} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
+      <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} onFailed={() => setSheet("share")} />
+      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} writes={writer.kind === "ready"} onRetake={retake} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
       <PaperSheet flow={more} visible={sheet === null && !word} />
       <FormsSheet visible={sheet === "forms"} onClose={closeSheet} title={t("form.make")} lead={leadGroup(prefs.dictationForm, forms[0]?.form)} without={forms.map((f) => f.form)} onPick={make} />
-      <FolderSheet visible={sheet === "folder"} onClose={closeSheet} folders={folders} chosen={row.folder} onPick={(folder) => void service.putFolder(id, folder)} />
+      <FolderSheet visible={sheet === "folder"} onClose={closeSheet} folders={folders} chosen={row.folder} onPick={(folder) => service.putFolder(id, folder)} />
       <WordSheet
         word={word}
         onAlways={(w) => {
@@ -268,9 +308,9 @@ function Item({ service, state, row, written, line }: ItemProps) {
 /** Whose forms come first: those of the profession chosen before. */
 const leadGroup = (standing: FormId | "clean" | null, made?: FormId) => (standing && standing !== "clean" ? formOf(standing) : made ? formOf(made) : null)?.group ?? null;
 
-/** Why the recording ended by itself, told once: on the page that opens after it. */
-function useCutShort(service: RecordingsService, state: RecordingsState, id: string): "space" | "microphone" | null {
-  const [cut] = useState(state.cutShort?.id === id ? state.cutShort.reason : null);
+/** Why the recording ended by itself and how much of it was not heard, told once: on the page that opens after it. */
+function useCutShort(service: RecordingsService, state: RecordingsState, id: string): RecordingsState["cutShort"] {
+  const [cut] = useState(state.cutShort?.id === id ? state.cutShort : null);
   useEffect(() => {
     if (cut) service.seen();
   }, [cut, service]);
@@ -279,7 +319,8 @@ function useCutShort(service: RecordingsService, state: RecordingsState, id: str
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  fixed: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
+  controls: { borderBottomWidth: StyleSheet.hairlineWidth },
+  fixed: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 8, gap: 6 },
   head: { gap: 4 },
   folder: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", maxWidth: "100%", gap: 6, minHeight: MIN_TOUCH },
   shrink: { flexShrink: 1 },

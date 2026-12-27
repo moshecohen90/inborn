@@ -26,6 +26,13 @@ export function pageSource(papers: readonly RecordingPaper[], page: number): { p
 
 const LIST_LINE = /^\s*(?:[-*•·–]|\d{1,2}[.)]|[a-z][.)])\s/iu;
 const STOPS = /[.!?…:。！？：]["”’)]?$/u;
+/** "Sehr geehrte Frau Krüger," under the subject line of a letter. */
+export const SALUTATION = /^\p{Lu}.*[,:]$/u;
+/** "Cleaning £720.00", "客廳 22,000 元", "2027년 1월 15일: 3,000만 원": a name with its figure at the end, and no clause inside. */
+const ROW = /^(?!\p{Ll})(?!.*(?:[、。，；;]|[.,!?]\s)).*\p{L}.*\d[\d.,:/]*\s?(?:[\p{Sc}%]|\p{L}{1,4}|[만억천]\s?원)?$/u;
+/** "metformin 850 mg twice a day, 90 days" */
+const DOSE = /^\p{L}\S*(?:\s\p{L}\S*)?\s\d[\d.,/]*\s?(?:mg|mcg|µg|g|ml|mL|IU|IE|UI|%)(?!\p{L})/u;
+const isRow = (line = "") => ROW.test(line) || DOSE.test(line);
 
 /** The paragraphs of a page. A scan and a PDF end every printed line with a break; only the ones that end a thought are kept. */
 export function paperParagraphs(page: string): string[] {
@@ -42,10 +49,12 @@ export function paperParagraphs(page: string): string[] {
   const width = Math.max(0, ...blocks.flat().map((l) => l.length));
   for (const lines of blocks) {
     let open = "";
+    /* One line ending in a figure may be a sentence going on; two in a row are a list of sums or doses. */
+    const row = (i: number) => isRow(lines[i]) && (isRow(lines[i - 1]) || isRow(lines[i + 1]));
     for (const [i, line] of lines.entries()) {
       const previous = lines[i - 1];
       /* A line that stops well before the margin was ended on purpose: an address, a row of a form, the end of a paragraph. */
-      const ended = previous !== undefined && (LIST_LINE.test(line) || previous.length < width * 0.6 || (STOPS.test(previous) && previous.length < width * 0.85));
+      const ended = previous !== undefined && (LIST_LINE.test(line) || row(i) || row(i - 1) || previous.length < width * 0.6 || ((STOPS.test(previous) || (SALUTATION.test(line) && line.length < width * 0.6)) && previous.length < width * 0.85));
       if (!open || ended) {
         if (open) out.push(open);
         open = line;

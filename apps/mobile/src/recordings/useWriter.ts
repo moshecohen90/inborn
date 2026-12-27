@@ -6,7 +6,7 @@ import { fileView, type FileView } from "./fileView";
 import { WRITES_NOTES, phoneWriter } from "./writer";
 
 /** `none`: this phone has too little memory for a model that may write notes. */
-export type WriterView = { kind: "ready" } | { kind: "none" } | FileView;
+export type WriterView = { kind: "ready"; slow: boolean } | { kind: "none" } | FileView;
 
 /** Where the model that writes summaries stands on this phone; the tap that fetches it belongs to a screen. */
 export function useWriter(): WriterView {
@@ -21,7 +21,7 @@ export function useWriter(): WriterView {
 }
 
 export function writerView(vault: Pick<VaultStore, "offered" | "device" | "state">): WriterView {
-  if (phoneWriter.model()) return { kind: "ready" };
+  if (phoneWriter.model()) return { kind: "ready", slow: phoneWriter.slow() };
   const model = vault.offered().find((m) => WRITES_NOTES.has(m.id) && ramFit(m, vault.device.ramGB) !== "no");
   return model ? fileView(vault, model) : { kind: "none" };
 }

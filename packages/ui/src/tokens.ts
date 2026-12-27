@@ -50,7 +50,7 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 export type ThemeMode = "auto" | "dark" | "light";
-/** Default is auto: device setting OR the 18:00-06:00 clock rule (decision D7, extended round 65). */
+/** Auto is the phone's own setting. */
 export const DEFAULT_THEME_MODE: ThemeMode = "auto";
 
 /** Glow/bloom fills keep the dark accent in both schemes (§9.2): only accent *text* darkens in light mode. */

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isDictated, type FormId, type NewRecording, type NotesDraft, type Recording, type RecordingForm, type RecordingNotes, type RecordingPaper, type RecordingStore, type TranscriptLine } from "@inborn/core";
+import { type FormId, type NewRecording, type NotesDraft, type Recording, type RecordingForm, type RecordingNotes, type RecordingPaper, type RecordingStore, type TranscriptLine } from "@inborn/core";
 import type { AudioSlice, RecorderState } from "../../modules/recorder";
 import type { Heard } from "./scribe";
 import { RecordingsService, WriterStopped, type Example, type RecordingsDeps } from "./service";
@@ -19,13 +19,12 @@ class MemoryStore implements RecordingStore {
   get = async (id: string) => (this.rows.has(id) ? this.shown(this.rows.get(id)!) : null);
   private shown = (r: Recording): Recording => ({
     ...r,
-    untidy: isDictated(r) && (this.text.get(r.id) ?? []).some((l) => l.clean === undefined),
     formDue: this.filled.find((f) => f.recordingId === r.id && f.coveredMs < r.transcribedMs)?.form ?? null,
     forms: this.filled.filter((f) => f.recordingId === r.id && f.coveredMs > 0).map((f) => f.form),
     notesMs: this.written.get(r.id)?.coveredMs ?? null,
-    openTasks: this.written.get(r.id)?.items.filter((i) => i.kind === "task" && !i.done).length ?? 0,
+    openTasks: this.written.get(r.id)?.items.filter((i) => i.kind === "task" && !i.done && !i.gone).length ?? 0,
   });
-  add = async (r: NewRecording) => void this.rows.set(r.id, { ...r, notesMs: null, openTasks: 0, untidy: false, formDue: null, forms: [] });
+  add = async (r: NewRecording) => void this.rows.set(r.id, { ...r, notesMs: null, openTasks: 0, formDue: null, forms: [] });
   patch: RecordingStore["patch"] = async (id, p) => void (this.rows.has(id) && this.rows.set(id, { ...this.rows.get(id)!, ...p }));
   remove = async (id: string) => void [this.rows, this.text, this.written, this.drafts].forEach((m) => m.delete(id));
   lines = async (id: string) => this.text.get(id) ?? [];
@@ -36,12 +35,24 @@ class MemoryStore implements RecordingStore {
     this.text.set(id, [...(this.text.get(id) ?? []), ...lines]);
     this.rows.set(id, { ...r, transcribedMs, language: r.language ?? language });
   };
-  clearLines = async (id: string) => {
+  clearLines: RecordingStore["clearLines"] = async (id, language) => {
     [this.text, this.written, this.drafts].forEach((m) => m.delete(id));
-    this.filled = this.filled.map((f) => (f.recordingId === id ? { ...f, items: [], coveredMs: 0, parts: undefined } : f));
-    await this.patch(id, { transcribedMs: 0 });
+    this.filled = this.filled.map((f) => (f.recordingId === id ? { ...f, items: [], coveredMs: 0 } : f));
+    await this.patch(id, { transcribedMs: 0, language, stage: "transcribing" });
   };
-  editLine: RecordingStore["editLine"] = async (id, no, text, column = "text") => void this.text.set(id, this.text.get(id)!.map((l) => (l.no === no ? { ...l, [column]: text, check: undefined, edited: true } : l)));
+  retake: RecordingStore["retake"] = async (id, origin) => {
+    [this.written, this.drafts].forEach((m) => m.delete(id));
+    this.filled = origin === "mic" ? this.filled.filter((f) => f.recordingId !== id) : this.filled.map((f) => (f.recordingId === id ? { ...f, items: [], coveredMs: 0 } : f));
+    this.text.set(id, (this.text.get(id) ?? []).map(({ clean, check: _, ...l }) => {
+      const text = l.edited && clean ? clean : l.text;
+      return { ...l, text, ...(l.edited && origin === "dictation" ? { clean: text } : {}) };
+    }));
+    this.rows.set(id, { ...this.rows.get(id)!, origin, correctedAt: undefined });
+  };
+  editLine: RecordingStore["editLine"] = async (id, no, text, column = "text", at) => {
+    this.text.set(id, this.text.get(id)!.map((l) => (l.no === no ? { ...l, [column]: text, check: undefined, edited: true } : l)));
+    if (column === "text") this.rows.set(id, { ...this.rows.get(id)!, correctedAt: at });
+  };
   putClean: RecordingStore["putClean"] = async (id, clean) =>
     void this.text.set(id, this.text.get(id)!.map((l) => {
       const c = clean.find((x) => x.no === l.no);
@@ -59,11 +70,22 @@ class MemoryStore implements RecordingStore {
     this.drafts.delete(n.recordingId);
   };
   putItems: RecordingStore["putItems"] = async (id, items) => void this.written.set(id, { ...this.written.get(id)!, items: [...items] });
-  dropNotes = async (id: string) => void [this.written, this.drafts].forEach((m) => m.delete(id));
+  renewNotes = async (id: string) => {
+    if (this.written.has(id)) this.written.set(id, { ...this.written.get(id)!, coveredMs: 0 });
+    this.drafts.delete(id);
+  };
+  dropDrafts = async (id: string) => void this.drafts.delete(id);
   draft = async (id: string) => this.drafts.get(id) ?? null;
   putDraft = async (id: string, d: NotesDraft) => void this.drafts.set(id, d);
   papers = async (id: string) => this.sheets.filter((p) => p.recordingId === id);
-  addPaper = async (p: RecordingPaper) => void this.sheets.push(p);
+  addPages: RecordingStore["addPages"] = async (id, { papers, lines, durationMs, bytes }, fresh) => {
+    if (fresh) await this.add(fresh);
+    const r = this.rows.get(id);
+    if (!r) throw new Error("no such recording");
+    this.sheets.push(...papers);
+    this.text.set(id, [...(this.text.get(id) ?? []), ...lines]);
+    this.rows.set(id, { ...r, durationMs, transcribedMs: durationMs, sizeBytes: r.sizeBytes + bytes });
+  };
   renameFolder: RecordingStore["renameFolder"] = async (from, to) => this.rows.forEach((r) => void (r.folder === from && this.rows.set(r.id, { ...r, folder: to })));
   state: RecordingStore["state"] = async (key) => this.facts.get(key) ?? null;
   putState: RecordingStore["putState"] = async (key, value) => void this.facts.set(key, value);
@@ -74,13 +96,13 @@ class MemoryStore implements RecordingStore {
 const IDLE: RecorderState = { state: "idle", path: null, durationMs: 0, silenced: false, endedBy: null };
 
 /** A phone in memory: files are lengths, a slice is half a minute, and what is heard names the second it starts at. */
-function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
+function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: boolean } = {}) {
   const store = new MemoryStore();
   const disk = new Map<string, number>();
   let mic: RecorderState = IDLE;
   let listen: Parameters<RecordingsDeps["onMic"]>[0] | null = null;
   const log: string[] = [];
-  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, says: null as string[] | null, asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
+  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, peaks: async (): Promise<void> => undefined, says: null as string[] | null, speaks: "en", asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
   const deps: RecordingsDeps = {
     store,
     mic: {
@@ -100,22 +122,38 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
         log.push(on ? "awake" : "asleep");
         return true;
       },
-      repair: async (p) => disk.get(p) ?? 0,
+      repair: async (p) => {
+        if (world.unreadable.has(p)) throw new Error("the file could not be opened");
+        return disk.get(p) ?? 0;
+      },
       slice: async (p, from, _min, max, last, out): Promise<AudioSlice | null> => {
         const left = (disk.get(p) ?? 0) - from;
         if (left <= 0 || (left < max && !last)) return null;
         disk.set(out, Math.min(left, max));
-        return { endMs: from + Math.min(left, max), peakDb: -20, floorDb: -60 };
+        return { endMs: from + Math.min(left, max), peakDb: -20 };
       },
-      peaks: async () => [0.5],
+      peaks: async () => (await world.peaks(), [0.5]),
       compress: async (wav, m4a) => void disk.set(m4a, disk.get(wav)!),
       importMedia: async (from, to) => {
         const ms = disk.get(from);
-        if (ms === undefined) throw Object.assign(new Error("no audio"), { code: "ERR_NO_AUDIO" });
+        if (ms === undefined || world.unreadable.has(from)) throw Object.assign(new Error("no audio"), { code: "ERR_NO_AUDIO" });
         disk.set(to, ms);
         return ms;
       },
       cancelImport: () => undefined,
+      decode: async (from, to) => {
+        world.decoding++;
+        try {
+          const ms = disk.get(from);
+          if (ms === undefined || world.unreadable.has(from)) throw Object.assign(new Error("no audio"), { code: "ERR_NO_AUDIO" });
+          await world.decode();
+          disk.set(to, ms);
+          return ms;
+        } finally {
+          world.decoding--;
+        }
+      },
+      cancelDecode: () => void log.push("cancel decode"),
     },
     onMic: (l) => {
       listen = l;
@@ -123,6 +161,8 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
     },
     ears: {
       speech: async () => [{ startMs: 0, endMs: 5000 }],
+      tongue: async () => null,
+      stopsAtPauses: () => false,
       hear: async (_p, language, speech, signal): Promise<Heard> => {
         world.loadedEars = true;
         world.hearing++;
@@ -131,7 +171,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
         if (signal.aborted) throw new Error("stopped");
         if (world.failHear) throw new Error("engine");
         const text = world.says?.shift() ?? ` Sentence ${log.push("hear")} was said.`;
-        return { segments: [{ text, startMs: 0, endMs: 4000 }], speech, language: language ?? "en" };
+        return { segments: [{ text, startMs: 0, endMs: 4000 }], speech, language: language ?? world.speaks };
       },
       free: async () => {
         await vi.waitFor(() => expect(world.hearing).toBe(0));
@@ -143,13 +183,20 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
       temp: (n) => `/t/${n}`,
       size: (n) => disk.get(`/r/${n}`) ?? 0,
       exists: (n) => disk.has(`/r/${n}`),
-      adopt: async (uri, n) => void disk.set(`/r/${n}`, disk.get(uri) ?? 7),
+      adopt: async (uri, n) => {
+        if (world.unreadable.has(uri)) throw new Error("the file could not be read");
+        disk.set(`/r/${n}`, disk.get(uri) ?? 7);
+      },
       remove: (n) => void disk.delete(`/r/${n}`),
       removeTemp: (n) => void disk.delete(`/t/${n}`),
+      dropShared: (id) => void log.push(`drop shared ${id}`),
       names: () => [...disk.keys()].filter((k) => k.startsWith("/r/")).map((k) => k.slice(3)),
+      tempNames: () => [...disk.keys()].filter((k) => k.startsWith("/t/")).map((k) => k.slice(3)),
+      madeAt: () => 500,
     },
     writer: {
       model: () => world.model,
+      slow: () => !!over.slow,
       busy: () => world.busy,
       release: async () => void log.push("release"),
       complete: async (m, _s, _n, signal) => {
@@ -162,6 +209,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
     tier: () => world.tier,
     words: () => ({ channel: "", recording: "", paused: "", working: "", pause: "", resume: "", stop: "" }),
     dateTitle: (at) => `at ${at}`,
+    inTheirScript: (text) => text.replaceAll("约", "約").replaceAll("议", "議"),
     now: () => world.now++,
   };
   const make = () => new RecordingsService(deps);
@@ -181,10 +229,18 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
       listen?.level(at);
     },
     /** The phone ends the recording by itself, or the notification's Stop button does. */
-    ends(endedBy: RecorderState["endedBy"]) {
-      const was = mic;
+    ends(endedBy: RecorderState["endedBy"], silencedMs = 0) {
+      const was = { ...mic, silencedMs };
       mic = IDLE;
       listen?.state({ ...was, state: "idle", endedBy });
+    },
+    /** A sound file taken in that is known to be a conversation. */
+    async opened(uri: string, name: string, folder?: string) {
+      const add = store.add;
+      store.add = (r) => add({ ...r, origin: "mic" });
+      const id = await service.importAudio(uri, name, folder);
+      store.add = add;
+      return id;
     },
     /** The notification's Stop button while something is being written. */
     stopWork: () => listen?.stopWork(),
@@ -196,7 +252,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null } = {}) {
   };
 }
 
-const NOTES = JSON.stringify({ title: "Boiler visit", summary: "The boiler was discussed.", items: [{ kind: "task", text: "Call the plumber", source: 1 }], tasks: [], decisions: [], facts: [], questions: [] });
+const NOTES = JSON.stringify({ topic: "Boiler visit", items: [{ kind: "task", text: "Call the plumber", source: 1 }], tasks: [], decisions: [], facts: [], questions: [] });
 
 describe("RecordingsService", () => {
   it("records, writes while the microphone is open, then notes, then keeps only the small file", async () => {
@@ -245,7 +301,7 @@ describe("RecordingsService", () => {
     await p.store.putState("gift", "an earlier one");
     await p.up();
     p.disk.set("content://talk", 70 * MIN);
-    const id = await p.service.importAudio("content://talk", "Lecture 4.mp3");
+    const id = await p.opened("content://talk", "Lecture 4.mp3");
     await p.quiet();
     const free = p.store.rows.get(id)!;
     expect(free).toMatchObject({ title: "Boiler visit", stage: "ready", durationMs: 70 * MIN });
@@ -259,12 +315,39 @@ describe("RecordingsService", () => {
     expect([...p.disk.keys()].filter((k) => k !== "content://talk")).toEqual([`/r/${id}.m4a`]);
   });
 
+  it.each([
+    ["just past the free half hour", "an earlier one", 32 * MIN],
+    ["longer than the half hour, given whole", null, 40 * MIN],
+  ])("writes the end of a recording that stops while it is still being heard: %s", async (_, gift, length) => {
+    const p = phone();
+    if (gift) await p.store.putState("gift", gift);
+    await p.up();
+    const id = await p.service.start();
+    p.speak(10 * MIN);
+    await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBeGreaterThan(9 * MIN));
+    p.world.hearMs = 5;
+    p.speak(length - 10 * MIN);
+    await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBeGreaterThan(11 * MIN));
+    /* The phone takes its time over the peaks, and the list is read again meanwhile. */
+    let measured = () => undefined as void;
+    p.world.peaks = () => new Promise<void>((resolve) => (measured = resolve));
+    const stopped = p.service.stop();
+    await p.service.rename(id, "Call with the landlord");
+    await after(new AbortController().signal, 30);
+    measured();
+    await stopped;
+    await p.quiet();
+    expect(p.store.rows.get(id)).toMatchObject({ stage: "ready", durationMs: length, transcribedMs: length });
+    const lines = p.store.text.get(id)!;
+    expect(lines.at(-1)!.startMs).toBeGreaterThan(length - MIN);
+  });
+
   it("gives the phone to a chat answer in either step and takes up the work where it was", async () => {
     const p = phone();
     await p.up();
     p.disk.set("content://a", 5 * MIN);
     p.world.hearMs = 20;
-    const id = await p.service.importAudio("content://a", "a.mp3");
+    const id = await p.opened("content://a", "a.mp3");
     await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBeGreaterThan(0));
     p.world.busy = true;
     await p.service.yieldToChat();
@@ -304,7 +387,7 @@ describe("RecordingsService", () => {
     await p.up();
     p.world.failHear = true;
     p.disk.set("content://a", 40_000);
-    const id = await p.service.importAudio("content://a", "a.mp3");
+    const id = await p.opened("content://a", "a.mp3");
     await p.quiet();
     expect(p.service.getState().held.has(id)).toBe(true);
     p.world.failHear = false;
@@ -324,7 +407,7 @@ describe("RecordingsService", () => {
       throw new WriterStopped("hot");
     };
     p.disk.set("content://a", 10_000);
-    const id = await p.service.importAudio("content://a", "a.mp3");
+    const id = await p.opened("content://a", "a.mp3");
     await p.quiet();
     expect(p.service.getState().held.has(id)).toBe(true);
     expect(p.store.rows.get(id)!.stage).toBe("ready");
@@ -336,7 +419,7 @@ describe("RecordingsService", () => {
     const p = phone({ model: null });
     await p.up();
     p.disk.set("content://a", 10_000);
-    const id = await p.service.importAudio("content://a", "a.mp3");
+    const id = await p.opened("content://a", "a.mp3");
     await p.quiet();
     expect(p.store.rows.get(id)!.stage).toBe("ready");
     expect(p.store.written.has(id)).toBe(false);
@@ -366,13 +449,11 @@ describe("RecordingsService", () => {
         if (w?.step === "notes" && w.share > 0) seen.push(w.slow);
       });
       p.world.model = "writer";
-      p.world.answer = async () => NOTES;
+      p.world.answer = async () => JSON.stringify({ tasks: [], dates: [], decisions: [] });
       let at = 0;
       const clock = vi.spyOn(Date, "now").mockImplementation(() => (at += msPerLook));
       try {
-        await p.service.start();
-        p.speak(60_000);
-        await p.service.stop();
+        await p.service.addPaper([{ kind: "file", name: "lease.txt", uri: "file:///tmp/lease.txt", pages: [Array.from({ length: 60 }, (_, i) => `Clause ${i + 1} says what the tenant has to do.`).join("\n\n")] }], "en");
         await p.quiet();
       } finally {
         clock.mockRestore();
@@ -388,11 +469,12 @@ describe("RecordingsService", () => {
     await p.up();
     p.world.hearMs = 30;
     p.disk.set("content://a", 5 * MIN);
-    const id = await p.service.importAudio("content://a", "a.mp3");
+    const id = await p.opened("content://a", "a.mp3");
     await vi.waitFor(() => expect(p.service.getState().work?.id).toBe(id));
     await p.service.remove(id);
     await p.quiet();
     expect(p.store.rows.size).toBe(0);
+    expect(p.log).toContain(`drop shared ${id}`);
     expect(p.store.text.get(id)).toBeUndefined();
     expect([...p.disk.keys()]).toEqual(["content://a"]);
   });
@@ -401,12 +483,38 @@ describe("RecordingsService", () => {
     const p = phone();
     await p.up();
     p.disk.set("content://a", 60_000);
-    const id = await p.service.importAudio("content://a", "a.mp3");
+    const id = await p.opened("content://a", "a.mp3");
     await p.quiet();
     await p.service.rewrite(id, "de");
     await vi.waitFor(() => expect(p.store.written.get(id)?.coveredMs).toBe(60_000));
     expect(p.store.rows.get(id)).toMatchObject({ language: "de", stage: "ready", audio: `${id}.m4a` });
     expect(p.store.text.get(id)).toHaveLength(3);
+  });
+
+  it("remembers which recording the better listener was fetched for, until that one is written out again", async () => {
+    const p = phone();
+    await p.up();
+    p.disk.set("content://a", 60_000);
+    const id = await p.opened("content://a", "a.mp3");
+    await p.quiet();
+    await p.service.wantsBetter(id);
+    const next = p.make();
+    await p.up(next);
+    expect(next.getState().better).toBe(id);
+    await next.rewrite(id, "en");
+    expect(next.getState().better).toBeNull();
+    const last = p.make();
+    await last.load();
+    expect(last.getState().better).toBeNull();
+  });
+
+  it("keeps the gift when the file could not be taken in", async () => {
+    const p = phone();
+    await p.up();
+    p.disk.set("content://a", 40 * MIN);
+    p.world.unreadable.add("content://a");
+    await expect(p.service.importAudio("content://a", "a.mp3")).rejects.toThrow();
+    expect([p.service.getState().gift, p.store.facts.get("gift")]).toEqual([null, undefined]);
   });
 
   it("gives the first long recording whole, and no second one after it was deleted", async () => {
@@ -420,7 +528,7 @@ describe("RecordingsService", () => {
     expect([p.service.getState().gift, p.service.tierOf(first), p.service.tierOf("other")]).toEqual([first, "pro", "free"]);
     await p.service.remove(first);
     p.disk.set("content://b", 40 * MIN);
-    const second = await p.service.importAudio("content://b", "b.mp3");
+    const second = await p.opened("content://b", "b.mp3");
     await p.quiet();
     expect(p.store.rows.get(second)!.transcribedMs).toBeLessThan(31 * MIN);
   });
@@ -428,28 +536,99 @@ describe("RecordingsService", () => {
   it("keeps a letter as an item, and writes its notes again when a page is added", async () => {
     const p = phone({ tier: "free" });
     await p.up();
-    p.world.answer = async () => JSON.stringify({ title: "Water bill reminder", summary: "The water company asks for payment.", items: [{ kind: "task", text: "Pay 84.20 by 3 March", line: 2 }] });
-    const id = await p.service.addPaper([{ kind: "photo", name: "Page 1", uri: "file:///tmp/one.JPG?x=1", pages: ["Dear customer,\n\nPlease pay 84.20 by 3 March."] }], "en");
+    p.world.answer = async () => JSON.stringify({ tasks: [3], dates: [3], decisions: [] });
+    const id = await p.service.addPaper([{ kind: "photo", name: "Page 1", uri: "file:///tmp/one.JPG?x=1", pages: ["Dear customer,\n\nWater bill reminder\n\nPlease pay 84.20 by 3 March."] }], "en");
     await p.quiet();
     expect(p.store.rows.get(id)).toMatchObject({ origin: "paper", audio: null, stage: "ready", title: "Water bill reminder", durationMs: 5000, transcribedMs: 5000, sizeBytes: 7 });
-    expect(p.world.asked[0]).toContain("You explain a letter");
-    expect(p.store.written.get(id)!.items).toMatchObject([{ kind: "task", lines: [2] }]);
+    expect(p.world.asked[0]).toContain("You read a letter or document");
+    expect(p.store.written.get(id)!.items).toMatchObject([{ kind: "task", text: "", lines: [3] }]);
+    expect((await p.service.read(id)).notes!.items[0]!.text).toBe("Please pay 84.20 by 3 March.");
     await p.service.addPages(id, [{ kind: "photo", name: "Page 2", uri: "file:///tmp/two.jpg", pages: ["A late payment costs 5.00 more."] }]);
     await vi.waitFor(() => expect(p.store.written.get(id)!.coveredMs).toBe(10_000));
-    expect(p.store.text.get(id)!.map((l) => [l.no, l.startMs])).toEqual([[1, 0], [2, 1], [3, 5000]]);
+    expect(p.store.text.get(id)!.map((l) => [l.no, l.startMs])).toEqual([[1, 0], [2, 1], [3, 2], [4, 5000]]);
     const { papers } = await p.service.read(id);
     expect(papers.map((x) => [x.name, x.file.split(".")[1]])).toEqual([["Page 1", "jpg"], ["Page 2", "jpg"]]);
     expect(papers.map((x) => [x.firstPage, x.pages])).toEqual([[1, 1], [2, 1]]);
     await p.service.rewrite(id, "de");
-    expect(p.store.text.get(id)).toHaveLength(3);
+    expect(p.store.text.get(id)).toHaveLength(4);
     await p.service.remove(id);
     expect([...p.disk.keys()]).toEqual([]);
+  });
+
+  it("on a slow phone writes notes only when somebody asks, and remembers that they did", async () => {
+    const p = phone({ slow: true });
+    await p.up();
+    p.disk.set("content://visit", 40_000);
+    const id = (await p.opened("content://visit", "visit.m4a"))!;
+    await p.quiet();
+    expect([p.store.rows.get(id)!.stage, p.world.asked.length]).toEqual(["ready", 0]);
+    p.world.busy = true;
+    await p.service.writeNow(id);
+    await p.service.close();
+    const later = p.make();
+    await later.load();
+    expect([...later.getState().asked]).toEqual([id]);
+    p.world.busy = false;
+    await later.open();
+    await p.quiet(later);
+    expect(p.store.written.has(id)).toBe(true);
+  });
+
+  it("puts what the writer wrote into the reader's characters and closes up its numbers", async () => {
+    const p = phone();
+    await p.up();
+    p.world.answer = async () => JSON.stringify({ topic: "租约争议", items: [{ kind: "date", text: "租约在 9 月 30 日結束", line: 1 }] });
+    p.world.speaks = "zh";
+    p.world.says = ["租約在9月30日結束。押金36,000元。"];
+    p.disk.set("content://lease", 40_000);
+    const id = (await p.opened("content://lease", "IMG_1.m4a"))!;
+    await p.quiet();
+    expect(p.store.rows.get(id)!.title).toBe("租約争議");
+    expect(p.store.written.get(id)!.items[0]!.text).toBe("租約在9月30日結束");
+  });
+
+  it("hears a file from outside at once, and makes nothing of it until somebody says what it is", async () => {
+    const p = phone();
+    await p.up();
+    p.disk.set("content://a", 10_000);
+    const id = (await p.service.importAudio("content://a", "a.mp3"))!;
+    await p.quiet();
+    expect([p.store.rows.get(id)!.transcribedMs, p.world.asked.length, p.store.written.has(id), p.store.text.get(id)![0]!.clean]).toEqual([10_000, 0, false, undefined]);
+    await p.service.retake(id, "mic");
+    await vi.waitFor(() => expect(p.store.written.get(id)?.coveredMs).toBe(10_000));
+  });
+
+  it("writes the document that was chosen for dictations when a file from outside turns out to be one", async () => {
+    const p = phone();
+    await p.up();
+    p.world.says = ["Client is Anna Berg. She will send the lease."];
+    p.disk.set("content://a", 10_000);
+    const id = (await p.service.importAudio("content://a", "a.mp3"))!;
+    await p.quiet();
+    await p.service.retake(id, "dictation", "client");
+    await vi.waitFor(() => expect(p.store.filled.find((f) => f.form === "client")?.coveredMs).toBe(10_000));
+    expect([p.store.rows.get(id)!.origin, p.store.written.has(id), !!p.store.text.get(id)![0]!.clean]).toEqual(["dictation", false, true]);
+  });
+
+  it("keeps a sentence put right before the file was called a dictation: in the text, in an answer, and open to another correction", async () => {
+    const p = phone();
+    await p.up();
+    p.world.says = ["Um, take 15 milligrams."];
+    p.disk.set("content://a", 10_000);
+    const id = (await p.service.importAudio("content://a", "a.mp3"))!;
+    await p.quiet();
+    await p.service.correct(id, 1, "Take 50 milligrams.");
+    await p.service.retake(id, "dictation");
+    await p.quiet();
+    expect(await p.service.sources([id])).toMatchObject([{ lines: [{ text: "Take 50 milligrams." }] }]);
+    await p.service.correct(id, 1, "Take 55 milligrams.");
+    expect(await p.service.sources([id])).toMatchObject([{ lines: [{ text: "Take 55 milligrams." }] }]);
   });
 
   it("reads a thick document in, and writes its notes only when somebody asks", async () => {
     const p = phone();
     await p.up();
-    p.world.answer = async () => JSON.stringify({ title: "Something else", summary: "S.", items: [] });
+    p.world.answer = async () => JSON.stringify({ tasks: [1], dates: [], decisions: [] });
     const pages = Array.from({ length: 21 }, (_, i) => `Clause ${i + 1} says what the tenant has to do.`);
     const id = await p.service.addPaper([{ kind: "file", name: "Harbour lease.docx", uri: "file:///tmp/a.docx", pages }], "en", "Harbour lease.docx");
     await p.quiet();
@@ -458,6 +637,219 @@ describe("RecordingsService", () => {
     await p.quiet();
     expect(p.store.written.get(id)!.coveredMs).toBe(21 * 5000);
     expect(p.store.rows.get(id)!.title).toBe("Harbour lease");
+  });
+
+  it("takes in every page of a paper or none, one batch after the other", async () => {
+    const p = phone({ model: null });
+    await p.up();
+    const sheet = (n: number, uri = `file:///tmp/${n}.jpg`) => ({ kind: "photo" as const, name: `Page ${n}`, uri, pages: [`Page ${n} says something.`] });
+    p.world.unreadable.add("file:///tmp/lost.jpg");
+    await expect(p.service.addPaper([sheet(1), sheet(2, "file:///tmp/lost.jpg")], "en")).rejects.toThrow("could not be read");
+    expect([[...p.disk.keys()], p.store.rows.size, p.store.sheets]).toEqual([[], 0, []]);
+    const id = await p.service.addPaper([sheet(1)], "en");
+    await Promise.all([p.service.addPages(id, [sheet(2)]), p.service.addPages(id, [sheet(3)])]);
+    expect((await p.service.read(id)).papers.map((x) => [x.name, x.firstPage])).toEqual([["Page 1", 1], ["Page 2", 2], ["Page 3", 3]]);
+    expect(p.store.text.get(id)!.map((l) => l.no)).toEqual([1, 2, 3]);
+    await expect(p.service.addPages(id, [sheet(4, "file:///tmp/lost.jpg")])).rejects.toThrow("could not be read");
+    expect([p.store.text.get(id)!.length, p.disk.size]).toEqual([3, 3]);
+  });
+
+  it("keeps a recording it could not repair, and seals it once the file opens", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const p = phone({ model: null });
+    const left = { title: "x", titleSource: "date" as const, origin: "mic" as const, durationMs: 0, sizeBytes: 0, stage: "recording" as const, language: null, peaks: [], folder: null };
+    await p.store.add({ ...left, id: "a", createdAt: 1, audio: "a.wav", transcribedMs: 0 });
+    await p.store.add({ ...left, id: "gone", createdAt: 2, audio: "gone.wav", transcribedMs: 0 });
+    await p.store.add({ ...left, id: "text", createdAt: 3, audio: "text.wav", transcribedMs: 0 });
+    await p.store.commitLines("text", [{ no: 1, startMs: 0, endMs: 900, text: "What was heard." }], 25_000, "en");
+    p.disk.set("/r/a.wav", 20_000);
+    p.world.unreadable.add("/r/a.wav");
+    await p.up();
+    expect([[...p.store.rows.keys()], [...p.service.getState().held], p.disk.has("/r/a.wav")]).toEqual([["a", "text"], ["a"], true]);
+    expect(p.store.rows.get("text")).toMatchObject({ stage: "ready", audio: null, durationMs: 25_000 });
+    p.world.unreadable.clear();
+    p.service.look();
+    await vi.waitFor(() => expect(p.store.rows.get("a")).toMatchObject({ stage: "ready", durationMs: 20_000, transcribedMs: 20_000 }));
+    warn.mockRestore();
+  });
+
+  it("takes sound files back after the database was rebuilt without them, and leaves papers alone", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const p = phone({ model: null });
+    p.disk.set("/r/a.m4a", 40_000);
+    p.disk.set("/r/b.wav", 20_000);
+    p.disk.set("/r/c.m4a", 30_000);
+    p.disk.set("/r/letter.jpg", 7);
+    p.disk.set("/t/a.again.wav", 1);
+    p.disk.set("/t/old.slice.wav", 1);
+    p.disk.set("/t/doc-extract-1a2b-0.png", 1);
+    p.world.unreadable.add("/r/c.m4a");
+    await p.store.putState("repaired", "all");
+    await p.up();
+    expect([...p.store.rows.keys()].sort()).toEqual(["a", "b"]);
+    expect(p.store.rows.get("a")).toMatchObject({ origin: "mic", createdAt: 500, durationMs: 40_000, audio: "a.m4a" });
+    expect([p.disk.has("/r/letter.jpg"), p.disk.has("/r/c.m4a"), await p.store.state("repaired")]).toEqual([true, true, "all"]);
+    await p.quiet();
+    expect([...p.disk.keys()].filter((k) => k.startsWith("/t/"))).toEqual([]);
+    await p.service.close();
+    p.world.unreadable.clear();
+    const next = p.make();
+    await p.up(next);
+    expect([p.store.rows.size, p.disk.has("/r/letter.jpg"), await p.store.state("repaired")]).toEqual([3, true, "papers"]);
+    await p.quiet(next);
+    warn.mockRestore();
+  });
+
+  it("does not drop the text of a recording whose sound it cannot read", async () => {
+    const p = phone({ model: null });
+    await p.up();
+    p.disk.set("content://a", 40_000);
+    const id = await p.opened("content://a", "a.mp3");
+    await p.quiet();
+    const heard = p.store.text.get(id);
+    p.world.unreadable.add(`/r/${id}.m4a`);
+    await expect(p.service.rewrite(id, "de")).rejects.toThrow("no audio");
+    expect([p.store.text.get(id), p.store.rows.get(id)!.language, p.store.rows.get(id)!.stage]).toEqual([heard, "en", "ready"]);
+    p.world.unreadable.clear();
+    await p.service.rewrite(id, "de");
+    await p.quiet();
+    expect(p.store.rows.get(id)).toMatchObject({ language: "de", stage: "ready", transcribedMs: 40_000 });
+    expect([p.store.text.get(id)!.length, p.store.text.get(id)![0]!.text !== heard![0]!.text]).toEqual([2, true]);
+  });
+
+  it("says that the sound is being read again, and that it could not be", async () => {
+    const p = phone({ model: null });
+    await p.up();
+    p.disk.set("content://a", 40_000);
+    const id = await p.opened("content://a", "a.mp3");
+    await p.quiet();
+    let read = () => undefined as void;
+    p.world.decode = () => new Promise((resolve) => (read = resolve));
+    const asked = p.service.rewrite(id, "de");
+    await vi.waitFor(() => expect(p.world.decoding).toBe(1));
+    expect(p.service.getState().again).toEqual({ id, failed: false });
+    p.world.unreadable.add(`/r/${id}.m4a`);
+    read();
+    await asked;
+    expect(p.service.getState().again).toBeNull();
+    await p.quiet();
+    await p.service.rewrite(id, "fr").catch(() => undefined);
+    expect(p.service.getState().again).toEqual({ id, failed: true });
+    p.service.seenAgain(id);
+    expect(p.service.getState().again).toBeNull();
+  });
+
+  it("reads one kept sound at a time and stops only the reading that was called off", async () => {
+    const p = phone({ model: null });
+    await p.store.putState("gift", "an earlier one");
+    await p.up();
+    p.disk.set("content://a", 3_600_000);
+    p.disk.set("content://b", 40_000);
+    const long = await p.opened("content://a", "a.mp3");
+    const other = await p.opened("content://b", "b.mp3");
+    await p.quiet();
+    const opens: (() => void)[] = [];
+    let most = 0;
+    p.world.decode = () => new Promise((resolve) => (most = Math.max(most, p.world.decoding), opens.push(resolve)));
+    /* Premium arrives: the rest of the long one is written, from its kept sound. */
+    p.world.tier = "pro";
+    p.service.look();
+    await vi.waitFor(() => expect(opens).toHaveLength(1));
+    const asked = p.service.rewrite(other, "de");
+    await vi.waitFor(() => expect(p.log.filter((x) => x === "cancel decode")).toHaveLength(1));
+    expect(opens).toHaveLength(1);
+    opens[0]!();
+    await vi.waitFor(() => expect(opens).toHaveLength(2));
+    p.world.decode = async () => undefined;
+    opens[1]!();
+    await asked;
+    await p.quiet();
+    expect(most).toBe(1);
+    expect(p.log.filter((x) => x === "cancel decode")).toHaveLength(1);
+    expect(p.store.rows.get(other)).toMatchObject({ language: "de", transcribedMs: 40_000 });
+    expect(p.store.rows.get(long)).toMatchObject({ transcribedMs: 3_600_000 });
+  });
+
+  it("keeps how long another app had the microphone after the recording ended", async () => {
+    const p = phone();
+    await p.up();
+    const id = await p.service.start();
+    p.speak(60_000);
+    p.ends(null, 20_000);
+    expect(p.service.getState().cutShort).toEqual({ id, reason: null, silencedMs: 20_000 });
+    await p.quiet();
+    await p.service.start();
+    expect(p.service.getState().cutShort).toBeNull();
+    p.speak(60_000);
+    p.ends(null, 400);
+    expect(p.service.getState().cutShort).toBeNull();
+    await p.quiet();
+  });
+
+  it("shows the old notes until the new ones are there, with the ticks and what was taken out", async () => {
+    const p = phone();
+    await p.up();
+    const answer = JSON.stringify({ topic: "Two things", items: [{ kind: "task", text: "One sentence was said", line: 1 }, { kind: "task", text: "Another sentence was said", line: 2 }] });
+    p.world.answer = async () => answer;
+    p.disk.set("content://a", 40_000);
+    const id = await p.opened("content://a", "a.mp3");
+    await p.quiet();
+    const [first, second] = (await p.service.read(id)).notes!.items;
+    await p.service.tick(id, first!.id, true);
+    await p.service.dropItem(id, second!.id);
+    let go = () => undefined as void;
+    const allowed = new Promise<void>((r) => void (go = r));
+    p.world.answer = async () => allowed.then(() => answer);
+    const asked = p.world.asked.length;
+    await p.service.renewNotes(id);
+    await vi.waitFor(() => expect(p.world.asked.length).toBeGreaterThan(asked));
+    expect((await p.service.read(id)).notes!.items).toMatchObject([{ id: first!.id, done: true }]);
+    go();
+    await vi.waitFor(async () => expect((await p.service.read(id)).notes!.items[0]!.id).not.toBe(first!.id));
+    const { items } = (await p.service.read(id)).notes!;
+    expect(items).toMatchObject([{ text: "One sentence was said", done: true }]);
+  });
+
+  it("marks a note whose number was not said there, until the person has compared it", async () => {
+    const p = phone();
+    await p.up();
+    p.world.says = ["The boiler is old.", "It comes on Monday."];
+    p.world.answer = async () => JSON.stringify({ topic: "Boiler", items: [{ kind: "point", text: "The boiler is old", line: 1 }, { kind: "date", text: "It comes on Monday the 14th", line: 2 }] });
+    p.disk.set("content://a", 40_000);
+    const id = await p.opened("content://a", "a.mp3");
+    await p.quiet();
+    const items = async () => (await p.service.read(id)).notes!.items;
+    const at = (await items()).findIndex((i) => i.kind === "date");
+    expect((await items())[at]).toMatchObject({ check: true, lines: [2] });
+    await p.service.approve(id, (await items())[at]!.id);
+    expect((await items())[at]!.check).toBeUndefined();
+  });
+
+  it("starts the notes over when a line is corrected while they are written", async () => {
+    const p = phone();
+    await p.up();
+    p.disk.set("content://a", 40_000);
+    p.world.answer = async (signal) => {
+      if (p.world.asked.length === 1) await after(signal, 10_000);
+      return NOTES;
+    };
+    const id = await p.opened("content://a", "a.mp3");
+    await vi.waitFor(() => expect(p.world.asked.length).toBe(1));
+    await p.service.correct(id, 1, "The boiler leaks.");
+    await vi.waitFor(() => expect(p.store.written.has(id)).toBe(true));
+    expect(p.world.asked[0]).not.toContain("The boiler leaks.");
+    expect(p.world.asked.slice(1).join("\n")).toContain("The boiler leaks.");
+    const r = p.store.rows.get(id)!;
+    expect(p.store.written.get(id)!.createdAt).toBeGreaterThan(r.correctedAt!);
+  });
+
+  it("puts an import into the folder as it is called when it arrives", async () => {
+    const p = phone({ model: null });
+    await p.up();
+    p.disk.set("content://a", 10_000);
+    const coming = p.service.importAudio("content://a", "a.mp3", "Novak");
+    await p.service.renameFolder("Novak", "Novak v Harbour");
+    expect(p.store.rows.get(await coming)!.folder).toBe("Novak v Harbour");
   });
 
   /** Dictates these slices of speech and waits until everything about them is written. */
@@ -483,21 +875,50 @@ describe("RecordingsService", () => {
     }
   });
 
-  it("has a correction put right by the model, and says which line to check until then", async () => {
+  it("puts a correction right at once, without a language model, and says which line to check", async () => {
     const p = phone({ model: null });
     const id = await dictate(p, ["The rent is 900, no, sorry, 950 a month."]);
-    expect((await p.service.read(id)).lines[0]).toMatchObject({ check: true });
-    p.world.answer = async () => JSON.stringify({ 1: "The rent is 950 a month." });
-    p.world.model = "writer";
-    p.service.poke();
-    await vi.waitFor(async () => expect(await clean(p, id)).toEqual(["The rent is 950 a month."]));
-    await p.quiet();
+    expect((await p.service.read(id)).lines[0]).toMatchObject({ clean: "The rent is 950 a month.", check: true });
     expect(p.store.rows.get(id)!.title).toBe("The rent is 950 a month");
-    expect(p.world.asked).toHaveLength(1);
+    expect(p.world.asked).toEqual([]);
+  });
+
+  it("takes a file from somebody's own recorder as their dictation, and gives it back as a conversation", async () => {
+    const p = phone();
+    await p.up();
+    p.disk.set("content://a", 20_000);
+    p.world.says = ["Um, the tenant pays pays 900, no, sorry, 950 a month."];
+    p.world.answer = async () => NOTES;
+    const id = await p.opened("content://a", "a.mp3");
+    await p.quiet();
+    expect(p.store.written.has(id)).toBe(true);
+    await p.service.retake(id, "dictation");
+    await p.quiet();
+    expect((await p.service.read(id)).lines[0]).toMatchObject({ clean: "The tenant pays 950 a month.", check: true });
+    expect(p.store.written.has(id)).toBe(false);
+    expect(p.store.rows.get(id)).toMatchObject({ origin: "dictation", title: "The tenant pays 950 a month" });
+    await p.service.correct(id, 1, "The tenant pays 955 a month.");
+    await p.service.retake(id, "mic");
+    await p.quiet();
+    expect(p.store.text.get(id)![0]).toMatchObject({ text: "The tenant pays 955 a month." });
+    expect(p.store.text.get(id)![0]!.clean).toBeUndefined();
+    expect(p.store.written.has(id)).toBe(true);
+  });
+
+  it("cleans a file named a dictation while it is still being heard", async () => {
+    const p = phone({ model: null });
+    await p.up();
+    p.disk.set("content://a", 40_000);
+    p.world.hearMs = 20;
+    p.world.says = ["Um, the tenant pays 900.", "Um, he moved in in May."];
+    const id = await p.opened("content://a", "a.mp3");
+    await p.service.retake(id, "dictation");
+    await vi.waitFor(() => expect(p.store.rows.get(id)!.stage).toBe("ready"));
+    expect(await clean(p, id)).toEqual(["The tenant pays 900.", "He moved in in May."]);
   });
 
   const SAID = ["The client called about the flat.", "I told her to keep the deposit letter."];
-  const PLACED = JSON.stringify({ 1: "facts", 2: "advice", title: "Deposit on the flat" });
+  const PLACED = JSON.stringify({ "1 The client called about": "event", "2 I told her to": "lawyer_explained" });
 
   it("files a dictation in the form it was spoken for, in the speaker's own words", async () => {
     const p = phone();
@@ -506,7 +927,7 @@ describe("RecordingsService", () => {
     const form = async () => (await p.service.read(id)).forms[0]!.items.map((i) => [i.section, i.text]);
     expect(await form()).toEqual([["facts", SAID[0]], ["advice", SAID[1]]]);
     expect(p.store.filled[0]).toMatchObject({ coveredMs: 50_000, modelId: "fast", items: [{ text: "" }, { text: "" }] });
-    expect(p.store.rows.get(id)!.title).toBe("Deposit on the flat");
+    expect(p.store.rows.get(id)!.title).toBe("The client called about the flat");
 
     const [first, second] = p.store.filled[0]!.items;
     await p.service.correct(id, 2, "I told her to keep the letter.");
@@ -519,6 +940,14 @@ describe("RecordingsService", () => {
     expect(await p.service.sources([id])).toMatchObject([{ lines: [{ text: "The client rang about the flat." }, { text: "I told her to keep the letter." }] }]);
     await p.service.strike(id, 1);
     expect((await p.service.sources([id]))[0]!.lines).toHaveLength(1);
+  });
+
+  it("says so when the sentence that was corrected is no longer there, so what was typed stays", async () => {
+    const p = phone();
+    p.world.answer = async () => PLACED;
+    const id = await dictate(p, SAID, "attendance");
+    await expect(p.service.editForm(id, "attendance", "gone", { text: "The client rang." })).rejects.toThrow();
+    await expect(p.service.correct("gone", 1, "The client rang.")).rejects.toThrow();
   });
 
   it("writes one dictation in several forms, writes one again and drops one", async () => {
@@ -569,26 +998,42 @@ describe("RecordingsService", () => {
 
     p.world.says = ["Lysinopryl helps."];
     p.disk.set("content://a", 25_000);
-    const talk = await p.service.importAudio("content://a", "a.mp3");
+    const talk = await p.opened("content://a", "a.mp3");
     await p.quiet();
     expect(await p.service.correct(talk, 1, "Lisinopril helps.")).toBeNull();
   });
 
-  it("sorts a conversation into a form after its notes, in sentences that can be put in other words", async () => {
+  it("makes no document of a conversation: one that turns out to be one keeps its notes and nothing else", async () => {
     const p = phone();
-    await p.up();
-    p.world.says = ["My landlord wants 1250 euros for the boiler.", "You should ask for the invoice first."];
-    p.disk.set("content://a", 50_000);
-    const id = await p.service.importAudio("content://a", "a.mp3");
-    await p.service.askForm(id, "attendance");
-    p.world.answer = async () => (p.world.asked.length === 1 ? NOTES : JSON.stringify({ title: "Boiler", items: [{ section: "facts", text: "The landlord wants 1250 euros for the boiler", line: 1 }] }));
-    await vi.waitFor(() => expect(p.store.filled[0]?.modelId).toBe("fast"), { timeout: 3000 });
+    p.world.answer = async () => PLACED;
+    const id = await dictate(p, SAID, "attendance");
+    expect(p.store.filled[0]?.coveredMs).toBeGreaterThan(0);
+    p.world.answer = async () => NOTES;
+    await p.service.retake(id, "mic");
     await p.quiet();
-    expect(p.store.written.has(id)).toBe(true);
-    const [item] = p.store.filled[0]!.items;
-    expect(item).toMatchObject({ section: "facts", text: "The landlord wants 1250 euros for the boiler", lines: [1] });
-    await p.service.editForm(id, "attendance", item!.id, { text: " The landlord  asks 1250 euros. " });
-    expect((await p.service.read(id)).forms[0]!.items[0]).toMatchObject({ text: "The landlord asks 1250 euros.", edited: true });
+    expect([p.store.filled, p.store.written.has(id), p.service.getState().recordings[0]!.formDue]).toEqual([[], true, null]);
+  });
+
+  it("finds every Japanese and Chinese line again in the model's reply", async () => {
+    for (const [speaks, says, keys, kinds] of [
+      ["ja", ["佐藤さんが事務所に来ました。", "敷金は17万円です。", "2週間待つように伝えました。"], ["1 佐藤さんが事務所", "2 敷金は17万円で", "3 2週間待つように"], ["who_and_when", "event", "lawyer_explained"]],
+      ["zh", ["今天和黃小姐見面。", "租约在9月30日结束。", "我请她保留收据。"], ["1 今天和黃小姐見面", "2 租約在9月30日", "3 我请她保留收据。"], ["who_and_when", "event", "lawyer_explained"]],
+    ] as const) {
+      const p = phone();
+      p.world.speaks = speaks;
+      p.world.answer = async () => JSON.stringify(Object.fromEntries(keys.map((key, i) => [key, kinds[i]])));
+      const id = await dictate(p, [...says], "attendance");
+      expect((await p.service.read(id)).forms[0]!.items.map((i) => i.section), speaks).toEqual(["matter", "facts", "advice"]);
+    }
+  });
+
+  it("files a dictation whose sections were named aloud without a model, and leaves any other to wait for one", async () => {
+    const p = phone({ model: null });
+    const named = await dictate(p, ["Subjective. Her knee hurts.", "Assessment. A sprain.", "Plan. Rest for two weeks."], "visit");
+    expect((await p.service.read(named)).forms[0]!.items.map((i) => [i.section, i.text])).toEqual([["subjective", "Her knee hurts."], ["assessment", "A sprain."], ["plan", "Rest for two weeks."]]);
+    expect(p.store.filled[0]).toMatchObject({ modelId: null, coveredMs: 75_000 });
+    const plain = await dictate(p, SAID, "attendance");
+    expect([(await p.store.get(plain))!.formDue, p.service.getState().held.size, p.world.asked]).toEqual(["attendance", 0, []]);
   });
 
   it("holds a form the model could not fill, and leaves a silent dictation alone", async () => {
@@ -609,16 +1054,19 @@ describe("RecordingsService", () => {
     p.world.hearMs = 20;
     p.disk.set("content://a", 5 * MIN);
     p.disk.set("content://b", 10_000);
-    const id = await p.service.importAudio("content://a", "a.mp3");
+    const id = await p.opened("content://a", "a.mp3");
     await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBeGreaterThan(0));
     p.service.stopWriting();
-    const next = await p.service.importAudio("content://b", "b.mp3");
+    const next = await p.opened("content://b", "b.mp3");
     await vi.waitFor(() => expect(p.store.rows.get(next)!.transcribedMs).toBe(10_000));
     await p.quiet();
     const reached = p.store.rows.get(id)!.transcribedMs;
     expect(reached).toBeLessThan(5 * MIN);
     expect(p.store.text.get(id)!.length).toBeGreaterThan(0);
     p.service.look();
+    await after(undefined, 60);
+    expect([p.store.rows.get(id)!.transcribedMs, [...p.service.getState().stopped]]).toEqual([reached, [id]]);
+    await p.service.show(id);
     await after(undefined, 60);
     expect([p.store.rows.get(id)!.transcribedMs, [...p.service.getState().stopped]]).toEqual([reached, [id]]);
 
@@ -634,10 +1082,10 @@ describe("RecordingsService", () => {
     p.world.hearMs = 20;
     p.disk.set("content://a", 5 * MIN);
     p.disk.set("content://b", 10_000);
-    const id = await p.service.importAudio("content://a", "a.mp3");
+    const id = await p.opened("content://a", "a.mp3");
     await vi.waitFor(() => expect(p.store.rows.get(id)!.transcribedMs).toBeGreaterThan(0));
     p.stopWork();
-    const next = await p.service.importAudio("content://b", "b.mp3");
+    const next = await p.opened("content://b", "b.mp3");
     await after(undefined, 80);
     expect([p.store.rows.get(next)!.transcribedMs, p.service.getState().work]).toEqual([0, null]);
     p.service.look();
@@ -649,7 +1097,7 @@ describe("RecordingsService", () => {
     const p = phone();
     await p.up();
     p.disk.set("content://a", 10_000);
-    const talk = await p.service.importAudio("content://a", "a.mp3", "Novak");
+    const talk = await p.opened("content://a", "a.mp3", "Novak");
     const letter = await p.service.addPaper([{ kind: "photo", name: "Page 1", uri: "file:///tmp/one.jpg", pages: ["The hearing is on 4 May."] }], "en", "", "Novak");
     const own = await dictate(p, ["The tenant paid."]);
     const folders = () => [talk, letter, own].map((id) => p.service.getState().recordings.find((r) => r.id === id)!.folder);
@@ -665,9 +1113,9 @@ describe("RecordingsService", () => {
   it("keeps what the user corrects, ticks and removes", async () => {
     const p = phone();
     await p.up();
-    p.world.answer = async () => JSON.stringify({ title: "Two things", summary: "S.", items: [{ kind: "point", text: "One sentence was said", line: 1 }, { kind: "task", text: "Another sentence was said", line: 2 }] });
+    p.world.answer = async () => JSON.stringify({ topic: "Two things", items: [{ kind: "point", text: "One sentence was said", line: 1 }, { kind: "task", text: "Another sentence was said", line: 2 }] });
     p.disk.set("content://a", 40_000);
-    const id = await p.service.importAudio("content://a", "a.mp3");
+    const id = await p.opened("content://a", "a.mp3");
     await p.quiet();
     await p.service.correct(id, 1, "  Put   right. ");
     await p.service.correct(id, 2, "  ");
@@ -689,7 +1137,7 @@ describe("RecordingsService", () => {
     ];
     await p.service.addExamples(examples);
     const rows = p.service.getState().recordings;
-    expect(rows).toMatchObject([{ origin: "sample", title: "Knee pain", forms: ["visit"] }, { origin: "sample", title: "Harbour Street", stage: "ready", forms: ["attendance"], formDue: null, untidy: false }]);
+    expect(rows).toMatchObject([{ origin: "sample", title: "Knee pain", forms: ["visit"] }, { origin: "sample", title: "Harbour Street", stage: "ready", forms: ["attendance"], formDue: null }]);
     expect((await p.service.read(rows[1]!.id)).forms[0]!.items).toMatchObject([{ section: "facts", text: "The client called." }]);
     for (const r of rows) await p.service.remove(r.id);
     await p.service.addExamples(examples);

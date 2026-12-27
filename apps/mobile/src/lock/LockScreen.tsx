@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { attemptsLeft, showCountdown } from "@inborn/core";
 import { biometricLabel } from "@inborn/i18n";
 
 import { useTheme } from "../services/theme";
@@ -12,7 +11,7 @@ import { Button, MonoLabel } from "../components/shell/primitives";
 import { PasscodeSheet } from "./PasscodeSheet";
 import { WipeSheet } from "../screens/Settings/WipeSheet";
 import { font } from "../services/type";
-import { sentence } from "./lockCopy";
+import { sentence, wipeWarning } from "./lockCopy";
 import { useInertOutside } from "./useInertOutside";
 
 /** S53: the seal, "Locked", the biometric prompt by itself, a passcode as the fallback. Rendered above everything while locked. */
@@ -28,18 +27,19 @@ export function LockScreen() {
   useInertOutside(rootRef);
   const label = biometricLabel(t, lock.kind);
   const biometric = lock.kind !== "passcode";
-  const left = attemptsLeft(lock.failed, prefs.lock.wipeAfterFailed);
-  const countdown = showCountdown(lock.failed, prefs.lock.wipeAfterFailed) && left !== null ? t("lock.attemptsLeft", { count: left }) : null;
+  /* With no passcode of ours, the phone's own code still opens the app after its fingerprints or face were removed. */
+  const system = biometric || (!lock.passcodeSet && lock.deviceLock);
+  const countdown = wipeWarning(t, lock.failed, prefs.lock.wipeAfterFailed);
 
   useEffect(() => {
     if (!lock.ready || prompted.current) return;
     prompted.current = true;
-    if (biometric) void lock.unlock(t("lock.prompt"), t("chats.cancel"));
+    if (system) void lock.unlock(t("lock.prompt"), t("chats.cancel"));
     else if (lock.passcodeSet) setPasscodeOpen(true);
-  }, [lock, biometric, t]);
+  }, [lock, system, t]);
 
   return (
-    <View ref={rootRef} testID="lock-screen" style={[StyleSheet.absoluteFill, styles.root, { backgroundColor: theme.bg, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
+    <View ref={rootRef} testID="lock-screen" accessibilityViewIsModal style={[StyleSheet.absoluteFill, styles.root, { backgroundColor: theme.bg, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.center}>
         {/* A finger holds the seal; a keyboard or screen reader activates it. Every path lands on the same two-step WipeSheet (F397). */}
         <Pressable
@@ -64,10 +64,10 @@ export function LockScreen() {
         ) : null}
       </View>
       <View style={styles.actions}>
-        {biometric ? <Button testID="unlock-biometric" title={t("lock.unlockWith", { biometric: label })} onPress={() => void lock.unlock(t("lock.prompt"), t("chats.cancel"))} /> : null}
+        {system ? <Button testID="unlock-biometric" title={biometric ? t("lock.unlockWith", { biometric: label }) : t("lock.unlock")} onPress={() => void lock.unlock(t("lock.prompt"), t("chats.cancel"))} /> : null}
         {lock.passcodeSet ? (
           <Button testID="unlock-passcode" title={t("lock.usePasscode")} variant={biometric ? "link" : "cta"} onPress={() => setPasscodeOpen(true)} />
-        ) : !biometric ? (
+        ) : lock.ready && !system ? (
           <Text style={[styles.explain, { color: theme.danger }]}>{t("lock.noPasscode")}</Text>
         ) : null}
       </View>

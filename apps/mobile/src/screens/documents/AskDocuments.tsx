@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
 import { AppModal } from "../../components/shell/AppModal";
 import { useTranslation } from "react-i18next";
 import { joinList } from "@inborn/i18n";
@@ -8,6 +9,7 @@ import { isNotFoundReply, fileAsk, groundedCitations, directionOf, planAnswerLen
 import { getEngine, loadSession } from "../../engine";
 import { NULL_MODEL_ID, chipLabel } from "../../lib/models";
 import { Citations } from "../../documents/Citations";
+import { EmptyModel } from "../../components/chat/EmptyModel";
 import { Markdown } from "../../components/chat/Markdown";
 import { canCiteMarkers, getLibrary } from "../../documents/library";
 import { font } from "../../services/type";
@@ -63,6 +65,11 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult }: A
   const [readingPages, setReadingPages] = useState<string | null>(null);
   const [plainLine, setPlainLine] = useState<string | null>(null);
   const autoFired = useRef(false);
+
+  const openStorage = () => {
+    onClose();
+    router.push("/settings/storage");
+  };
 
   /** Round 132: the selected files whole, or section by section with "Reading pages 1–2 of 9…" in the sheet; null once Stop is pressed. */
   const readWhole = async (s: Session, question: string, docIds: string[], system: string, signal: AbortSignal) => {
@@ -195,8 +202,8 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult }: A
         <Text numberOfLines={2} style={[styles.scope, { color: theme.text2 }, nameLine(names)]}>
           {t("documents.ask.scope", { count: docs.length, names })}
         </Text>
-        <ScrollView style={styles.answerWrap} contentContainerStyle={styles.answerContent}>
-          {noModel ? <Text testID="ask-no-model" style={[styles.body, { color: theme.text }]}>{chipLabel(t, model.id)}</Text> : null}
+        <ScrollView style={styles.answerWrap} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.answerContent}>
+          {noModel ? <EmptyModel onGet={openStorage} /> : null}
           {phase.kind === "loading" ? <Text style={[styles.mono, { color: theme.text3 }]}>{t("chat.loading", { model: chipLabel(t, model.id) })}</Text> : null}
           {phase.kind === "retrieving" && readingPages ? (
             <Text testID="ask-reading-pages" style={[styles.mono, { color: theme.text3 }]}>

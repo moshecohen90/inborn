@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BUNDLED_MANIFEST, WIFI_ONLY_ABOVE_BYTES, type CatalogModel, type NetworkKind } from "@inborn/core";
+import { BUNDLED_MANIFEST, WIFI_ONLY_ABOVE_BYTES, modelParts, type CatalogModel, type NetworkKind } from "@inborn/core";
 
 /* An in-memory vault directory: File objects share one map of uri → bytes, and the download task writes into it. */
 const disk = new Map<string, number>();
@@ -187,5 +187,23 @@ describe("Wi-Fi-only downloads (spec §10.1 #4, F60)", () => {
     await d.cancel(model);
     expect(await done).toBe("paused");
     expect(gets).toEqual([]);
+  });
+
+  it("a small last part waits for Wi-Fi like the rest of its model, and Cancel leaves no part behind", async () => {
+    const listener = BUNDLED_MANIFEST.models.find((m) => m.id === "speech-cohere") as CatalogModel;
+    const parts = modelParts(listener);
+    const small = parts.find((p) => p.bytes < WIFI_ONLY_ABOVE_BYTES)!;
+    const big = parts.find((p) => p !== small)!;
+    disk.set(`/vault/${big.file}`, big.bytes);
+    const { d } = delivery({ wifiOnly: true, network: "cellular" });
+    expect(d.held(listener)).toBe(big.bytes);
+    const events: string[] = [];
+    const done = d.deliver(listener, (e) => events.push(e.type)).catch((e: Error) => e.message);
+    await settle();
+    expect(events).toEqual(["waiting-for-wifi"]);
+    await d.cancel(listener);
+    expect(await done).toBe("paused");
+    expect(gets).toEqual([]);
+    expect([...disk.keys()]).toEqual([]);
   });
 });

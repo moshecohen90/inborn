@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { RepairOutcome } from "@inborn/core";
 
 /*
  * F419: Delete everything, then the empty app under "Chats could not be opened. Inborn started over and kept the old file".
@@ -38,6 +39,9 @@ vi.mock("expo-crypto", () => ({
 /** One SQLCipher file per name: the first keyed write fixes its key, and any other key reads it as "not a database". */
 const files = new Map<string, { key: string | null; version: number }>();
 const quarantined: string[] = [];
+/* The mark on disk that a repair is under way, and what happened in which order. */
+let mark: RepairOutcome | null = null;
+const log: string[] = [];
 
 class FakeDb {
   private key: string | null = null;
@@ -76,9 +80,10 @@ class FakeDb {
     this.read();
     return /quick_check/.test(sql) ? [{ quick_check: "ok" }] : [];
   }
-  async runAsync() {
+  async runAsync(sql: string) {
     await hop();
     this.write();
+    if (sql.includes("'repaired', 'all'")) log.push("recordings told");
     return { changes: 0, lastInsertRowId: 0 };
   }
   async withTransactionAsync(task: () => Promise<void>) {
@@ -92,10 +97,20 @@ vi.mock("./dbFile", () => ({
   deleteDatabaseFiles: (name: string) => void files.delete(name),
   quarantineDatabase: (name: string) => {
     quarantined.push(name);
+    log.push("put aside");
     files.delete(name);
     return `${name}.corrupt-test`;
   },
   promoteDatabase: () => undefined,
+  markRepair: (_name: string, outcome: RepairOutcome) => {
+    mark = outcome;
+    log.push("marked");
+  },
+  pendingRepair: () => mark,
+  clearRepair: () => {
+    mark = null;
+    log.push("cleared");
+  },
   sqlDriverOf: () => ({}),
 }));
 
@@ -108,6 +123,8 @@ describe("the first boot after Delete everything (F419)", () => {
     keychain.clear();
     files.clear();
     quarantined.length = 0;
+    log.length = 0;
+    mark = null;
     dismissRepair();
   });
 
@@ -129,5 +146,20 @@ describe("the first boot after Delete everything (F419)", () => {
     await SqliteChatRepository.open();
     expect(quarantined).toEqual(["inborn.db"]);
     expect(repairOutcome()).toMatchObject({ kind: "started-fresh", quarantined: "inborn.db.corrupt-test" });
+    expect(log).toEqual(["marked", "put aside", "recordings told", "cleared"]);
+    expect(mark).toBeNull();
+  });
+
+  it("a repair the app died in is finished on the next start, so no recording is taken for a leftover", async () => {
+    mark = { kind: "rebuilt", copied: 12, lost: 1, quarantined: "" };
+    await SqliteChatRepository.open();
+    expect(quarantined).toEqual([]);
+    expect(log).toEqual(["recordings told", "cleared"]);
+    expect(repairOutcome()).toMatchObject({ kind: "rebuilt", lost: 1 });
+  });
+
+  it("a healthy start marks nothing", async () => {
+    await SqliteChatRepository.open();
+    expect(log).toEqual([]);
   });
 });

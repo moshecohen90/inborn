@@ -10,7 +10,6 @@ import com.googlecode.tesseract.android.TessBaseAPI
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -32,8 +31,7 @@ class DocExtractModule : Module() {
 
   private val opened = HashMap<String, Opened>()
   private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "doc-extract") }
-  private var tess: TessBaseAPI? = null
-  private var tessLangs: String? = null
+  private val readers = HashMap<String, TessBaseAPI>()
 
   private fun path(uri: String): File = File(uri.removePrefix("file://"))
 
@@ -45,8 +43,8 @@ class DocExtractModule : Module() {
     OnDestroy {
       for (o in opened.values) runCatching { o.doc.close() }
       opened.clear()
-      tess?.recycle()
-      tess = null
+      for (reader in readers.values) reader.recycle()
+      readers.clear()
     }
 
     AsyncFunction("openPdf") { uri: String, promise: Promise ->
@@ -60,10 +58,6 @@ class DocExtractModule : Module() {
             throw ExtractException("ERR_ENCRYPTED", "password-protected PDF")
           } catch (e: Exception) {
             throw ExtractException("ERR_CORRUPT", e.message ?: "cannot parse PDF")
-          }
-          if (doc.isEncrypted) {
-            doc.close()
-            throw ExtractException("ERR_ENCRYPTED", "encrypted PDF")
           }
           val id = UUID.randomUUID().toString()
           opened[id] = Opened(file, doc)
@@ -80,12 +74,9 @@ class DocExtractModule : Module() {
       worker.execute {
         try {
           val o = opened[id] ?: throw ExtractException("ERR_CLOSED", "document not open")
-          val stripper = PDFTextStripper()
-          stripper.startPage = index + 1
-          stripper.endPage = index + 1
-          stripper.sortByPosition = true
-          val text = stripper.getText(o.doc)
-          promise.resolve(mapOf("text" to text, "needsOcr" to text.isBlank()))
+          val page = PrintedPage()
+          val text = page.read(o.doc, index)
+          promise.resolve(mapOf("text" to text, "needsOcr" to text.isBlank(), "imageShare" to page.imageShare))
         } catch (e: ExtractException) {
           promise.reject(e.code, e.message, e)
         } catch (e: Throwable) {
@@ -142,17 +133,15 @@ class DocExtractModule : Module() {
           val available = bundledLanguages()
           val langs = languages.map { toTess(it) }.distinct().filter { available.contains(it) }.ifEmpty { available.filter { it == "eng" }.ifEmpty { available.take(1) } }
           if (langs.isEmpty()) throw ExtractException("ERR_NO_OCR", "no OCR language data bundled")
-          val api = tessFor(langs.joinToString("+"))
+          /* With English beside them these languages lose digits and whole words of their own, and alone they garble English words: the page is read both ways. */
+          val own = langs.firstOrNull { it in OWN_LETTERS }
+          val apis = readersFor(if (own != null && langs.size > 1) listOf(own, langs.joinToString("+")) else listOf(langs.joinToString("+")))
           val bitmap = android.graphics.BitmapFactory.decodeFile(path(imageUri).absolutePath) ?: throw ExtractException("ERR_IMAGE", "cannot decode image")
-          val lit = evenLight(bitmap)
+          val lit = unframed(evenLight(bitmap))
           bitmap.recycle()
-          api.setImage(lit)
-          val text = api.utF8Text ?: ""
-          val confidence = api.meanConfidence()
-          val pieces = textPieces(api, lit.width, lit.height)
-          api.clear()
+          val read = readPhoto(apis, lit, if (own != null && "eng" in available) ({ readerFor("eng", TessBaseAPI.PageSegMode.PSM_SINGLE_LINE) }) else null)
+          promise.resolve(mapOf("text" to read.text, "confidence" to read.confidence, "pieces" to read.pieces()))
           lit.recycle()
-          promise.resolve(mapOf("text" to text, "confidence" to confidence / 100.0, "pieces" to pieces))
         } catch (e: ExtractException) {
           promise.reject(e.code, e.message, e)
         } catch (e: Throwable) {
@@ -187,18 +176,21 @@ class DocExtractModule : Module() {
   private fun bundledLanguages(): List<String> =
     (context.assets.list("tessdata") ?: emptyArray()).filter { it.endsWith(".traineddata") }.map { it.removeSuffix(".traineddata") }.sorted()
 
-  private fun tessFor(langs: String): TessBaseAPI {
-    val current = tess
-    if (current != null && tessLangs == langs) return current
-    current?.recycle()
+  private fun readersFor(wanted: List<String>): List<TessBaseAPI> {
+    for (langs in readers.keys - wanted.toSet()) readers.remove(langs)?.recycle()
+    return wanted.map { langs -> readers.getOrPut(langs) { readerFor(langs) } }
+  }
+
+  /* PSM_AUTO looks for columns, and in doing so drops the left end of lines and whole cells of a table without a sign. */
+  private fun readerFor(langs: String, mode: Int = TessBaseAPI.PageSegMode.PSM_SINGLE_COLUMN): TessBaseAPI {
     val api = TessBaseAPI()
     val dataDir = tessDataDir(langs)
     if (!api.init(dataDir.parentFile!!.absolutePath, langs)) throw ExtractException("ERR_NO_OCR", "tesseract init failed for $langs")
-    api.pageSegMode = TessBaseAPI.PageSegMode.PSM_AUTO
-    tess = api
-    tessLangs = langs
+    api.pageSegMode = mode
     return api
   }
 }
+
+private val OWN_LETTERS = setOf("jpn", "kor", "chi_tra")
 
 class ExtractException(val code: String, message: String) : Exception(message)

@@ -102,6 +102,16 @@ describe("pressTarget", () => {
     expect(outer).toHaveBeenCalledWith(true);
   });
 
+  it("a finger that stays calls the long press and never the tap", () => {
+    const tap = vi.fn();
+    const hold = vi.fn();
+    const tree = fiber({}, [fiber({ testID: "line-2", onPress: tap, onLongPress: hold }), fiber({ testID: "line-3", onPress: tap })]);
+    pressTarget(tree, "line-2", true)?.action.run();
+    expect(hold).toHaveBeenCalledTimes(1);
+    expect(tap).not.toHaveBeenCalled();
+    expect(pressTarget(tree, "line-3", true)).toBeNull();
+  });
+
   it("is null for an id that is not mounted", () => {
     expect(pressTarget(fiber({}), "nope")).toBeNull();
   });

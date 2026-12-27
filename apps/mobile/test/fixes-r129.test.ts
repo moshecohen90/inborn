@@ -146,7 +146,7 @@ describe("round 129 · Erase everything leaves the vault's memory equal to the d
   it("AppServices rescans the vault and drops the engine right after the wipe, before the next boot", () => {
     const src = readFileSync(join(__dirname, "../src/services/AppServices.tsx"), "utf8");
     const body = src.slice(src.indexOf("const wipeAll"), src.indexOf("const lock = useAppLock"));
-    const order = ["await wipe(opts)", "await getVault().rescan()", "await resetEngine()", "setGeneration("].map((s) => body.indexOf(s));
+    const order = ["await wipe(opts)", "getVault().rescan()", "step(\"engine\", resetEngine)", "bootGate.next()", "setGeneration("].map((s) => body.indexOf(s));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });

@@ -1,11 +1,17 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { readInItsLanguage, scanLanguages } from "./scanLanguages";
+import { isReadable, readInItsLanguage, scanLanguages } from "./scanLanguages";
 
 const ALL = ["en", "he", "de", "fr", "es", "pt", "ja", "ko", "zh"];
 const GERMAN = "Der Mieter hat die Wohnung und die Schlussel nicht mit dem Vermieter ubergeben.";
 const ENGLISH = "The tenant is not with the landlord and the keys are for you.";
+
+/* What an English reading makes of a Japanese letter: letters without a language, and an unsure figure. */
+const NONSENSE = "KE Ic RB SHEA EL, HEM ORR OFA DMB Red, BBO RICO SEIBUR";
+const JAPANESE = "退去後に部屋を確認しました。敷金は次の費用に充てます。";
+const CHINESE = "我看過房子以後，把押金用在以下的費用，剩下的錢會退還給您。";
+const KOREAN = "반환이 늦어져 죄송합니다. 새 세입자를 구하지 못했습니다.";
 
 describe("the languages a picture is read in", () => {
   it("the phone's own come first, English is always there, a language nobody bundled is skipped", () => {
@@ -29,6 +35,38 @@ describe("the languages a picture is read in", () => {
       await readInItsLanguage(read, ["en"], available);
       expect(read).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("a page in letters nobody asked for is found by trying the others, and only one that reads as its language counts", async () => {
+    const page = (right: string, text: string) => vi.fn(async (asked: string[]) => (asked.includes(right) ? { text, confidence: 0.9 } : { text: NONSENSE, confidence: asked[0] === "he" ? 0.6 : 0.35 }));
+    const japanese = page("ja", JAPANESE);
+    expect((await readInItsLanguage(japanese, ["en"], ALL)).text).toBe(JAPANESE);
+    expect(japanese.mock.calls).toEqual([[["en"]], [["ja", "en"]]]);
+    const korean = page("ko", KOREAN);
+    expect((await readInItsLanguage(korean, ["de", "en"], ALL)).text).toBe(KOREAN);
+    expect(korean.mock.calls).toEqual([[["de", "en"]], [["ja", "en"]], [["ko", "en"]]]);
+    const nobody = page("ru", "");
+    expect(await readInItsLanguage(nobody, ["en"], ALL)).toEqual({ text: NONSENSE, confidence: 0.35 });
+    expect(nobody).toHaveBeenCalledTimes(5);
+  });
+
+  it("a Chinese page a Japanese reader makes something of is still found, and a poor Japanese photo stays Japanese", async () => {
+    const chinese = vi.fn(async (asked: string[]) => (asked.includes("zh") ? { text: CHINESE, confidence: 0.89 } : asked.includes("ja") ? { text: JAPANESE, confidence: 0.67 } : { text: NONSENSE, confidence: 0.3 }));
+    expect((await readInItsLanguage(chinese, ["ja", "en"], ALL)).text).toBe(CHINESE);
+    const poor = vi.fn(async (asked: string[]) => (asked.includes("ja") ? { text: JAPANESE, confidence: 0.62 } : asked.includes("zh") ? { text: CHINESE, confidence: 0.5 } : { text: NONSENSE, confidence: 0.3 }));
+    expect((await readInItsLanguage(poor, ["ja", "en"], ALL)).text).toBe(JAPANESE);
+  });
+
+  it("an empty page, a clear one and handwriting are not tried in other letters", async () => {
+    for (const [text, confidence] of [["", 0.95], ["1 a b", 0.2], [NONSENSE, 0.75], [ENGLISH, 0.4]] as const) {
+      const read = vi.fn(async () => ({ text, confidence }));
+      await readInItsLanguage(read, ["en"], ALL);
+      expect(read, text).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("guessed words are not readable, a bad fax is, and a reader that gives no figure is believed", () => {
+    expect([0.39, 0.47, 0.54, 0.9, undefined].map((confidence) => isReadable({ text: "", confidence }))).toEqual([false, false, true, true, true]);
   });
 });
 

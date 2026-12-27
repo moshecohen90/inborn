@@ -32,6 +32,8 @@ describe("a damaged chat database is repaired, not deleted (spec §5.3, F58)", (
     expect(rebuild).toContain("salvage(sqlDriverOf(damaged), sqlDriverOf(fresh), SALVAGE_TABLES)");
     /* Quarantine before promote: the damaged file is out of the way before anything takes its name. */
     expect(rebuild.indexOf("quarantineDatabase(DB_NAME)")).toBeLessThan(rebuild.indexOf("promoteDatabase("));
+    expect(rebuild).toContain("markRepair(");
+    expect(rebuild.indexOf("markRepair(")).toBeLessThan(rebuild.indexOf("quarantineDatabase(DB_NAME)"));
   });
 
   it("copies the documents and the search index too, since they live in the same file", () => {

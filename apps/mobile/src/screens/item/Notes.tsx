@@ -1,22 +1,28 @@
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewProps } from "react-native";
 import { useTranslation } from "react-i18next";
-import { isPaper, leftOut, mergeItems, type NoteItem, type NoteKind, type Recording, type TranscriptLine } from "@inborn/core";
+import { isPaper, leftOut, mergeItems, PAGE_MS, type NoteItem, type NoteKind, type Recording, type TranscriptLine } from "@inborn/core";
 import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
 import { SheetItem } from "../../components/chat/Sheet";
+import { NotSaved } from "../../components/shell/NotSaved";
 import { MonoLabel } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
+import { heldAction } from "../../lib/heldAction";
+import { useSaving } from "../../lib/saving";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import type { ItemPlayer } from "../../recordings/player";
 import type { Written } from "../../recordings/service";
 import { useType } from "../../services/type";
 import { placeIn } from "../home/meta";
+import { CheckTag } from "./CheckTag";
 import { Quote } from "./Quote";
 
 const ORDER: readonly NoteKind[] = ["task", "decision", "date", "point"];
 /* Up to ten minutes everything worth knowing fits on the page anyway. */
 const FOLD_MS = 10 * 60_000;
+/* What a longer paper says besides stands in its text; here it stays one tap away. */
+const FOLD_POINTS = 12;
 const QUOTES = 2;
 const LEFT_OUT_SHOWN = 5;
 
@@ -29,14 +35,16 @@ interface Props {
   top: ReactNode;
   end: ReactNode;
   onLine: (line: TranscriptLine) => void;
-  onTick: (itemId: string, done: boolean) => void;
-  onDrop: (itemId: string) => void;
+  onScroll: ScrollViewProps["onScroll"];
+  onTick: (itemId: string, done: boolean) => Promise<unknown>;
+  onDrop: (itemId: string) => Promise<unknown>;
+  onRight: (itemId: string) => Promise<unknown>;
 }
 
-export const sectionKey = (paper: boolean, kind: NoteKind | "summary"): string => `item.${paper ? "paper" : "section"}.${kind === "summary" ? kind : `${kind}s`}`;
+export const sectionKey = (paper: boolean, kind: NoteKind): string => `item.${paper ? "paper" : "section"}.${kind}s`;
 
-/** What came of it, what to do and by when, each beside the sentence it was taken from. */
-export function Notes({ row, written, player, top, end, onLine, onTick, onDrop }: Props) {
+/** What came of it, what to do and by when: of a talk each beside the sentence it was taken from, of a paper the sentence itself. */
+export function Notes({ row, written, player, top, end, onLine, onScroll, onTick, onDrop, onRight }: Props) {
   const theme = useTheme();
   const type = useType();
   const maxWidth = useContentMaxWidth();
@@ -45,21 +53,24 @@ export function Notes({ row, written, player, top, end, onLine, onTick, onDrop }
   const [unfolded, setUnfolded] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const [allLeft, setAllLeft] = useState(false);
+  const { failed, save, forget } = useSaving();
+  const close = () => {
+    setChosen(null);
+    forget();
+  };
   const { notes, draft, lines } = written;
-  const items: Shown[] = useMemo(() => notes?.items ?? mergeItems(draft?.parts ?? [], row.durationMs, paper ? "paper" : "talk"), [notes, draft, row.durationMs, paper]);
+  const items: Shown[] = useMemo(() => {
+    const parts = draft?.parts ?? [];
+    return notes?.items ?? (paper ? parts.flatMap((p) => p.items) : mergeItems(parts, row.language));
+  }, [notes, draft, row.language, paper]);
   const byNo = useMemo(() => new Map(lines.map((l) => [l.no, l])), [lines]);
   /* A paper is read on its page; a talk is not heard again, so a passed-over dose or date must show by itself. */
   const left = useMemo(() => (paper || !notes ? [] : leftOut(lines, notes)), [paper, notes, lines]);
-  const foldable = !paper && row.durationMs >= FOLD_MS;
+  const foldable = paper ? items.filter((i) => i.kind === "point").length > FOLD_POINTS : row.durationMs >= FOLD_MS;
+  const onePage = paper && row.durationMs <= PAGE_MS;
   return (
-    <ScrollView testID="item-notes" contentContainerStyle={[styles.page, { maxWidth }]}>
+    <ScrollView testID="item-notes" keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={[styles.page, { maxWidth }]}>
       {top}
-      {notes?.summary ? (
-        <View style={styles.section}>
-          <MonoLabel>{t(sectionKey(paper, "summary"))}</MonoLabel>
-          <Text style={[type.body, { color: theme.text }]}>{notes.summary}</Text>
-        </View>
-      ) : null}
       {ORDER.map((kind) => {
         const own = items.filter((i) => i.kind === kind);
         if (!own.length) return null;
@@ -76,17 +87,21 @@ export function Notes({ row, written, player, top, end, onLine, onTick, onDrop }
             ) : (
               <MonoLabel>{label}</MonoLabel>
             )}
+            {kind === "task" && !paper ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("ask.voices")}</Text> : null}
             {open
               ? own.map((item) => (
                   <Note
                     key={item.id ?? `${kind}-${item.lines[0]}-${item.text}`}
                     item={item}
                     lines={item.lines.flatMap((no) => byNo.get(no) ?? []).slice(0, QUOTES)}
-                    player={player}
-                    place={(ms) => placeIn(t, row, ms)}
+                    player={paper ? null : player}
+                    place={(ms) => (onePage ? "" : placeIn(t, row, ms))}
                     onLine={onLine}
-                    onTick={onTick}
-                    onHold={setChosen}
+                    onTick={(id, done) => void save(() => onTick(id, done))}
+                    onHold={(id) => {
+                      forget();
+                      setChosen(id);
+                    }}
                   />
                 ))
               : null}
@@ -106,18 +121,14 @@ export function Notes({ row, written, player, top, end, onLine, onTick, onDrop }
           ) : null}
         </View>
       ) : null}
-      {items.length || notes?.summary ? <Text style={[type.caption, { color: theme.text3 }]}>{t(paper ? "item.paper.aiNotice" : "item.aiNotice")}</Text> : null}
+      {items.length ? <Text style={[type.caption, { color: theme.text3 }]}>{t(paper ? "item.paper.aiNotice" : "item.aiNotice")}</Text> : null}
       {end}
-      <Sheet visible={chosen !== null} onClose={() => setChosen(null)} title={items.find((i) => i.id === chosen)?.text} testID="note-menu">
-        <SheetItem
-          testID="note-remove"
-          label={t("item.removeNote")}
-          danger
-          onPress={() => {
-            if (chosen) onDrop(chosen);
-            setChosen(null);
-          }}
-        />
+      <Sheet visible={chosen !== null} onClose={close} title={items.find((i) => i.id === chosen)?.text} testID="note-menu">
+        {items.find((i) => i.id === chosen)?.check ? (
+          <SheetItem testID="note-right" label={t("item.form.right")} onPress={() => void save(() => chosen && onRight(chosen), close)} />
+        ) : null}
+        <SheetItem testID="note-remove" label={t("item.removeNote")} danger onPress={() => void save(() => chosen && onDrop(chosen), close)} />
+        <NotSaved shown={failed} />
       </Sheet>
     </ScrollView>
   );
@@ -126,7 +137,8 @@ export function Notes({ row, written, player, top, end, onLine, onTick, onDrop }
 interface NoteProps {
   item: Shown;
   lines: TranscriptLine[];
-  player: ItemPlayer;
+  /** Null on a paper: the note is the sentence, and there is nothing to hear. */
+  player: ItemPlayer | null;
   place: (ms: number) => string;
   onLine: (line: TranscriptLine) => void;
   onTick: (itemId: string, done: boolean) => void;
@@ -136,39 +148,39 @@ interface NoteProps {
 function Note({ item, lines, player, place, onLine, onTick, onHold }: NoteProps) {
   const theme = useTheme();
   const type = useType();
+  const { t } = useTranslation();
   const { id, done } = item;
   const first = lines[0];
   const hold = id ? () => onHold(id) : undefined;
   return (
     <View style={styles.note}>
       {item.kind === "task" && id ? (
-        <Pressable testID={`tick-${id}`} accessibilityRole="checkbox" accessibilityLabel={item.text} accessibilityState={{ checked: !!done }} onPress={() => onTick(id, !done)} hitSlop={10} style={styles.tick}>
+        <Pressable testID={`tick-${id}`} accessibilityRole="checkbox" accessibilityLabel={item.text} accessibilityState={{ checked: !!done }} onPress={() => onTick(id, !done)} hitSlop={13} style={styles.tick}>
           <View style={[styles.box, { borderColor: done ? theme.ctaFill : theme.text3, backgroundColor: done ? theme.ctaFill : "transparent" }]}>{done ? <Icon name="check" size={14} color={theme.ctaText} /> : null}</View>
         </Pressable>
       ) : null}
       <View style={styles.said}>
-        <Pressable accessibilityRole="button" disabled={!first} onPress={() => first && onLine(first)} onLongPress={hold}>
+        <Pressable accessibilityRole="button" disabled={!first} onPress={() => first && onLine(first)} onLongPress={hold} {...(hold && heldAction(t("item.removeNote"), hold))}>
           <Text style={[type.body, { color: done ? theme.text3 : theme.text }, done ? styles.done : null]}>{item.text}</Text>
         </Pressable>
-        {lines.map((l) => (
-          <PlayedQuote key={l.no} line={l} place={place(l.startMs)} player={player} onLine={onLine} />
-        ))}
+        {item.check && id ? <CheckTag id={id} onPress={() => onHold(id)} /> : null}
+        {player ? lines.map((l) => <PlayedQuote key={l.no} line={l} told={l.text === item.text} place={place(l.startMs)} player={player} onLine={onLine} />) : first && place(first.startMs) ? <Text style={[type.mono, { color: theme.text3 }]}>{place(first.startMs)}</Text> : null}
       </View>
     </View>
   );
 }
 
-/** A source sentence that lights up while the player is in it. */
-export function PlayedQuote({ line, place, player, onLine }: { line: TranscriptLine; place: string; player: ItemPlayer; onLine: (line: TranscriptLine) => void }) {
+/** A source sentence that lights up while the player is in it; `told`: the note above it already says it word for word. */
+export function PlayedQuote({ line, told, place, player, onLine }: { line: TranscriptLine; told?: boolean; place: string; player: ItemPlayer; onLine: (line: TranscriptLine) => void }) {
   const active = useSyncExternalStore(player.subscribe, () => {
     const { playing, positionMs } = player.getState();
     return playing && positionMs >= line.startMs && positionMs < line.endMs;
   });
-  return <Quote testID={`quote-${line.no}`} text={line.text} place={place} active={active} onPress={() => onLine(line)} />;
+  return <Quote testID={`quote-${line.no}`} text={told ? null : line.text} place={place} active={active} onPress={() => onLine(line)} />;
 }
 
 const styles = StyleSheet.create({
-  page: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingBottom: 24, gap: 24 },
+  page: { width: "100%", alignSelf: "center", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 24 },
   section: { gap: 14 },
   fold: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: MIN_TOUCH },
   note: { flexDirection: "row", gap: 12 },
