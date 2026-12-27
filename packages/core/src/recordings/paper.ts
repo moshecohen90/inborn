@@ -27,7 +27,7 @@ export function pageSource(papers: readonly RecordingPaper[], page: number): { p
 const LIST_LINE = /^\s*(?:[-*•·–]|\d{1,2}[.)]|[a-z][.)])\s/iu;
 const STOPS = /[.!?…:。！？：]["”’)]?$/u;
 /** "Sehr geehrte Frau Krüger," under the subject line of a letter. */
-const SALUTATION = /^\p{Lu}.*[,:]$/u;
+export const SALUTATION = /^\p{Lu}.*[,:]$/u;
 /** "Cleaning £720.00", "客廳 22,000 元", "2027년 1월 15일: 3,000만 원": a name with its figure at the end, and no clause inside. */
 const ROW = /^(?!\p{Ll})(?!.*(?:[、。，；;]|[.,!?]\s)).*\p{L}.*\d[\d.,:/]*\s?(?:[\p{Sc}%]|\p{L}{1,4}|[만억천]\s?원)?$/u;
 /** "metformin 850 mg twice a day, 90 days" */

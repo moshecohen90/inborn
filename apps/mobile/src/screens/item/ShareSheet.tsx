@@ -46,7 +46,7 @@ export function ShareSheet({ visible, onClose, service, row, written, form, onFa
   const document = form && form.coveredMs > 0 ? form : null;
   const said: readonly { check?: boolean }[] = document?.items ?? (isDictated(row) ? lines : (notes?.items ?? []));
   const open = said.filter((i) => i.check).length;
-  const word = (kind: NoteKind | "summary") => t(sectionKey(paper, kind));
+  const word = (kind: NoteKind) => t(sectionKey(paper, kind));
   const make = (format: RecordingFormat, notesOnly = false) =>
     exportRecording(
       {
@@ -59,7 +59,6 @@ export function ShareSheet({ visible, onClose, service, row, written, form, onFa
           sections: [...(formOf(document.form)?.sections.map((s) => s.id) ?? []), UNPLACED].map((id) => ({ title: t(formSectionKey(document.form, id)), items: document.items.filter((i) => i.section === id) })),
         },
         words: {
-          summary: word("summary"),
           tasks: word("task"),
           decisions: word("decision"),
           dates: word("date"),

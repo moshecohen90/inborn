@@ -159,7 +159,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   const clean = useMemo(() => (dictated ? cleanLines(lines, row.language) : lines), [dictated, lines, row.language]);
   const status = statusOf(row, written, state, itemTier, writer);
   /* What the model wrote does not follow a correction by itself; a dictation shows the corrected sentences themselves. */
-  const writtenAt = made && !dictated ? (form ? form.writtenAt : written?.notes?.createdAt) : undefined;
+  const writtenAt = made && !dictated && !paper ? (form ? form.writtenAt : written?.notes?.createdAt) : undefined;
   const stale = writtenAt !== undefined && row.correctedAt !== undefined && writtenAt < row.correctedAt;
   const locked = lockedMinutes(row, itemTier);
   const gift = state.gift === id && tier === "free" && row.stage === "ready" && !status;

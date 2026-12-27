@@ -35,7 +35,6 @@ CREATE TABLE IF NOT EXISTS recording_lines (
 );
 CREATE TABLE IF NOT EXISTS recording_notes (
   recording_id TEXT PRIMARY KEY NOT NULL REFERENCES recordings (id) ON DELETE CASCADE,
-  summary TEXT NOT NULL,
   items TEXT NOT NULL,
   model_id TEXT NOT NULL,
   created_at INTEGER NOT NULL,
@@ -159,7 +158,7 @@ type RecordingRow = {
 };
 type LineRow = { recording_id: string; no: number; start_ms: number; end_ms: number; text: string; edited: number; clean: string | null; doubt: number };
 type FormRow = { recording_id: string; form: FormId; items: string; model_id: string | null; created_at: number; covered_ms: number; written_at: number | null; parts: string | null };
-type NotesRow = { recording_id: string; summary: string; items: string; model_id: string; created_at: number; covered_ms: number };
+type NotesRow = { recording_id: string; items: string; model_id: string; created_at: number; covered_ms: number };
 type PaperRow = { id: string; recording_id: string; kind: RecordingPaper["kind"]; name: string; file: string; first_page: number; pages: number; added_at: number };
 
 const toRecording = (r: RecordingRow): Recording => ({
@@ -345,15 +344,15 @@ export class SqlRecordingStore implements RecordingStore {
 
   async notes(id: string): Promise<RecordingNotes | null> {
     const r = (await this.db.all<NotesRow>("SELECT * FROM recording_notes WHERE recording_id = ?", [id]))[0];
-    return r ? { recordingId: r.recording_id, summary: r.summary, items: JSON.parse(r.items) as NoteItem[], modelId: r.model_id, createdAt: r.created_at, coveredMs: r.covered_ms } : null;
+    return r ? { recordingId: r.recording_id, items: JSON.parse(r.items) as NoteItem[], modelId: r.model_id, createdAt: r.created_at, coveredMs: r.covered_ms } : null;
   }
 
   /** Finished notes replace the draft they were built from. */
   async putNotes(n: RecordingNotes): Promise<void> {
     await this.db.batch([
       {
-        sql: "INSERT OR REPLACE INTO recording_notes (recording_id, summary, items, model_id, created_at, covered_ms, open_tasks) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        params: [n.recordingId, n.summary, JSON.stringify(n.items), n.modelId, n.createdAt, n.coveredMs, openTasks(n.items)],
+        sql: "INSERT OR REPLACE INTO recording_notes (recording_id, items, model_id, created_at, covered_ms, open_tasks) VALUES (?, ?, ?, ?, ?, ?)",
+        params: [n.recordingId, JSON.stringify(n.items), n.modelId, n.createdAt, n.coveredMs, openTasks(n.items)],
       },
       { sql: "DELETE FROM recording_drafts WHERE recording_id = ?", params: [n.recordingId] },
     ]);

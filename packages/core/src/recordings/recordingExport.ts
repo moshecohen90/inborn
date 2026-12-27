@@ -16,13 +16,12 @@ export interface RecordingFile {
 
 /** Headings in the user's language; the core has no translations of its own. */
 export interface ExportWords {
-  summary: string;
   tasks: string;
   decisions: string;
   dates: string;
   points: string;
   transcript: string;
-  /** EU AI Act Art. 50(2): every exported summary says it was written by AI. */
+  /** EU AI Act Art. 50(2): what a model wrote or sorted says so. */
   aiNotice: string;
   /** "p. 2", where a recording has the minute. */
   page: (n: number) => string;
@@ -30,7 +29,7 @@ export interface ExportWords {
 
 export interface RecordingExportInput {
   recording: Pick<Recording, "title" | "createdAt" | "durationMs" | "origin" | "language">;
-  notes: Pick<RecordingNotes, "summary" | "items"> | null;
+  notes: Pick<RecordingNotes, "items"> | null;
   lines: readonly TranscriptLine[];
   words: ExportWords;
   /** Notes only, without the transcript. */
@@ -82,8 +81,9 @@ function blocks(o: RecordingExportInput): Block[] {
     return own.map((s) => (dictated ? { title: s.title, rows: prose(s.items) } : { title: s.title, list: true, rows: s.items.map((i) => ({ text: i.text, time: timeOf(i) })) }));
   }
   const out: Block[] = [];
-  if (o.notes?.summary) out.push({ title: o.words.summary, rows: [{ text: o.notes.summary }] });
-  for (const kind of ORDER) {
+  /* The sentences no other heading took stand in the paper itself, right below. */
+  const kinds = isPaper(o.recording) && !o.notesOnly ? ORDER.filter((k) => k !== "point") : ORDER;
+  for (const kind of kinds) {
     const rows = (o.notes?.items ?? []).filter((i) => i.kind === kind).map((i) => ({ text: i.text, time: timeOf(i), done: i.done }));
     if (rows.length) out.push({ title: heading(kind, o.words), list: true, rows });
   }
@@ -96,8 +96,11 @@ function blocks(o: RecordingExportInput): Block[] {
 
 const subtitle = (o: RecordingExportInput) => [...(o.form ? [o.form.name] : []), stamp(o.recording.createdAt), ...(isPaper(o.recording) ? [] : [clock(o.recording.durationMs)])].join(" · ");
 
-/* A dictation keeps the speaker's own sentences, so only what a model wrote itself is marked as such. */
+/** A dictation keeps the speaker's own sentences; anything else had a model at work, which the reader is told. */
 const byModel = (o: RecordingExportInput) => (o.form ? !isDictated(o.recording) : !!o.notes);
+
+/** The machine-readable mark is for text a model wrote; the notes of a paper are its own sentences, sorted. */
+const generated = (o: RecordingExportInput) => byModel(o) && (!!o.form || !isPaper(o.recording));
 
 function asText(o: RecordingExportInput): string {
   const out = [o.recording.title, subtitle(o)];
@@ -127,7 +130,7 @@ const xmlLines = (s: string) => xml(s).replace(/\n/g, "<br>");
 
 /** A page for the phone's own print service, which makes the PDF. */
 function asHtml(o: RecordingExportInput): string {
-  const dir = directionOf(o.recording.title + (o.notes?.summary ?? "") + (o.lines[0]?.text ?? ""));
+  const dir = directionOf(o.recording.title + (o.lines[0]?.text ?? ""));
   const time = (i: Row) => (i.time ? `<span>${xml(i.time)}</span>` : "");
   const body = blocks(o)
     .map((b) => {
@@ -135,7 +138,7 @@ function asHtml(o: RecordingExportInput): string {
       return (b.title ? `<h2>${xml(b.title)}</h2>` : "") + rows;
     })
     .join("");
-  return `<!DOCTYPE html><html dir="${dir}"><head><meta charset="utf-8">${byModel(o) ? `<meta name="digitalSourceType" content="${AI_SOURCE}">` : ""}<title>${xml(o.recording.title)}</title><style>
+  return `<!DOCTYPE html><html dir="${dir}"><head><meta charset="utf-8">${generated(o) ? `<meta name="digitalSourceType" content="${AI_SOURCE}">` : ""}<title>${xml(o.recording.title)}</title><style>
 @page{margin:20mm 18mm}body{font:11pt/1.55 -apple-system,Roboto,"Noto Sans",sans-serif;color:#1b1b1b;margin:0}
 h1{font-size:19pt;line-height:1.25;margin:0 0 2mm}h2{font-size:12pt;margin:7mm 0 2mm;break-after:avoid}
 .meta,.ai{color:#666;font-size:9pt;margin:0 0 1mm}ul{margin:0;padding-inline-start:5mm}li{margin:0 0 1.5mm}li.done{text-decoration:line-through}
@@ -162,7 +165,7 @@ function asDocx(o: RecordingExportInput): Uint8Array {
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const style = (id: string, name: string, size: number, before: number) =>
     `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="${before}" w:after="80"/></w:pPr><w:rPr><w:b/><w:sz w:val="${size}"/><w:szCs w:val="${size}"/></w:rPr></w:style>`;
-  const marked = byModel(o);
+  const marked = generated(o);
   const files: Record<string, string> = {
     "[Content_Types].xml": `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>${marked ? '<Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/>' : ""}</Types>`,
     "_rels/.rels": `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>${marked ? '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/>' : ""}</Relationships>`,

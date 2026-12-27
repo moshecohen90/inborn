@@ -18,7 +18,7 @@ export interface AskSource {
   when: string;
   lines: readonly TranscriptLine[];
   /** Its notes, each with the lines it stands on. */
-  notes?: { summary: string; items: readonly Pick<NoteItem, "kind" | "lines">[] };
+  notes?: { items: readonly Pick<NoteItem, "kind" | "lines">[] };
   /** A letter or document rather than a recording. */
   paper?: boolean;
 }
@@ -98,7 +98,7 @@ export function askPlan(question: string, sources: readonly AskSource[], languag
     if (l.recordingId !== current) {
       current = l.recordingId;
       const s = sources.find((x) => x.recordingId === current)!;
-      blocks.push(`\n${s.paper ? "Document" : "Recording"} "${s.title}", ${s.when}:${sources.length === 1 && s.notes?.summary ? `\nIn short: ${s.notes.summary}` : ""}`);
+      blocks.push(`\n${s.paper ? "Document" : "Recording"} "${s.title}", ${s.when}:`);
     }
     blocks.push(`[${i + 1}] ${l.text}`);
   }

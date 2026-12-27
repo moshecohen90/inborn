@@ -1,6 +1,5 @@
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { finalMessages } from "../src/recordings/notes";
 import {
   allowance,
   appendLines,
@@ -19,19 +18,23 @@ import {
   mergeItems,
   PAGE_MS,
   pageAt,
+  paperItems,
   paperLines,
   paperParagraphs,
   paperText,
+  paperTitle,
   paragraphs,
-  partMessages,
   planNotes,
   readAnswer,
   readJson,
   readPart,
   sourceLines,
+  titleMessages,
   unloop,
   writeNotes,
+  writePaperNotes,
   type ExportWords,
+  type NotesPart,
   type TranscriptLine,
 } from "../src";
 import { documentXmlToText } from "../src/rag/extract/docx";
@@ -162,10 +165,9 @@ describe("transcript lines", () => {
   });
 
   it("hears the end of a very long conversation as well as its beginning", () => {
-    const parts = Array.from({ length: 60 }, (_, i) => ({ summary: `Chapter ${i + 1} ${"was about the lease and the repairs ".repeat(12)}`, items: [{ kind: "task" as const, text: "Call.", lines: [1] }] }));
-    const body = finalMessages(parts, "en")[1]!.content as string;
-    for (const i of [1, 30, 60]) expect(body).toContain(`Part ${i}: Chapter ${i} was about`);
-    expect(estimateRagTokens(body)).toBeLessThan(3400);
+    const body = titleMessages(Array.from({ length: 170 }, (_, i) => `Chapter ${i + 1} about the lease and the repairs of the house`), "en")[1]!.content;
+    for (const i of [1, 85, 169]) expect(body).toContain(`- Chapter ${i} about`);
+    expect(estimateRagTokens(body)).toBeLessThan(1200);
   });
 
   it("numbers on from the stored lines and stops a line that repeats itself", () => {
@@ -191,7 +193,7 @@ describe("notes", () => {
   it("keeps the line a task was said in, repairs a wrong line, and drops what nobody said", () => {
     const part = readPart(
       JSON.stringify({
-        summary: "Blood pressure is still high.",
+        topic: "Blood pressure",
         items: [
           { kind: "task", text: "Book a blood test before the next visit.", line: 6 },
           { kind: "date", text: "Next visit on Thursday the 14th at 9:30.", line: 1 },
@@ -224,7 +226,7 @@ describe("notes", () => {
     expect(sourceLines("재시험은 12 월 5 일 저녁에 있습니다", 2, talk(["안녕하세요.", "반갑습니다."]))).toEqual([]);
   });
 
-  const told = (text: string, line: number, lines: TranscriptLine[]) => readPart(JSON.stringify({ summary: "", items: [{ kind: "date", text, line }] }), lines).items[0];
+  const told = (text: string, line: number, lines: TranscriptLine[]) => readPart(JSON.stringify({ topic: "", items: [{ kind: "date", text, line }] }), lines).items[0];
 
   it("shows the line that carries a number the cited one does not, and marks a number that stands nowhere", () => {
     const letter = talk(["Meadow Power, December 3, 2026.", "Your bill is $184.60.", "Please pay it soon.", "The money goes to our bank.", "A plan is possible.", "Ask for the plan before December 14.", "We close at five."]);
@@ -252,18 +254,18 @@ describe("notes", () => {
   });
 
   it("takes the mark off a note that another part of the talk bears out", () => {
-    const item = (lines: number[], more = {}) => ({ summary: "", items: [{ kind: "task" as const, text: "Pay 900 euros for the boiler.", lines, ...more }] });
-    expect(mergeItems([item([4], { check: true }), item([90])], 600_000)).toEqual([{ kind: "task", text: "Pay 900 euros for the boiler.", lines: [4, 90] }]);
-    expect(mergeItems([item([4]), item([90], { check: true })], 600_000)[0]!.check).toBeUndefined();
+    const item = (lines: number[], more = {}) => ({ topic: "", items: [{ kind: "task" as const, text: "Pay 900 euros for the boiler.", lines, ...more }] });
+    expect(mergeItems([item([4], { check: true }), item([90])])).toEqual([{ kind: "task", text: "Pay 900 euros for the boiler.", lines: [4, 90] }]);
+    expect(mergeItems([item([4]), item([90], { check: true })])[0]!.check).toBeUndefined();
   });
 
   it("drops an item that is only a line number", () => {
-    const part = readPart(JSON.stringify({ summary: "", items: [{ kind: "task", text: "324", line: 6 }, { kind: "task", text: "Book a blood test.", line: 6 }] }), visit);
+    const part = readPart(JSON.stringify({ topic: "", items: [{ kind: "task", text: "324", line: 6 }, { kind: "task", text: "Book a blood test.", line: 6 }] }), visit);
     expect(part.items.map((i) => i.text)).toEqual(["Book a blood test."]);
   });
 
   it("reads a reply cut off by its token cap", () => {
-    const cut = '{"summary":"High pressure.","items":[{"kind":"task","text":"Stop the old tablets","line":5},{"kind":"task","text":"Book a bl';
+    const cut = '{"topic":"High pressure","items":[{"kind":"task","text":"Stop the old tablets","line":5},{"kind":"task","text":"Book a bl';
     expect(readPart(cut, visit).items).toEqual([{ kind: "task", text: "Stop the old tablets", lines: [5] }]);
     expect(readJson("I cannot do that")).toBeNull();
   });
@@ -279,16 +281,15 @@ describe("notes", () => {
   it("joins the same task noted in two parts and keeps the order it was said in", () => {
     const items = mergeItems(
       [
-        { summary: "", items: [{ kind: "task", text: "Send the drawings to Anna.", lines: [40] }] },
+        { topic: "", items: [{ kind: "task", text: "Send the drawings to Anna.", lines: [40] }] },
         {
-          summary: "",
+          topic: "",
           items: [
             { kind: "task", text: "Send the drawings to Anna", lines: [90] },
             { kind: "date", text: "Delivery on 3 May.", lines: [12] },
           ],
         },
       ],
-      600_000,
     );
     expect(items).toEqual([
       { kind: "date", text: "Delivery on 3 May.", lines: [12] },
@@ -311,18 +312,18 @@ describe("notes", () => {
   });
 
   it("keeps two statements apart that differ in an amount or in a not", () => {
-    const part = (...texts: string[]) => ({ summary: "", items: texts.map((text, i) => ({ kind: "point" as const, text, lines: [i + 1] })) });
+    const part = (...texts: string[]) => ({ topic: "", items: texts.map((text, i) => ({ kind: "point" as const, text, lines: [i + 1] })) });
     const texts = ["She takes five milligrams in the evening.", "She takes nine milligrams in the evening.", "The patient is allergic to penicillin.", "The patient is not allergic to penicillin."];
-    expect(mergeItems([part(...texts)], 60_000, "talk", "en").map((i) => i.text)).toEqual(texts);
-    expect(mergeItems([part(texts[0]!), part("In the evening she takes five milligrams.")], 60_000, "talk", "en")).toHaveLength(1);
-    expect(mergeItems([part("Raise losartan from 50 to 100 mg."), part("Raise losartan from 100 to 50 mg.")], 60_000, "talk", "en")).toHaveLength(2);
-    expect(mergeItems([part("Take 1.250 mg of digoxin."), part("Take 1250 mg of digoxin.")], 60_000, "talk", "en")).toHaveLength(2);
-    expect(mergeItems([part("The tenant owes the landlord a rent of 1.250 euros since May."), part("The tenant owes the landlord a rent of 1250 euros since May.")], 60_000, "talk", "en")).toHaveLength(1);
+    expect(mergeItems([part(...texts)], "en").map((i) => i.text)).toEqual(texts);
+    expect(mergeItems([part(texts[0]!), part("In the evening she takes five milligrams.")], "en")).toHaveLength(1);
+    expect(mergeItems([part("Raise losartan from 50 to 100 mg."), part("Raise losartan from 100 to 50 mg.")], "en")).toHaveLength(2);
+    expect(mergeItems([part("Take 1.250 mg of digoxin."), part("Take 1250 mg of digoxin.")], "en")).toHaveLength(2);
+    expect(mergeItems([part("The tenant owes the landlord a rent of 1.250 euros since May."), part("The tenant owes the landlord a rent of 1250 euros since May.")], "en")).toHaveLength(1);
   });
 
   it("marks a note that turns its line round", () => {
     const lines = talk(["The tenant did not sign the new contract."]);
-    const read = (text: string) => readPart(JSON.stringify({ summary: "", items: [{ kind: "point", text, line: 1 }] }), lines, "en").items[0];
+    const read = (text: string) => readPart(JSON.stringify({ topic: "", items: [{ kind: "point", text, line: 1 }] }), lines, "en").items[0];
     expect(read("The tenant signed the new contract.")).toMatchObject({ lines: [1], check: true });
     expect(read("The tenant did not sign the contract.")).not.toHaveProperty("check");
   });
@@ -334,29 +335,31 @@ describe("notes", () => {
     const saved: number[] = [];
     const notes = await writeNotes(long, {
       language: "en",
-      durationMs: 2_500_000,
-      done: [{ summary: "First part.", items: [] }],
-      onPart: (p) => void saved.push(p.length),
+      done: [{ topic: "The garden", items: [] }],
+      onPart: (p, steps) => {
+        saved.push(p.length);
+        expect(steps).toBe(total + 1);
+      },
       complete: async (_m, schema) => {
         asked++;
-        return "items" in (schema.properties as object) ? '{"summary":"The garden wall.","items":[]}' : '{"title":"\\"the garden wall\\"","summary":"They spoke about the wall."}';
+        return "items" in (schema.properties as object) ? '{"topic":"The garden wall","items":[]}' : '{"title":"\\"the garden wall\\""}';
       },
     });
     expect(asked).toBe(total);
     expect(saved.at(-1)).toBe(total);
-    expect(notes).toEqual({ title: "The garden wall", summary: "They spoke about the wall.", items: [] });
+    expect(notes).toEqual({ title: "The garden wall", items: [] });
   });
 
   it("writes nothing when stopped or when the model gives nothing usable", async () => {
     const stop = new AbortController();
     stop.abort();
-    const o = { language: null, durationMs: 1000, complete: async () => "sorry" };
+    const o = { language: null, complete: async () => "sorry" };
     expect(await writeNotes(visit, { ...o, signal: stop.signal })).toBeNull();
     expect(await writeNotes(visit, o)).toBeNull();
     expect(await writeNotes([], o)).toBeNull();
   });
   it("name the lines whose numbers they passed over, each number once and however it is written", () => {
-    const said = (...items: string[]) => ({ summary: "A visit about blood pressure.", items: items.map((text) => ({ text })) });
+    const said = (...items: string[]) => ({ items: items.map((text) => ({ text })) });
     const lines = talk(["We lower it to 10 mg.", "The test is on 14 January at 9:30.", "Again: the 14 January.", "See you soon."]);
     expect(leftOut(lines, said("The dose is now 10 mg."))).toEqual([lines[1]]);
     expect(leftOut(talk(["They offer 4,200 dollars.", "１０ mg a day."]), said("The offer is 4200 dollars.", "10 mg a day."))).toEqual([]);
@@ -399,47 +402,83 @@ describe("a paper", () => {
     expect(shown[3]!.lines).toHaveLength(3);
   });
 
-  it("is read in parts half as long, and the last request holds however many there are", async () => {
-    const long = talk(Array.from({ length: 1500 }, (_, i) => `Clause ${i}: the tenant pays the repair of the garden wall within thirty days.`));
-    let asked = 0;
-    let last = "";
-    await writeNotes(long, {
-      language: "en",
-      source: "paper",
-      durationMs: 5000,
+  const sorted = (lines: TranscriptLine[], reply: (user: string) => string, asked: string[] = []) =>
+    writePaperNotes(lines, {
       complete: async (m) => {
-        asked++;
-        last = m[1]!.content;
-        return JSON.stringify({ summary: `This part, number ${asked}, is about the repair of the garden wall and who pays for it.`, items: [{ kind: "task", text: "Pay the repair of the garden wall within thirty days.", line: 1 }] });
+        asked.push(m[1]!.content);
+        return reply(m[1]!.content);
       },
     });
-    const parts = asked - 1;
-    expect(parts).toBeGreaterThan(1.8 * planNotes(long).parts.length);
-    expect(estimateRagTokens(last)).toBeLessThan(3200);
-    expect(last).toContain(`number ${parts},`);
+
+  it("has its own sentences as notes: the model names lines, and every one of them is kept", async () => {
+    const lines = paperLines(letter);
+    const pay = lines.find((l) => l.text.includes("15 January"))!;
+    const asked: string[] = [];
+    const notes = (await sorted(lines, () => JSON.stringify({ tasks: [pay.no], dates: [pay.no, 99], decisions: [] }), asked))!;
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain(`${pay.no}| ${pay.text}`);
+    expect(notes.items.every((i) => i.text === "")).toBe(true);
+    const shown = paperItems(notes.items, lines);
+    expect(shown.filter((i) => i.kind === "task").map((i) => i.text)).toEqual([pay.text]);
+    expect(shown.filter((i) => i.kind !== "task").map((i) => i.kind)).toEqual(["point", "point", "point", "point", "point"]);
+    expect(shown.map((i) => i.text)).toEqual(lines.slice(3).map((l) => l.text));
+    const corrected = lines.map((l) => (l === pay ? { ...l, text: "Pay by 16 January." } : l));
+    expect(paperItems(notes.items, corrected).find((i) => i.kind === "task")!.text).toBe("Pay by 16 January.");
   });
 
-  it("is explained as a letter, not as a talk", () => {
-    const [system, user] = partMessages(paperLines(letter), "en", "paper");
-    expect(system!.content).toContain("letter or document");
-    expect(system!.content).not.toContain("recorded");
-    expect(user!.content).toMatch(/^Document:\n1\| /);
+  it("keeps a list with the words that open it, and leaves letterhead, headings and the closing name out", async () => {
+    const lines = paperLines(["Muebles del Centro, S.A.\n\nPurchase agreement\n\n1. Payment\n\nThe price is paid in two parts:\n\n- 4,000 euros on signing\n\n- 6,000 euros on delivery\n\n2. Keys\n\nThe seller keeps the keys until then.\n\nAna Ruiz"]);
+    const notes = (await sorted(lines, () => '{"tasks":[],"dates":[],"decisions":[]}'))!;
+    expect(notes.title).toBe("Purchase agreement");
+    expect(paperItems(notes.items, lines).map((i) => i.text)).toEqual(["The price is paid in two parts: 4,000 euros on signing; 6,000 euros on delivery", "The seller keeps the keys until then."]);
+  });
+
+  it("keeps every row of a numbered list", async () => {
+    const lines = paperLines(["Dear Ms Bell,\n\nPlease bring to the meeting:\n\n1. Passport\n\n2. Bank statement\n\n3. Signed lease\n\nWe look forward to seeing you."]);
+    const notes = (await sorted(lines, () => '{"tasks":[],"dates":[],"decisions":[]}'))!;
+    expect(paperItems(notes.items, lines).map((i) => i.text)).toContain("Please bring to the meeting: 1. Passport; 2. Bank statement; 3. Signed lease");
+  });
+
+  it("is titled by its subject or its heading, never by a clause or the closing name, and keeps the title it has when it names none", () => {
+    const title = (page: string) => paperTitle(paperLines([page]));
+    expect(title("Hill & Partners\n\n18 Mill Lane\n\nDear Ms Bell,\n\nRe: Deposit for Mill Lane\n\nWe hold the deposit.")).toBe("Deposit for Mill Lane");
+    expect(title("NOTICE OF RENT INCREASE\n\nDear Ms Bell,\n\nThe rent goes up on 1 May as agreed.")).toBe("NOTICE OF RENT INCREASE");
+    expect(title("Nordlicht GmbH\n\n3. Mahnung\n\nBitte zahlen Sie den offenen Betrag bis Freitag.")).toBe("3. Mahnung");
+    expect(title("Dear Ms Bell,\n\nThe rent goes up on 1 May as agreed.\n\nTom Hill")).toBe("");
+  });
+
+  it("goes on where it stopped, part by part, and has no notes when a reply cannot be read", async () => {
+    const lines = talk(Array.from({ length: 200 }, (_, i) => `Clause ${i + 1}: the tenant pays the repair of the garden wall within thirty days.`));
+    const asked: string[] = [];
+    const all = (await sorted(lines, () => '{"tasks":[],"dates":[],"decisions":[]}', asked))!;
+    expect(asked.length).toBeGreaterThan(5);
+    expect(all.items.map((i) => i.lines)).toEqual(lines.map((l) => [l.no]));
+    let kept: readonly NotesPart[] = [];
+    let calls = 0;
+    const complete = async () => (++calls > 2 ? "no" : '{"tasks":[],"dates":[],"decisions":[]}');
+    expect(await writePaperNotes(lines, { complete, onPart: (read) => void (kept = [...read]) })).toBeNull();
+    expect(kept).toHaveLength(2);
+    calls = -1000;
+    const rest = (await writePaperNotes(lines, { complete, done: kept }))!;
+    expect(calls).toBe(-1000 + asked.length - 2);
+    expect(rest.items).toEqual(all.items);
   });
 
   it("is exported with pages where a recording has minutes", () => {
     const lines = paperLines(letter);
     const due = lines.find((l) => l.text.includes("15 January"))!;
-    const words: ExportWords = { summary: "What it says", tasks: "What it wants from you", decisions: "Decided", dates: "By when", points: "Worth knowing", transcript: "The text", aiNotice: "Written by AI.", page: (n) => `p. ${n}` };
+    const words: ExportWords = { tasks: "To do", decisions: "Decided", dates: "By when", points: "The rest", transcript: "The text", aiNotice: "Sorted by AI.", page: (n) => `p. ${n}` };
     const file = exportRecording(
       {
         recording: { title: "Power bill", createdAt: Date.UTC(2026, 11, 24, 9), durationMs: 2 * PAGE_MS, origin: "paper", language: "en" },
-        notes: { summary: "A yearly power bill.", items: [{ id: "a", kind: "task", text: "Pay 312.40 euros by 15 January.", lines: [due.no] }] },
+        notes: { items: [{ id: "a", kind: "task", text: due.text, lines: [due.no] }, { id: "b", kind: "point", text: lines[3]!.text, lines: [lines[3]!.no] }] },
         lines,
         words,
       },
       "text",
     );
-    expect(file.body).toContain("- Pay 312.40 euros by 15 January. (p. 1)");
+    expect(file.body).toContain(`- ${due.text} (p. 1)`);
+    expect(file.body).not.toContain("The rest");
     expect(file.body).toContain("p. 2\nYour meter was read on 2 December.");
     expect(file.body).not.toContain("0:0");
   });
@@ -543,10 +582,10 @@ describe("the free part", () => {
 });
 
 describe("exports", () => {
-  const words: ExportWords = { summary: "Summary", tasks: "Next steps", decisions: "Decisions", dates: "Dates", points: "Good to know", transcript: "Transcript", aiNotice: "Summary written by AI on this phone. Check it before use.", page: (n) => `p. ${n}` };
+  const words: ExportWords = { tasks: "Next steps", decisions: "Decisions", dates: "Dates", points: "Good to know", transcript: "Transcript", aiNotice: "Notes written by AI on this phone. Check it before use.", page: (n) => `p. ${n}` };
   const input = {
     recording: { title: "Doctor <visit> & tests", createdAt: new Date(2026, 4, 2, 9, 30).getTime(), durationMs: 40_000, origin: "mic" as const, language: "en" },
-    notes: { summary: "Blood pressure is still high.", items: [{ id: "1", kind: "task" as const, text: "Book a blood test.", lines: [6], done: true }] },
+    notes: { items: [{ id: "1", kind: "task" as const, text: "Book a blood test.", lines: [6], done: true }] },
     lines: visit,
     words,
   };
@@ -609,6 +648,10 @@ describe("exports", () => {
     expect(exportRecording(input, "html").body).toContain("digitalsourcetype/trainedAlgorithmicMedia");
     expect(parts({ ...note, form })["docProps/custom.xml"]).toBeUndefined();
     expect(exportRecording(note, "html").body).not.toContain("digitalsourcetype");
+    const paper = { ...input, recording: { ...input.recording, origin: "paper" as const } };
+    expect(exportRecording(paper, "html").body).toContain(words.aiNotice);
+    expect(exportRecording(paper, "html").body).not.toContain("digitalsourcetype");
+    expect(parts(paper)["docProps/custom.xml"]).toBeUndefined();
   });
 
   it("keeps a paragraph that was asked for inside a line, in every kind of file", () => {

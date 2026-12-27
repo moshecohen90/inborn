@@ -74,7 +74,6 @@ export interface NoteItem {
 
 export interface RecordingNotes {
   recordingId: string;
-  summary: string;
   items: NoteItem[];
   modelId: string;
   createdAt: number;

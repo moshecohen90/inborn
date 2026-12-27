@@ -155,7 +155,7 @@ describe("a question about a long recording", () => {
     notes,
   });
   it("reads the lines its notes stand on when the words do not match", () => {
-    const notes = { summary: "A meeting.", items: [{ kind: "task", lines: [300] }] } as AskSource["notes"];
+    const notes = { items: [{ kind: "task", lines: [300] }] } as AskSource["notes"];
     const refs = askPlan("What do I have to do now?", [source(notes)], "en")!.refs;
     expect(refs.some((l) => l.no === 300)).toBe(true);
   });

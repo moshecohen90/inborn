@@ -11,6 +11,7 @@ import {
   learnable,
   newId,
   PAGE_MS,
+  paperItems,
   paperLines,
   placeByName,
   placeDictation,
@@ -18,6 +19,7 @@ import {
   titleFrom,
   withWord,
   worthLearning,
+  writePaperNotes,
   writeNotes,
   writeTalkForm,
   writtenLimit,
@@ -30,6 +32,7 @@ import {
   type NewRecording,
   type NoteItem,
   type NotesDraft,
+  type NotesPart,
   type Recording,
   type RecordingForm,
   type RecordingHit,
@@ -547,7 +550,14 @@ export class RecordingsService {
     const [heard, notes, draft, forms, papers] = await Promise.all([s.lines(id), s.notes(id), s.draft(id), s.forms(id), s.papers(id)]);
     const r = this.state.recordings.find((x) => x.id === id);
     const lines = r && isDictated(r) ? onPaper(heard, r.language) : heard;
-    return { lines, notes: notes && { ...notes, items: notes.items.filter((i) => !i.gone) }, draft, forms: forms.map((f) => readForm(f, lines, r?.language ?? null)), papers };
+    const said = <I extends NoteItem | NotesPart["items"][number]>(items: readonly I[]): I[] => (r && isPaper(r) ? paperItems(items, lines) : [...items]);
+    return {
+      lines,
+      notes: notes && { ...notes, items: said(notes.items.filter((i) => !i.gone)) },
+      draft: draft && { ...draft, parts: draft.parts.map((p) => ({ ...p, items: said(p.items) })) },
+      forms: forms.map((f) => readForm(f, lines, r?.language ?? null)),
+      papers,
+    };
   }
 
   path = (file: string): string => this.d.files.path(file);
@@ -559,7 +569,7 @@ export class RecordingsService {
       if (!ids.includes(r.id)) continue;
       const { lines: all, notes } = await this.read(r.id);
       const lines = isDictated(r) ? all.filter((l) => l.clean).map((l) => ({ ...l, text: l.clean!.replace(/\n/g, " ") })) : all;
-      if (lines.length) out.push({ recordingId: r.id, title: r.title, when: this.d.dateTitle(r.createdAt), lines, paper: isPaper(r), notes: notes ? { summary: notes.summary, items: notes.items } : undefined });
+      if (lines.length) out.push({ recordingId: r.id, title: r.title, when: this.d.dateTitle(r.createdAt), lines, paper: isPaper(r), notes: notes ? { items: notes.items } : undefined });
     }
     return out;
   }
@@ -579,7 +589,8 @@ export class RecordingsService {
     /* Only a dictation keeps what was heard beside the correction. */
     const old = r.origin === "dictation" ? onPaper(await this.d.store.lines(id), r.language).find((l) => l.no === no) : undefined;
     await this.d.store.editLine(id, no, said, isDictated(r) ? "clean" : "text", this.d.now?.() ?? Date.now());
-    if (isDictated(r)) this.edited();
+    /* Their documents and notes read the lines themselves; what a model wrote about a talk is written again. */
+    if (isDictated(r) || isPaper(r)) this.edited();
     else await this.startOver(id);
     for (const pair of old ? learnable(old.clean!, said, r.language) : []) {
       if (this.once.has(pair.heard) || this.state.learned.some((w) => w.heard === pair.heard && w.meant === pair.meant)) continue;
@@ -1062,18 +1073,15 @@ export class RecordingsService {
     const coveredMs = r.transcribedMs;
     const already = draft?.coveredMs === coveredMs ? draft.parts : [];
     const startedAt = Date.now();
-    const written = await writeNotes(lines, {
+    const written = await (isPaper(r) ? writePaperNotes : writeNotes)(lines, {
       complete: this.completeFor(job, r.language),
       language: r.language,
-      durationMs: r.durationMs,
-      source: isPaper(r) ? "paper" : "talk",
       done: already,
-      onPart: async (parts, total) => {
+      onPart: async (parts, steps) => {
         await this.d.store.putDraft(id, { parts: [...parts], coveredMs });
         this.keepAwake();
-        /* One more step than parts: the short summary at the end. */
         const perPart = (Date.now() - startedAt) / Math.max(1, parts.length - already.length);
-        this.set({ work: { id, step: "notes", share: parts.length / (total + 1), slow: perPart * (total + 1 - parts.length) > SLOW_MS } });
+        this.set({ work: { id, step: "notes", share: parts.length / steps, slow: perPart * (steps - parts.length) > SLOW_MS } });
       },
       signal: job.ac.signal,
     });
@@ -1083,7 +1091,6 @@ export class RecordingsService {
     const old = await this.d.store.notes(id);
     await this.d.store.putNotes({
       recordingId: id,
-      summary: written.summary,
       items: carryOver(old?.items ?? [], written.items.map((i) => ({ ...i, id: newId() }))),
       modelId,
       createdAt: this.d.now?.() ?? Date.now(),

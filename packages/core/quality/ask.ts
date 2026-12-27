@@ -19,7 +19,7 @@ interface Case {
 interface Cases {
   language: string;
   /** `must` holds the facts of a right answer, "a|b" for either; none at all when the source does not say. */
-  sources: { id: string; paper: boolean; title: string; when: string; summary?: string; lines: string[]; ask: Case[] }[];
+  sources: { id: string; paper: boolean; title: string; when: string; lines: string[]; ask: Case[] }[];
 }
 
 const arg = (name: string, fallback: string) => {
@@ -55,7 +55,6 @@ for (const lang of arg("langs", "en").split(",")) {
     const source: AskSource = {
       recordingId: s.id, title: s.title, when: s.when, paper: s.paper,
       lines: s.lines.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4500, text })),
-      ...(s.summary ? { notes: { summary: s.summary, items: [] } } : {}),
     };
     for (const mode of modes)
       for (const seed of seeds) {

@@ -244,7 +244,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
   };
 }
 
-const NOTES = JSON.stringify({ title: "Boiler visit", summary: "The boiler was discussed.", items: [{ kind: "task", text: "Call the plumber", source: 1 }], tasks: [], decisions: [], facts: [], questions: [] });
+const NOTES = JSON.stringify({ topic: "Boiler visit", items: [{ kind: "task", text: "Call the plumber", source: 1 }], tasks: [], decisions: [], facts: [], questions: [] });
 
 describe("RecordingsService", () => {
   it("records, writes while the microphone is open, then notes, then keeps only the small file", async () => {
@@ -441,13 +441,11 @@ describe("RecordingsService", () => {
         if (w?.step === "notes" && w.share > 0) seen.push(w.slow);
       });
       p.world.model = "writer";
-      p.world.answer = async () => NOTES;
+      p.world.answer = async () => JSON.stringify({ tasks: [], dates: [], decisions: [] });
       let at = 0;
       const clock = vi.spyOn(Date, "now").mockImplementation(() => (at += msPerLook));
       try {
-        await p.service.start();
-        p.speak(60_000);
-        await p.service.stop();
+        await p.service.addPaper([{ kind: "file", name: "lease.txt", uri: "file:///tmp/lease.txt", pages: [Array.from({ length: 60 }, (_, i) => `Clause ${i + 1} says what the tenant has to do.`).join("\n\n")] }], "en");
         await p.quiet();
       } finally {
         clock.mockRestore();
@@ -513,20 +511,21 @@ describe("RecordingsService", () => {
   it("keeps a letter as an item, and writes its notes again when a page is added", async () => {
     const p = phone({ tier: "free" });
     await p.up();
-    p.world.answer = async () => JSON.stringify({ title: "Water bill reminder", summary: "The water company asks for payment.", items: [{ kind: "task", text: "Pay 84.20 by 3 March", line: 2 }] });
-    const id = await p.service.addPaper([{ kind: "photo", name: "Page 1", uri: "file:///tmp/one.JPG?x=1", pages: ["Dear customer,\n\nPlease pay 84.20 by 3 March."] }], "en");
+    p.world.answer = async () => JSON.stringify({ tasks: [3], dates: [3], decisions: [] });
+    const id = await p.service.addPaper([{ kind: "photo", name: "Page 1", uri: "file:///tmp/one.JPG?x=1", pages: ["Dear customer,\n\nWater bill reminder\n\nPlease pay 84.20 by 3 March."] }], "en");
     await p.quiet();
     expect(p.store.rows.get(id)).toMatchObject({ origin: "paper", audio: null, stage: "ready", title: "Water bill reminder", durationMs: 5000, transcribedMs: 5000, sizeBytes: 7 });
-    expect(p.world.asked[0]).toContain("You explain a letter");
-    expect(p.store.written.get(id)!.items).toMatchObject([{ kind: "task", lines: [2] }]);
+    expect(p.world.asked[0]).toContain("You read a letter or document");
+    expect(p.store.written.get(id)!.items).toMatchObject([{ kind: "task", text: "", lines: [3] }]);
+    expect((await p.service.read(id)).notes!.items[0]!.text).toBe("Please pay 84.20 by 3 March.");
     await p.service.addPages(id, [{ kind: "photo", name: "Page 2", uri: "file:///tmp/two.jpg", pages: ["A late payment costs 5.00 more."] }]);
     await vi.waitFor(() => expect(p.store.written.get(id)!.coveredMs).toBe(10_000));
-    expect(p.store.text.get(id)!.map((l) => [l.no, l.startMs])).toEqual([[1, 0], [2, 1], [3, 5000]]);
+    expect(p.store.text.get(id)!.map((l) => [l.no, l.startMs])).toEqual([[1, 0], [2, 1], [3, 2], [4, 5000]]);
     const { papers } = await p.service.read(id);
     expect(papers.map((x) => [x.name, x.file.split(".")[1]])).toEqual([["Page 1", "jpg"], ["Page 2", "jpg"]]);
     expect(papers.map((x) => [x.firstPage, x.pages])).toEqual([[1, 1], [2, 1]]);
     await p.service.rewrite(id, "de");
-    expect(p.store.text.get(id)).toHaveLength(3);
+    expect(p.store.text.get(id)).toHaveLength(4);
     await p.service.remove(id);
     expect([...p.disk.keys()]).toEqual([]);
   });
@@ -553,17 +552,20 @@ describe("RecordingsService", () => {
   it("puts what the writer wrote into the reader's characters and closes up its numbers", async () => {
     const p = phone();
     await p.up();
-    p.world.answer = async () => JSON.stringify({ title: "租约争议", summary: "押金 36,000 元。", items: [{ kind: "date", text: "租約在 9 月 30 日結束", lines: [1] }] });
-    const id = await p.service.addPaper([{ kind: "photo", name: "IMG_1.jpg", uri: "file:///tmp/1.jpg", pages: ["租約在9月30日結束。押金36,000元。"] }], "zh");
+    p.world.answer = async () => JSON.stringify({ topic: "租约争议", items: [{ kind: "date", text: "租约在 9 月 30 日結束", line: 1 }] });
+    p.world.speaks = "zh";
+    p.world.says = ["租約在9月30日結束。押金36,000元。"];
+    p.disk.set("content://lease", 40_000);
+    const id = (await p.service.importAudio("content://lease", "IMG_1.m4a"))!;
     await p.quiet();
     expect(p.store.rows.get(id)!.title).toBe("租約争議");
-    expect(p.store.written.get(id)!.summary).toBe("押金36,000元。");
+    expect(p.store.written.get(id)!.items[0]!.text).toBe("租約在9月30日結束");
   });
 
   it("reads a thick document in, and writes its notes only when somebody asks", async () => {
     const p = phone();
     await p.up();
-    p.world.answer = async () => JSON.stringify({ title: "Something else", summary: "S.", items: [] });
+    p.world.answer = async () => JSON.stringify({ tasks: [1], dates: [], decisions: [] });
     const pages = Array.from({ length: 21 }, (_, i) => `Clause ${i + 1} says what the tenant has to do.`);
     const id = await p.service.addPaper([{ kind: "file", name: "Harbour lease.docx", uri: "file:///tmp/a.docx", pages }], "en", "Harbour lease.docx");
     await p.quiet();
@@ -724,7 +726,7 @@ describe("RecordingsService", () => {
   it("shows the old notes until the new ones are there, with the ticks and what was taken out", async () => {
     const p = phone();
     await p.up();
-    const answer = JSON.stringify({ title: "Two things", summary: "S.", items: [{ kind: "task", text: "One sentence was said", line: 1 }, { kind: "task", text: "Another sentence was said", line: 2 }] });
+    const answer = JSON.stringify({ topic: "Two things", items: [{ kind: "task", text: "One sentence was said", line: 1 }, { kind: "task", text: "Another sentence was said", line: 2 }] });
     p.world.answer = async () => answer;
     p.disk.set("content://a", 40_000);
     const id = await p.service.importAudio("content://a", "a.mp3");
@@ -749,7 +751,7 @@ describe("RecordingsService", () => {
     const p = phone();
     await p.up();
     p.world.says = ["The boiler is old.", "It comes on Monday."];
-    p.world.answer = async () => JSON.stringify({ title: "Boiler", summary: "S.", items: [{ kind: "point", text: "The boiler is old", line: 1 }, { kind: "date", text: "It comes on Monday the 14th", line: 2 }] });
+    p.world.answer = async () => JSON.stringify({ topic: "Boiler", items: [{ kind: "point", text: "The boiler is old", line: 1 }, { kind: "date", text: "It comes on Monday the 14th", line: 2 }] });
     p.disk.set("content://a", 40_000);
     const id = await p.service.importAudio("content://a", "a.mp3");
     await p.quiet();
@@ -837,7 +839,7 @@ describe("RecordingsService", () => {
     await p.quiet();
     expect(p.store.text.get(id)![0]).toMatchObject({ text: "The tenant pays 955 a month." });
     expect(p.store.text.get(id)![0]!.clean).toBeUndefined();
-    expect(p.store.written.get(id)!.summary).toBe("The boiler was discussed.");
+    expect(p.store.written.has(id)).toBe(true);
   });
 
   it("cleans a file named a dictation while it is still being heard", async () => {
@@ -1054,7 +1056,7 @@ describe("RecordingsService", () => {
   it("keeps what the user corrects, ticks and removes", async () => {
     const p = phone();
     await p.up();
-    p.world.answer = async () => JSON.stringify({ title: "Two things", summary: "S.", items: [{ kind: "point", text: "One sentence was said", line: 1 }, { kind: "task", text: "Another sentence was said", line: 2 }] });
+    p.world.answer = async () => JSON.stringify({ topic: "Two things", items: [{ kind: "point", text: "One sentence was said", line: 1 }, { kind: "task", text: "Another sentence was said", line: 2 }] });
     p.disk.set("content://a", 40_000);
     const id = await p.service.importAudio("content://a", "a.mp3");
     await p.quiet();

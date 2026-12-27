@@ -41,7 +41,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
   const { failed, save, forget } = useSaving();
   const [reported, setReported] = useState<ChatMessage | null>(null);
   const { id, title } = row;
-  const made = form ? { ...form, summary: "" } : isDictated(row) ? null : (written?.notes ?? null);
+  const made = form ?? (isDictated(row) ? null : (written?.notes ?? null));
   const paper = isPaper(row);
   const close = () => {
     onClose();
@@ -58,7 +58,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
     if (!made?.modelId) return;
     close();
     const { modelId, createdAt } = made;
-    const content = [made.summary, ...made.items.map((i) => `- ${i.text}`)].filter(Boolean).join("\n");
+    const content = made.items.map((i) => `- ${i.text}`).join("\n");
     afterSheetClose(() => setReported({ id, chatId: id, role: "assistant", content, modelId, createdAt }));
   };
   const saveReport = async (r: ReportInput) => void (await store.library.saveReport(r));
