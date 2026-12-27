@@ -372,6 +372,14 @@ describe("a paper", () => {
     expect(paperParagraphs(letter[1]!)).toEqual(["Your meter was read on 2 December.", "- Old reading: 40 118", "- New reading: 43 902"]);
   });
 
+  it("never runs two sums, dates or medicines of a list into one line, however short the lines around them are", () => {
+    expect(paperParagraphs("下記の金額を差し引きます。\nリビングの壁紙の張り替え 104,000円\n寝室の壁紙の張り替え 66,000円")).toEqual(["下記の金額を差し引きます。", "リビングの壁紙の張り替え 104,000円", "寝室の壁紙の張り替え 66,000円"]);
+    expect(paperParagraphs("2027년 1월 15일: 3,000만 원\n2027년 2월 28일: 2,000만 원")).toHaveLength(2);
+    expect(paperParagraphs("Cleaning of the flat £720.00\nA new kitchen blind £330.00\nPlease write to me by then")).toHaveLength(3);
+    expect(paperParagraphs("amlodipine 5 mg 하루 1회 아침, 30일\nmetformin 850 mg 하루 2회 식후, 90일")).toHaveLength(2);
+    expect(paperParagraphs("We looked at the flat on 14 October 2026\nand found that the blind of 2024\nwas worn but whole.")).toHaveLength(1);
+  });
+
   it("numbers its sentences and knows the page of each, also for a page added later", () => {
     const first = paperLines([letter[0]!]);
     const more = paperLines([letter[1]!], { pages: 1, lines: first.length });
@@ -486,12 +494,34 @@ describe("questions", () => {
   it("reads what was said around a match, in the same recording and within the budget", () => {
     const chat = (n: number) => Array.from({ length: n }, (_, i) => `We talked for a while about the garden in week ${i}.`);
     const quote = talk([...chat(300), "So, about the boiler.", "The plumber came on Monday.", "He wants nineteen hundred for it.", ...chat(300)]);
-    const plan = askPlan("What did we say about the boiler?", [{ ...source, lines: talk(chat(5)) }, { recordingId: "b", title: "House", when: "3 May", lines: quote }], "en", 1200)!;
+    const plan = askPlan("What did we say about the boiler?", [{ ...source, lines: talk(chat(5)) }, { recordingId: "b", title: "House", when: "3 May", lines: quote }], "en", { budget: 1200 })!;
     expect(plan.refs.map((r) => r.text)).toContain("He wants nineteen hundred for it.");
     expect(plan.refs.length).toBeGreaterThan(30);
     expect(plan.refs.reduce((n, l) => n + estimateRagTokens(l.text) + 6, 0)).toBeLessThanOrEqual(1200);
     const boiler = plan.refs.filter((r) => r.recordingId === "b").map((r) => r.no);
     expect(boiler).toEqual([...boiler].sort((x, y) => x - y));
+  });
+
+  it("hands on the question before with its answer, its markers on the lines as they are numbered now", () => {
+    const first = askPlan("When do I come back?", [source], "en")!;
+    const before = { question: "When do I come back?", reply: "Thursday the 14th at 9:30 [7]. After a blood test [6, 99].", refs: first.refs };
+    const only = { ...source, lines: visit.slice(4) };
+    const plan = askPlan("And at what time?", [only], "en", { before })!;
+    expect(plan.messages[1]!.content.split("\n\n").slice(1)).toEqual([
+      "The question before: When do I come back?\nIts answer: Thursday the 14th at 9:30 [3]. After a blood test [2].",
+      "Question: And at what time?\nAnswer in English.",
+    ]);
+    expect(askPlan("When do I come back?", [source], "en", { before: null })!.messages).toEqual(first.messages);
+  });
+
+  it("looks beside the last answer when a question names nothing itself", () => {
+    const chat = (n: number) => Array.from({ length: n }, (_, i) => `We talked for a while about the garden in week ${i}.`);
+    const long = { ...source, lines: talk([...chat(300), "The new boiler was agreed.", "Nineteen hundred, paid in two parts.", ...chat(300)]) };
+    const first = askPlan("Was the boiler agreed?", [long], "en")!;
+    const at = first.refs.findIndex((r) => r.text === "The new boiler was agreed.") + 1;
+    const before = { question: "Was the boiler agreed?", reply: `Yes, it was agreed [${at}].`, refs: first.refs };
+    expect(askPlan("Zanzibar?", [long], "en")).toBeNull();
+    expect(askPlan("Zanzibar?", [long], "en", { before })!.refs.map((r) => r.text)).toContain("Nineteen hundred, paid in two parts.");
   });
 });
 

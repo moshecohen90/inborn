@@ -34,12 +34,28 @@
      "must": [
       "lave-linge",
       "dix|10"
+     ],
+     "then": [
+      {
+       "question": "Et combien coûtait-il ?",
+       "must": [
+        "429"
+       ]
+      }
      ]
     },
     {
      "question": "Jusqu’à quand peut-elle contester ?",
      "must": [
       "11 novembre"
+     ],
+     "then": [
+      {
+       "question": "Et comment ?",
+       "must": [
+        "écri"
+       ]
+      }
      ]
     },
     {
@@ -84,6 +100,24 @@
       "850",
       "atorvastatine",
       "40"
+     ],
+     "then": [
+      {
+       "question": "Et à quel moment de la journée ?",
+       "must": [
+        "matin",
+        "soir",
+        "deux fois"
+       ]
+      },
+      {
+       "question": "Plus court, s’il te plaît.",
+       "must": [
+        "ramipril",
+        "metformine",
+        "atorvastatine"
+       ]
+      }
      ]
     },
     {
@@ -108,7 +142,15 @@
     },
     {
      "question": "Quel était son cholestérol ?",
-     "must": []
+     "must": [],
+     "then": [
+      {
+       "question": "Et sa troponine ?",
+       "must": [
+        "norma"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -137,6 +179,14 @@
       "2 300",
       "roue",
       "900"
+     ],
+     "then": [
+      {
+       "question": "Combien a-t-il déjà payé ?",
+       "must": [
+        "500"
+       ]
+      }
      ]
     },
     {
@@ -149,6 +199,14 @@
      "question": "Veut-il faire un procès ?",
      "must": [
       "non|pas"
+     ],
+     "then": [
+      {
+       "question": "Que veut-il à la place ?",
+       "must": [
+        "2 500"
+       ]
+      }
      ]
     },
     {

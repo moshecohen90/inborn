@@ -34,12 +34,28 @@
      "must": [
       "washing machine",
       "ten|10"
+     ],
+     "then": [
+      {
+       "question": "How much was it?",
+       "must": [
+        "429"
+       ]
+      }
      ]
     },
     {
      "question": "How long does she have to object?",
      "must": [
       "11 November"
+     ],
+     "then": [
+      {
+       "question": "And how?",
+       "must": [
+        "writ"
+       ]
+      }
      ]
     },
     {
@@ -84,6 +100,24 @@
       "850",
       "atorvastatin",
       "40"
+     ],
+     "then": [
+      {
+       "question": "And at what time of day?",
+       "must": [
+        "morning",
+        "evening",
+        "twice|two times"
+       ]
+      },
+      {
+       "question": "Shorter, please.",
+       "must": [
+        "ramipril",
+        "metformin",
+        "atorvastatin"
+       ]
+      }
      ]
     },
     {
@@ -108,7 +142,15 @@
     },
     {
      "question": "What was his cholesterol?",
-     "must": []
+     "must": [],
+     "then": [
+      {
+       "question": "And his troponin?",
+       "must": [
+        "normal"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -137,6 +179,14 @@
       "2,300",
       "wheel",
       "900"
+     ],
+     "then": [
+      {
+       "question": "How much of that has he already paid?",
+       "must": [
+        "500"
+       ]
+      }
      ]
     },
     {
@@ -149,6 +199,14 @@
      "question": "Does he want to sue?",
      "must": [
       "no|not"
+     ],
+     "then": [
+      {
+       "question": "What does he want instead?",
+       "must": [
+        "2,500"
+       ]
+      }
      ]
     },
     {

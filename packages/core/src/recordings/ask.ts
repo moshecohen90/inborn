@@ -29,6 +29,14 @@ export interface AskPlan {
   refs: AskedLine[];
 }
 
+/** The question asked just before this one, so "And how much was it?" is understood. */
+export interface AskedBefore {
+  question: string;
+  /** The answer as the model wrote it, its [n] markers in place. */
+  reply: string;
+  refs: readonly AskedLine[];
+}
+
 const ASK_TOKENS = 1600;
 
 /** The best hits and how far around each the lines may grow: a question rarely shares its words with the whole answer. */
@@ -37,6 +45,8 @@ const REACH = 60;
 /** How far the lines around a match grow before the lines of the notes join in. */
 const NEAR = 4;
 
+const keyOf = (l: AskedLine): string => `${l.recordingId} ${l.no}`;
+
 /** "battery" finds "batteries" and "VideoPlus" finds "video plus": a long word also counts by its first five letters. */
 const withStarts = (text: string): string => {
   const starts = words(text).filter((w) => /^\p{L}{6,}$/u.test(w) && !CJK.test(w));
@@ -44,7 +54,7 @@ const withStarts = (text: string): string => {
 };
 
 /** Every line when the talk is short; otherwise the lines that match the question, growing outwards until the budget is full. */
-function pick(question: string, sources: readonly AskSource[], budget: number): AskedLine[] {
+function pick(question: string, sources: readonly AskSource[], budget: number, before: readonly AskedLine[]): AskedLine[] {
   const all = sources.flatMap((s) => s.lines.map((l): AskedLine => ({ ...l, recordingId: s.recordingId })));
   const cost = (l: TranscriptLine) => estimateTokens(l.text) + 6;
   if (all.reduce((n, l) => n + cost(l), 0) <= budget) return all;
@@ -52,12 +62,14 @@ function pick(question: string, sources: readonly AskSource[], budget: number): 
   for (const [i, l] of all.entries()) index.add(String(i), withStarts(l.text));
   const hits = index.search(withStarts(question), HITS).filter((h) => h.matched > 0);
   /* "What do I have to do now?" shares no word with any line: the lines the notes stand on come next, facts last. */
-  const place = new Map(all.map((l, i) => [`${l.recordingId} ${l.no}`, i]));
+  const place = new Map(all.map((l, i) => [keyOf(l), i]));
   const noted = sources
     .flatMap((s) => (s.notes?.items ?? []).map((it) => ({ fact: it.kind === "point", at: place.get(`${s.recordingId} ${it.lines[0]}`) ?? -1 })))
     .filter((n) => n.at >= 0)
     .sort((a, b) => Number(a.fact) - Number(b.fact));
-  const seeds = [...hits.map((h) => ({ at: Number(h.id), from: 0 })), ...noted.map((n) => ({ at: n.at, from: NEAR }))];
+  /* A question that goes on from the last one is often answered beside the lines that answered that. */
+  const earlier = before.map((l) => place.get(keyOf(l)) ?? -1).filter((at) => at >= 0);
+  const seeds = [...hits.map((h) => ({ at: Number(h.id), from: 0 })), ...earlier.map((at) => ({ at, from: 0 })), ...noted.map((n) => ({ at: n.at, from: NEAR }))];
   const chosen = new Set<number>();
   let used = 0;
   grow: for (let reach = 0; reach <= REACH; reach++) {
@@ -76,8 +88,8 @@ function pick(question: string, sources: readonly AskSource[], budget: number): 
 }
 
 /** A question about one recording or all of them. Null when no line has anything to do with it. */
-export function askPlan(question: string, sources: readonly AskSource[], language: string | null, budget = ASK_TOKENS): AskPlan | null {
-  const refs = pick(question, sources, budget);
+export function askPlan(question: string, sources: readonly AskSource[], language: string | null, { budget = ASK_TOKENS, before }: { budget?: number; before?: AskedBefore | null } = {}): AskPlan | null {
+  const refs = pick(question, sources, budget, before ? citedIn(before.reply, before.refs) : []);
   if (!refs.length) return null;
   const every = (paper: boolean) => sources.every((s) => !!s.paper === paper);
   const blocks: string[] = [];
@@ -90,6 +102,8 @@ export function askPlan(question: string, sources: readonly AskSource[], languag
     }
     blocks.push(`[${i + 1}] ${l.text}`);
   }
+  const lines = blocks.join("\n").trim();
+  const earlier = before ? `The question before: ${before.question.trim()}\nIts answer: ${renumbered(before.reply, before.refs, refs)}\n\n` : "";
   return {
     refs,
     messages: [
@@ -101,7 +115,7 @@ export function askPlan(question: string, sources: readonly AskSource[], languag
           language ? `Answer in ${languageNameOf(language)}.` : "Answer in the language of the question.",
         ].join("\n"),
       },
-      { role: "user", content: `${blocks.join("\n").trim()}\n\nQuestion: ${question.trim()}${language ? `\nAnswer in ${languageNameOf(language)}.` : ""}` },
+      { role: "user", content: `${lines}\n\n${earlier}Question: ${question.trim()}${language ? `\nAnswer in ${languageNameOf(language)}.` : ""}` },
     ],
   };
 }
@@ -115,9 +129,26 @@ export interface Answer {
 /** "[3]", and the "[3, 4]" models write when two lines say it together. */
 const MARKER = /\s*\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
 
+const numbersIn = (marker: string): number[] => marker.split(",").map(Number);
+const citedIn = (reply: string, refs: readonly AskedLine[]): AskedLine[] =>
+  [...reply.matchAll(MARKER)].flatMap((m) => numbersIn(m[1]!).map((n) => refs[n - 1])).filter((l): l is AskedLine => l !== undefined);
+
+/** An earlier answer whose [n] mean the lines as they are numbered now. */
+const renumbered = (reply: string, was: readonly AskedLine[], now: readonly AskedLine[]): string =>
+  reply
+    .replace(MARKER, (_, list: string) => {
+      const at = numbersIn(list).flatMap((n) => {
+        const line = was[n - 1];
+        const i = line ? now.findIndex((l) => keyOf(l) === keyOf(line)) : -1;
+        return i < 0 ? [] : [i + 1];
+      });
+      return at.length ? ` [${at.join(", ")}]` : "";
+    })
+    .trim();
+
 /** The answer without its markers, and the lines it stands on: the ones it cites and those whose words it uses. */
 export function readAnswer(reply: string, refs: readonly AskedLine[]): Answer {
-  const cited = [...reply.matchAll(MARKER)].flatMap((m) => m[1]!.split(",").map((n) => refs[Number(n) - 1])).filter((l): l is AskedLine => l !== undefined);
+  const cited = citedIn(reply, refs);
   const text = reply
     .replace(MARKER, "")
     .replace(/\s+([.,!?])/g, "$1")

@@ -34,12 +34,28 @@
      "must": [
       "waschmaschine",
       "zehn|10"
+     ],
+     "then": [
+      {
+       "question": "Wie teuer war sie?",
+       "must": [
+        "429"
+       ]
+      }
      ]
     },
     {
      "question": "Wie lange kann sie widersprechen?",
      "must": [
       "11. November"
+     ],
+     "then": [
+      {
+       "question": "Und wie?",
+       "must": [
+        "schr"
+       ]
+      }
      ]
     },
     {
@@ -84,6 +100,24 @@
       "850",
       "atorvastatin",
       "40"
+     ],
+     "then": [
+      {
+       "question": "Und zu welcher Tageszeit?",
+       "must": [
+        "morgen",
+        "abend",
+        "zweimal|zwei mal|2x|2 mal"
+       ]
+      },
+      {
+       "question": "Kürzer, bitte.",
+       "must": [
+        "ramipril",
+        "metformin",
+        "atorvastatin"
+       ]
+      }
      ]
     },
     {
@@ -108,7 +142,15 @@
     },
     {
      "question": "Wie hoch war sein Cholesterin?",
-     "must": []
+     "must": [],
+     "then": [
+      {
+       "question": "Und sein Troponin?",
+       "must": [
+        "unauffällig|normal"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -137,6 +179,14 @@
       "2.300",
       "rad",
       "900"
+     ],
+     "then": [
+      {
+       "question": "Wie viel davon hat er schon bezahlt?",
+       "must": [
+        "500"
+       ]
+      }
      ]
     },
     {
@@ -149,6 +199,14 @@
      "question": "Will er klagen?",
      "must": [
       "nein|nicht"
+     ],
+     "then": [
+      {
+       "question": "Was will er stattdessen?",
+       "must": [
+        "2.500"
+       ]
+      }
      ]
     },
     {

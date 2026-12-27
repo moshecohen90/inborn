@@ -7,12 +7,19 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { detectLanguage } from "../src/chat/detectLanguage";
 import type { Message } from "../src/llm/types";
-import { askPlan, readAnswer, type AskSource } from "../src/recordings/ask";
+import { askPlan, readAnswer, type AskedBefore, type AskSource } from "../src/recordings/ask";
+
+interface Case {
+  question: string;
+  must: string[];
+  /** Questions that only make sense after this one. */
+  then?: Case[];
+}
 
 interface Cases {
   language: string;
   /** `must` holds the facts of a right answer, "a|b" for either; none at all when the source does not say. */
-  sources: { id: string; paper: boolean; title: string; when: string; summary?: string; lines: string[]; ask: { question: string; must: string[] }[] }[];
+  sources: { id: string; paper: boolean; title: string; when: string; summary?: string; lines: string[]; ask: Case[] }[];
 }
 
 const arg = (name: string, fallback: string) => {
@@ -22,6 +29,8 @@ const arg = (name: string, fallback: string) => {
 const url = arg("url", "http://127.0.0.1:8080");
 const out = arg("out", "asked.jsonl");
 const seeds = arg("seeds", "100,101").split(",").map(Number);
+/** `alone`: every question by itself; `after`: with the one asked before it, as the app does. */
+const modes = arg("modes", "after").split(",") as ("alone" | "after")[];
 
 async function complete(messages: Message[], seed: number): Promise<string> {
   const r = await fetch(`${url}/v1/chat/completions`, {
@@ -42,27 +51,28 @@ const holds = (text: string, fact: string) => fact.split("|").some((f) => plain(
 writeFileSync(out, "");
 for (const lang of arg("langs", "en").split(",")) {
   const cases = JSON.parse(readFileSync(join(import.meta.dirname, "cases", "ask", `${lang}.json`), "utf8")) as Cases;
-  const sum = { asked: 0, right: 0, open: 0 };
   for (const s of cases.sources) {
     const source: AskSource = {
       recordingId: s.id, title: s.title, when: s.when, paper: s.paper,
       lines: s.lines.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4500, text })),
       ...(s.summary ? { notes: { summary: s.summary, items: [] } } : {}),
     };
-    for (const { question, must } of s.ask) {
-      const language = detectLanguage(question) ?? cases.language;
-      const plan = askPlan(question, [source], language)!;
+    for (const mode of modes)
       for (const seed of seeds) {
-        const reply = await complete(plan.messages, seed);
-        const answer = readAnswer(reply, plan.refs);
-        const missing = must.filter((m) => !holds(answer.text, m));
-        if (must.length) {
-          sum.asked++;
-          if (!missing.length) sum.right++;
-        } else sum.open++;
-        appendFileSync(out, `${JSON.stringify({ lang, id: s.id, seed, question, answer: answer.text, sources: answer.sources.map((l) => l.no), missing, open: !must.length })}\n`);
+        const put = async ({ question, must }: Case, before: AskedBefore | null, follows: boolean): Promise<AskedBefore> => {
+          const plan = askPlan(question, [source], detectLanguage(question) ?? cases.language, { before: mode === "after" ? before : null })!;
+          const reply = await complete(plan.messages, seed);
+          const answer = readAnswer(reply, plan.refs);
+          const missing = must.filter((m) => !holds(answer.text, m));
+          const row = { lang, id: s.id, mode, seed, follows, after: before?.question ?? null, question, answer: answer.text, reply, sources: answer.sources.map((l) => l.no), missing, open: !must.length };
+          appendFileSync(out, `${JSON.stringify(row)}\n`);
+          return { question, reply, refs: plan.refs };
+        };
+        let before: AskedBefore | null = null;
+        for (const c of s.ask) {
+          before = await put(c, before, false);
+          for (const next of c.then ?? []) await put(next, before, true);
+        }
       }
-    }
   }
-  console.log(`${lang}: ${sum.right}/${sum.asked} answers hold every fact, ${sum.open} questions the source does not answer`);
 }

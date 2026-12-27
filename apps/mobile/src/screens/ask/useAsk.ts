@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocales } from "expo-localization";
-import { askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, readAnswer, screenText, withoutCrisisNumbers, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
+import { askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
 import { i18next } from "@inborn/i18n";
 import { getEngine, loadSession, wasStoppedByGuard } from "../../engine";
 import { useRecordings } from "../../recordings";
@@ -12,6 +12,8 @@ export interface Asked {
   key: number;
   question: string;
   text: string;
+  /** The answer as the model wrote it, for a question that goes on from this one. */
+  reply: string;
   /** The lines the answer stands on; empty until it is whole. */
   sources: AskedLine[];
   /** Every line the model was given; the answer goes when one of them does. */
@@ -23,7 +25,7 @@ export interface Asked {
 
 const ANSWER_TOKENS = 400;
 
-/** Questions about one item or many, each answered on its own from their lines. Nothing is stored. */
+/** Questions about one item or many, answered from their lines; "And how much was it?" goes on from the one before. Nothing is stored. */
 export function useAsk(service: RecordingsService, ids: readonly string[]) {
   const { prefs } = useAppServices();
   const { state } = useRecordings();
@@ -58,25 +60,25 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
   }, [service, within, based, state?.recordings, state?.revision]);
 
   const answer = useCallback(
-    async (key: number, question: string, signal: AbortSignal) => {
+    async (key: number, question: string, before: AskedBefore | null, signal: AbortSignal) => {
       const show = (change: Partial<Asked>) => !signal.aborted && setEntries((all) => all.map((e) => (e.key === key ? { ...e, ...change } : e)));
       const region = getLocales()[0]?.regionCode ?? undefined;
       const care = detectCrisis(question) ? helpResources(region) : null;
       if (care) show({ care });
       const sources = await service.sources(ids);
       /* Named, not left to the model: it answered a Japanese question in Chinese and a German one in English. */
-      const language = detectLanguage(question) ?? i18next.language;
-      const plan = askPlan(question, sources, language);
+      const language = detectLanguage(question) ?? (before && detectLanguage(before.question)) ?? i18next.language;
+      const plan = askPlan(question, sources, language, { before });
       if (!plan) return show({ state: "none" });
       show({ basis: plan.refs });
       /* A crisis number or a hard phrase the papers themselves hold may be repeated; one the model made up may not. */
-      const known = [question, ...plan.refs.map((l) => l.text)].join("\n");
+      const known = [question, before?.question ?? "", ...plan.refs.map((l) => l.text)].join("\n");
       const clean = (reply: string, streaming: boolean) => service.asPrinted(withoutCrisisNumbers(readAnswer(reply, plan.refs).text, { streaming, question: known, region }), language);
       const reply = await generate(plan.messages, signal, (text) => show({ text: clean(text, true) }));
       if (reply === null) return show({ state: "failed" });
       const { text, sources: lines } = readAnswer(reply, plan.refs);
       if (screenText(text, familySafe, known).flagged) return show({ state: "replaced", text: "" });
-      show({ state: "done", text: clean(reply, false), sources: lines, ...(crisisNumbersIn(text, known, region).length ? { care: helpResources(region) } : {}) });
+      show({ state: "done", text: clean(reply, false), reply, sources: lines, ...(crisisNumbersIn(text, known, region).length ? { care: helpResources(region) } : {}) });
     },
     [service, ids, familySafe],
   );
@@ -86,8 +88,9 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
       run.current?.abort();
       const mine = (run.current = new AbortController());
       const key = next.current++;
-      setEntries((all) => [{ key, question, text: "", sources: [], basis: [], state: "writing", care: null }, ...all.filter((e) => e.state !== "writing")]);
-      void answer(key, question, mine.signal).catch((e: unknown) => {
+      const last = shown.current.find((e) => e.state === "done");
+      setEntries((all) => [{ key, question, text: "", reply: "", sources: [], basis: [], state: "writing", care: null }, ...all.filter((e) => e.state !== "writing")]);
+      void answer(key, question, last ? { question: last.question, reply: last.reply, refs: last.basis } : null, mine.signal).catch((e: unknown) => {
         console.warn("[ask]", e);
         if (!mine.signal.aborted) setEntries((all) => all.map((x) => (x.key === key ? { ...x, state: "failed" } : x)));
       });

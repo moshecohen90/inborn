@@ -34,12 +34,28 @@
      "must": [
       "máquina de lavar",
       "dez|10"
+     ],
+     "then": [
+      {
+       "question": "E quanto era?",
+       "must": [
+        "429"
+       ]
+      }
      ]
     },
     {
      "question": "Até quando ela pode contestar?",
      "must": [
       "11 de novembro"
+     ],
+     "then": [
+      {
+       "question": "E como?",
+       "must": [
+        "escr"
+       ]
+      }
      ]
     },
     {
@@ -84,6 +100,24 @@
       "850",
       "atorvastatina",
       "40"
+     ],
+     "then": [
+      {
+       "question": "E em que horário do dia?",
+       "must": [
+        "manhã",
+        "noite",
+        "duas vezes"
+       ]
+      },
+      {
+       "question": "Mais curto, por favor.",
+       "must": [
+        "ramipril",
+        "metformina",
+        "atorvastatina"
+       ]
+      }
      ]
     },
     {
@@ -108,7 +142,15 @@
     },
     {
      "question": "Quanto estava o colesterol dele?",
-     "must": []
+     "must": [],
+     "then": [
+      {
+       "question": "E a troponina?",
+       "must": [
+        "norma"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -137,6 +179,14 @@
       "2.300",
       "roda",
       "900"
+     ],
+     "then": [
+      {
+       "question": "Quanto disso ele já pagou?",
+       "must": [
+        "500"
+       ]
+      }
      ]
     },
     {
@@ -149,6 +199,14 @@
      "question": "Ele quer processar?",
      "must": [
       "não"
+     ],
+     "then": [
+      {
+       "question": "O que ele quer então?",
+       "must": [
+        "2.500"
+       ]
+      }
      ]
     },
     {
