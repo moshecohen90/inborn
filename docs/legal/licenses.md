@@ -14,6 +14,7 @@ Rule from the spec: anything we bundle or serve from our CDN makes us a distribu
 |---|---|---|---|---|---|
 | T0 Instant (bundled) | Qwen3.5-0.8B (GGUF Q4_K_M) | Apache-2.0 | Alibaba Cloud / Qwen team. https://huggingface.co/Qwen/Qwen3.5-0.8B | Include LICENSE + NOTICE text; attribution; no use restrictions passed on | shipped |
 | T1 Fast | Qwen3.5-2B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-2B | same | catalogue |
+| Writer (phones) | Ternary Bonsai 2 4B (GGUF, Q2_0) | Apache-2.0 | Prism ML. https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf | LICENSE + attribution | catalogue |
 | T2 Sharp | Qwen3.5-4B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-4B | same | catalogue |
 | T2 alt | Phi-4-mini-instruct 3.8B | MIT | Microsoft. https://huggingface.co/microsoft/Phi-4-mini-instruct/blob/main/LICENSE | Copyright notice on the Licences screen | catalogue |
 | T2 alt | SmolLM3-3B | Apache-2.0 | Hugging Face TB. https://huggingface.co/HuggingFaceTB/SmolLM3-3B | LICENSE + attribution | catalogue |
@@ -25,7 +26,7 @@ Rule from the spec: anything we bundle or serve from our CDN makes us a distribu
 | Embeddings (Pro) | Qwen3-Embedding-0.6B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-Embedding-0.6B | same | catalogue |
 | Embeddings (low-end) | all-MiniLM-L6-v2 | Apache-2.0 | sentence-transformers / UKPLab | same | catalogue |
 | Speech-to-text | whisper base / small (ggml) | MIT | OpenAI (weights and code). https://github.com/openai/whisper/blob/main/LICENSE | Copyright notice | base ships in the app, small in the catalogue |
-| Speech-to-text (14 languages) | Cohere Transcribe 2.0 nano (decoder and encoder, GGUF) | Apache-2.0 | https://huggingface.co/ggml-org/cohere-transcribe-2.0-nano-GGUF | LICENSE + attribution | catalogue |
+| Speech-to-text (14 languages) | Cohere Transcribe 2.0 nano (decoder and encoder, GGUF) | Apache-2.0 | Cohere. https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano | LICENSE + attribution; the attribution line says the file is a converted and quantized build published by ggml-org | catalogue |
 | TTS (desktop Pro) | Kokoro-82M (ONNX) | Apache-2.0 | hexgrad | Attribution. **Do not ship espeak-ng (GPL-3) as G2P**; use misaki (MIT) or another permissive G2P | planned |
 | VAD | Silero VAD | MIT | Silero team | Copyright notice | ships in the app |
 | Platform | Apple Foundation Models | Apple platform terms | Apple | Not redistributed; Acceptable Use Requirements apply (no medical/legal/financial autonomous outputs, no adult content, no dependency loops). Not used in Work medical/legal flows | not shipped in 1.0 (adapter exists for the iOS 26 simulator only; declared cut) |
@@ -41,6 +42,7 @@ Not in the default catalogue and why (spec §11.4): Gemma ≤3 / 3n / EmbeddingG
 | llama.rn | 0.13.1 | MIT | Copyright (c) 2023 Jhen-Jie Hong (mybigday). https://github.com/mybigday/llama.rn | No privacy manifest shipped by the pod; see `app-privacy-details.md` |
 | wllama (+ wllama-compat) | 3.6.1 | MIT | ngxson. https://github.com/ngxson/wllama | WebAssembly build of llama.cpp served from our origin |
 | whisper.cpp (via whisper.rn) | whisper.rn 0.7.4 | MIT | ggml-org | |
+| OpenCC character and phrase tables | 1.4.2 | Apache-2.0 | BYVoid and the OpenCC contributors. https://github.com/BYVoid/OpenCC | Data only, converted to one file; puts Chinese dictation into Traditional characters. Licence text on the Licences screen |
 | Tesseract OCR + `tessdata_fast` language files | Android: 5.5.1 via tesseract4android 4.9.0; iOS: 4.1; language files 4.1.0 (`apps/mobile/modules/doc-extract/ocr-files.json`) | Apache-2.0 | The Tesseract OCR authors; Adaptech s.r.o. https://github.com/adaptech-cz/Tesseract4Android | Licence text on the Licences screen |
 | Leptonica (inside Tesseract) | 1.85.0 | BSD-2-Clause | Copyright (C) 2001-2020 Leptonica | Notice + disclaimer |
 | PdfBox-Android | 2.0.27.0 | Apache-2.0 | Copyright 2014 The Apache Software Foundation; Tom Roush. https://github.com/TomRoush/PdfBox-Android | Android only; NOTICE file kept |

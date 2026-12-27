@@ -1,17 +1,17 @@
 # EU AI Act notes for Inborn
 
-Spec basis: §11.3 (Art. 50 paragraph), §10.5 #36–#38, §11.5. Written 5 September 2026 against the Act's text and the Commission's 2026 guidance. This is an engineering-facing compliance note, not legal advice; the conclusions marked **decision** need Moshe or a lawyer.
+Spec basis: §11.3 (Art. 50 paragraph), §10.5 #36–#38, §11.5. Written 5 September 2026 against the Act's text and the Commission's 2026 guidance; revised 26 December 2026 for the recording and dictation version. This is an engineering-facing compliance note, not legal advice; the conclusions marked **decision** need Moshe or a lawyer.
 
 ## 1. What Inborn is under the Act
 
 | Role in the Act | Who | Why |
 |---|---|---|
-| Provider of a **general-purpose AI model** (Art. 3(63), obligations in Art. 53–55) | Alibaba/Qwen, Microsoft, Hugging Face, Nomic, OpenAI, Mistral | They trained and released the weights. Their GPAI obligations (documentation, copyright policy, training summary) sit with them. We do not fine-tune, so we do not become a model provider ourselves. |
+| Provider of a **general-purpose AI model** (Art. 3(63), obligations in Art. 53–55) | Prism ML and Alibaba (writer), Cohere and OpenAI (speech), and the makers of the models offered on computers | They trained and released the weights. Their GPAI obligations (documentation, copyright policy, training summary) sit with them. We do not fine-tune, so we do not become a model provider ourselves. |
 | **Provider of an AI system** (Art. 3(3)) | **Us.** Inborn is an AI system placed on the EU market under our name. | Art. 50(1) and 50(2) bind the provider of the system, not the model author. Building on a third-party GPAI model does not move the duty: it attaches to whoever ships the final generative system (Commission transparency guidelines, 2026). |
-| **Deployer** (Art. 3(4)) | The user | Art. 2(10): the Act does not apply to natural persons using AI in a purely personal, non-professional activity. A lawyer or clinic using Work is a deployer in a professional capacity; their deployer duties (Art. 50(4), Art. 4 literacy) are theirs, and our job is to make them easy (see §5). |
-| Distributor of the model weights (Art. 3(7)) | Arguably us, for the bundled Instant model | Weights are redistributed unmodified under Apache-2.0/MIT. No Art. 50 duty arises from distribution; the licence notice duties are covered in `licenses.md`. |
+| **Deployer** (Art. 3(4)) | The user | Art. 2(10): the Act does not apply to natural persons using AI in a purely personal, non-professional activity. A lawyer or clinic using Inborn for work is a deployer in a professional capacity; their deployer duties (Art. 50(4), Art. 4 literacy) are theirs, and our job is to make them easy (see §5). |
+| Distributor of the model weights (Art. 3(7)) | Arguably us, for the models we deliver | Weights are redistributed, some of them converted and quantized, under Apache-2.0 and MIT. No Art. 50 duty arises from distribution; the licence notice duties are covered in `licenses.md`. |
 
-**Risk class:** general-purpose consumer chat is not Annex III high-risk. The Work templates (summarise, draft, redact) do not make the system a decision system in employment, credit, health or justice as long as the app never outputs a decision or score in those areas. Keep it that way: no "should I hire", no triage score, no credit assessment features. If a Work pack ever drifts toward one of those, this classification must be re-done.
+**Risk class:** Inborn records, transcribes, sorts and sums up for the person using it. Annex III point 8(a) covers systems "intended to be used by a judicial authority or on their behalf"; a lawyer's own notes are not that. Keep out: triage, scores, eligibility, and any recommendation about a person. Adding one re-opens this classification and the medical-device question.
 
 **Prohibited practices (Art. 5, in force since 2 February 2025):** nothing in the product touches them (no emotion recognition at work/school, no social scoring, no manipulative techniques, no biometric categorisation). The crisis card (S14) detects wording on-device to show a resource; it does not infer emotional state for any decision, and it must stay that way.
 
@@ -21,7 +21,7 @@ Spec basis: §11.3 (Art. 50 paragraph), §10.5 #36–#38, §11.5. Written 5 Sept
 
 Article 50 became applicable on **2 August 2026** (Art. 113). The Digital Omnibus package deferred the Annex III high-risk timeline to 2 December 2027, but **left Article 50 in force on schedule**. The only transitional relief is a grace period until **2 December 2026** for the machine-readable *marking* duty of Art. 50(2), and it covers only **generative AI systems already on the market before 2 August 2026**.
 
-**Spec correction.** §11.3 and the gap backlog treat 2.12.2026 as "our" deadline for export stamping. It is not. Inborn will be placed on the market after 2 August 2026, so the grace period does not apply to it: **Art. 50(1) and Art. 50(2) must be satisfied from the first EU release**, whenever that is. The 2.12.2026 date matters to us only as the point after which no competitor can claim the transition either. The "generated by AI" export stamp is therefore a launch requirement (M8), not a December follow-up.
+**No transition for Inborn.** Inborn reached Google Play in October 2026, after 2 August 2026, so the transition never applied. Art. 50(1) and 50(2) bind the live version.
 
 Sources: Commission guidelines on transparency obligations (digital-strategy.ec.europa.eu/en/policies/guidelines-ai-transparency-obligations); Code of Practice on Transparency of AI-generated Content, finalised 10 June 2026 (digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content); Cooley, "EU AI Act: Transparency Obligations Take Effect 2 August 2026"; artificialintelligenceact.eu/transparency-rules-article-50/.
 
@@ -29,32 +29,35 @@ Sources: Commission guidelines on transparency obligations (digital-strategy.ec.
 
 Provider duty, applies to Inborn. Users must be informed at first interaction that they are interacting with an AI system, unless obvious to a reasonably well-informed person. The guidelines warn against relying on "obvious", so we do not.
 
-What the app must display (all already in the spec):
-- S01 Welcome: one disclosure line, e.g. "Inborn is an AI assistant that runs on this phone. It is software, not a person, and it can be wrong."
-- Every persona header carries "AI" and the model name (S-chat header chip, §10.5 #38).
-- The first three conversations show the dismissible "can be wrong" notice.
-- Text handed to other apps (share sheet result, "Ask Inborn" Replace, iOS share extension) carries no AI label by design: the user chose to insert it. Shortcuts, widgets and a keyboard extension are not part of 1.0; if added, they label output as AI-generated where they display text outside the app.
+What the app shows:
+- The question screen: "This is AI running on your phone. It can be wrong. Check important facts.", until the user dismisses it.
+- Every text a model wrote, on the screen and in the file made from it: "Written by AI on this phone", with a reminder to check it against the recording, the paper or the lines shown.
+- A dictation that was only tidied and sorted: no line, because the sentences are the speaker's.
 
 ### Art. 50(2): mark synthetic output in a machine-readable way
 
-Provider duty, applies to Inborn, covers **text** as well as audio, image and video. Exceptions: systems that only assist with standard editing (grammar fixing) or do not substantially alter the input; a "rewrite" quick action might fall under it, a chat answer does not. Marking must be "effective, interoperable, robust and reliable as far as technically feasible", by state of the art.
+Provider duty, applies to Inborn, covers **text** as well as audio, image and video. Exceptions: systems that only assist with standard editing (grammar fixing) or do not substantially alter the input. Marking must be "effective, interoperable, robust and reliable as far as technically feasible", by state of the art.
 
-The Code of Practice describes a layered approach for providers; for text the practical techniques are metadata and provenance because text watermarking is fragile and not required where infeasible. Inborn's implementation, to be done in the export and share code:
+Commission guidelines C/2026/6005, paragraphs 65, 68 and 90 to 92, are the basis for not marking a tidied and sorted dictation. The assessment is case-specific (91). The facts it rests on: the tidying is done by code and not by a language model; in a document made from a dictation the model returns only a section for each line and a short title for the item, and is not asked for sections when the speaker names the headings aloud; every sentence stays the speaker's own. If a later version lets a model rephrase a dictation, that text needs the mark.
 
-| Surface | Marking |
+The Code of Practice describes a layered approach for providers; for text the practical techniques are metadata and provenance because text watermarking is fragile and not required where infeasible. What Inborn does:
+
+| Output | Marking |
 |---|---|
-| Markdown export | YAML front-matter: `ai_generated: true`, `generator: "Inborn <version>"`, `model: "<catalogue id>"`, `generated_at: <ISO date>`; plus a visible first line "Generated with Inborn (on-device AI). Verify before use." |
-| PDF export | XMP metadata: `dc:creator` = Inborn, custom `inborn:aiGenerated=true`, `inborn:model`; visible footer line on every page. C2PA content credentials for PDF are the state-of-the-art option once a Rust/JS signer fits the size budget; track as a later improvement, not a launch blocker. |
-| JSON export | Top-level `"aiGenerated": true`, `"generator"`, `"model"`, and per-message `"role": "assistant"` already distinguishes AI text. |
-| Share sheet / copy | Copied text is the user's clipboard action; the guidelines treat the provider duty as satisfied at the system's output level. Append nothing to the clipboard (users hate it); the in-app label satisfies 50(1) and the export marking satisfies 50(2). |
-| Voice output (TTS of AI text) | Audio is generated from AI text; the on-screen label covers the interaction. If we ever export audio files, add ID3/metadata `ai_generated`. |
-| Images | Inborn does not generate images at launch. If image generation is added, marking (metadata + watermark) becomes mandatory and non-trivial; treat as a separate compliance item. |
+| Text written by a model, in Word | Visible line, and `DigitalSourceType` = the IPTC value `trainedAlgorithmicMedia` in the document properties |
+| Text written by a model, as a web page | Visible line, and a `digitalSourceType` meta tag with the same value |
+| Text written by a model, copied or shared as plain text | Visible line. Plain text has no metadata |
+| Chat export (Markdown) | `ai_generated: true`, `digital_source_type` with the same IPTC value, and a visible line |
+| Transcript, subtitles, dictation tidied and sorted | None (guidelines 65, 90 to 92) |
+| Means of detection (guidelines 70, 75, 76) | inbornapp.com/ai-mark: a public page that explains where the mark sits and reads it from a file in the browser. It goes live with the relaunched website |
 
-The user's own edits to an exported file are the user's act. Work exports for records (timestamped, §7 Work) keep the marking; the "verify before use" banner text is also the professional's evidence of their own diligence.
+Inborn exports no synthetic speech and generates no images. If either is added, its marking is a separate compliance item.
+
+The user's own edits to an exported file are the user's act.
 
 ### Art. 50(3) and 50(4): not applicable to us
 
-Emotion recognition and biometric categorisation (50(3)): not present. Deployer labelling of deepfakes and public-interest text (50(4)): a deployer duty; private users are out of scope, professional users are told in the Work pack that they must label AI-generated text they publish on matters of public interest.
+Emotion recognition and biometric categorisation (50(3)): not present. Deployer labelling of deepfakes and public-interest text (50(4)): a deployer duty; private users are out of scope, and professional users who publish AI-generated text on matters of public interest have to label it themselves. The terms (§4, Marking) tell them not to remove a mark where the law requires it to stay.
 
 ## 3. What the stores already force that overlaps
 
@@ -64,18 +67,16 @@ Google Play's AI-Generated Content policy (in-app reporting, no prohibited conte
 
 Non-compliance with Art. 50 falls under Art. 99(3): fines up to €15 million or 3% of worldwide annual turnover, whichever is higher (SMEs: whichever is lower). Enforcement is by national market-surveillance authorities from 2 August 2026. Signing the Code of Practice is voluntary; signatories get a presumption of conformity for the marking duty, non-signatories must show their own approach is adequate. **Decision for Moshe:** signing the Code is free and possible for small providers; the cost is a public commitment and a yearly report. Recommendation: do not sign at launch (overhead for a one-person shop), keep this note and the export-marking implementation as our adequacy record, revisit at gate C.
 
-## 5. Work tier: professional deployers
+## 5. Professional users as deployers
 
 Professional users are deployers. What we ship so that they can comply without asking us:
-- The printable **architecture statement** (spec §7 Work): what runs where, what leaves the device (nothing), model list with licences, marking behaviour. Never say "HIPAA-compliant", "privileged" or "AI Act-compliant"; say what the architecture does.
-- The "verify outputs" banner in Work personas, satisfying the human-oversight expectation in bar guidance (ABA Opinion 512, Florida Bar 24-1, California 2026 guidance).
-- Retention controls and timestamped exports so a firm can keep its own records.
-- A one-paragraph note in the Work pack: "If you publish AI-generated text on matters of public interest in the EU, Art. 50(4) requires you to disclose that it was AI-generated."
+- Texts that say what the architecture does: what runs where, what leaves the device, which models are used and how their output is marked. Never say "HIPAA-compliant", "privileged" or "AI Act-compliant".
+- A line on every text a model wrote that asks the user to check names, dates and numbers against the source, which supports the checking bar guidance expects (ABA Opinion 512, Florida Bar 24-1, California 2026 guidance).
+- Deletion of any item or of everything, automatic deletion of old chats, and exports, so a firm can keep its own records.
 
 ## 6. Checklist (owner: lead; verified at M8)
 
-- [ ] S01 disclosure line present in all 6 launch languages.
-- [ ] Persona headers show "AI" + model name; "can be wrong" notice implemented and dismissible.
-- [ ] Markdown/PDF/JSON exports carry the marking table above; unit test asserts the metadata fields.
-- [ ] Architecture statement PDF generated from the app (Work) and from the website (Proof page).
-- [ ] This note re-read when: image generation is added; a cloud/BYO-key mode is ever considered (D6 says never); Work packs add any scoring/decision feature; the Code of Practice is revised.
+- [ ] The AI line shows on the question screen and on every text a model wrote, in every app language.
+- [ ] Word, web page and chat exports carry the marking table above; unit test asserts the metadata fields.
+- [ ] The mark can be read on the public page.
+- [ ] This note re-read when: image or speech generation is added; a cloud/BYO-key mode is ever considered (D6 says never); a scoring or decision feature is proposed; a model is allowed to rephrase a dictation; the Code of Practice is revised.
