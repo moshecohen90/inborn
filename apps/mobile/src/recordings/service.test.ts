@@ -102,7 +102,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
   let mic: RecorderState = IDLE;
   let listen: Parameters<RecordingsDeps["onMic"]>[0] | null = null;
   const log: string[] = [];
-  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, peaks: async (): Promise<void> => undefined, says: null as string[] | null, asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
+  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, peaks: async (): Promise<void> => undefined, says: null as string[] | null, speaks: "en", asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
   const deps: RecordingsDeps = {
     store,
     mic: {
@@ -171,7 +171,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
         if (signal.aborted) throw new Error("stopped");
         if (world.failHear) throw new Error("engine");
         const text = world.says?.shift() ?? ` Sentence ${log.push("hear")} was said.`;
-        return { segments: [{ text, startMs: 0, endMs: 4000 }], speech, language: language ?? "en" };
+        return { segments: [{ text, startMs: 0, endMs: 4000 }], speech, language: language ?? world.speaks };
       },
       free: async () => {
         await vi.waitFor(() => expect(world.hearing).toBe(0));
@@ -953,6 +953,19 @@ describe("RecordingsService", () => {
     expect(item).toMatchObject({ section: "facts", text: "The landlord wants 1250 euros for the boiler", lines: [1] });
     await p.service.editForm(id, "attendance", item!.id, { text: " The landlord  asks 1250 euros. " });
     expect((await p.service.read(id)).forms[0]!.items[0]).toMatchObject({ text: "The landlord asks 1250 euros.", edited: true });
+  });
+
+  it("finds every Japanese and Chinese line again in the model's reply", async () => {
+    for (const [speaks, says, keys, kinds] of [
+      ["ja", ["佐藤さんが事務所に来ました。", "敷金は17万円です。", "2週間待つように伝えました。"], ["1 佐藤さんが事務所", "2 敷金は17万円で", "3 2週間待つように"], ["who_and_when", "event", "lawyer_explained"]],
+      ["zh", ["今天和黃小姐見面。", "租约在9月30日结束。", "我请她保留收据。"], ["1 今天和黃小姐見面", "2 租約在9月30日", "3 我请她保留收据。"], ["who_and_when", "event", "lawyer_explained"]],
+    ] as const) {
+      const p = phone();
+      p.world.speaks = speaks;
+      p.world.answer = async () => JSON.stringify(Object.fromEntries(keys.map((key, i) => [key, kinds[i]])));
+      const id = await dictate(p, [...says], "attendance");
+      expect((await p.service.read(id)).forms[0]!.items.map((i) => i.section), speaks).toEqual(["matter", "facts", "advice"]);
+    }
   });
 
   it("files a dictation whose sections were named aloud without a model, and leaves any other to wait for one", async () => {

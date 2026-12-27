@@ -1008,8 +1008,9 @@ export class RecordingsService {
   /** What the writer wrote, the way it is printed here: its Chinese comes in either kind of characters, often both in one reply. */
   asPrinted = (text: string, language: string | null): string => closeUp(this.inScript(text, language), language);
 
+  /** The reply's keys stay as the model wrote them: a dictation's lines are found again by theirs. */
   private completeFor = (job: Job, language: string | null) => async (messages: Message[], schema: Record<string, unknown>, maxTokens: number) =>
-    (await this.d.writer.complete(messages, schema, maxTokens, job.ac.signal)).replace(/"(?:[^"\\]|\\.)*"/g, (s) => this.asPrinted(s, language));
+    (await this.d.writer.complete(messages, schema, maxTokens, job.ac.signal)).replace(/"(?:[^"\\]|\\.)*"(\s*:)?/g, (s: string, key?: string) => (key ? s : this.asPrinted(s, language)));
 
   private async fill(job: Job): Promise<void> {
     const { id } = job;
