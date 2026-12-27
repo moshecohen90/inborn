@@ -204,7 +204,7 @@ const COLUMNS: Record<keyof RecordingPatch, string> = {
 };
 
 const SELECT_RECORDING = `SELECT r.*, n.covered_ms AS notes_ms, n.open_tasks,
-  (SELECT f.form FROM recording_forms f WHERE f.recording_id = r.id AND f.covered_ms < r.transcribed_ms ORDER BY f.created_at, f.form LIMIT 1) AS form_due,
+  (SELECT f.form FROM recording_forms f WHERE f.recording_id = r.id AND f.covered_ms < r.transcribed_ms ORDER BY f.created_at DESC, f.form LIMIT 1) AS form_due,
   (SELECT group_concat(w.form) FROM (SELECT f.recording_id, f.form FROM recording_forms f WHERE f.covered_ms > 0 ORDER BY f.created_at, f.form) w WHERE w.recording_id = r.id) AS forms
   FROM recordings r LEFT JOIN recording_notes n ON n.recording_id = r.id`;
 

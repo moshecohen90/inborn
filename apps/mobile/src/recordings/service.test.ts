@@ -19,7 +19,7 @@ class MemoryStore implements RecordingStore {
   get = async (id: string) => (this.rows.has(id) ? this.shown(this.rows.get(id)!) : null);
   private shown = (r: Recording): Recording => ({
     ...r,
-    formDue: this.filled.find((f) => f.recordingId === r.id && f.coveredMs < r.transcribedMs)?.form ?? null,
+    formDue: this.filled.findLast((f) => f.recordingId === r.id && f.coveredMs < r.transcribedMs)?.form ?? null,
     forms: this.filled.filter((f) => f.recordingId === r.id && f.coveredMs > 0).map((f) => f.form),
     notesMs: this.written.get(r.id)?.coveredMs ?? null,
     openTasks: this.written.get(r.id)?.items.filter((i) => i.kind === "task" && !i.done && !i.gone).length ?? 0,
@@ -948,6 +948,22 @@ describe("RecordingsService", () => {
     const id = await dictate(p, SAID, "attendance");
     await expect(p.service.editForm(id, "attendance", "gone", { text: "The client rang." })).rejects.toThrow();
     await expect(p.service.correct("gone", 1, "The client rang.")).rejects.toThrow();
+  });
+
+  it("writes the form that was just asked for before the one still waiting, and a slow phone says at once that it takes a while", async () => {
+    const p = phone({ slow: true });
+    p.world.answer = async () => PLACED;
+    const id = await dictate(p, SAID);
+    const seen = new Map<unknown, unknown>();
+    p.service.subscribe(() => {
+      const w = p.service.getState().work;
+      if (w?.step === "form" && !seen.has(w.form)) seen.set(w.form, w.slow);
+    });
+    await p.store.putForm({ recordingId: id, form: "attendance", items: [], modelId: null, createdAt: 1, coveredMs: 0 });
+    await p.service.askForm(id, "client");
+    await p.quiet();
+    expect([...seen]).toEqual([["client", true], ["attendance", true]]);
+    expect(p.service.getState().recordings[0]).toMatchObject({ formDue: null });
   });
 
   it("writes one dictation in several forms, writes one again and drops one", async () => {

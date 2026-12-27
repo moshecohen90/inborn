@@ -150,7 +150,7 @@ export interface Example {
 export interface RecordingsState {
   recordings: Recording[];
   live: { id: string; paused: boolean; silenced: boolean } | null;
-  /** `slow`: by the parts done so far, this phone needs more than a few minutes for the rest. */
+  /** `slow`: this phone writes slowly, or by the parts done so far it needs more than a few minutes for the rest. */
   work: { id: string; step: WorkStep; form?: FormId; share: number; slow?: boolean } | null;
   importing: { name: string; share: number; folder: string | null } | null;
   /** The last recording ended without the user (`reason`), or another app had the microphone for `silencedMs` of it; cleared by `seen()`. */
@@ -872,7 +872,8 @@ export class RecordingsService {
       const job: Job = { ...next, ac: new AbortController() };
       this.job = job;
       this.keepAwake();
-      this.set({ work: { id: job.id, step: job.step, form: job.form, share: 0 } });
+      const slow = job.step !== "transcript" && this.d.writer.slow();
+      this.set({ work: { id: job.id, step: job.step, form: job.form, share: 0, slow } });
       try {
         await { transcript: this.hear, notes: this.note, form: this.fill }[job.step].call(this, job);
       } catch (e: unknown) {
@@ -1047,7 +1048,7 @@ export class RecordingsService {
     }
     const onPart = (share: number) => {
       this.keepAwake();
-      this.set({ work: { id, step: "form", form: form.id, share } });
+      this.set({ work: { id, step: "form", form: form.id, share, slow: this.d.writer.slow() } });
     };
     const filled = named ?? (await placeDictation(form, lines, clean, { complete: this.completeFor(job, r.language), language: r.language, signal: job.ac.signal, onPart }));
     if (job.ac.signal.aborted) return;

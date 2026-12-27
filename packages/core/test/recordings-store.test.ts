@@ -150,7 +150,7 @@ describe("SqlRecordingStore", () => {
     expect(await store.lines("a")).toEqual([{ ...line(1, "Take 50 milligrams."), clean: "Take 50 milligrams.", edited: true }, { ...line(2, "Um, at night."), clean: "At night." }]);
   });
 
-  it("keeps the forms of a recording in the order they were asked for, and asks again after a new transcript", async () => {
+  it("keeps the forms of a recording in the order they were asked for, writes the last one asked for first, and asks again after a new transcript", async () => {
     const { store } = await open();
     await store.add({ ...recording("a", 1), origin: "dictation" });
     const asked = { recordingId: "a", items: [], modelId: null, coveredMs: 0 };
@@ -163,6 +163,9 @@ describe("SqlRecordingStore", () => {
     await store.putForm({ ...asked, form: "referral", createdAt: 2 });
     expect(await store.get("a")).toMatchObject({ formDue: "referral", forms: ["visit"] });
     expect(await store.forms("a")).toEqual([visit, { ...asked, form: "referral", createdAt: 2 }]);
+    await store.putForm({ ...asked, form: "client", createdAt: 3 });
+    expect(await store.get("a")).toMatchObject({ formDue: "client", forms: ["visit"] });
+    await store.dropForm("a", "client");
     await store.putForm({ ...asked, form: "referral", createdAt: 2, coveredMs: 5000, modelId: "writer" });
     expect(await store.get("a")).toMatchObject({ formDue: null, forms: ["visit", "referral"] });
     await store.clearLines("a", "de");

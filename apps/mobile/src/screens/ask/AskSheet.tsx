@@ -81,7 +81,7 @@ export function AskSheet({ visible, onClose, service, ids, scope, place, from, o
             )}
           </View>
           {entries.length ? (
-            entries.map((e) => <Answer key={e.key} entry={e} scope={scope} place={place} from={from} onSource={onSource} onRetry={() => send(e.question)} />)
+            entries.map((e) => <Answer key={e.key} entry={e} slow={writer.slow} scope={scope} place={place} from={from} onSource={onSource} onRetry={() => send(e.question)} />)
           ) : (
             <View style={styles.examples}>
               {EXAMPLES[scope].map((key) => (
@@ -98,10 +98,11 @@ export function AskSheet({ visible, onClose, service, ids, scope, place, from, o
 
 interface AnswerProps extends Pick<Props, "scope" | "place" | "from" | "onSource"> {
   entry: Asked;
+  slow: boolean;
   onRetry: () => void;
 }
 
-function Answer({ entry, scope, place, from, onSource, onRetry }: AnswerProps) {
+function Answer({ entry, slow, scope, place, from, onSource, onRetry }: AnswerProps) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
@@ -115,6 +116,7 @@ function Answer({ entry, scope, place, from, onSource, onRetry }: AnswerProps) {
       <Text selectable aria-live="polite" style={[type.body, { color: text ? theme.text : theme.text2 }]}>
         {said}
       </Text>
+      {slow && state === "writing" && !text ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("item.status.slow")}</Text> : null}
       {entry.talk ? (
         <Text testID="ask-voices" style={[type.bodySmall, { color: theme.text2 }]}>
           {t("ask.voices")}
