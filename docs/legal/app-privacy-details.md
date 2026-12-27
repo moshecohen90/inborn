@@ -27,13 +27,14 @@ paths (`apps/mobile/src/lib/legalLinks.ts`) and `apps/site/build.mjs` publishes 
 | Marketing / app website | `https://inbornapp.com/` | Optional in both stores |
 | **Privacy policy** | `https://inbornapp.com/privacy` | Apple Guideline 5.1.1; Play requires it for every app |
 | Terms of use / EULA | `https://inbornapp.com/terms` | Apple "Licence Agreement" (custom EULA); Play listing |
-| **Accessibility statement** | `https://inbornapp.com/accessibility` | Not a store field. It is what the Israeli Service Accessibility Regulations and the European Accessibility Act expect to find published, and support links to it |
+| **Accessibility statement** | `https://inbornapp.com/accessibility` | Not a store field. It is what the Israeli Service Accessibility Regulations expect to find published, and support links to it |
 | Support | `https://inbornapp.com/support` | Apple Support URL (required); Play support website |
 
 The accessibility statement (`docs/legal/accessibility-policy.md`) is a public partial-conformance statement: it names
-WCAG 2.2 AA as the bar and lists the gaps we have measured. On desktop and in a browser, Enter sends a message from a
-hardware keyboard and Shift+Enter breaks the line (accessibility statement §3). One gap changes store answers if either
-store asks about accessibility features: the delete/wipe button's text is below 4.5:1 in the dark theme. Do not claim a feature the statement lists as a gap.
+WCAG 2.2 AA as the bar and lists the gaps we know of. On desktop and in a browser, Enter sends a message from a
+hardware keyboard and Shift+Enter breaks the line (accessibility statement §3). If either store asks about
+accessibility features, do not claim one the statement lists as a gap: VoiceOver, TalkBack and Voice Control are not
+checked on the whole of the current version.
 
 ## 2. PrivacyInfo.xcprivacy (app-level privacy manifest)
 
