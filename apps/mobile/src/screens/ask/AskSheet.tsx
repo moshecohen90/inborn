@@ -45,7 +45,7 @@ export function AskSheet({ visible, onClose, service, ids, scope, place, from, o
   const type = useType();
   const { t } = useTranslation();
   const writer = useWriter();
-  const { entries, ask, stop, busy } = useAsk(service, ids);
+  const { entries, ask, stop, busy } = useAsk(service, ids, visible && writer.kind === "ready");
   const [text, setText] = useState("");
   const send = (question: string) => {
     if (!question.trim() || busy) return;

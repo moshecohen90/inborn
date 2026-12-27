@@ -15,6 +15,8 @@ export interface Capabilities {
   maxContext: number;
   /** Honours `GenOpts.continueFrom` (F443); without it the chat sends Continue as a user turn. */
   continuation?: boolean;
+  /** Honours `GenOpts.maxTokens: 0`. */
+  readsAhead?: boolean;
 }
 
 export interface LoadOptions {
@@ -40,7 +42,13 @@ export interface ContinueFrom {
   reasoning?: string;
 }
 
+/** Whether `messages` say all of `opening` first; the last message may go on where it ends. */
+export const opensWith = (messages: readonly Message[], opening: readonly Message[]): boolean =>
+  messages.length === opening.length &&
+  opening.every((o, i) => o.role === messages[i]!.role && (i < opening.length - 1 ? o.content === messages[i]!.content : messages[i]!.content.startsWith(o.content)));
+
 export interface GenOpts {
+  /** 0 yields nothing: the messages are only read, and a request that opens with the same words goes on from there. */
   maxTokens?: number;
   temperature?: number;
   topP?: number;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { AppModal } from "../shell/AppModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,7 @@ import { useType } from "../../services/type";
 import { GlassFill, panelColor, panelStyle } from "../shell/NativeChrome";
 import { useModalGuard } from "../../lib/modalGuard";
 import { useOpenSheet } from "../../lib/openSheets";
+import { usePullDown } from "../../lib/pullDown";
 import { useWide } from "../../lib/useLayout";
 
 interface SheetProps {
@@ -38,11 +39,14 @@ export function Sheet({ visible, onClose, title, children, testID, scroll = true
   /* §8.9: a window with a sidebar has no bottom edge to rise from — the same sheet is a centred dialog there. */
   const wide = useWide();
   useOpenSheet(visible, onClose);
+  const pull = usePullDown(visible, onClose);
   const inner = (
     <>
       <GlassFill />
-      {wide ? null : <View style={[styles.grabber, { backgroundColor: theme.border }]} />}
-      {title ? <Text style={[type.title, styles.title, { color: theme.text }]}>{title}</Text> : null}
+      <View style={wide ? null : styles.top} {...(wide ? null : pull.handlers)}>
+        {wide ? null : <View style={[styles.grabber, { backgroundColor: theme.border }]} />}
+        {title ? <Text style={[type.title, styles.title, { color: theme.text }]}>{title}</Text> : null}
+      </View>
       <Body style={[styles.body, scroll ? styles.shrink : null]} keyboardShouldPersistTaps="handled">
         {children}
       </Body>
@@ -58,9 +62,9 @@ export function Sheet({ visible, onClose, title, children, testID, scroll = true
           </View>
         </View>
       ) : (
-        <View testID={testID} style={[styles.sheet, panelStyle, geometry, { backgroundColor: panelColor(theme.surface1), borderColor: theme.border }]}>
+        <Animated.View testID={testID} style={[styles.sheet, panelStyle, geometry, { backgroundColor: panelColor(theme.surface1), borderColor: theme.border }, pull.moved]}>
           {inner}
-        </View>
+        </Animated.View>
       )}
     </AppModal>
   );
@@ -104,6 +108,7 @@ export function SheetItem({ label, hint, onPress, danger, disabled, testID, trai
 const styles = StyleSheet.create({
   backdrop: { backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 8, borderTopWidth: 1, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  top: { marginTop: -8, paddingTop: 8 },
   centre: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", padding: 24 },
   dialog: { width: "100%", maxWidth: 560, paddingTop: 16, paddingBottom: 16, borderWidth: 1, borderRadius: 20 },
   grabber: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, marginBottom: 8 },
