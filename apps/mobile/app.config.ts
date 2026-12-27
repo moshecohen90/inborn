@@ -55,7 +55,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: dev ? "Inborn (dev)" : "Inborn",
   slug: "inborn",
   scheme: "inborn",
-  version: "1.0.0",
+  version: "2.0.0",
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   /* All icon files come from design/icon/build.mjs (spec §9.8); edit the SVG master there, never these PNGs. */
