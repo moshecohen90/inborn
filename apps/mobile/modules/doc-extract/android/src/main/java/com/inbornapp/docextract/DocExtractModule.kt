@@ -139,7 +139,7 @@ class DocExtractModule : Module() {
           val bitmap = android.graphics.BitmapFactory.decodeFile(path(imageUri).absolutePath) ?: throw ExtractException("ERR_IMAGE", "cannot decode image")
           val lit = unframed(evenLight(bitmap))
           bitmap.recycle()
-          val read = readPhoto(apis, lit)
+          val read = readPhoto(apis, lit, if (own != null && "eng" in available) ({ readerFor("eng", TessBaseAPI.PageSegMode.PSM_SINGLE_LINE) }) else null)
           promise.resolve(mapOf("text" to read.text, "confidence" to read.confidence, "pieces" to read.pieces()))
           lit.recycle()
         } catch (e: ExtractException) {
@@ -181,12 +181,12 @@ class DocExtractModule : Module() {
     return wanted.map { langs -> readers.getOrPut(langs) { readerFor(langs) } }
   }
 
-  private fun readerFor(langs: String): TessBaseAPI {
+  /* PSM_AUTO looks for columns, and in doing so drops the left end of lines and whole cells of a table without a sign. */
+  private fun readerFor(langs: String, mode: Int = TessBaseAPI.PageSegMode.PSM_SINGLE_COLUMN): TessBaseAPI {
     val api = TessBaseAPI()
     val dataDir = tessDataDir(langs)
     if (!api.init(dataDir.parentFile!!.absolutePath, langs)) throw ExtractException("ERR_NO_OCR", "tesseract init failed for $langs")
-    /* PSM_AUTO looks for columns, and in doing so drops the left end of lines and whole cells of a table without a sign. */
-    api.pageSegMode = TessBaseAPI.PageSegMode.PSM_SINGLE_COLUMN
+    api.pageSegMode = mode
     return api
   }
 }

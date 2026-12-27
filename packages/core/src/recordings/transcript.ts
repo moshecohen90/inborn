@@ -77,9 +77,10 @@ const BESIDE = new RegExp(`(?<=[${HAN_OR_KANA}」』）])\\s*([,?!:;])\\s*|\\s*(
 const STOP = new RegExp(`(?<=[${HAN_OR_KANA}])\\.(?=\\s*(?:[${HAN_OR_KANA}]|$))\\s*`, "gu");
 /* The listener writes a breath between two Chinese phrases as "-": "痕跡-沒有打洞". */
 const BREATH = /(?<=[一-鿿])\s*-\s*(?=[一-鿿])/gu;
-/* It also puts an aside in brackets, "三萬四千元(抱歉)三萬六千元", and a whole sentence in quotes; nobody says either. */
+/* It also puts an aside in brackets, "三萬四千元(抱歉)三萬六千元", and whole sentences in quotes or brackets; nobody says either. */
 const ASIDE = new RegExp(`(?<=[${HAN_OR_KANA}])\\s*[(（]([^()（）]*)[)）]\\s*(?:(?=[${HAN_OR_KANA}])|(?=[。.！？]|$)())`, "gu");
 const QUOTED = /(?<=^|[。！？])\s*[“"「『]([^”"」』]*)(?:([。！？])[”"」』]|[”"」』]([。！？]))/gu;
+const BRACKETED = /(?<=^|[。！？])\s*[(（]([^()（）]*[。！？])\s*[)）]/gu;
 const WIDE: Readonly<Record<string, string>> = { "?": "？", "!": "！", ":": "：", ";": "；" };
 
 /** "出源記錄, 當事人" gets the marks its script uses; "18,000" keeps its own. */
@@ -89,7 +90,8 @@ function wideMarks(text: string): string {
     .replace(ASIDE, (_, said: string, last?: string) => `${comma}${said}${last ?? comma}`)
     .replace(BESIDE, (_, after?: string, before?: string) => WIDE[(after ?? before)!] ?? comma)
     .replace(STOP, "。")
-    .replace(QUOTED, "$1$2$3");
+    .replace(QUOTED, "$1$2$3")
+    .replace(BRACKETED, "$1");
 }
 
 /* Polite Japanese ends a sentence with one of these, unless what follows hangs on it: "ですが", "ますので", "ましたら", "失礼しました、17万円". */

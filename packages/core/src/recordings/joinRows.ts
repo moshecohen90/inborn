@@ -69,6 +69,13 @@ function mended(text: string): string {
   }).replace(GLUED_I, "I ");
 }
 
+/** Beside Korean, Japanese and Chinese print the reader takes a thousands comma for a point. Only money is mended: 3.125 mg is a dose. */
+const POINTED_SUM = /(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3})+(?=\s?[万萬만]?\s?[円元圓塊원엔])/g;
+/** 년 after a year comes out as a 4 or a 14, or not at all: "2026411월9일". */
+const LOST_YEAR = /(?<!\d)((?:19|20)\d\d)(?:1?4)?\s*((?:1[0-2]|[1-9])월)/g;
+
+const printed = (text: string): string => text.replace(POINTED_SUM, (sum) => sum.replaceAll(".", ",")).replace(LOST_YEAR, "$1년 $2");
+
 /**
  * The text of a photographed page with every table row on one line. Readers hand over a table column by column, and then nobody can
  * tell which dose belongs to which medicine. A page without a table comes back as the reader wrote it (`asRead`), without the blank lines inside a sentence.
@@ -78,7 +85,7 @@ export function joinRows(pieces: readonly TextPiece[], asRead = pieces.map((p) =
   const page = Math.max(...pieces.map((p) => p.x + p.width)) - Math.min(...pieces.map((p) => p.x));
   const shared = rows.filter((r) => r.length > 1);
   const columns = shared.filter((r) => Math.min(...r.map((p) => p.width)) > page * WIDE);
-  if (columns.length * 2 >= shared.length) return mended(asRead);
+  if (columns.length * 2 >= shared.length) return printed(mended(asRead));
   /* A row of a table is a thought of its own: the blank lines keep paperParagraphs from running it into the next one. */
-  return rows.map((r) => (r.length > 1 ? `\n${r.map((p) => p.text).join(" ")}\n` : r[0]!.text)).join("\n");
+  return printed(rows.map((r) => (r.length > 1 ? `\n${r.map((p) => p.text).join(" ")}\n` : r[0]!.text)).join("\n"));
 }

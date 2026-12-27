@@ -153,6 +153,17 @@ private fun List<Word>.sure(): Double = sumOf { it.sure.toDouble() * it.text.len
 private fun List<Word>.joined(): String =
   withIndex().joinToString("") { (i, w) -> (if (i == 0) "" else if (w.startsParagraph) "\n\n" else if (w.startsLine) "\n" else if (w.spaced) " " else "") + w.text }
 
+private val SUM = Regex("(?<![\\d,.])\\d{1,3}(?:,\\d{3})+")
+
+private fun commasMayLack(word: String) = word.length > 4 && word.take(5).all { it in '0'..'9' }
+
+/** Beside Korean print a thousands comma can pass for a digit, and "3,000" becomes 33000. `seen` is what the English reader makes of the same word. */
+internal fun commasBack(own: String, seen: String): String {
+  val digits = own.takeWhile { it in '0'..'9' }
+  val sum = SUM.findAll(seen).map { it.value }.firstOrNull { it.length == digits.length && it.indices.all { i -> it[i] == ',' || it[i] == digits[i] } }
+  return if (sum == null) own else sum + own.drop(digits.length)
+}
+
 /** The words of `own`, and in place of those that `other` read more surely, its words. */
 private fun surer(own: List<Word>, other: List<Word>): List<Word> {
   val words = ArrayList<Word>()
@@ -195,6 +206,24 @@ internal class PageReading(val text: String, val confidence: Double, private val
     if (words.isEmpty()) return other
     val both = surer(words, other.words)
     return PageReading(both.joined(), both.map { it.sure }.average() / 100, both, place)
+  }
+
+  /** The long numbers without a comma, each looked at once more by a reader of numbers. */
+  fun withCommas(page: Bitmap, numbers: () -> TessBaseAPI): PageReading {
+    if (words.none { commasMayLack(it.text) }) return this
+    val api = numbers()
+    api.setImage(page)
+    val better = words.map { w ->
+      if (!commasMayLack(w.text)) return@map w
+      val (left, top, right, bottom) = w.box
+      val room = (bottom - top) * 35 / 100
+      val x = maxOf(0, left - room)
+      val y = maxOf(0, top - room)
+      api.setRectangle(x, y, minOf(page.width, right + room) - x, minOf(page.height, bottom + room) - y)
+      Word(commasBack(w.text, api.utF8Text ?: ""), w.box, w.sure, w.startsParagraph, w.startsLine, w.spaced)
+    }
+    api.recycle()
+    return PageReading(better.joined(), confidence, better, place)
   }
 
   /** How many degrees the printed lines lean clockwise; 0 when too few of them are long enough to tell. */
@@ -282,8 +311,8 @@ private fun turnedBack(photo: Bitmap, lean: Double): Bitmap {
 /** Beyond this the reader starts to drop words, and at five degrees it drops most of them without a sign. */
 private const val STRAIGHT = 1.0
 
-/** Every reader after the first one reads the same page again, and the surer of the two is kept word by word. */
-internal fun readPhoto(readers: List<TessBaseAPI>, photo: Bitmap): PageReading {
+/** Every reader after the first one reads the same page again, and the surer of the two is kept word by word. `numbers`: for a language whose reader takes a comma for a digit. */
+internal fun readPhoto(readers: List<TessBaseAPI>, photo: Bitmap, numbers: (() -> TessBaseAPI)? = null): PageReading {
   var page = photo
   var place = Place(photo, photo, 0.0)
   var read = readAs(readers[0], page, place)
@@ -299,6 +328,7 @@ internal fun readPhoto(readers: List<TessBaseAPI>, photo: Bitmap): PageReading {
     } else straight.recycle()
   }
   for (reader in readers.drop(1)) read = read.with(readAs(reader, page, place))
+  if (numbers != null) read = read.withCommas(page, numbers)
   if (page !== photo) page.recycle()
   return read
 }

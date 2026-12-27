@@ -55,6 +55,22 @@ describe("tables on a photographed page", () => {
   });
 });
 
+describe("sums and dates beside Korean, Japanese and Chinese print", () => {
+  const read = (text: string) => joinRows([{ text: "", x: 0, y: 0, width: 1, height: 0.02 }], text);
+
+  it("gives a sum its comma back, and leaves a dose alone", () => {
+    expect(read("壁紙の張り替え 104.000円、寝室 66.000 円")).toBe("壁紙の張り替え 104,000円、寝室 66,000 円");
+    expect(read("押金 1.036.000 元")).toBe("押金 1,036,000 元");
+    expect(read("보증금 3.000만 원")).toBe("보증금 3,000만 원");
+    expect(read("カルベジロール 3.125 mg、体温 36.500度、0.500円")).toBe("カルベジロール 3.125 mg、体温 36.500度、0.500円");
+  });
+
+  it("gives a Korean date its year sign back", () => {
+    expect(read("2026411월9일, 202414 9월15일, 202611월9일, 2027 1월 15일")).toBe("2026년 11월9일, 2024년 9월15일, 2026년 11월9일, 2027년 1월 15일");
+    expect(read("2026년 11월 9일, 2026.11.9, 02-2026-1234")).toBe("2026년 11월 9일, 2026.11.9, 02-2026-1234");
+  });
+});
+
 describe("a line on the picture of its page", () => {
   const all = pages as { name: string; rows: string[][]; pieces: TextPiece[] }[];
   const piece = (text: string, y: number, x = 0.1): TextPiece => ({ text, x, y, width: 0.35, height: 0.02 });
