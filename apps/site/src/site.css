@@ -273,13 +273,15 @@ tbody tr:last-child > * { border-bottom: 0; }
 .give { display: grid; gap: 16px; align-content: space-between; }
 .give p, .papers p { color: var(--text-2); margin: 0; }
 .give .shot { height: 240px; border-end-start-radius: 0; border-end-end-radius: 0; border-bottom: 0; }
+/* The answer stands in a sheet at the foot of the screen. */
+.give .shot-ask { display: flex; align-items: flex-end; height: auto; aspect-ratio: 540 / 550; }
 .gives .shot, .papers .shot { max-width: 400px; width: 100%; margin: 0 auto; }
 /* On a phone the example, a screen above, already shows a transcript and its notes. */
 @media (max-width: 899px) { .shot-transcript, .shot-notes { display: none; } }
 @media (min-width: 900px) {
   .gives { padding-top: 96px; }
   .gives .wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
-  .give .shot { height: 440px; }
+  .give .shot { height: 440px; aspect-ratio: auto; }
   .give h2 { font-size: 26px; }
 }
 
@@ -345,7 +347,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .questions { border-top: 1px solid var(--rule); padding: 36px 0; }
 .questions details { border-top: 1px solid var(--rule); }
 .questions details:last-child { border-bottom: 1px solid var(--rule); }
-.questions summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; font-weight: 500; font-size: 17px; }
+.questions summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding-block: 10px; font-weight: 500; font-size: 17px; }
 .questions summary::-webkit-details-marker { display: none; }
 .questions summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-inline-end: 4px; border-right: 1.5px solid var(--text-3); border-bottom: 1.5px solid var(--text-3); transform: translateY(-2px) rotate(45deg); }
 .questions details[open] summary::after { transform: translateY(2px) rotate(225deg); }
