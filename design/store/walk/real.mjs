@@ -23,7 +23,9 @@ export async function stage(label, steps, done, maxMinutes) {
   const nn = String(++phase).padStart(2, "0");
   sh(`echo 5 > /proc/$(pidof ${PKG})/clear_refs`);
   const from = Date.now();
-  await run(`${nn}-${label}`, steps, "live");
+  const began = await run(`${nn}-${label}`, steps, "live");
+  /* Without the item's page there is nothing whose result could still come. */
+  const lost = !!began?.steps.some((s) => !s.ok && /^waitFor item never/.test(s.detail));
   let seen;
   let line = "";
   for (;;) {
@@ -32,7 +34,7 @@ export async function stage(label, steps, done, maxMinutes) {
     const status = `${seen.get("item-status") ?? seen.get("importing") ?? seen.get("ask-answer") ?? ""}`.replace(/\s+/g, " ").slice(0, 110);
     if (status !== line) log(label, Math.round((Date.now() - from) / 1000), "s", (line = status), JSON.stringify(memory()));
     if (["item-retry", "not-read", "scan-close"].some((id) => seen.has(id))) { log(label, "STOPPED:", seen.get("item-status") ?? seen.get("not-read") ?? "the file was refused"); break; }
-    if (Date.now() - from > maxMinutes * MIN) { log(label, "GAVE UP"); break; }
+    if (lost || Date.now() - from > maxMinutes * MIN) { log(label, lost ? "THE ITEM DID NOT OPEN" : "GAVE UP"); break; }
     if (!sh(`pidof ${PKG}`).trim()) { log(label, "THE APP DIED"); break; }
     await sleep(8000);
   }
@@ -46,7 +48,9 @@ export async function stage(label, steps, done, maxMinutes) {
   log(label, ok ? "DONE" : "NOT DONE", report.at(-1).seconds, "s", JSON.stringify(m));
   return seen;
 }
-export const items = (seen) => [...seen.keys()].map((k) => /^item-(.{8,})$/.exec(k)?.[1]).filter(Boolean);
+/* The ids the app gives its items; the item page has names of its own that begin the same way, such as item-position. */
+const ID = /^item-([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-z]{8,9}-[0-9a-z]{1,4}-[0-9a-z]{4,8})$/;
+export const items = (seen) => [...seen.keys()].map((k) => ID.exec(k)?.[1]).filter(Boolean);
 /** Shares a file into the app the way another app does; answers with the id of the item it became. */
 export async function share(file, type, label, minutes) {
   await run("back-home", [go(""), wait("home"), pause(1000)], "live");
@@ -58,8 +62,14 @@ export async function share(file, type, label, minutes) {
   const id = /_id=(\d+)/.exec(sh(`content query --uri content://media/external/file --projection _id --where "_data like '%${device.split("/").pop()}'"`))?.[1];
   const uri = `content://media/external/file/${id}`;
   log("share", device, uri, sh(`su 2000 am start -n ${PKG}/.MainActivity -a android.intent.action.SEND -d ${uri} -t ${type} --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission`).trim());
-  let mine;
-  await stage(label, [pause(2000)], (seen) => !!(mine = items(seen).find((v) => !before.has(v))) && !seen.has("importing"), minutes);
+  const fresh = (seen) => items(seen).find((v) => !before.has(v));
+  /* A sound opens its own page at once, a paper stays in the list; the id is read in the list. */
+  const arrived = await stage(label, [pause(2000)], (seen) => (seen.has("item") || !!fresh(seen)) && !seen.has("importing"), minutes);
+  let mine = fresh(arrived);
+  if (!mine) {
+    await run("back-home", [go(""), wait("home"), pause(1000)], "live");
+    mine = fresh(await look());
+  }
   log(label, "item", mine);
   return mine;
 }

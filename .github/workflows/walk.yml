@@ -1,10 +1,11 @@
 name: walk
 # Started by hand: the QA build walked in an emulator. tour = a picture of every screen, day and night; live = the whole
-# chain with the real models; store = the captures design/store/compose.mjs turns into the store pictures.
+# chain with the real models; store = the captures design/store/compose.mjs turns into the store pictures; premium = what
+# the free tier holds back and Premium opens.
 on:
   workflow_dispatch:
     inputs:
-      walk: { type: choice, options: [tour, live, store, site], default: tour }
+      walk: { type: choice, options: [tour, live, store, site, premium], default: tour }
       names:
         description: 'Which walks, as JSON; empty = all. tour: ["en","de-large","en-tablet"], live: ["en-doctor"], store, site: ["en"]'
         type: string
@@ -47,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: ${{ fromJSON(inputs.names || (inputs.walk == 'tour' && '["en","de","es","fr","ja","ko","pt-BR","zh-Hant","de-large","en-tablet"]' || inputs.walk == 'live' && '["en-doctor","en-lawyer","de-lawyer","ja-doctor"]' || '["en","de","es","fr","ja","ko","pt-BR","zh-Hant"]')) }}
+        name: ${{ fromJSON(inputs.names || (inputs.walk == 'tour' && '["en","de","es","fr","ja","ko","pt-BR","zh-Hant","de-large","en-tablet"]' || inputs.walk == 'live' && '["en-doctor","en-lawyer","de-lawyer","ja-doctor"]' || inputs.walk == 'premium' && '["en"]' || '["en","de","es","fr","ja","ko","pt-BR","zh-Hant"]')) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
