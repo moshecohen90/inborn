@@ -12,10 +12,10 @@ const memory = () => {
   const mb = (k) => Math.round(Number(new RegExp(`${k}:\\s+(\\d+)`).exec(s)?.[1] ?? 0) / 1024);
   return { now: mb("VmRSS"), peak: mb("VmHWM") };
 };
-/* What the app itself holds on the screen, by testID. */
+/* What the app itself holds on the screen, by testID; of two alike the upper one, which is the newer answer. */
 export const look = async () => {
   const r = await run("look", [{ op: "dump" }], "live", 120_000);
-  return new Map((r?.steps[0]?.nodes ?? []).map((n) => [n.testID, n.text]));
+  return new Map((r?.steps[0]?.nodes ?? []).map((n) => [n.testID, n.text]).reverse());
 };
 let phase = 0;
 /** Does the steps, then waits for `done`, and writes down how long it took and what stood on the screen. */
@@ -64,8 +64,11 @@ export async function share(file, type, label, minutes) {
   return mine;
 }
 export const texts = (seen, re) => [...seen].filter(([k]) => re.test(k)).map(([k, v]) => `${k}: ${v}`).join("\n");
+const asks = (q) => [{ op: "type", testID: "ask-input", text: q }, pause(300), press("ask-send"), pause(1500)];
+const answered = (s) => s.has("ask-answer") && !s.has("ask-stop");
+/** With `id` null the question goes into the sheet that is already open, after the one before it. */
 export async function question(id, q, label) {
-  const seen = await stage(label, [go(`item/${id}`), wait("item"), pause(1200), press("open-ask"), wait("ask-input"), { op: "type", testID: "ask-input", text: q }, pause(300), press("ask-send"), pause(1500)], (s) => s.has("ask-answer") && !s.has("ask-stop"), 90);
+  const seen = await stage(label, [...(id ? [go(`item/${id}`), wait("item"), pause(1200), press("open-ask"), wait("ask-input")] : []), ...asks(q)], answered, 90);
   log("Q", q, "\nA", texts(seen, /^(ask-answer|ask-no-source|source-)/));
 }
 
