@@ -113,7 +113,7 @@
   "shot.transcript.alt": "Uma ficha de atendimento ditada no Inborn. O controle de áudio aparece no alto. Abaixo, cada parágrafo do texto mostra seu tempo na gravação.",
   "shot.notes.alt": "O mesmo ditado como ficha de atendimento, com os tópicos Assunto e Fatos.",
   "shot.ask.alt": "Uma pergunta sobre um ditado no Inborn. Abaixo da resposta, aparece a linha de onde ela saiu.",
-  "shot.paper.alt": "Uma carta da empresa, fotografada e aberta no Inborn. A tela mostra as frases da própria carta, organizadas em o que fazer, o que foi decidido e até quando.",
+  "shot.paper.alt": "Uma carta da empresa, fotografada e aberta no Inborn. A tela mostra as frases da própria carta sob títulos curtos, a começar por até quando.",
   "shot.airplane.alt": "O Inborn está gravando com o celular em modo avião. O ícone de avião aparece na barra no alto da tela.",
   "lawyers.name": "Para advogados",
   "lawyers.meta.title": "Advocacia: dite fichas de atendimento no celular | Inborn",

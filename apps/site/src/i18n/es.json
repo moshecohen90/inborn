@@ -113,7 +113,7 @@
   "shot.transcript.alt": "Una nota dictada para el expediente en Inborn. Arriba está el reproductor y abajo, el texto con el tiempo de cada párrafo.",
   "shot.notes.alt": "El mismo dictado como nota para el expediente, con los apartados Asunto y Hechos.",
   "shot.ask.alt": "Una pregunta sobre un dictado en Inborn. Debajo de la respuesta aparece la línea de la que salió.",
-  "shot.paper.alt": "Una carta fotografiada de una empresa en Inborn. Se ven sus propias frases, ordenadas en qué hay que hacer, qué se decidió y para cuándo.",
+  "shot.paper.alt": "Una carta fotografiada de una empresa en Inborn. Se ven sus propias frases bajo títulos breves: primero, para cuándo.",
   "shot.airplane.alt": "Inborn graba con el teléfono en modo avión. El icono del avión se ve en la barra superior.",
   "lawyers.name": "Para abogados",
   "lawyers.meta.title": "Abogados · Dicta notas de expediente en tu teléfono | Inborn",

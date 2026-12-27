@@ -113,7 +113,7 @@
   "shot.transcript.alt": "Inborn 裡的一份口述諮詢紀錄。上方是播放器，下方是文字，每段都標出在錄音中的時間。",
   "shot.notes.alt": "同一段口述整理成諮詢紀錄，分在「案件」和「事實」下。口述時更正過的金額標有查核提醒，下方列出當時說的原話。",
   "shot.ask.alt": "Inborn 畫面顯示一個關於口述內容的問題和答案，答案下方列出它根據的那一行。",
-  "shot.paper.alt": "拍下房東的來信後在 Inborn 開啟的畫面，信中原本的句子分成待辦、決定和期限三類。",
+  "shot.paper.alt": "拍下房東的來信後在 Inborn 開啟的畫面，信中原本的句子分成期限和其他內容兩類。",
   "shot.airplane.alt": "手機在飛航模式下，Inborn 正在錄音。畫面上方的狀態列有飛機圖示。",
   "lawyers.name": "律師適用",
   "lawyers.meta.title": "律師用手機口述諮詢紀錄 | Inborn",

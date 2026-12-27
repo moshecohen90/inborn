@@ -113,7 +113,7 @@
   "shot.transcript.alt": "Une note au dossier dictée dans Inborn. Le lecteur audio est en haut et le texte en dessous. Chaque paragraphe indique le moment où les mots ont été dits.",
   "shot.notes.alt": "La même dictée en note au dossier, avec les rubriques Dossier et Faits.",
   "shot.ask.alt": "Une question sur une dictée dans Inborn, suivie de la réponse et, juste en dessous, de la ligne dont elle est tirée.",
-  "shot.paper.alt": "Le courrier d’un propriétaire, photographié et ouvert dans Inborn. L’écran montre ses propres phrases, classées : ce qu’il y a à faire, ce qui a été décidé et pour quand.",
+  "shot.paper.alt": "Le courrier d’un propriétaire, photographié et ouvert dans Inborn. L’écran montre ses propres phrases sous de courts titres, en commençant par les dates limites.",
   "shot.airplane.alt": "Inborn enregistre alors que le téléphone est en mode avion. L’icône d’avion est visible dans la barre en haut de l’écran.",
   "lawyers.name": "Pour les avocats",
   "lawyers.meta.title": "Avocats : dictez vos notes au dossier sur Android | Inborn",

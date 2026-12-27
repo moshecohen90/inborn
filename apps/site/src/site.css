@@ -288,7 +288,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 
 .papers { border-top: 1px solid var(--rule); padding: 36px 0 0; }
 .papers .wrap { display: grid; gap: 16px; }
-.papers .shot { height: 240px; border-end-start-radius: 0; border-end-end-radius: 0; border-bottom: 0; }
+.papers .shot { height: 440px; border-end-start-radius: 0; border-end-end-radius: 0; border-bottom: 0; }
 @media (min-width: 900px) {
   .papers { padding-top: 72px; }
   .papers .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: center; }

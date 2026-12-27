@@ -113,7 +113,7 @@
   "shot.transcript.alt": "Ein diktierter Aktenvermerk in Inborn. Oben ist der Player, darunter der Text mit einer Zeitmarke an jedem Absatz.",
   "shot.notes.alt": "Dasselbe Diktat als Aktenvermerk mit den Überschriften „Angelegenheit“ und „Sachverhalt“.",
   "shot.ask.alt": "Eine Frage zu einem Diktat in Inborn. Unter der Antwort steht die Zeile, aus der sie stammt.",
-  "shot.paper.alt": "Das fotografierte Kündigungsschreiben eines Arbeitgebers in Inborn. Zu sehen sind seine eigenen Sätze, geordnet nach dem, was zu tun ist, was entschieden wurde und bis wann.",
+  "shot.paper.alt": "Das fotografierte Kündigungsschreiben eines Arbeitgebers in Inborn. Zu sehen sind seine eigenen Sätze unter kurzen Überschriften, zuerst: bis wann.",
   "shot.airplane.alt": "Inborn nimmt im Flugmodus auf. Das Flugzeugsymbol ist oben in der Statusleiste zu sehen.",
   "lawyers.name": "Für Anwälte",
   "lawyers.meta.title": "Für Anwälte: Aktenvermerke auf dem Handy diktieren | Inborn",
