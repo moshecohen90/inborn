@@ -1,8 +1,8 @@
 # Inborn Terms of Use and End User Licence Agreement
 
-Spec basis: §2.3, §10.5, §10.7, §11.3, §12. Last edited 22 September 2026.
+Spec basis: §2.3, §10.5, §10.7, §11.3, §12. Last edited 26 December 2026.
 
-Effective date: 8 October 2026
+Effective date: 26 December 2026
 Licensor: Cohen Apps (Israel) ("we", "us")
 Contact: support@inbornapp.com or +1-440-847-8502. We have no physical reception and offer no in-person service.
 
@@ -10,21 +10,20 @@ These terms apply to the Inborn apps for iOS, Android, Windows and macOS and to 
 
 ## 1. Licence
 
-We grant you a personal, non-exclusive, non-transferable, revocable licence to install and use Inborn on devices you own or control, for your own use, subject to these terms. The app is licensed, not sold. Inborn is not open source: its source code is public at github.com/moshecohen90/inborn under our source-available licence, which grants the right to read, build and verify the code and nothing more. It does not grant the right to redistribute, modify or resell it. The app, its user interface, artwork, name and logo are ours. Third-party components we include keep their own licences, listed in the app under Settings → About → Licenses.
+We grant you a personal, non-exclusive, non-transferable, revocable licence to install and use Inborn on devices you own or control, for your own use, including in your work, subject to these terms. The app is licensed, not sold. Inborn is not open source: its source code is public at github.com/moshecohen90/inborn under our source-available licence, which grants the right to read, build and verify the code and nothing more. It does not grant the right to redistribute, modify or resell it. The app, its user interface, artwork, name and logo are ours. Third-party components we include keep their own licences, listed in the app under Settings → About → Licenses.
 
-You may not: redistribute the app or its Pro/Work features; remove or bypass licence checks; use the app to build a competing service that misrepresents its origin; or use our name or logo without permission. You may inspect, reverse-engineer and audit the app to the extent permitted by law. You do not have to take our privacy claims on trust: they are the kind that can be checked from outside the app, and the Proof screen inside it tells you how.
+You may not: redistribute the app or its paid features; remove or bypass licence checks; use the app to build a competing service that misrepresents its origin; or use our name or logo without permission. You may inspect, reverse-engineer and audit the app to the extent permitted by law. You do not have to take our privacy claims on trust: they are the kind that can be checked from outside the app, and the Proof screen inside it tells you how.
 
-## 2. Free, Pro and Work
+## 2. Free and Premium
 
-- **Free** is a complete product: unlimited chat with the built-in model, no message caps, no watermarks, no ads.
-- **Pro** is a one-time purchase (US$19.99 list price; local prices vary) that permanently unlocks additional local features on the store where you bought it. It is a non-consumable purchase: no subscription, no renewal, no recurring charge.
-- **Work** is a one-time purchase (US$69.99 list price; US$49.99 as an upgrade for Pro owners) that unlocks professional features. **Work Team** licences (5 seats) are sold through Paddle to organisations.
+- **Free** lets you use Inborn without paying. What is free and what belongs to Premium is shown in the app.
+- **Premium** is a one-time purchase that unlocks more features on the store where you bought it. There is no subscription and no renewal. The store shows the price before you buy. If you bought Pro or Work in an earlier version, including the $49.99 upgrade from Pro to Work, that purchase opens Premium.
 
-**One purchase, one store.** A Pro or Work purchase is tied to the store account that bought it (Apple ID, Google account, Microsoft account, or Paddle licence). It unlocks the app on all your devices that use that same store account and platform family. It does not transfer across stores: an App Store purchase does not unlock the Windows app, and vice versa. There is no user account that could link them, by design. If you own Pro and want Pro for Work on the same store, the app offers the Work upgrade at $49.99 instead of $69.99. If you own Pro on one store and want it on another, write to support with your receipt: we may issue a free store code at our discretion, and no particular discount is promised.
+**One purchase, one store.** A purchase is tied to the store account that made it and unlocks the app on your devices that use that account on the same platform. It does not carry over to another store. If you own Premium on one store and want it on another, write to support with your receipt: we may issue a free store code at our discretion, and no particular discount is promised.
 
-**Family sharing.** Pro is **not** enabled for Apple Family Sharing in this release, and the paywall says so on screen. If we enable it later, one purchase will cover up to six members of your Apple family group; enabling it is a one-way change we would announce in the release notes. **Google Play Family Library does not include in-app purchases**, so Pro on Android is per Google account either way.
+**Family sharing.** The purchase screen says whether a purchase can be shared with a family group. Google Play Family Library does not include in-app purchases.
 
-**Offline entitlement.** The app verifies your purchase on the device using the store's signed receipt and caches it, so Pro keeps working without internet. If the store cannot be reached, the last known entitlement is honoured for 30 days. If a purchase is refunded or revoked, Pro features lock; your data is never deleted.
+**Offline use.** The app checks your purchase on the device and keeps working without internet. From time to time it may need to reach the store to confirm the purchase. If a purchase is refunded or revoked, Premium features lock; your data is not deleted.
 
 **Restore.** Use "Restore purchases" in Settings on any device signed into the same store account.
 
@@ -41,30 +40,32 @@ Prices may change; a price change never affects a purchase already made. Launch 
 
 ## 4. AI output: what you are agreeing to
 
-Inborn runs artificial-intelligence language models on your device. **You are talking to software, not a person.** The models are third-party open-weight models (listed in Settings → Licenses) that we have not trained and cannot fully control.
+Inborn uses artificial-intelligence models on your device to turn speech and papers into text, to sort and sum up, and to answer questions. **When you ask it something, you are talking to software, not a person.** The models are made by others (listed in Settings → Licenses); we have not trained them and cannot fully control them.
 
-- **Outputs can be wrong.** The AI can produce inaccurate, incomplete, outdated, biased or fabricated statements, including invented facts, citations, laws, dosages, prices and code. Treat every answer as a draft to verify, never as a fact.
-- **No professional advice.** Nothing the app produces is medical, legal, financial, tax, psychological or other professional advice, and no professional relationship is created by using it. For decisions that matter, consult a qualified professional. If you are in crisis, contact local emergency services or a crisis line; the app shows local resources when it detects such language, but it is not a crisis service.
+- **Outputs can be wrong.** A transcript can mishear a word, and text read from a photographed paper can hold mistakes. The AI can produce inaccurate, incomplete, outdated, biased or fabricated statements, including invented facts, citations, laws, dosages, prices and code. Treat everything Inborn writes as a draft to check, never as a fact.
+- **No professional advice.** Inborn is a writing tool, not a medical device. It does not diagnose, treat or advise. Nothing the app produces is medical, legal, financial, tax, psychological or other professional advice, and no professional relationship is created by using it. For decisions that matter, consult a qualified professional. If you are in crisis, contact local emergency services or a crisis line; the app shows local resources when it detects such language, but it is not a crisis service.
 - **You are responsible for use of outputs.** You decide what to do with what the model writes, and you are responsible for checking it and for how you use it, including compliance with your professional obligations (for example, the duty to verify AI output that bar associations and regulators impose on lawyers).
+- **Recording other people.** Before you record a conversation, make sure you are allowed to. In many places everyone present has to agree. You are responsible for getting that agreement and for following the law and the rules of your workplace and profession.
+- **Confidential work.** Inborn does not send your recordings or papers to us. Whether you may use it for information you must keep secret is for you and your workplace to decide. Keep your device locked, and take care with whom you share what you export.
 - **Prohibited uses.** You may not use Inborn to generate content that is illegal where you are, that sexualises minors, that facilitates fraud, harassment, violence or self-harm, or that infringes others' rights. Family-safe mode is on by default; turning it off does not change these rules.
-- **Reporting.** Every AI message has a "Report" action. Reports are saved on your device; nothing is sent unless you choose to email it to us.
-- **Marking.** Text you export from the app is marked as AI-generated in the file's metadata and header. Do not remove that marking where the law requires it to stay (for example, when publishing AI text on matters of public interest in the EU).
+- **Reporting.** You can report anything the AI wrote from inside the app. Reports are saved on your device; nothing is sent unless you choose to email it to us.
+- **Marking.** When the AI wrote a text, Inborn says so, and the files that can carry a machine-readable mark carry one. Text you dictated, which Inborn only tidied and sorted, is not marked. Do not remove a mark where the law requires it to stay.
 
 ## 5. Third-party models and licences
 
-The models bundled with or downloadable through Inborn are licensed by their authors under open licences (Apache-2.0, MIT and others), listed with links in Settings → Licenses and in the `NOTICE` file. Those licences govern your use of the model weights. Models you import yourself from Hugging Face or elsewhere are your responsibility: the app shows you the licence when it can, but you accept the model author's terms, not ours.
+The models bundled with or downloadable through Inborn are licensed by their authors under open licences (Apache-2.0, MIT and others), listed with links in Settings → Licenses and in the `NOTICE` file. Those licences govern your use of the model weights. A model you bring in yourself is under its author's terms, and you are responsible for its use.
 
 ## 6. Your content
 
-Everything you type, import or generate stays on your device and belongs to you. We claim no rights in it and, because we never receive it, we cannot access, review, moderate, restore or delete it. **Back up what matters to you** (Settings → Export, or your device backup). If you lose your device, your passphrase, or wipe the app, we cannot recover anything.
+As between you and us, everything you record, scan, type, import or generate is yours, and it stays on your device unless you share it. We claim no rights in it and, because we never receive it, we cannot access, review, moderate, restore or delete it. **Keep your own copy of what matters to you.** Inborn is not a backup or a records system, and you should not count on a device backup to bring back what you keep in it. If you lose your device or your passcode, or delete the app, we cannot recover anything.
 
 ## 7. Privacy
 
-Our Privacy Policy (https://inbornapp.com/privacy) is part of these terms. In one sentence: nothing leaves your device, and the only network activity is the model download you start or the store's own delivery.
+Our Privacy Policy (https://inbornapp.com/privacy) is part of these terms. In short: we do not receive what you record, scan, write or ask, and the policy lists the network activity there is.
 
 ## 8. Updates and availability
 
-We may update the app, its models and its catalogue. An update may change or remove models that no longer run on the current engine; the app will tell you before it deletes anything. We may stop distributing the app or a platform version; features you have paid for keep working on the version you have installed, but we cannot guarantee availability forever on future operating systems.
+We may update the app, its models and its catalogue. An update may change or remove models that no longer run on the current engine. We may stop distributing the app or a platform version, and we cannot guarantee that it will run on future operating systems.
 
 ## 9. Disclaimer of warranties
 
@@ -72,7 +73,7 @@ The app is provided "as is" and "as available". To the fullest extent permitted 
 
 ## 10. Limitation of liability
 
-To the fullest extent permitted by law, we are not liable for indirect, incidental, special, consequential or punitive damages, or for loss of data, profits or goodwill, arising from your use of the app or reliance on its outputs. Our total liability for any claim is limited to the amount you paid us for the app in the 12 months before the claim (or US$20 if you paid nothing). Nothing excludes liability for death or personal injury caused by negligence, fraud, or anything else that cannot lawfully be excluded.
+To the fullest extent permitted by law, we are not liable for indirect, incidental, special, consequential or punitive damages, or for loss of data, profits or goodwill, arising from your use of the app or reliance on its outputs. To the same extent, our total liability for any claim is limited to the amount you paid us for the app. Nothing excludes liability for death or personal injury caused by negligence, fraud, or anything else that cannot lawfully be excluded.
 
 ## 11. Termination
 
