@@ -764,6 +764,8 @@
   "item.speech.title": "더 정확한 받아쓰기",
   "item.speech.offer": "한 번만 내려받으면 돼요. 다음 녹음부터 더 정확하게 옮기고, 이 녹음도 다시 옮길 수 있어요.",
   "item.speech.arriving": "파일이 도착하면 녹음을 더 정확하게 옮겨요.",
+  "item.speech.here": "파일이 도착했어요. 이 녹음을 다시 글로 옮길까요?",
+  "item.speech.again": "다시 글로 옮기기",
   "item.speech.failed": "받아쓰기용 파일이 도착하지 않았어요",
   "item.locked": "처음 30분을 글로 옮겼어요. 나머지 {count, plural, other {#분}}도 저장돼 있고 재생할 수 있어요. Premium은 나머지도 글로 옮겨요.",
   "item.lockedGo": "Premium 보기",

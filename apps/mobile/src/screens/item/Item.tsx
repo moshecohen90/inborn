@@ -171,7 +171,13 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   const offersWriter = status?.kind === "writer" && status.view.kind === "offer";
   const ears =
     listener && row.stage === "ready" && lines.length ? (
-      <DownloadCard testID="speech-card" view={listener} title={t("item.speech.title")} offer={t("item.speech.offer")} arriving={t("item.speech.arriving")} failed={t("item.speech.failed")} safe={t("item.writer.safe")} />
+      <DownloadCard testID="speech-card" view={listener} title={t("item.speech.title")} offer={t("item.speech.offer")} arriving={t("item.speech.arriving")} failed={t("item.speech.failed")} safe={t("item.writer.safe")} onGet={() => void service.wantsBetter(id)} />
+    ) : null;
+  const better =
+    state.better === id && !listener && row.stage === "ready" && row.audio && row.correctedAt === undefined ? (
+      <Card testID="speech-again" title={t("item.speech.title")} lines={[t("item.speech.here"), t("item.rewrite.body")]}>
+        <Button testID="speech-again-go" title={t("item.speech.again")} onPress={() => void service.rewrite(id, row.language).catch((e: unknown) => console.warn("[item]", e))} />
+      </Card>
     ) : null;
 
   const top = (
@@ -206,6 +212,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
           {writer.kind === "ready" ? <Button testID="item-write-again" variant="link" title={t(form ? "item.menu.renewForm" : "item.menu.renew")} onPress={() => void (form ? service.askForm(id, form.form) : service.renewNotes(id))} /> : null}
         </Card>
       ) : null}
+      {better}
       {offersWriter ? null : ears}
     </>
   );

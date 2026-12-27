@@ -764,6 +764,8 @@
   "item.speech.title": "Transcrições melhores",
   "item.speech.offer": "Um download. As próximas gravações são transcritas melhor, e esta pode ser transcrita de novo.",
   "item.speech.arriving": "As gravações serão transcritas melhor quando o arquivo chegar.",
+  "item.speech.here": "O arquivo chegou. Transcrever esta gravação de novo com ele?",
+  "item.speech.again": "Transcrever de novo",
   "item.speech.failed": "O arquivo para transcrições melhores não chegou",
   "item.locked": "Os primeiros 30 minutos estão por escrito. {count, plural, one {O outro minuto está guardado e você pode ouvir.} other {Os outros # minutos estão guardados e você pode ouvir.}} O Premium escreve o resto.",
   "item.lockedGo": "Ver o Premium",

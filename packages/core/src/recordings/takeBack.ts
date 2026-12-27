@@ -267,11 +267,16 @@ export function brokenOff(text: string, language: string | null): { from: number
   return last && !quoted(text, last.index) && tokens(text.slice(0, last.index), language!).slice(-2).some((t) => t.kind === "number") ? { from: last.index, sure: true, weak: true, unpaused: true } : null;
 }
 
+/** Words that speak of the dictation itself: "correction to the date on the report", "just now I said". */
+export function speaksOfDictation(text: string, language: string | null): boolean {
+  const cues = cuesOf(language);
+  return !!cues && compiled(cues.about, "iu").test(text);
+}
+
 /** Words that speak of the dictation itself, or two sides or units in one breath ("8 centimetres, millimetres,"): for a person to look at. */
 export function speaksOfItself(text: string, language: string | null): boolean {
-  const cues = cuesOf(language);
-  if (!cues) return false;
-  if (compiled(cues.about, "iu").test(text)) return true;
+  if (!cuesOf(language)) return false;
+  if (speaksOfDictation(text, language)) return true;
   return [...text.matchAll(/([\p{L}]+)[,，、]\s*([\p{L}]+)(?=\s*[,，、.。])/gu)].some(([, a, b]) => ONE_OF.some((f) => f.test(fold(a!)) && f.test(fold(b!)) && fold(a!) !== fold(b!)));
 }
 
@@ -353,6 +358,38 @@ const equal = (a: Token, b: Token): boolean => {
   const [x, y] = [a.key.replace(COPULA, ""), b.key.replace(COPULA, "")];
   return !!x && !!y && Math.abs(x.length - y.length) <= 2 && (x.startsWith(y) || y.startsWith(x));
 };
+
+/* "Links" and "linken" are one side, "report" and "reports" one word, and a name `now` says too was not the wrong one. */
+const differ = (a: Token, b: Token, now: readonly Token[]): boolean => {
+  const [x, y] = [a.key.replace(COPULA, ""), b.key.replace(COPULA, "")];
+  if (a.kind === "number" || b.kind === "number") return a.kind === b.kind && x !== y;
+  if (a.kind === "article" || b.kind === "article") return false;
+  if (FAMILIES.some((f) => f.test(x) && f.test(y))) return x.slice(0, 3) !== y.slice(0, 3);
+  return !(inFamily(a) || inFamily(b)) && !x.startsWith(y) && !y.startsWith(x) && alike(x, y) && !now.some((t) => equal(t, b));
+};
+
+/**
+ * The line a correction speaks of when it stays as it was spoken: the one that says something else in the same place
+ * ("76 euros" for "make the amount 67 euros") and shares the most words with it, or else the line just before. Read on
+ * their own the two contradict each other, so both are for a person to look at. -1 when no line does.
+ */
+export function speaksAbout(correction: string, earlier: readonly string[], language: string): number {
+  const now = tokens(correction, language);
+  const terms = evidenceTerms(correction);
+  /* A Korean word carries its particle: "도면" and "도면이". */
+  const inCommon = (line: string, was: readonly Token[]) =>
+    /^ko/i.test(language) ? now.filter((t) => t.kind === "word" && t.key.length > 1 && was.some((w) => equal(t, w))).length : [...evidenceTerms(line)].filter((t) => terms.has(t)).length;
+  let last = earlier.length - 1;
+  while (last >= 0 && !earlier[last]) last--;
+  let [best, most] = [-1, 0];
+  for (let i = last; i >= 0; i--) {
+    const was = tokens(earlier[i]!, language);
+    const shared = inCommon(earlier[i]!, was);
+    if (shared <= most && !(i === last && !shared)) continue;
+    if (now.some((t) => !was.some((w) => equal(t, w)) && was.some((w) => differ(t, w, now)))) [best, most] = [i, shared];
+  }
+  return best;
+}
 
 interface Fit {
   same: number;

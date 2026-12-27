@@ -764,6 +764,8 @@
   "item.speech.title": "更準確的逐字稿",
   "item.speech.offer": "只需下載一次。之後的錄音會轉得更準確，這段也可以重新轉一次。",
   "item.speech.arriving": "檔案到了之後，錄音會轉得更準確。",
+  "item.speech.here": "檔案已送達。要用它把這段錄音重新轉成文字嗎？",
+  "item.speech.again": "重新轉成文字",
   "item.speech.failed": "逐字稿用的檔案沒有送達",
   "item.locked": "前 30 分鐘已經寫好。其餘 {count, plural, other {# 分鐘}}已儲存，可以播放。Premium 會寫完剩下的部分。",
   "item.lockedGo": "了解 Premium",

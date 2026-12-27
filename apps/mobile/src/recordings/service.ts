@@ -166,6 +166,8 @@ export interface RecordingsState {
   stopped: ReadonlySet<string>;
   /** Free writes out the first recording that runs past its half hour whole, once. */
   gift: string | null;
+  /** The better listener was fetched from this one's page: it can be written out again once the file is here. */
+  better: string | null;
   /** Names and terms the person taught Inborn to write. */
   learned: readonly LearnedWord[];
   /** Grows with every edit of a line or an item; nothing in the rows shows those. */
@@ -202,7 +204,7 @@ const onPaper = (lines: readonly TranscriptLine[], language: string | null): Tra
  * the rows alone (how far the transcript and the notes reach), so whatever was interrupted continues at the next launch.
  */
 export class RecordingsService {
-  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, again: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, learned: [], revision: 0 };
+  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, again: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, better: null, learned: [], revision: 0 };
   private readonly listeners = new Set<() => void>();
   private readonly once = new Set<string>();
   private readonly offMic: () => void;
@@ -252,13 +254,14 @@ export class RecordingsService {
     const rows = await this.d.store.list();
     const learned = await this.d.store.state("words");
     const gift = await this.d.store.state("gift");
+    const better = (await this.d.store.state("better")) || null;
     const asked = await this.d.store.state("asked");
     this.left = { rows, names };
     /* Asked last: a recording can end while the rows are being read, and nobody listens for that yet. */
     const mic = this.d.mic.state();
     /* The page can be reloaded over a recording that never stopped. */
     const live = rows.find((r) => r.stage === "recording" && r.audio && mic.state !== "idle" && mic.path?.endsWith(r.audio));
-    this.set({ gift, asked: new Set(asked ? (JSON.parse(asked) as string[]).filter((id) => rows.some((r) => r.id === id)) : []), learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
+    this.set({ gift, better, asked: new Set(asked ? (JSON.parse(asked) as string[]).filter((id) => rows.some((r) => r.id === id)) : []), learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
   }
 
   /** Once per app run, after `load`: interrupted recordings are sealed, orphaned files go, and unfinished work goes on. */
@@ -732,6 +735,11 @@ export class RecordingsService {
     this.pump();
   }
 
+  async wantsBetter(id: string | null): Promise<void> {
+    this.set({ better: id });
+    await this.d.store.putState("better", id ?? "");
+  }
+
   /** Write it out again, in a language the user picked because the one heard was wrong. */
   async rewrite(id: string, language: string | null): Promise<void> {
     /* Without its audio the text is all there is. */
@@ -748,6 +756,7 @@ export class RecordingsService {
         this.decoded.add(id);
       }
       await this.d.store.clearLines(id, language);
+      if (this.state.better === id) await this.wantsBetter(null);
       this.set({ again: null });
     } catch (e: unknown) {
       this.set({ again: { id, failed: true } });

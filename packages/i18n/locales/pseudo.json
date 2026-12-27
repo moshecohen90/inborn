@@ -764,6 +764,8 @@
   "item.speech.title": "[Béttér tràñsçrïpts~~~~~~~~]",
   "item.speech.offer": "[Öñé dôwñlôàd. Thé ñéxt réçôrdïñgs àré wrïttéñ ôüt béttér, àñd thïs ôñé çàñ bé wrïttéñ ôüt àgàïñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "item.speech.arriving": "[Réçôrdïñgs àré wrïttéñ ôüt béttér ôñçé thé fïlé ïs héré.~~~~~~~~~~~~~~~~~~~~~~~]",
+  "item.speech.here": "[Thé fïlé ïs héré. Wrïté thïs réçôrdïñg ôüt àgàïñ wïth ït?~~~~~~~~~~~~~~~~~~~~~~~]",
+  "item.speech.again": "[Wrïté ït ôüt àgàïñ~~~~~~~~]",
   "item.speech.failed": "[Thé fïlé fôr béttér tràñsçrïpts dïd ñôt àrrïvé~~~~~~~~~~~~~~~~~~~]",
   "item.locked": "[Thé fïrst 30 mïñütés àré wrïttéñ üp. Thé ôthér {count, plural, one {# minute is} other {# minutes are}} sàvéd àñd ÿôü çàñ plàÿ thém. Prémïüm wrïtés üp thé rést.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "item.lockedGo": "[Séé Prémïüm~~~~~]",

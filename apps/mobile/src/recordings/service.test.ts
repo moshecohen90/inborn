@@ -494,6 +494,23 @@ describe("RecordingsService", () => {
     expect(p.store.text.get(id)).toHaveLength(3);
   });
 
+  it("remembers which recording the better listener was fetched for, until that one is written out again", async () => {
+    const p = phone();
+    await p.up();
+    p.disk.set("content://a", 60_000);
+    const id = await p.opened("content://a", "a.mp3");
+    await p.quiet();
+    await p.service.wantsBetter(id);
+    const next = p.make();
+    await p.up(next);
+    expect(next.getState().better).toBe(id);
+    await next.rewrite(id, "en");
+    expect(next.getState().better).toBeNull();
+    const last = p.make();
+    await last.load();
+    expect(last.getState().better).toBeNull();
+  });
+
   it("keeps the gift when the file could not be taken in", async () => {
     const p = phone();
     await p.up();

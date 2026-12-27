@@ -13,6 +13,7 @@ import { Seal } from "../../components/Seal";
 import { Button, MonoLabel, shellStyles } from "../../components/shell/primitives";
 import { Markdown } from "../../components/chat/Markdown";
 import { font, useType } from "../../services/type";
+import { chipLabel } from "../../lib/models";
 import { offlineKey } from "../../lib/offlineWording";
 import { useRecordings } from "../../recordings";
 import { RecordSheet } from "../home/RecordSheet";
@@ -136,7 +137,7 @@ function ByQuestion({ onDone, doneLabel }: Props) {
             <Seal size={20} state={busy ? "generating" : "sealed"} label={t("chat.sealed")} haptics={false} />
             <MonoLabel>{t("chat.modelLabel")}</MonoLabel>
           </View>
-          {phase === "loading" ? <Text style={[type.bodySmall, { color: theme.text3 }]}>{t("chat.loading", { model: engine.model.id.toUpperCase() })}</Text> : null}
+          {phase === "loading" ? <Text style={[type.bodySmall, { color: theme.text3 }]}>{t("chat.loading", { model: chipLabel(t, engine.model.id) })}</Text> : null}
           {error ? (
             <Text style={[type.bodySmall, { color: theme.danger }]}>{error}</Text>
           ) : (

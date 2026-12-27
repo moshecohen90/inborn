@@ -38,7 +38,7 @@ describe("newestDelivery", () => {
 
 describe("doneDelivery · what the strip publishes once nothing is downloading", () => {
   it("is a done state the Proof screen's branch accepts", () => {
-    expect(doneDelivery({ name: "Fast", bytes: 1234, via: "https" })).toEqual({ name: "FAST", status: "done", progress: 1, totalBytes: 1234, source: "https" });
+    expect(doneDelivery({ id: "fast", bytes: 1234, via: "https" })).toEqual({ id: "fast", status: "done", progress: 1, totalBytes: 1234, source: "https" });
   });
 
   it("stays null when the vault has delivered nothing", () => {

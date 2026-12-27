@@ -79,7 +79,7 @@ export const RECORDING_TABLES = ["recordings", "recording_lines", "recording_not
 const OWNED = ["recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers"] as const;
 
 /** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. `words`: what the person taught Inborn to write. `repaired`: the database was rebuilt, so files without a row are taken back in and not swept. `asked`: ids whose notes somebody asked for. */
-export type RecordingStateKey = "gift" | "example" | "words" | "repaired" | "asked";
+export type RecordingStateKey = "gift" | "better" | "example" | "words" | "repaired" | "asked";
 
 /** Parts of the notes written before an interruption. */
 export interface NotesDraft {

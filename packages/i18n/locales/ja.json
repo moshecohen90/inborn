@@ -764,6 +764,8 @@
   "item.speech.title": "文字起こしをもっと正確に",
   "item.speech.offer": "ダウンロードは一度だけ。次の録音から文字起こしがよくなり、この録音もやり直せます。",
   "item.speech.arriving": "ファイルが届くと、文字起こしがよくなります。",
+  "item.speech.here": "ファイルが届きました。この録音をもう一度文字にしますか？",
+  "item.speech.again": "もう一度文字にする",
   "item.speech.failed": "文字起こし用のファイルが届きませんでした",
   "item.locked": "最初の30分を文字にしました。残りの{count, plural, other {#分}}も保存されていて、再生できます。Premiumなら残りも文字にします。",
   "item.lockedGo": "Premiumを見る",

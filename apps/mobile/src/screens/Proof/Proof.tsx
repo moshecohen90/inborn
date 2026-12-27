@@ -10,6 +10,7 @@ import { useTheme } from "../../services/theme";
 import { useAppServices } from "../../services/AppServices";
 import { permissionRows } from "../../proof/permissions";
 import { deliveryHashChecked, deliveryKey } from "../../proof/deliveryLine";
+import { chipLabel } from "../../lib/models";
 import { lastWebDelivery } from "../../proof/webDelivery";
 import { Screen } from "../../components/shell/Screen";
 import { Actions, Button, Mono, MonoLabel, Section } from "../../components/shell/primitives";
@@ -111,7 +112,7 @@ export function Proof() {
             ) : (
               <>
                 {downloaded && delivery ? (
-                  <Line mono={`${delivery.name} · ${formatModelBytes(delivery.totalBytes)}`} text={t(deliveryKey(delivery.source), { host: MODELS_HOST })} mark={deliveryHashChecked(delivery.source)} testID="proof-delivery" />
+                  <Line mono={`${chipLabel(t, delivery.id)} · ${formatModelBytes(delivery.totalBytes)}`} text={t(deliveryKey(delivery.source), { host: MODELS_HOST })} mark={deliveryHashChecked(delivery.source)} testID="proof-delivery" />
                 ) : null}
                 <Line text={t("proof.delivery.builtin")} testID="proof-delivery-builtin" />
               </>

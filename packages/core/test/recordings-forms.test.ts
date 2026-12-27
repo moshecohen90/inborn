@@ -66,6 +66,22 @@ describe("cleanByCode", () => {
     expect(marks("Her weight is 171.", "No, sorry, the left knee is the bad one.")).toEqual([true, true]);
     expect(marks("He came alone.", "Her weight is 171. No, sorry, the left knee is the bad one.")[0]).toBe(false);
   });
+  it.each([
+    ["en", ["The lock report is dated the eighth of June.", "The invoice came in two days later.", "Correction to the date on the report, the eighteenth of June."], [true, false, true]],
+    ["de", ["Die Quittung lautet auf 76 Euro.", "Die Quittung kam gestern per Post.", "Beim Betrag bitte 67 Euro."], [true, false, true]],
+    ["de", ["Befund über der linken Schulterblattkante.", "Bitte links durch rechts ersetzen."], [true, true]],
+    ["ko", ["봉투에 도면이 13장 들어 있습니다.", "계약서 사본은 따로 묶어 뒀습니다.", "도면 장수는 30장으로 고쳐 주세요."], [true, false, true]],
+    ["ja", ["左の母指に圧痛あり。", "右でした。"], [true, true]],
+    ["de", ["Mitgebracht hat sie eine handschriftliche Liste der Schachteln.", "Sie zahlt bar.", "Ach, bei einer Schachtel steht auf ihrer Liste Kopien."], [false, true, true]],
+  ] as [string, string[], boolean[]][])("in %s marks the line a correction it cannot carry out speaks of: %s", (language, said, marks) => {
+    const clean = cleanByCode(lines(...said), language);
+    expect(clean.map((l) => l.text)).toEqual(said);
+    expect(clean.map((l) => !!l.check)).toEqual(marks);
+  });
+  it("marks no line somebody put right", () => {
+    const [first, second] = lines("Die Quittung lautet auf 76 Euro.", "Beim Betrag bitte 67 Euro.");
+    expect(cleanByCode([{ ...first!, edited: true }, second!], "de").map((l) => !!l.check)).toEqual([false, true]);
+  });
   it("leaves what only sounds like a correction or a mark", () => {
     expect(cleaned("en", "She said no, sorry is not enough.", "The trial period ended in May.")).toEqual(["She said no, sorry is not enough.", "The trial period ended in May."]);
     expect(cleaned("en", "No fever comma no chest pain.")).toEqual(["No fever, no chest pain."]);

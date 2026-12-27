@@ -64,8 +64,8 @@ describe("the strip under the header", () => {
   const act = { dismissRepair() {}, manageStorage() {}, switchToInstant() {}, switchBack() {}, continueGeneration() {}, continuePaused() {} };
   const t = (k: string, o?: Record<string, unknown>) => `${k}${o ? JSON.stringify(o) : ""}`;
   it("says the model waits for a connection instead of 'Delivering 0%'", () => {
-    const rows = bannerRows({ device, storageFull: false, repair: null, pausedHere: false, delivery: { name: "FAST", status: "delivering", progress: 0, totalBytes: 1, source: "https", waiting: true } }, act, t);
-    expect(rows.map((r) => r.text)).toEqual(['state.deliveryWaiting{"name":"FAST"}']);
+    const rows = bannerRows({ device, storageFull: false, repair: null, pausedHere: false, delivery: { id: "writer", status: "delivering", progress: 0, totalBytes: 1, source: "https", waiting: true } }, act, t);
+    expect(rows.map((r) => r.text)).toEqual([expect.stringMatching(/^state\.deliveryWaiting.*models\.name\.writer/)]);
   });
 });
 

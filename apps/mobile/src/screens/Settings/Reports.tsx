@@ -7,6 +7,7 @@ import { useAppServices } from "../../services/AppServices";
 import { Screen } from "../../components/shell/Screen";
 import { Button, Row } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
+import { chipLabel } from "../../lib/models";
 import { shareFile } from "../../lib/share";
 import { afterSheetClose } from "../../lib/sheetHandover";
 import { useType } from "../../services/type";
@@ -71,7 +72,7 @@ export function Reports() {
       <Sheet visible={open !== null} onClose={() => setOpen(null)} title={open ? t(`report.reason.${open.reason}`) : ""} testID="report-detail">
         {open ? (
           <View style={styles.detail}>
-            <Text style={[type.mono, { color: theme.text3 }]}>{`${when(open.createdAt)}${open.modelId ? ` · ${open.modelId.toUpperCase()}` : ""}`}</Text>
+            <Text style={[type.mono, { color: theme.text3 }]}>{`${when(open.createdAt)}${open.modelId ? ` · ${chipLabel(t, open.modelId)}` : ""}`}</Text>
             {open.note ? <Text style={[type.body, { color: theme.text }]}>{open.note}</Text> : null}
             {open.messageText ? (
               <Text style={[type.bodySmall, styles.message, { color: theme.text2, borderColor: theme.border }]} numberOfLines={12}>

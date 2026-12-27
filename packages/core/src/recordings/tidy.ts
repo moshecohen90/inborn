@@ -3,7 +3,7 @@ import { compiled } from "./compiled";
 import { amountsOf } from "./facts";
 import { isGreeting, isIdle, isOwnName } from "./headings";
 import { breaksOf, withMarks } from "./spoken";
-import { brokenOff, carriedOver, findCue, mayCorrect, past, speaksOfItself, takeBack } from "./takeBack";
+import { brokenOff, carriedOver, findCue, mayCorrect, past, speaksAbout, speaksOfDictation, speaksOfItself, takeBack } from "./takeBack";
 import { CJK, sentences } from "./transcript";
 import type { TranscriptLine } from "./types";
 
@@ -112,6 +112,7 @@ export function cleanByCode(lines: readonly TranscriptLine[], language: string |
     } else {
       const said = withMarks(plainTidy(line.text, language), language);
       let { text, guessed: check } = said;
+      let stays = false;
       const over = due && carriedOver(clean[due.on]!.text, text, due.about === due.on ? null : clean[due.about]!.text, language!);
       if (over) {
         clean[due.on] = put(clean[due.on]!.no, "", false);
@@ -128,7 +129,10 @@ export function cleanByCode(lines: readonly TranscriptLine[], language: string |
           if (cue.kind !== "bare" && !(cue.kind === "weak" && cue.opens)) {
             check = true;
             /* "Weight is 171." "No, sorry, 174.": of the two it is the first that is wrong. */
-            if (earlier && !text.slice(0, cue.from).trim()) clean[before]!.check = true;
+            if (!text.slice(0, cue.from).trim()) {
+              stays = true;
+              if (earlier) clean[before]!.check = true;
+            }
           }
           from = past(cue);
           continue;
@@ -141,6 +145,10 @@ export function cleanByCode(lines: readonly TranscriptLine[], language: string |
       const broken = brokenOff(text, language);
       const about = broken && /[\p{L}\p{N}]/u.test(text.slice(0, broken.from)) ? i : before;
       if (broken && about >= 0 && !lines[about]!.edited) hung = { on: i, about, sure: broken.sure };
+      if (stays || speaksOfDictation(text, language)) {
+        const at = speaksAbout(text, clean.map((c, n) => (lines[n]!.edited ? "" : c.text)), language!);
+        if (at >= 0) clean[at]!.check = true;
+      }
       clean.push(put(line.no, text, check || Boolean(broken?.sure) || speaksOfItself(text, language)));
     }
     if (clean[i]!.text) before = i;

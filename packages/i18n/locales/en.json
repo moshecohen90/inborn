@@ -764,6 +764,8 @@
   "item.speech.title": "Better transcripts",
   "item.speech.offer": "One download. The next recordings are written out better, and this one can be written out again.",
   "item.speech.arriving": "Recordings are written out better once the file is here.",
+  "item.speech.here": "The file is here. Write this recording out again with it?",
+  "item.speech.again": "Write it out again",
   "item.speech.failed": "The file for better transcripts did not arrive",
   "item.locked": "The first 30 minutes are written up. The other {count, plural, one {# minute is} other {# minutes are}} saved and you can play them. Premium writes up the rest.",
   "item.lockedGo": "See Premium",

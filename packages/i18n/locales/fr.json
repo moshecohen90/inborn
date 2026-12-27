@@ -764,6 +764,8 @@
   "item.speech.title": "De meilleures transcriptions",
   "item.speech.offer": "Un téléchargement. Les prochains enregistrements seront mieux transcrits, et celui-ci pourra l'être à nouveau.",
   "item.speech.arriving": "Les enregistrements seront mieux transcrits quand le fichier sera là.",
+  "item.speech.here": "Le fichier est arrivé. Transcrire à nouveau cet enregistrement avec lui ?",
+  "item.speech.again": "Transcrire à nouveau",
   "item.speech.failed": "Le fichier pour de meilleures transcriptions n'est pas arrivé",
   "item.locked": "Les 30 premières minutes sont mises par écrit. {count, plural, one {L'autre minute est gardée et vous pouvez l'écouter.} other {Les # autres minutes sont gardées et vous pouvez les écouter.}} Premium écrit le reste.",
   "item.lockedGo": "Voir Premium",
