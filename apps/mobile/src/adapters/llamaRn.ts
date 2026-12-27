@@ -1,4 +1,4 @@
-import { initLlama, type JinjaFormattedChatResult } from "llama.rn";
+import { initLlama, type JinjaFormattedChatResult, type TokenData } from "llama.rn";
 import { ANSWER_CEILING, compactGrammar, continuationPrompt, pastPrefill, prefillText, sampling } from "@inborn/core";
 import type { Capabilities, Delta, GenOpts, LoadOptions, LocalLM, Message, ModelRef, Session, Stats } from "@inborn/core";
 
@@ -24,6 +24,8 @@ export class LlamaRnLM implements LocalLM {
       n_ctx: opts.nCtx,
       n_gpu_layers: opts.gpuLayers ?? 99,
       n_threads: opts.threads,
+      /* Strict would leave the engine's shared worker on one core, and the listener's threads, started from it, would all crowd there. */
+      cpu_strict: false,
       use_mlock: true,
       /* The prompt builder keeps every request under n_ctx itself; so the context never shifts. */
       ctx_shift: false,
@@ -101,6 +103,11 @@ export class LlamaRnLM implements LocalLM {
         stop = [...stop, ...(j.additional_stops ?? [])];
       } else input = { prompt: formatted.prompt + prefillText(cont.text) };
     }
+    const onToken = (data: TokenData) => {
+      if (!ttft) ttft = Date.now() - started;
+      if (data.accumulated_text === undefined) push({ text: data.token });
+      else emit(data.content, data.reasoning_content);
+    };
     this.inflight = ctx
       .completion(
         {
@@ -123,13 +130,8 @@ export class LlamaRnLM implements LocalLM {
           reasoning_format: "auto",
           ...(opts.schema ? { grammar: compactGrammar(opts.schema) } : {}),
         },
-        (data) => {
-          /* rewind() clears the stop flag when the native worker starts the completion, so a stop sent before that is lost; repeat it on the first token. */
-          if (signal.aborted) void ctx.stopCompletion();
-          if (!ttft) ttft = Date.now() - started;
-          if (data.accumulated_text === undefined) push({ text: data.token });
-          else emit(data.content, data.reasoning_content);
-        },
+        /* For every word it passes on, the engine parses the whole answer again; a filled-in form is only read when it is whole. */
+        opts.schema ? undefined : onToken,
       )
       .then((res) => {
         emit(res.content, res.reasoning_content);

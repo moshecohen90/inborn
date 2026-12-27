@@ -5,7 +5,7 @@ const ready = new Map<string, string>();
 const log: string[] = [];
 let whisperHears = "en";
 let encoderLoads = true;
-let running: { say(token: string): void; end(text: string): void } | null = null;
+let running: { room: number; end(text: string): void } | null = null;
 
 vi.mock("react-native", () => ({ Platform: { OS: "android" } }));
 vi.mock("expo-localization", () => ({ getLocales: () => [{ languageCode: "de" }] }));
@@ -26,10 +26,10 @@ vi.mock("llama.rn", () => ({
     return {
       initMultimodal: async ({ path }: { path: string }) => (log.push(`encoder ${path}`), encoderLoads),
       getFormattedASRCompletion: async ({ audio, language }: { audio: string; language: string }) => ({ completionParams: { prompt: `${audio} ${language}` } }),
-      completion: (p: { prompt: string }, onToken: () => void) => {
+      completion: (p: { prompt: string; n_predict: number }) => {
         log.push(`asked ${p.prompt}`);
         return new Promise<{ content: string }>((done) => {
-          running = { say: () => onToken(), end: (text) => done({ content: text }) };
+          running = { room: p.n_predict, end: (text) => done({ content: text }) };
         });
       },
       stopCompletion: async () => void log.push("stop"),
@@ -38,17 +38,19 @@ vi.mock("llama.rn", () => ({
   },
 }));
 
-const { getEars } = await import("./ears");
+const { getEars, tokensFor } = await import("./ears");
 const SPEECH = [
   { startMs: 400, endMs: 2_000 },
   { startMs: 3_000, endMs: 9_000 },
 ];
+let room = 0;
 const never = () => new AbortController().signal;
 const turn = () => new Promise((r) => setTimeout(r, 0));
 
 async function hear(language: string | null, says: string) {
   const heard = getEars().hear("/x/slice.wav", language, SPEECH, never());
   while (!running) await turn();
+  room = running.room;
   running.end(says);
   return heard;
 }
@@ -67,6 +69,14 @@ describe("who listens", () => {
     ready.set(COHERE_ID, "/models/listen/words.gguf");
     expect(await hear("ja", " こんにちは。 ")).toEqual({ segments: [{ text: "こんにちは。", startMs: 400, endMs: 9_000 }], speech: SPEECH, language: "ja" });
     expect(log).toEqual(["cohere /models/listen/words.gguf", `encoder /models/listen/${COHERE_ENCODER}`, "asked file:///x/slice.wav ja"]);
+  });
+
+  it("is given room for what can be said in that time, so a missed end never fills its memory", async () => {
+    ready.set(COHERE_ID, "/models/words.gguf");
+    await hear("ja", "はい。");
+    expect(room).toBe(tokensFor(9_000));
+    /* The fullest half minute measured in eight languages took 156. */
+    expect(tokensFor(29_000)).toBeGreaterThan(2 * 156);
   });
 
   it("the small model says which language it is first, and leaves before the better one loads", async () => {
@@ -115,15 +125,14 @@ describe("when it goes wrong", () => {
     expect(log.at(-1)).toBe("cohere gone");
   });
 
-  it("a stop is repeated on the next word, for the engine may not have begun when it came", async () => {
+  it("a stop reaches the engine, and what it had heard so far is given up", async () => {
     ready.set(COHERE_ID, "/models/words.gguf");
     const c = new AbortController();
     const heard = getEars().hear("/x/slice.wav", "en", SPEECH, c.signal);
     while (!running) await turn();
     c.abort();
-    running.say("The");
     running.end("The");
     await expect(heard).rejects.toThrow("listening stopped");
-    expect(log.filter((l) => l === "stop")).toHaveLength(2);
+    expect(log.filter((l) => l === "stop")).toHaveLength(1);
   });
 });

@@ -9,8 +9,8 @@ import { BASE_FILE, COHERE_ENCODER, COHERE_ID, COHERE_LANGUAGES, VAD_FILE, WHISP
 
 const GPU = Platform.OS === "ios";
 const THREADS = 4;
-/** Half a minute of the fastest speech is about half of this. */
-const SLICE_TOKENS = 448;
+/** Room for about twice the fastest speech: a listener that misses its own end would otherwise write until its memory is full. */
+export const tokensFor = (soundMs: number): number => 32 + Math.ceil((soundMs / 1000) * 12);
 
 const fileUri = (path: string) => (path.startsWith("file://") ? path : `file://${path}`);
 
@@ -77,7 +77,7 @@ function judged(language: string): { language: string; sure: boolean } {
 const spansOf = (segments: { text: string; t0: number; t1: number }[]) => segments.map((s) => ({ text: s.text, startMs: s.t0 * 10, endMs: s.t1 * 10 }));
 
 async function openCohere(decoder: string): Promise<LlamaContext> {
-  const ctx = await initLlama({ model: decoder, n_ctx: 2048, n_threads: THREADS, n_gpu_layers: GPU ? 99 : 0, ctx_shift: false });
+  const ctx = await initLlama({ model: decoder, n_ctx: 2048, n_threads: THREADS, cpu_strict: false, n_gpu_layers: GPU ? 99 : 0, ctx_shift: false });
   const whole = await ctx.initMultimodal({ path: decoder.replace(/[^/]+$/, COHERE_ENCODER), use_gpu: GPU }).catch(() => false);
   if (whole) return ctx;
   await ctx.release();
@@ -149,10 +149,9 @@ class PhoneEars implements Ears {
         stopIfAborted(signal);
         const { completionParams } = await ctx.getFormattedASRCompletion({ audio: fileUri(path), language });
         stopIfAborted(signal);
-        const stop = () => ctx.stopCompletion();
-        /* A stop sent before the engine began is lost; the first word repeats it. */
-        const promise = ctx.completion({ ...completionParams, temperature: 0, n_predict: SLICE_TOKENS }, () => void (signal.aborted && stop()));
-        const text = (await finished({ stop, promise }, signal)).content.trim();
+        /* No word-by-word callback: with one, the engine parses the whole text again after every word. */
+        const promise = ctx.completion({ ...completionParams, temperature: 0, n_predict: tokensFor(speech[speech.length - 1]!.endMs) });
+        const text = (await finished({ stop: () => ctx.stopCompletion(), promise }, signal)).content.trim();
         /* One piece without times of its own: linesFromSlice places its sentences by the speech around them. */
         return text ? [{ text, startMs: speech[0]!.startMs, endMs: speech[speech.length - 1]!.endMs }] : [];
       },
