@@ -1,3 +1,4 @@
+import { compiled } from "./compiled";
 import { UNPLACED } from "./filing";
 import type { Form } from "./forms";
 import type { FormId, TranscriptLine } from "./types";
@@ -276,10 +277,10 @@ const NAME_CHARS = 48;
 /** "That's all, thank you." */
 export function isSignOff(text: string, language: string | null): boolean {
   const [, tongue] = tongueOf(language);
-  return !!tongue && new RegExp(`^\\s*(?:(?:${tongue.lead}|${tongue.idles.join("|")})[\\s,.，、。]+)*(?:(?:${tongue.over})[\\s.,!。，、！]*)+$`, "iu").test(straight(text));
+  return !!tongue && compiled(`^\\s*(?:(?:${tongue.lead}|${tongue.idles.join("|")})[\\s,.，、。]+)*(?:(?:${tongue.over})[\\s.,!。，、！]*)+$`, "iu").test(straight(text));
 }
 
-const alone = (text: string, words: string) => new RegExp(`^\\s*(?:${words})[\\s.:,!?。：，、！？…]*$`, "iu").test(straight(text));
+const alone = (text: string, words: string) => compiled(`^\\s*(?:${words})[\\s.:,!?。：，、！？…]*$`, "iu").test(straight(text));
 
 /** "Attendance note." */
 export function isOwnName(text: string, language: string | null): boolean {
@@ -294,9 +295,9 @@ export function isGreeting(text: string, language: string | null): boolean {
   const titles = TITLES[code];
   if (!titles) return alone(text, tongue.greets);
   const said = straight(text).trim();
-  const begins = new RegExp(`^(?:${tongue.greets})(?![\\p{L}])[\\s,]*`, "iu").exec(said);
+  const begins = compiled(`^(?:${tongue.greets})(?![\\p{L}])[\\s,]*`, "iu").exec(said);
   if (!begins) return false;
-  const name = said.slice(begins[0].length).replace(new RegExp(`[\\s,.]+(?:${COURTESY[code]})(?=[\\s.:,!?]*$)`, "iu"), "").replace(/[\s.:,!?]+$/u, "");
+  const name = said.slice(begins[0].length).replace(compiled(`[\\s,.]+(?:${COURTESY[code]})(?=[\\s.:,!?]*$)`, "iu"), "").replace(/[\s.:,!?]+$/u, "");
   if (name.length > NAME_CHARS || /[^\p{L}\p{M}\s.'&-]/u.test(name)) return false;
   return name.split(/\s+/).every((w) => !w || ((/^(?:[dlo]')?\p{Lu}/iu.test(w) && w !== w.toLowerCase()) || titles.test(w.replace(/\.$/, ""))) && (!w.endsWith(".") || w.length < 6));
 }
@@ -311,13 +312,13 @@ export function isIdle(text: string, language: string | null): boolean {
 /** "Attendance on Helen Carter at our office, 9 November." */
 export function namesMeeting(text: string, language: string | null): boolean {
   const [code, tongue] = tongueOf(language);
-  return !!tongue && new RegExp(TITLES[code] ? `(?<![\\p{L}])(?:${tongue.meets})(?![\\p{L}])` : tongue.meets, "iu").test(straight(text));
+  return !!tongue && compiled(TITLES[code] ? `(?<![\\p{L}])(?:${tongue.meets})(?![\\p{L}])` : tongue.meets, "iu").test(straight(text));
 }
 
 /** "New matter, the return of a tenancy deposit." */
 export function namesNewMatter(text: string, language: string | null): boolean {
   const [code, tongue] = tongueOf(language);
-  return !!tongue && new RegExp(`^(?:${tongue.fresh})${TITLES[code] ? "(?![\\p{L}])" : ""}`, "iu").test(straight(text).trim());
+  return !!tongue && compiled(`^(?:${tongue.fresh})${TITLES[code] ? "(?![\\p{L}])" : ""}`, "iu").test(straight(text).trim());
 }
 
 interface Finder {

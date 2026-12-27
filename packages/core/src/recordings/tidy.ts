@@ -1,4 +1,5 @@
 import { evidenceTerms } from "../rag/citations";
+import { compiled } from "./compiled";
 import { amountsOf } from "./facts";
 import { isGreeting, isIdle, isOwnName } from "./headings";
 import { breaksOf, withMarks } from "./spoken";
@@ -78,7 +79,7 @@ export function plainTidy(text: string, language: string | null): string {
   let out = speech ? text.replace(speech.fillers, CJK.test(text) ? "" : " ") : text;
   out = out
     .replace(/(?<![\p{L}\p{N}])(\p{L}{1,4})(?:\s+\1)+(?![\p{L}\p{N}])/giu, (all: string, once: string) => (speech?.twice?.test(once) ? all : once))
-    .replace(new RegExp(`\\s+([${tight}]|[.,](?!\\d))`, "gu"), "$1")
+    .replace(compiled(`\\s+([${tight}]|[.,](?!\\d))`, "gu"), "$1")
     .replace(/([,;:])(?:\s*[,;:])+/gu, "$1")
     .replace(/^(?:[\s;:…、，]|[.,](?!\d))+/u, "")
     .replace(/,\s*([.!?])/gu, "$1")

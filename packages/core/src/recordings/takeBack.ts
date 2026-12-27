@@ -1,5 +1,6 @@
 import { evidenceTerms, sourceShare } from "../rag/citations";
 import { foldDiacritics } from "../rag/text";
+import { compiled } from "./compiled";
 import { amountsOf, NUMBER_WORDS } from "./facts";
 import { CJK } from "./transcript";
 
@@ -183,7 +184,7 @@ export function findCue(text: string, language: string | null, after = 0): Cue |
   const cues = cuesOf(language);
   if (!cues) return null;
   const cjk = /^(?:ja|zh)/i.test(language!);
-  const trail = cues.trail && !after ? new RegExp(`[${PAUSE}\\s]+(?:${cues.trail})[\\s${STOP}]*$`, "iu").exec(text) : null;
+  const trail = cues.trail && !after ? compiled(`[${PAUSE}\\s]+(?:${cues.trail})[\\s${STOP}]*$`, "iu").exec(text) : null;
   if (trail && !/[.!?]\s/.test(text.slice(0, trail.index))) return { kind: "fix", from: 0, to: 0, until: trail.index, opens: true };
   const before = `(^|[${PAUSE}${STOP}])(\\s*)`;
   const then = `[\\s${PAUSE}${STOP}]*`;
@@ -202,7 +203,7 @@ export function findCue(text: string, language: string | null, after = 0): Cue |
   let best: Cue | null = null;
   for (const [kind, words, tail] of kinds) {
     if (!words) continue;
-    const re = new RegExp(`${before}(?:${words})${tail}${then}`, "giu");
+    const re = compiled(`${before}(?:${words})${tail}${then}`, "giu");
     re.lastIndex = after;
     for (let m = re.exec(text); m; m = re.exec(text)) {
       if (best && m.index >= best.from) break;
@@ -213,7 +214,7 @@ export function findCue(text: string, language: string | null, after = 0): Cue |
         re.lastIndex = m.index + 1;
         continue;
       }
-      const lead = new RegExp(`^(?:${cues.lead})${cjk ? "" : "(?=\\s)"}\\s*`, "iu").exec(text.slice(m.index + m[0].length));
+      const lead = compiled(`^(?:${cues.lead})${cjk ? "" : "(?=\\s)"}\\s*`, "iu").exec(text.slice(m.index + m[0].length));
       best = { kind, from: m.index, to: m.index + m[0].length + (lead?.[0].length ?? 0), opens };
       break;
     }
@@ -225,7 +226,7 @@ export function findCue(text: string, language: string | null, after = 0): Cue |
 function amidAmounts(text: string, language: string, cues: Cues, after: number, until: number): Cue | null {
   if (!cues.between) return null;
   const spaced = !/^(?:ja|zh)/i.test(language);
-  const re = new RegExp(`${spaced ? "(?<![\\p{L}])" : ""}(?:${cues.between})${spaced ? END : ""}[\\s${PAUSE}]*`, "giu");
+  const re = compiled(`${spaced ? "(?<![\\p{L}])" : ""}(?:${cues.between})${spaced ? END : ""}[\\s${PAUSE}]*`, "giu");
   re.lastIndex = after;
   for (let m = re.exec(text); m; m = re.exec(text)) {
     const from = text.slice(0, m.index).replace(ENDS_PAUSED, "").length;
@@ -247,7 +248,7 @@ export function brokenOff(text: string, language: string | null): { from: number
     if ((cue.kind === "fix" || cue.kind === "weak") && cue.until === undefined && nothing(cue.to)) return { from: cue.from, sure: cue.kind === "fix" || !cue.opens, weak: cue.kind === "weak" };
   }
   if (!cues.between) return null;
-  const last = new RegExp(`${/^(?:ja|zh)/i.test(language!) ? "" : "(?<![\\p{L}])"}(?:${cues.between})[\\s${PAUSE}${STOP}]*$`, "iu").exec(text);
+  const last = compiled(`${/^(?:ja|zh)/i.test(language!) ? "" : "(?<![\\p{L}])"}(?:${cues.between})[\\s${PAUSE}${STOP}]*$`, "iu").exec(text);
   return last && !quoted(text, last.index) && tokens(text.slice(0, last.index), language!).slice(-2).some((t) => t.kind === "number") ? { from: last.index, sure: true, weak: true, unpaused: true } : null;
 }
 
@@ -255,7 +256,7 @@ export function brokenOff(text: string, language: string | null): { from: number
 export function speaksOfItself(text: string, language: string | null): boolean {
   const cues = cuesOf(language);
   if (!cues) return false;
-  if (new RegExp(cues.about, "iu").test(text)) return true;
+  if (compiled(cues.about, "iu").test(text)) return true;
   return [...text.matchAll(/([\p{L}]+)[,，、]\s*([\p{L}]+)(?=\s*[,，、.。])/gu)].some(([, a, b]) => ONE_OF.some((f) => f.test(fold(a!)) && f.test(fold(b!)) && fold(a!) !== fold(b!)));
 }
 
@@ -402,7 +403,7 @@ function anew(sentence: string, right: string, language: string): string | null 
 
 /** "Not Thursday but Friday": the one put in the other's place; null when it does not stand there exactly once. */
 function contrasted(sentence: string, right: string, language: string): string | null {
-  const m = new RegExp(`^${cuesOf(language)!.contrast}$`, "iu").exec(right.trim().replace(ENDS, ""));
+  const m = compiled(`^${cuesOf(language)!.contrast}$`, "iu").exec(right.trim().replace(ENDS, ""));
   if (!m) return null;
   const [was, is] = [m[1]!.trim().toLowerCase(), m[2]!.trim().replace(COPULA, "")];
   const at = sentence.toLowerCase().indexOf(was);

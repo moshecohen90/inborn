@@ -1,4 +1,5 @@
 import { cleanTranscript } from "../voice/transcript";
+import { compiled } from "./compiled";
 import type { TranscriptLine } from "./types";
 
 /** What a speech engine returns for one slice; times are relative to the slice. */
@@ -66,7 +67,7 @@ export function unloop(text: string): string {
   let out = text.replace(/(\p{L})\1{5,}/gu, "$1");
   for (let words = 10; words >= 1; words--) {
     const unit = `((?:[^\\s]+\\s+){${words - 1}}[^\\s]+)`;
-    out = out.replace(new RegExp(`(^|\\s)${unit}(?:\\s+\\2){3,}(?=\\s|$)`, "giu"), (all: string, lead: string, said: string) => (/\p{N}/u.test(said) ? all : lead + said));
+    out = out.replace(compiled(`(^|\\s)${unit}(?:\\s+\\2){3,}(?=\\s|$)`, "giu"), (all: string, lead: string, said: string) => (/\p{N}/u.test(said) ? all : lead + said));
   }
   return out.replace(/(.{2,12}?)\1{5,}/gu, (all: string, said: string) => (/\p{L}/u.test(said) && !/\p{N}/u.test(said) ? said : all));
 }
