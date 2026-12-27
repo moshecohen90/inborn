@@ -993,6 +993,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   /* Photos of an older version stay in the chat, but the model no longer sees them, so that answer cannot be asked for again. */
   const canRetry = !lastUserRow?.images?.length;
   const noModel = model.id === NULL_MODEL_ID;
+  const getModel = noModel && sealState !== "loading" ? <EmptyModel onGet={() => onOpenStorage?.()} /> : null;
   const sealOverride = sealState && sealState !== "sealed" && sealState !== "generating" ? sealState : undefined;
   const sealLabel = sealOverride === "loading" ? t("chat.delivering") : t("chat.sealed");
   const attachedNames = docs.documents.map((d) => d.name);
@@ -1258,9 +1259,11 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
               {t("onboarding.headline", { device: deviceNoun() })}
             </Text>
-            {noModel && sealOverride !== "loading" ? <EmptyModel onGet={() => onOpenStorage?.()} /> : null}
+            {getModel}
           </View>
         }
+        /* A chat kept from an older version whose model is gone. */
+        ListFooterComponent={rows.length ? getModel : null}
         renderItem={({ item }) =>
           item.role === "user" ? (
             <UserMessage message={item} onLongPress={() => setActionRow(item)} />
