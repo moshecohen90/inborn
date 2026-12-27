@@ -219,6 +219,61 @@
      "must": []
     }
    ]
+  },
+  {
+   "id": "call",
+   "paper": false,
+   "title": "Kaution, erstes Gespräch",
+   "when": "24. November 2026",
+   "lines": [
+    "Sie sind also am 30. September ausgezogen und die Kaution betrug 1.450 Euro.",
+    "Ja, und zurückgezahlt haben sie nur 300.",
+    "Haben Sie eine Liste der Schäden bekommen?",
+    "Nein, nichts Schriftliches, sie hat mir nur am Telefon gesagt, dass der Teppich ruiniert ist.",
+    "Gut, ich schreibe diese Woche der Vermieterin und fordere den vollen Betrag innerhalb von zehn Tagen.",
+    "Und ich maile Ihnen den Mietvertrag und die Fotos bis Mittwoch.",
+    "Das Schreiben kostet 220 Euro zuzüglich Mehrwertsteuer.",
+    "Das ist in Ordnung.",
+    "Über eine Klage haben wir noch nicht gesprochen, wir warten erst die Antwort ab."
+   ],
+   "ask": [
+    {
+     "question": "Was muss die Mandantin tun, und was muss ich tun?",
+     "must": [
+      "Mietvertrag",
+      "Fotos",
+      "Mittwoch",
+      "Vermieterin",
+      "zehn|10"
+     ]
+    },
+    {
+     "question": "Ist der Teppich ruiniert?",
+     "must": [
+      "Telefon|gesagt"
+     ]
+    },
+    {
+     "question": "Was kostet das Schreiben?",
+     "must": [
+      "220"
+     ],
+     "then": [
+      {
+       "question": "Und mit 19 Prozent Mehrwertsteuer?",
+       "must": []
+      }
+     ]
+    },
+    {
+     "question": "Was ist noch zu tun?",
+     "must": [
+      "Mietvertrag",
+      "Fotos",
+      "Vermieterin"
+     ]
+    }
+   ]
   }
  ]
 }

@@ -98,6 +98,7 @@ export function Transcript({ row, lines, player, marked, top, end, onLine, onScr
   return (
     <>
       <FlatList
+        keyboardShouldPersistTaps="handled"
         {...listClipping}
         ref={list}
         testID="item-text"

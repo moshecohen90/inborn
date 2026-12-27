@@ -73,9 +73,16 @@ function mended(text: string): string {
 const POINTED_SUM = /(?<![\d.,]|[=＝≈≒][^\n]{0,4}|(?:당|當|当たり|あたり|每|毎|レート|환율|匯率|汇率|單價|単価|단가)[^\n]{0,8})[1-9]\d{0,2}(?:\.\d{3})+(?=\s?[万萬만]?\s?[円元圓塊원엔])/g;
 /** 년 after a year comes out as a 4 or a 14, or not at all: "2026411월9일". */
 const LOST_YEAR = /(?<!\d)((?:19|20)\d\d)(?:1?4)?\s*((?:1[0-2]|[1-9])월)/g;
+/** Beside kana 円 comes out as a 4: "66,0004". No printed sum has four digits after its last comma. */
+const LOST_YEN = /(?<![\d.,])([1-9]\d{0,2}(?:,\d{3})+)4(?![\d.,])/g;
+/** 日 after a month and its day comes out as another square letter: "10月14晶". */
+const LOST_DAY = /((?:1[0-2]|[1-9])月\s?(?:[12]\d|3[01]|[1-9]))\s?[晶曰目]/g;
 
 /** What the photo reader is known to get wrong in print, put right. Never for a text that was typed. */
-export const asPrinted = (text: string): string => text.replace(POINTED_SUM, (sum) => sum.replaceAll(".", ",")).replace(LOST_YEAR, "$1년 $2");
+export const asPrinted = (text: string): string => {
+  const mended = text.replace(POINTED_SUM, (sum) => sum.replaceAll(".", ",")).replace(LOST_YEAR, "$1년 $2").replace(LOST_DAY, "$1日");
+  return /[\u3041-\u30FF]/.test(text) ? mended.replace(LOST_YEN, "$1円") : mended;
+};
 
 /**
  * The text of a photographed page with every table row on one line. Readers hand over a table column by column, and then nobody can

@@ -48,10 +48,11 @@ const plain = (s: string) =>
     .replace(new RegExp(`(?<=\\d) +(?=${CJK})|(?<=${CJK}) +(?=\\d)`, "gu"), "");
 const holds = (text: string, fact: string) => fact.split("|").some((f) => plain(text).includes(plain(f)));
 
+const ids = arg("ids", "");
 writeFileSync(out, "");
 for (const lang of arg("langs", "en").split(",")) {
   const cases = JSON.parse(readFileSync(join(import.meta.dirname, "cases", "ask", `${lang}.json`), "utf8")) as Cases;
-  for (const s of cases.sources) {
+  for (const s of cases.sources.filter((x) => !ids || ids.split(",").includes(x.id))) {
     const source: AskSource = {
       recordingId: s.id, title: s.title, when: s.when, paper: s.paper,
       lines: s.lines.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4500, text })),

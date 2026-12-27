@@ -167,7 +167,7 @@ class RecorderService : Service() {
       .setCategory(NotificationCompat.CATEGORY_SERVICE)
       .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
     when (Recorder.state) {
-      Recorder.IDLE -> b.setContentTitle(words.working).setProgress(0, 0, true).addAction(0, words.stop, action(STOP_WORK))
+      Recorder.IDLE -> b.setSmallIcon(R.drawable.writing_mark).setContentTitle(words.working).setProgress(0, 0, true).addAction(0, words.stop, action(STOP_WORK))
       Recorder.PAUSED -> b.setContentTitle(words.paused).addAction(0, words.resume, action(RESUME)).addAction(0, words.stop, action(STOP))
       else -> b.setContentTitle(if (Recorder.silenced) words.silenced else words.recording)
         .setUsesChronometer(true).setWhen(System.currentTimeMillis() - Recorder.durationMs).setShowWhen(true)

@@ -219,6 +219,61 @@
      "must": []
     }
    ]
+  },
+  {
+   "id": "call",
+   "paper": false,
+   "title": "Deposit, first call",
+   "when": "24 November 2026",
+   "lines": [
+    "So you moved out on the 30th of September and the deposit was 1,450 pounds.",
+    "Yes, and they have only paid back 300.",
+    "Did you get a list of the damage?",
+    "No, nothing in writing, she just told me on the phone that the carpet is ruined.",
+    "All right, I'll write to the landlord this week and ask for the full amount within ten days.",
+    "And I'll email you the tenancy agreement and the photos by Wednesday.",
+    "The letter costs 220 pounds plus VAT.",
+    "That's fine.",
+    "We have not talked about court yet, let's wait for the answer first."
+   ],
+   "ask": [
+    {
+     "question": "What does the client have to do, and what do I have to do?",
+     "must": [
+      "agreement",
+      "photos",
+      "Wednesday",
+      "landlord",
+      "ten|10"
+     ]
+    },
+    {
+     "question": "Is the carpet ruined?",
+     "must": [
+      "phone|told|said"
+     ]
+    },
+    {
+     "question": "How much is the letter?",
+     "must": [
+      "220"
+     ],
+     "then": [
+      {
+       "question": "How much is that with VAT at 20 percent?",
+       "must": []
+      }
+     ]
+    },
+    {
+     "question": "What is still to do?",
+     "must": [
+      "agreement",
+      "photos",
+      "landlord"
+     ]
+    }
+   ]
   }
  ]
 }

@@ -187,6 +187,7 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
         </View>
       )}
       <FlatList
+        keyboardShouldPersistTaps="handled"
         {...listClipping}
         data={documents}
         keyExtractor={(d) => d.id}

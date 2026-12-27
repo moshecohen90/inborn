@@ -1,5 +1,5 @@
 import { Platform } from "react-native";
-import type { BiometricKind } from "@inborn/core";
+import { attemptsLeft, showCountdown, type BiometricKind } from "@inborn/core";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -12,6 +12,12 @@ export function lockCopy(t: Translate, kind: BiometricKind, label: string, inBro
   const web = inBrowser ? ".web" : "";
   if (kind === "passcode") return { require: t("lock.require.passcode"), explain: t(`lock.explain.passcode${web}`) };
   return { require: t("lock.require", { biometric: label }), explain: sentence(t(`lock.explain${web}`, { biometric: label })) };
+}
+
+/** "2 attempts left before wipe", once it is close. */
+export function wipeWarning(t: Translate, failed: number, limit: number | null): string | null {
+  const left = attemptsLeft(failed, limit);
+  return left !== null && showCountdown(failed, limit) ? t("lock.attemptsLeft", { count: left }) : null;
 }
 
 export const timeoutLabel = (t: Translate, sec: number): string => (sec === 0 ? t("lock.timeout.now") : t("lock.timeout.minutes", { count: sec / 60 }));

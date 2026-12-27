@@ -61,7 +61,7 @@ export function Document({ row, form, lines, player, top, end, onLine, onScroll,
     return dictated ? said.filter((l) => i.check && l.text !== i.text) : said.slice(0, QUOTES);
   };
   return (
-    <ScrollView testID="item-document" onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={[styles.page, { maxWidth }]}>
+    <ScrollView testID="item-document" keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={[styles.page, { maxWidth }]}>
       {top}
       {form.coveredMs > 0 ? (
         <>

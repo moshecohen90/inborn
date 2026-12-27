@@ -14,12 +14,14 @@ interface Props {
   mode: "set" | "verify";
   onClose: () => void;
   onSubmit: (code: string) => Promise<boolean>;
+  /** What the right code does, where that is not to unlock. */
+  action?: string;
   /** Shown under the field, e.g. "2 attempts left before wipe". */
   warning?: string | null;
 }
 
 /** Digits only, 4–8 (S53 fallback). "set" asks twice; "verify" reports a wrong code without saying which digit. */
-export function PasscodeSheet({ visible, mode, onClose, onSubmit, warning }: Props) {
+export function PasscodeSheet({ visible, mode, onClose, onSubmit, action, warning }: Props) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [first, setFirst] = useState<string | null>(null);
@@ -80,11 +82,11 @@ export function PasscodeSheet({ visible, mode, onClose, onSubmit, warning }: Pro
         accessibilityLabel={title}
         style={[styles.input, { color: theme.text, backgroundColor: theme.well, borderColor: theme.border }]}
       />
-      {error ? <Text style={[styles.hint, { color: theme.danger }]}>{error}</Text> : <Text style={[styles.hint, { color: theme.text3 }]}>{t("passcode.hint")}</Text>}
+      {error ? <Text style={[styles.hint, { color: theme.danger }]}>{error}</Text> : mode === "set" ? <Text style={[styles.hint, { color: theme.text2 }]}>{t("passcode.hint")}</Text> : null}
       {warning ? <Text style={[styles.hint, { color: theme.danger }]}>{warning}</Text> : null}
       <View style={styles.actions}>
         <Button title={t("chats.cancel")} variant="link" onPress={onClose} />
-        <Button testID="passcode-submit" title={mode === "verify" ? t("lock.unlock") : t("chats.save")} disabled={busy} onPress={() => void once(submit)} style={styles.grow} />
+        <Button testID="passcode-submit" title={mode === "verify" ? (action ?? t("lock.unlock")) : t("chats.save")} disabled={busy} onPress={() => void once(submit)} style={styles.grow} />
       </View>
     </Sheet>
   );

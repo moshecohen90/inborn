@@ -404,6 +404,7 @@ describe("a paper", () => {
 
   const sorted = (lines: TranscriptLine[], reply: (user: string) => string, asked: string[] = []) =>
     writePaperNotes(lines, {
+      language: "en",
       complete: async (m) => {
         asked.push(m[1]!.content);
         return reply(m[1]!.content);
@@ -439,6 +440,22 @@ describe("a paper", () => {
     expect(paperItems(notes.items, lines).map((i) => i.text)).toContain("Please bring to the meeting: 1. Passport; 2. Bank statement; 3. Signed lease");
   });
 
+  it("shows what has to be done by a day under \"By when\", also when the model saw only a point in it", async () => {
+    const kinds = async (language: string, ...said: string[]) => {
+      const lines = said.map((text, i) => ({ no: i + 1, startMs: i, endMs: i, text }));
+      const notes = (await writePaperNotes(lines, { language, complete: async () => '{"tasks":[],"dates":[],"decisions":[]}' }))!;
+      return lines.map((l) => notes.items.find((i) => i.lines.includes(l.no))?.kind);
+    };
+    expect(await kinds("en", "Please pay GBP 2,346.80 no later than 27 November 2026.", "If you dispute any part of this invoice, tell us in writing within 14 days of its date.", "The lease runs from 1 March 2026 to 28 February 2027.")).toEqual(["date", "date", "point"]);
+    expect(await kinds("de", "Bitte zahlen Sie bis zum 27. November 2026.", "Die Mietzeit läuft vom 1. März 2026 bis 28. Februar 2027.")).toEqual(["date", "point"]);
+    expect(await kinds("es", "Tiene un plazo de 15 días para recurrir esta decisión.", "El contrato va del 1 de marzo de 2026 hasta el 28 de febrero de 2027.")).toEqual(["date", "point"]);
+    expect(await kinds("fr", "Vous pouvez contester cette facture sous 15 jours.", "Le bail court du 1er mars 2026 jusqu’au 28 février 2027.")).toEqual(["date", "point"]);
+    expect(await kinds("pt-BR", "Pague a fatura até o dia 27 de novembro.", "O contrato vale de 1 de março de 2026 até 28 de fevereiro de 2027.")).toEqual(["date", "point"]);
+    expect(await kinds("ja", "2026年11月27日までにお支払いください。", "2026年3月1日から2027年2月28日まで有効です。")).toEqual(["date", "point"]);
+    expect(await kinds("ko", "2026년 11월 27일까지 납부해 주십시오.", "계약 기간은 2026년 3월 1일부터 2027년 2월 28일까지입니다.")).toEqual(["date", "point"]);
+    expect(await kinds("zh", "請於2026年11月27日前繳納費用。", "租期自2026年3月1日至2027年2月28日。")).toEqual(["date", "point"]);
+  });
+
   it("is titled by its subject or its heading, never by a clause or the closing name, and keeps the title it has when it names none", () => {
     const title = (page: string) => paperTitle(paperLines([page]));
     expect(title("Hill & Partners\n\n18 Mill Lane\n\nDear Ms Bell,\n\nRe: Deposit for Mill Lane\n\nWe hold the deposit.")).toBe("Deposit for Mill Lane");
@@ -456,10 +473,10 @@ describe("a paper", () => {
     let kept: readonly NotesPart[] = [];
     let calls = 0;
     const complete = async () => (++calls > 2 ? "no" : '{"tasks":[],"dates":[],"decisions":[]}');
-    expect(await writePaperNotes(lines, { complete, onPart: (read) => void (kept = [...read]) })).toBeNull();
+    expect(await writePaperNotes(lines, { language: "en", complete, onPart: (read) => void (kept = [...read]) })).toBeNull();
     expect(kept).toHaveLength(2);
     calls = -1000;
-    const rest = (await writePaperNotes(lines, { complete, done: kept }))!;
+    const rest = (await writePaperNotes(lines, { language: "en", complete, done: kept }))!;
     expect(calls).toBe(-1000 + asked.length - 2);
     expect(rest.items).toEqual(all.items);
   });

@@ -1,6 +1,7 @@
 import { evidenceTerms, sourceShare } from "../rag/citations";
 import { foldDiacritics } from "../rag/text";
 import { compiled } from "./compiled";
+import { daysIn } from "./dates";
 import { amountsOf, NUMBER_WORDS } from "./facts";
 import { CJK } from "./transcript";
 
@@ -205,6 +206,8 @@ export function findCue(text: string, language: string | null, after = 0): Cue |
     ["weak", cues.weak, /^ko/i.test(language!) ? "(?=[\\s,，.])" : both],
     ["bare", cues.bare, "(?=\\s)"],
   ];
+  /* "Sorry, correction.", "Sorry, scratch that.": said one after the other they are one. */
+  const longer: [Cue["kind"], string][] = kinds.flatMap(([kind, words, tail]) => (words && kind !== "bare" && words !== cues.means ? [[kind === "weak" ? "fix" : kind, `^(?:${words})${tail}${then}`] as [Cue["kind"], string]] : []));
   let best: Cue | null = null;
   for (const [kind, words, tail] of kinds) {
     if (!words) continue;
@@ -219,8 +222,15 @@ export function findCue(text: string, language: string | null, after = 0): Cue |
         re.lastIndex = m.index + 1;
         continue;
       }
-      const lead = compiled(`^(?:${cues.lead})${cjk ? "" : "(?=\\s)"}\\s*`, "iu").exec(text.slice(m.index + m[0].length));
-      best = { kind, from: m.index, to: m.index + m[0].length + (lead?.[0].length ?? 0), opens };
+      let [meant, to] = [kind, m.index + m[0].length];
+      for (let n = 0; meant === "fix" && n < 3; n++) {
+        const next = longer.map(([k, source]) => [k, compiled(source, "iu").exec(text.slice(to))?.[0].length ?? 0] as const).find(([, length]) => length);
+        if (!next) break;
+        meant = next[0];
+        to += next[1];
+      }
+      const lead = compiled(`^(?:${cues.lead})${cjk ? "" : "(?=\\s)"}\\s*`, "iu").exec(text.slice(to));
+      best = { kind: meant, from: m.index, to: to + (lead?.[0].length ?? 0), opens };
       break;
     }
   }
@@ -438,6 +448,28 @@ function putInto(earlier: string, right: string, language: string, strict: boole
   return out;
 }
 
+const lower = (s: string) => s.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase());
+/* "Antes del 13", "au 13": the article is in the word already. */
+const HOLDS_ARTICLE = /(?:del|al|[dn][ao]|[ad]u|jusqu['’]au)$/iu;
+
+/** "By Friday, 13 November." + "By Monday, the 16th of November, we give them 14 days.": the only day of a sentence gives way to the one said for it, however each is put; null when its place is not plain. */
+function redated(sentence: string, right: string, language: string, kind: Cue["kind"]): string | null {
+  const [was, another] = daysIn(sentence, language);
+  const now = daysIn(right, language)[0];
+  if (!was || another || !now || now.start || NEGATED.test(sentence.slice(0, was.start))) return null;
+  const [after, more] = [sentence.slice(was.end), right.slice(now.end)];
+  const goesOn = /[\p{L}\p{N}]/u.test(more.replace(ENDS, "").replace(COPULA, ""));
+  /* What follows the new day belongs behind it only when the old one ended its sentence and both are led in by the same word. */
+  if (goesOn && (kind !== "fix" || /[\p{L}\p{N}]/u.test(after) || !/^\s*[,，、]/u.test(more) || !now.by || fold(now.by) !== fold(was.by))) return null;
+  const keeps = Boolean(was.by && !now.by);
+  const plain = keeps && (Boolean(was.the) || /^de/i.test(language) || HOLDS_ARTICLE.test(was.by));
+  const [from, begins] = [keeps ? was.day : was.start, plain ? now.day : now.start];
+  const said = right.slice(begins, now.end);
+  /* A day of the week is a name in English and German. */
+  const small = begins < now.day || /^(?:es|fr|pt)/i.test(language) ? lower(said) : said;
+  return `${sentence.slice(0, from)}${from ? small : upper(said)}${goesOn ? more : after}`;
+}
+
 const SHORTENED = /(?:^|[^\p{L}])(?:\d+|dr|mr|mrs|ms|st|prof|nr|bzw|ca|z|b|sr|sra|dra|m|mme|no|art|abs)$/iu;
 
 /** Where the last sentence of a text begins. */
@@ -455,6 +487,8 @@ export interface Taken {
   /** The line before, when the words belonged there. */
   earlier?: string;
   text: string;
+  /** One day was put in the place of another: the rest of the sentence is untouched. */
+  dated?: true;
 }
 
 const inFamily = (t: Token) => FAMILIES.some((f) => f.test(t.key));
@@ -517,7 +551,7 @@ export function carriedOver(broken: string, next: string, earlier: string | null
   const right = taken.earlier ?? taken.text;
   /* Nothing kept of the first line: the second then has to say the same thing again, not go on to the next one. */
   if (fold(right) === fold(words) && sourceShare([...evidenceTerms(said)], [words]) < 0.5) return null;
-  if (!wordForWord(taken.earlier === undefined ? said : earlier!, right, language, first?.kind === "number")) return null;
+  if (!taken.dated && !wordForWord(taken.earlier === undefined ? said : earlier!, right, language, first?.kind === "number")) return null;
   return { right, rest: next.slice(end).trim() };
 }
 
@@ -533,6 +567,10 @@ export function takeBack(text: string, cue: Cue, earlier: string | null, languag
   const [kept, sentence] = [whole.slice(0, at), whole.slice(at)];
   const cut = firstSentence(right);
   const [said, rest] = [right.slice(0, cut), right.slice(cut)];
+  const day = (): Taken | null => {
+    const now = redated(sentence, said, language, cue.kind);
+    return now === null ? null : { ...back(/[.!?。！？]\s*$/u.test(now) ? now : now + stop), dated: true };
+  };
   const back = (now: string): Taken => (cue.opens && !own ? { earlier: `${kept}${now}`.trim(), text: upper(rest.trim()) } : { text: `${kept}${now}${rest}`.trim() });
 
   if (cue.kind === "erase") return cue.opens && !own ? { earlier: kept.trim(), text: upper(right.trim()) } : { text: `${kept}${upper(right)}`.trim() };
@@ -550,13 +588,14 @@ export function takeBack(text: string, cue: Cue, earlier: string | null, languag
     if (put !== null) return back(put);
     /* Said again as a whole sentence. */
     const terms = [...evidenceTerms(sentence)];
-    return cue.kind === "fix" && terms.length > 1 && sourceShare(terms, [said]) >= 0.6 ? back(upper(said)) : null;
+    return cue.kind === "fix" && terms.length > 1 && sourceShare(terms, [said]) >= 0.6 ? back(upper(said)) : day();
   }
   const from = takesOver(left, right, language, cue.kind);
   const put = from < 0 && cue.kind !== "bare" ? putInto(sentence, said, language, isWeak(cue.kind)) : null;
   if (put !== null) return back(put + stop);
   const start = from < 0 && cue.kind !== "bare" ? takesUp(left, right, language, cue.kind) : from;
   /* "Not the left, actually the right": that is what was meant, not a slip. */
-  if (start < 0 || NEGATED.test(left.slice(0, start))) return null;
+  if (start < 0) return cue.kind === "bare" ? null : day();
+  if (NEGATED.test(left.slice(0, start))) return null;
   return { text: left.slice(0, start).trim() ? left.slice(0, start) + right : upper(right) };
 }

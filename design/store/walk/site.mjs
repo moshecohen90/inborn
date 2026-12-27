@@ -24,7 +24,7 @@ await finish(async () => {
   clock("11091540");
   copyFileSync(talkOf("lawyer"), "rec.m4a");
   const talk = await share("rec.m4a", "audio/mp4", "talk", 20);
-  await stage("heard", [go(`item/${talk}`), wait("item"), pause(1000), press("open-menu"), wait("item-menu"), press("item-dictation"), pause(1500)], (s) => !s.has("item-status") && s.has("item-text"), 90);
+  await stage("heard", [go(`item/${talk}`), wait("item"), wait("item-kind"), press("item-kind-dictation"), pause(1500)], (s) => !s.has("item-status") && s.has("item-text"), 90);
   const made = await stage("form", [go(`item/${talk}`), wait("item"), pause(1200), press("make-form"), wait("forms-sheet"), pause(500), press("pick-attendance"), pause(2500)], (s) => !s.has("item-status") && s.has("item-document"), 120);
   log(texts(made, /^(item-heading|section-|form-)/));
 

@@ -19,7 +19,7 @@ import { WordsSheet } from "./WordsSheet";
 import { useRecordings } from "../../recordings/current";
 import { securityRows } from "./securityRows";
 import { reportProblem } from "../../lib/problemReport";
-import { lockCopy, timeoutLabel } from "../../lock/lockCopy";
+import { lockCopy, timeoutLabel, wipeWarning } from "../../lock/lockCopy";
 import { useType } from "../../services/type";
 import { exportAll } from "../../lib/exportAll";
 import { shareFile } from "../../lib/share";
@@ -36,7 +36,7 @@ export function Settings() {
   const { prefs, updatePrefs, lock, setDelivery, engine, store, storageKind } = useAppServices();
   const { tier } = useEntitlement();
   const { manager, state: licence } = useLicenceState();
-  const [passcodeOpen, setPasscodeOpen] = useState(false);
+  const [passcode, setPasscode] = useState<"set" | "off" | null>(null);
   const [wipeOpen, setWipeOpen] = useState(false);
   const [wordsOpen, setWordsOpen] = useState(false);
   const { service, state: recordings } = useRecordings();
@@ -63,9 +63,10 @@ export function Settings() {
     return r?.kind === "failed" ? t("paywall.restoreFailed") : undefined;
   };
 
-  const toggleLock = (on: boolean) => {
-    if (on && lock.kind === "passcode" && !lock.passcodeSet) setPasscodeOpen(true);
-    else setLock({ enabled: on });
+  /* Whoever is handed the open phone can turn the lock on, not off. */
+  const toggleLock = async (on: boolean) => {
+    if (lock.kind === "passcode" && (on || lock.passcodeSet)) setPasscode(on ? "set" : "off");
+    else if (on || (await lock.unlock(t("lock.turnOff"), t("chats.cancel")))) setLock({ enabled: on });
   };
 
   const applyPreview = (p: (typeof PREVIEWS)[number]) => {
@@ -115,14 +116,14 @@ export function Settings() {
       ) : null}
 
       <Section title={t("settings.security")}>
-        <Row testID="row-lock" label={copy.require} sub={copy.explain} toggle={prefs.lock.enabled} onToggle={toggleLock} />
+        <Row testID="row-lock" label={copy.require} sub={copy.explain} toggle={prefs.lock.enabled} onToggle={(on) => void toggleLock(on)} />
         {prefs.lock.enabled ? (
           <View style={styles.inset}>
             <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("lock.delay")}</Text>
             <Segmented testID="lock-timeout" options={LOCK_TIMEOUTS.map((s) => ({ value: s, label: timeoutLabel(t, s) }))} value={prefs.lock.timeoutSec} onChange={(s) => setLock({ timeoutSec: s })} />
           </View>
         ) : null}
-        {lock.kind === "passcode" && lock.passcodeSet ? <Row label={t("passcode.change")} onPress={() => setPasscodeOpen(true)} chevron /> : null}
+        {lock.kind === "passcode" && lock.passcodeSet ? <Row label={t("passcode.change")} onPress={() => setPasscode("set")} chevron /> : null}
         {rows.hideInSwitcher ? (
           <Row
             testID="row-hide"
@@ -224,13 +225,26 @@ export function Settings() {
       ) : null}
 
       <PasscodeSheet
-        visible={passcodeOpen}
+        visible={passcode === "set"}
         mode="set"
-        onClose={() => setPasscodeOpen(false)}
+        onClose={() => setPasscode(null)}
         onSubmit={async (code) => {
           await lock.setPasscode(code);
-          setPasscodeOpen(false);
+          setPasscode(null);
           setLock({ enabled: true });
+          return true;
+        }}
+      />
+      <PasscodeSheet
+        visible={passcode === "off"}
+        mode="verify"
+        action={t("lock.turnOff")}
+        warning={wipeWarning(t, lock.failed, prefs.lock.wipeAfterFailed)}
+        onClose={() => setPasscode(null)}
+        onSubmit={async (code) => {
+          if (!(await lock.unlockWithPasscode(code))) return false;
+          setPasscode(null);
+          setLock({ enabled: false });
           return true;
         }}
       />

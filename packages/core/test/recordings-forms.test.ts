@@ -400,6 +400,12 @@ describe("a form as it is read", () => {
     const read = readForm(form, [{ ...a!, clean: "Five.", check: true }, { ...b!, clean: "" }, c!], "en");
     expect(read.items).toEqual([{ id: "1", section: "plan", text: "Five.", lines: [1], check: true }, { id: "3", section: "plan", text: "as heard", lines: [3] }, { id: "4", section: "plan", text: "Written by a model.", lines: [1] }]);
   });
+  it("takes the mark off a line that was corrected, also when the mark was put there on filing", () => {
+    const [a, b] = lines("Ramitril five milligrams.", "Review in two weeks.");
+    const form = stored([{ id: "1", section: "plan", text: "", lines: [1], check: true }, { id: "2", section: "plan", text: "", lines: [2], check: true }]);
+    const read = readForm(form, [{ ...a!, clean: "Ramipril five milligrams.", edited: true }, b!], "en");
+    expect(read.items).toEqual([{ id: "1", section: "plan", text: "Ramipril five milligrams.", lines: [1], edited: true }, { id: "2", section: "plan", text: "Review in two weeks.", lines: [2], check: true }]);
+  });
 });
 
 it.each(["de", "en", "es", "fr", "ja", "ko", "pt", "zh"])("shows the model a filed dictation in %s for every form, with every kind of line in it", (language) => {

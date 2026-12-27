@@ -39,7 +39,7 @@ export function DocumentDetails({ doc, theme, ocrEngine, onClose, onAsk, onDelet
           <GlassFill />
           <Text style={[styles.label, { color: theme.text3 }]}>{t("documents.details.title")}</Text>
           <Text style={[styles.name, { color: theme.text }, nameLine(doc.name)]}>{doc.name}</Text>
-          <ScrollView style={styles.scroll}>
+          <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
             {rows.map(([k, v]) => (
               <View key={k} style={[styles.row, { borderColor: theme.border }]}>
                 <Text style={[styles.mono, { color: theme.text3 }]}>{k}</Text>

@@ -7,7 +7,7 @@ import {
   formOf,
   isDictated,
   isPaper,
-  isThick,
+  isThick, isUntold,
   learnable,
   newId,
   PAGE_MS,
@@ -569,7 +569,7 @@ export class RecordingsService {
       if (!ids.includes(r.id)) continue;
       const { lines: all, notes } = await this.read(r.id);
       const lines = isDictated(r) ? all.filter((l) => l.clean).map((l) => ({ ...l, text: l.clean!.replace(/\n/g, " ") })) : all;
-      if (lines.length) out.push({ recordingId: r.id, title: r.title, when: this.d.dateTitle(r.createdAt), lines, paper: isPaper(r), notes: notes ? { items: notes.items } : undefined });
+      if (lines.length) out.push({ recordingId: r.id, title: r.title, when: this.d.dateTitle(r.createdAt), lines, paper: isPaper(r), talk: !isPaper(r) && !isDictated(r), notes: notes ? { items: notes.items } : undefined });
     }
     return out;
   }
@@ -718,11 +718,12 @@ export class RecordingsService {
     this.free(id);
   }
 
-  /** A file from somebody's own recorder is their dictation, and a dictation can turn out to be a conversation. */
-  async retake(id: string, origin: "dictation" | "mic"): Promise<void> {
+  /** A file from somebody's own recorder is their dictation, and a dictation can turn out to be a conversation. `form`: what it is to become. */
+  async retake(id: string, origin: "dictation" | "mic", form: FormId | null = null): Promise<void> {
     if (this.state.live?.id === id) return;
     await this.leave(id);
     await this.d.store.retake(id, origin);
+    if (form) await this.d.store.putForm(this.unwritten(id, form));
     const r = await this.d.store.get(id);
     if (origin === "dictation" && r?.stage === "ready") await this.clean(r);
     await this.refresh();
@@ -904,7 +905,7 @@ export class RecordingsService {
   /** A dictation is clean the moment it is heard, everything else gets its notes; then the forms somebody asked for. */
   private owesWriting(r: Recording): Pick<Job, "step" | "form"> | null {
     if (r.stage !== "ready" || !r.transcribedMs || this.wordless.has(r.id)) return null;
-    if (!isDictated(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !(isThick(r) || this.d.writer.slow()))) return { step: "notes" };
+    if (!isDictated(r) && !isUntold(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !(isThick(r) || this.d.writer.slow()))) return { step: "notes" };
     return r.formDue ? { step: "form", form: r.formDue } : null;
   }
 

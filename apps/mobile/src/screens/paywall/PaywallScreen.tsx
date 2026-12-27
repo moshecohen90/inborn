@@ -110,7 +110,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
         <View style={styles.headerBtn} />
       </View>
       <BannerSpacer />
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}>
         <Text testID="paywall-title" style={[type.display, { color: theme.text }]}>
           {t("paywall.title")}
         </Text>

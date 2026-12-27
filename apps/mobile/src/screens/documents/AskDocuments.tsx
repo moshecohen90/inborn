@@ -202,7 +202,7 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult }: A
         <Text numberOfLines={2} style={[styles.scope, { color: theme.text2 }, nameLine(names)]}>
           {t("documents.ask.scope", { count: docs.length, names })}
         </Text>
-        <ScrollView style={styles.answerWrap} contentContainerStyle={styles.answerContent}>
+        <ScrollView style={styles.answerWrap} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.answerContent}>
           {noModel ? <EmptyModel onGet={openStorage} /> : null}
           {phase.kind === "loading" ? <Text style={[styles.mono, { color: theme.text3 }]}>{t("chat.loading", { model: chipLabel(t, model.id) })}</Text> : null}
           {phase.kind === "retrieving" && readingPages ? (

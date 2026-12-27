@@ -4,7 +4,7 @@ import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Icon, MIN_TOUCH } from "@inborn/ui";
-import { cleanLines, clock, formOf, FORMS, isDictated, isPaper, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type LearnedWord, type Recording, type TranscriptLine } from "@inborn/core";
+import { cleanLines, clock, formOf, FORMS, isDictated, isPaper, isUntold, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type LearnedWord, type Recording, type TranscriptLine } from "@inborn/core";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Button } from "../../components/shell/primitives";
@@ -144,6 +144,10 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   const forms = written?.forms ?? [];
   const form = view === "base" || view === "text" ? null : (forms.find((f) => f.form === view) ?? forms.at(-1) ?? null);
   const missing = paper || writer.kind === "none" || !lines.length ? [] : FORMS.filter((f) => !forms.some((x) => x.form === f.id));
+  const tell = (origin: "dictation" | "mic") => () => {
+    const standing = prefs.dictationForm;
+    void service.retake(id, origin, origin === "dictation" && standing !== "clean" ? standing : null);
+  };
   const make = (id: FormId) => {
     closeSheet();
     setView(id);
@@ -190,6 +194,12 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       {unread ? <ReadFailed onRetry={onReadAgain} /> : null}
       {made && pages?.unread.length ? <Card testID="unread-pages" lines={[`${pages.unread.map((page) => t("item.page", { page })).join(", ")}: ${t("scan.blank.title")}`]} /> : null}
       {again?.failed ? <Card testID="not-read" lines={[t("item.rewrite.failed")]} /> : null}
+      {isUntold(row) ? (
+        <Card testID="item-kind" title={t("item.kind.title")} lines={[t("item.kind.body")]}>
+          <Button testID="item-kind-dictation" variant="secondary" title={t("item.menu.dictation")} onPress={tell("dictation")} />
+          <Button testID="item-kind-talk" variant="secondary" title={t("item.menu.conversation")} onPress={tell("mic")} />
+        </Card>
+      ) : null}
       {status ? <StatusCard status={status} onRetry={() => (row.stage === "recording" ? service.look() : void service.first(id))} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
       {stale && !status ? (
         <Card testID="item-stale" lines={[t("item.stale")]}>

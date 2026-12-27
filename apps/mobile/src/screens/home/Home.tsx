@@ -217,6 +217,7 @@ export function Home() {
       </View>
       <BannerSpacer />
       <FlatList
+        keyboardShouldPersistTaps="handled"
         {...listClipping}
         data={items}
         keyExtractor={(r) => r.id}

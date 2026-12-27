@@ -1259,6 +1259,11 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
               {t("onboarding.headline", { device: deviceNoun() })}
             </Text>
+            {Platform.OS === "web" ? null : (
+              <Text testID="empty-scope" style={[type.bodySmall, styles.headline, { color: theme.text2 }]}>
+                {t("chat.empty.scope")}
+              </Text>
+            )}
             {getModel}
           </View>
         }

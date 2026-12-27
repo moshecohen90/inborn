@@ -47,6 +47,10 @@ describe("what an item says about itself", () => {
     expect(of(thick, written(), state({ asked: new Set(["a"]) }))).toBe("next");
     expect(of({ ...thick, durationMs: 20 * 5000, transcribedMs: 20 * 5000 }, written())).toBe("next");
   });
+  it("owes nothing for a file from outside until somebody says what it is", () => {
+    expect(of(row({ origin: "import", durationMs: 30 * MIN }), written())).toBeNull();
+    expect(of(row({ origin: "import", transcribedMs: 5 * MIN }), written())).toBe("waiting");
+  });
   it("on a slow phone the notes wait until they are asked for", () => {
     const slow: WriterView = { kind: "ready", slow: true };
     expect(of(row(), written(), state(), "free", slow)).toBe("slow");

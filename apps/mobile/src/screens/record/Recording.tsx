@@ -13,6 +13,7 @@ import { useType } from "../../services/type";
 import { formOutline } from "../item/FormsSheet";
 
 const LAST_LINES = 3;
+const QUIET_MS = 15_000;
 
 /** While it records: that it does, for how long, and that the phone may go in a pocket. */
 export function RecordingScreen() {
@@ -35,11 +36,12 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
   const type = useType();
   const { t } = useTranslation();
   const { service, state, row, written } = useItem(id);
-  const { ms, levels } = useLevel();
+  const { ms, levels, quietMs } = useLevel();
   /* The first long one is written up whole, so the half hour is not announced before it has been given. */
   const free = !!service && !!state?.gift && writtenLimit(service.tierOf(id)) !== null;
   const lines = written?.lines.slice(-LAST_LINES) ?? [];
   const form = row?.formDue ? formOf(row.formDue) : null;
+  const trouble = silenced ? "record.silenced" : !paused && quietMs >= QUIET_MS ? "record.quiet" : null;
 
   return (
     <Screen
@@ -70,7 +72,11 @@ function Live({ id, paused, silenced }: { id: string; paused: boolean; silenced:
           {clock(ms)}
         </Text>
         <Levels levels={levels} color={paused ? theme.text3 : theme.text} />
-        {silenced || !paused ? <Text style={[type.body, styles.centred, { color: silenced ? theme.danger : theme.text2 }]}>{t(silenced ? "record.silenced" : "record.lock")}</Text> : null}
+        {trouble || !paused ? (
+          <Text testID="recording-state" accessibilityLiveRegion="polite" style={[type.body, styles.centred, { color: trouble ? theme.danger : theme.text2 }]}>
+            {t(trouble ?? "record.lock")}
+          </Text>
+        ) : null}
         {lines.length ? (
           <View style={[styles.lines, { borderTopColor: theme.border }]}>
             {lines.map((l) => (

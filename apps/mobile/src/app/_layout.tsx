@@ -129,24 +129,27 @@ function Shell() {
   );
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
-      <ModalGuardContext.Provider value={guard}>
-        <BannerInsetContext.Provider value={bannerInset}>
-          {wide ? (
-            <WideShell mode={mode} sidebar={sidebar}>
-              {stack}
-            </WideShell>
-          ) : (
-            stack
-          )}
-        </BannerInsetContext.Provider>
-        {/* Under the header of whichever screen is up (§8.8); its measured height reaches screens that keep a row there (QA F13). Beside a sidebar it sits over the column, not over the list. */}
-        <View pointerEvents="box-none" style={[styles.banners, { top: insets.top + BANNER_TOP, left: wide && sidebar ? SIDEBAR_WIDTH : 0 }]} onLayout={(e) => setBannerInset(Math.round(e.nativeEvent.layout.height))}>
-          <Banners />
-        </View>
-        {wide ? <CommandPalette visible={palette} onClose={() => setPalette(false)} /> : null}
-        {/* §8.8 row 4c: app-wide, like the strip above it — the switch happens wherever the user is. */}
-        <DeviceExplainSheet />
-      </ModalGuardContext.Provider>
+      {/* The lock screen only covers what is under it: a screen reader, or any app allowed to read the screen, would still get the text. */}
+      <View style={styles.root} importantForAccessibility={lock.locked ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={lock.locked}>
+        <ModalGuardContext.Provider value={guard}>
+          <BannerInsetContext.Provider value={bannerInset}>
+            {wide ? (
+              <WideShell mode={mode} sidebar={sidebar}>
+                {stack}
+              </WideShell>
+            ) : (
+              stack
+            )}
+          </BannerInsetContext.Provider>
+          {/* Under the header of whichever screen is up (§8.8); its measured height reaches screens that keep a row there (QA F13). Beside a sidebar it sits over the column, not over the list. */}
+          <View pointerEvents="box-none" style={[styles.banners, { top: insets.top + BANNER_TOP, left: wide && sidebar ? SIDEBAR_WIDTH : 0 }]} onLayout={(e) => setBannerInset(Math.round(e.nativeEvent.layout.height))}>
+            <Banners />
+          </View>
+          {wide ? <CommandPalette visible={palette} onClose={() => setPalette(false)} /> : null}
+          {/* §8.8 row 4c: app-wide, like the strip above it — the switch happens wherever the user is. */}
+          <DeviceExplainSheet />
+        </ModalGuardContext.Provider>
+      </View>
       {guard.cover}
       {lock.locked ? <LockScreen /> : null}
       <QaBridge />

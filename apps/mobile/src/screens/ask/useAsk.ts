@@ -18,6 +18,8 @@ export interface Asked {
   sources: AskedLine[];
   /** Every line the model was given; the answer goes when one of them does. */
   basis: AskedLine[];
+  /** One of its lines comes from a conversation. */
+  talk: boolean;
   /** `none`: no line has anything to do with the question. */
   state: "writing" | "done" | "none" | "replaced" | "failed";
   care: CrisisResource[] | null;
@@ -78,7 +80,7 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
       if (reply === null) return show({ state: "failed" });
       const { text, sources: lines } = readAnswer(reply, plan.refs);
       if (screenText(text, familySafe, known).flagged) return show({ state: "replaced", text: "" });
-      show({ state: "done", text: clean(reply, false), reply, sources: lines, ...(crisisNumbersIn(text, known, region).length ? { care: helpResources(region) } : {}) });
+      show({ state: "done", text: clean(reply, false), reply, sources: lines, talk: lines.some((l) => sources.some((s) => s.talk && s.recordingId === l.recordingId)), ...(crisisNumbersIn(text, known, region).length ? { care: helpResources(region) } : {}) });
     },
     [service, ids, familySafe],
   );
@@ -89,7 +91,7 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
       const mine = (run.current = new AbortController());
       const key = next.current++;
       const last = shown.current.find((e) => e.state === "done");
-      setEntries((all) => [{ key, question, text: "", reply: "", sources: [], basis: [], state: "writing", care: null }, ...all.filter((e) => e.state !== "writing")]);
+      setEntries((all) => [{ key, question, text: "", reply: "", sources: [], basis: [], talk: false, state: "writing", care: null }, ...all.filter((e) => e.state !== "writing")]);
       void answer(key, question, last ? { question: last.question, reply: last.reply, refs: last.basis } : null, mine.signal).catch((e: unknown) => {
         console.warn("[ask]", e);
         if (!mine.signal.aborted) setEntries((all) => all.map((x) => (x.key === key ? { ...x, state: "failed" } : x)));

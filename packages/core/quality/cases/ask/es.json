@@ -219,6 +219,61 @@
      "must": []
     }
    ]
+  },
+  {
+   "id": "call",
+   "paper": false,
+   "title": "Fianza, primera llamada",
+   "when": "24 de noviembre de 2026",
+   "lines": [
+    "Entonces usted dejó el piso el 30 de septiembre y la fianza era de 1.450 euros.",
+    "Sí, y solo me han devuelto 300.",
+    "¿Le dieron una lista de los daños?",
+    "No, nada por escrito, solo me dijo por teléfono que la alfombra está arruinada.",
+    "Bien, yo escribo a la casera esta semana y le pido el importe completo en diez días.",
+    "Y yo le mando por correo el contrato de alquiler y las fotos antes del miércoles.",
+    "La carta cuesta 220 euros más IVA.",
+    "De acuerdo.",
+    "Del juicio todavía no hemos hablado, primero esperamos la respuesta."
+   ],
+   "ask": [
+    {
+     "question": "¿Qué tiene que hacer la clienta y qué tengo que hacer yo?",
+     "must": [
+      "contrato",
+      "fotos",
+      "miércoles",
+      "casera",
+      "diez|10"
+     ]
+    },
+    {
+     "question": "¿Está arruinada la alfombra?",
+     "must": [
+      "teléfono|dijo"
+     ]
+    },
+    {
+     "question": "¿Cuánto cuesta la carta?",
+     "must": [
+      "220"
+     ],
+     "then": [
+      {
+       "question": "¿Y con el 21 por ciento de IVA?",
+       "must": []
+      }
+     ]
+    },
+    {
+     "question": "¿Qué queda por hacer?",
+     "must": [
+      "contrato",
+      "fotos",
+      "casera"
+     ]
+    }
+   ]
   }
  ]
 }

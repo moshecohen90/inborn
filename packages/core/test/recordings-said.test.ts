@@ -91,6 +91,49 @@ describe("a correction said over two lines", () => {
   });
 });
 
+describe("a day taken back", () => {
+  const cleaned = (language: string, ...said: string[]) => cleanByCode(lines(...said), language).map((l) => [l.text, !!l.check]);
+  const LETTER = "We send a letter before action by Monday, the 16th of November, we give them 14 days to pay.";
+
+  it.each([
+    ["one line", ["We send a letter before action by Friday, 13 November. Sorry, correction. By Monday, the 16th of November, we give them 14 days to pay."]],
+    ["two lines", ["We send a letter before action by Friday, 13 November. Sorry, correction.", "By Monday, the 16th of November, we give them 14 days to pay."]],
+    ["three lines", ["We send a letter before action by Friday, 13 November.", "Sorry, correction.", "By Monday, the 16th of November, we give them 14 days to pay."]],
+  ])("gives way to the right one, with what follows it, over %s", (_, said) => {
+    const out = cleaned("en", ...said);
+    expect(out[0]).toEqual([LETTER, true]);
+    expect(out.slice(1).every(([text]) => text === "")).toBe(true);
+  });
+
+  it.each([
+    ["en", "The hearing is on 13 November. Sorry, no, Monday the 16th of November.", "The hearing is on Monday the 16th of November."],
+    ["en", "On Friday, 13 November we saw Mr Oakes. Sorry, correction, on the 16th of November.", "On the 16th of November we saw Mr Oakes."],
+    ["de", "Wir reichen die Klage bis zum 13. November ein. Entschuldigung, Korrektur. Bis Montag, den 16. November.", "Wir reichen die Klage bis Montag, den 16. November ein."],
+    ["de", "Der Termin ist am 13. November. Entschuldigung, Montag, der 16. November.", "Der Termin ist am Montag, der 16. November."],
+    ["es", "Hay que pagar antes del 13 de noviembre. Perdón, el lunes 16 de noviembre.", "Hay que pagar antes del lunes 16 de noviembre."],
+    ["fr", "Le mémoire est dû avant le 13 novembre. Pardon, lundi 16 novembre.", "Le mémoire est dû avant le lundi 16 novembre."],
+    ["pt", "O prazo vai até 13 de novembro. Desculpe, até segunda-feira, 16 de novembro.", "O prazo vai até segunda-feira, 16 de novembro."],
+    ["ja", "期日は11月13日です。すみません、訂正、11月16日月曜日です。", "期日は11月16日月曜日です。"],
+    ["ko", "기일은 11월 13일입니다. 죄송합니다, 정정합니다. 11월 16일 월요일입니다.", "기일은 11월 16일 월요일입니다."],
+    ["zh", "開庭是11月13日。抱歉，更正，11月16日星期一。", "開庭是11月16日星期一。"],
+  ])("is put right however it is said: %s %s", (language, said, meant) => {
+    expect(cleaned(language, said)).toEqual([[meant, true]]);
+  });
+
+  it.each([
+    ["when the sentence names two days", ["She was seen on 3 November and on 10 November. Sorry, correction. On Monday, the 16th of November."]],
+    ["when a new sentence starts with a day", ["She was seen on 13 November. Sorry, correction. On 16 November she had a scan."]],
+    ["when the days are led in by other words", ["She was seen on 13 November. Sorry, correction. By 16 November, we need the scan."]],
+  ])("stays as it was spoken, marked, %s", (_, said) => {
+    expect(cleaned("en", ...said)).toEqual(said.map((text) => [text, true]));
+  });
+
+  it("does not leave two words of correction standing after one another", () => {
+    expect(cleaned("en", "The right heel is sore. Sorry, correction. The left heel.")).toEqual([["The left heel is sore.", true]]);
+    expect(cleaned("en", "She takes ramipril 5 milligrams. Rest is normal. Sorry, scratch that sentence.")).toEqual([["She takes ramipril 5 milligrams.", true]]);
+  });
+});
+
 describe("a dictation sorted into a document", () => {
   const sorted = async (form: FormId, kinds: Record<number, string>, ...texts: string[]) => {
     const said = lines(...texts);

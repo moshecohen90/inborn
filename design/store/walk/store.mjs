@@ -25,12 +25,12 @@ await finish(async () => {
   /* A part of the same talk stands in for what the client sent. */
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", "16", "-t", "44", "-i", talkOf("lawyer"), "-b:a", "64k", "voice.m4a"]);
   const voice = await share("voice.m4a", "audio/mp4", "voice", 20);
-  await stage("voice-heard", [go(`item/${voice}`), wait("item"), pause(1000)], (s) => !s.has("item-status") && (s.has("item-text") || s.has("item-notes")), 90);
+  await stage("voice-heard", [go(`item/${voice}`), wait("item-kind"), press("item-kind-talk"), pause(1000)], (s) => !s.has("item-status") && (s.has("item-text") || s.has("item-notes")), 90);
   clock("11091540");
   /* A recorder's own file name, so the app gives the dictation its title. */
   copyFileSync(talkOf("lawyer"), "rec.m4a");
   const talk = await share("rec.m4a", "audio/mp4", "talk", 20);
-  const heard = await stage("heard", [go(`item/${talk}`), wait("item"), pause(1000), press("open-menu"), wait("item-menu"), press("item-dictation"), pause(1500)], (s) => !s.has("item-status") && s.has("item-text"), 90);
+  const heard = await stage("heard", [go(`item/${talk}`), wait("item"), wait("item-kind"), press("item-kind-dictation"), pause(1500)], (s) => !s.has("item-status") && s.has("item-text"), 90);
   log(texts(heard, /^(item-heading|line-\d+)$/));
   const made = await stage("form", [go(`item/${talk}`), wait("item"), pause(1200), press("make-form"), wait("forms-sheet"), pause(500), press("pick-attendance"), pause(2500)], (s) => !s.has("item-status") && s.has("item-document"), 120);
   log(texts(made, /^(item-heading|section-)/));

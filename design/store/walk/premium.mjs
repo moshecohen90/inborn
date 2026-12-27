@@ -15,6 +15,8 @@ const check = (label, ok, said = "") => {
   report.push({ label, ok: !!ok, seconds: 0, memory: {}, screen: { said } });
 };
 const open = (id) => [go(`item/${id}`), wait("item"), pause(1500)];
+/* A file from outside waits for its answer. */
+const talk = (id) => [...open(id), press("item-kind-talk"), pause(1500)];
 const has = (seen, re) => [...seen.keys()].some((k) => re.test(k));
 
 /** Waits for the words and the notes; a phone that writes slowly asks first. */
@@ -75,14 +77,14 @@ await finish(async () => {
   long("doctor", "lawyer", "second-hearing.m4a");
 
   const gift = await share("first-hearing.m4a", "audio/mp4", "first", 30);
-  const given = await heard(gift, "first-heard");
+  const given = await heard(gift, "first-heard", talk(gift));
   await run("gift", [pause(500), shot("gift")], "premium");
   check("gift-card", given.has("item-gift") && !given.has("item-locked"), texts(given, /^item-(gift|locked|heading)$/));
   const whole = await textOf(gift);
   check("gift-whole", HERS.test(whole) && PATIENTS.test(whole), whole);
 
   const second = await share("second-hearing.m4a", "audio/mp4", "second", 30);
-  const half = await heard(second, "second-heard");
+  const half = await heard(second, "second-heard", talk(second));
   check("second-locked", half.has("item-locked") && !half.has("item-gift"), texts(half, /^item-(gift|locked|heading)$/));
   const part = await textOf(second);
   check("second-half", PATIENTS.test(part) && !HERS.test(part), part);

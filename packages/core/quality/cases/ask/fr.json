@@ -259,6 +259,61 @@
      "must": []
     }
    ]
+  },
+  {
+   "id": "call",
+   "paper": false,
+   "title": "Dépôt de garantie, premier appel",
+   "when": "24 novembre 2026",
+   "lines": [
+    "Vous avez donc quitté l'appartement le 30 septembre et le dépôt de garantie était de 1 450 euros.",
+    "Oui, et ils ne m'ont rendu que 300.",
+    "Avez-vous reçu une liste des dégâts ?",
+    "Non, rien par écrit, elle m'a seulement dit au téléphone que la moquette est fichue.",
+    "Bien, j'écris à la propriétaire cette semaine et je demande la totalité sous dix jours.",
+    "Et moi, je vous envoie le bail et les photos par mail avant mercredi.",
+    "La lettre coûte 220 euros hors taxes.",
+    "C'est d'accord.",
+    "Nous n'avons pas encore parlé du tribunal, attendons d'abord la réponse."
+   ],
+   "ask": [
+    {
+     "question": "Que doit faire la cliente, et que dois-je faire ?",
+     "must": [
+      "bail",
+      "photos",
+      "mercredi",
+      "propriétaire",
+      "dix|10"
+     ]
+    },
+    {
+     "question": "La moquette est-elle fichue ?",
+     "must": [
+      "téléphone|dit"
+     ]
+    },
+    {
+     "question": "Combien coûte la lettre ?",
+     "must": [
+      "220"
+     ],
+     "then": [
+      {
+       "question": "Et avec 20 pour cent de TVA ?",
+       "must": []
+      }
+     ]
+    },
+    {
+     "question": "Que reste-t-il à faire ?",
+     "must": [
+      "bail",
+      "photos",
+      "propriétaire"
+     ]
+    }
+   ]
   }
  ]
 }

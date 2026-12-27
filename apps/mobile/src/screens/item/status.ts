@@ -1,4 +1,4 @@
-import { allowance, isDictated, isPaper, isThick, PAGE_MS, type FormId, type LicenceTier, type Recording } from "@inborn/core";
+import { allowance, isDictated, isPaper, isThick, isUntold, PAGE_MS, type FormId, type LicenceTier, type Recording } from "@inborn/core";
 import type { RecordingsState, Written } from "../../recordings/service";
 import type { WriterView } from "../../recordings/useWriter";
 
@@ -42,8 +42,8 @@ export function statusOf(row: Recording, written: Written | null, state: Pick<Re
   if (!written) return null;
   if (!written.lines.length) return { kind: "silent" };
   const due = row.formDue ? formStatus(row.formDue, writer, idle) : null;
-  /* A dictation can be read as soon as it was heard: nothing to wait for but a form. */
-  if (isDictated(row)) return due;
+  /* A dictation can be read as soon as it was heard: nothing to wait for but a form. What an opened sound becomes is still to be told. */
+  if (isDictated(row) || isUntold(row)) return due;
   if (row.notesMs !== null && row.notesMs >= row.transcribedMs) return due;
   if (writer.kind === "ready" && !state.asked.has(row.id)) {
     if (isThick(row)) return { kind: "thick", pages: Math.round(row.durationMs / PAGE_MS) };

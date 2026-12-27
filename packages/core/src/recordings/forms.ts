@@ -348,7 +348,9 @@ export function readForm(form: RecordingForm, lines: readonly TranscriptLine[], 
     if (!line) return [];
     /* "Plan: start amlodipine" stands under the heading Plan already. */
     const text = ((named?.note || named?.under.get(line.no) === i.section) && named?.rest.get(line.no)) || (line.clean ?? line.text);
-    return text ? [{ ...i, text, ...(line.check ? { check: true as const } : {}), ...(line.edited ? { edited: true as const } : {}) }] : [];
+    /* Marked when it was placed; whoever corrected the line has looked at it. */
+    const { check, ...placed } = i;
+    return text ? [{ ...placed, text, ...(line.check || (check && !line.edited) ? { check: true as const } : {}), ...(line.edited ? { edited: true as const } : {}) }] : [];
   });
   return { ...form, items };
 }

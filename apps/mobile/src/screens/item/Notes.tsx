@@ -69,7 +69,7 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
   const foldable = paper ? items.filter((i) => i.kind === "point").length > FOLD_POINTS : row.durationMs >= FOLD_MS;
   const onePage = paper && row.durationMs <= PAGE_MS;
   return (
-    <ScrollView testID="item-notes" onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={[styles.page, { maxWidth }]}>
+    <ScrollView testID="item-notes" keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={[styles.page, { maxWidth }]}>
       {top}
       {ORDER.map((kind) => {
         const own = items.filter((i) => i.kind === kind);
@@ -87,6 +87,7 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
             ) : (
               <MonoLabel>{label}</MonoLabel>
             )}
+            {kind === "task" && !paper ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("ask.voices")}</Text> : null}
             {open
               ? own.map((item) => (
                   <Note
@@ -163,19 +164,19 @@ function Note({ item, lines, player, place, onLine, onTick, onHold }: NoteProps)
           <Text style={[type.body, { color: done ? theme.text3 : theme.text }, done ? styles.done : null]}>{item.text}</Text>
         </Pressable>
         {item.check && id ? <CheckTag id={id} onPress={() => onHold(id)} /> : null}
-        {player ? lines.map((l) => <PlayedQuote key={l.no} line={l} place={place(l.startMs)} player={player} onLine={onLine} />) : first && place(first.startMs) ? <Text style={[type.mono, { color: theme.text3 }]}>{place(first.startMs)}</Text> : null}
+        {player ? lines.map((l) => <PlayedQuote key={l.no} line={l} told={l.text === item.text} place={place(l.startMs)} player={player} onLine={onLine} />) : first && place(first.startMs) ? <Text style={[type.mono, { color: theme.text3 }]}>{place(first.startMs)}</Text> : null}
       </View>
     </View>
   );
 }
 
-/** A source sentence that lights up while the player is in it. */
-export function PlayedQuote({ line, place, player, onLine }: { line: TranscriptLine; place: string; player: ItemPlayer; onLine: (line: TranscriptLine) => void }) {
+/** A source sentence that lights up while the player is in it; `told`: the note above it already says it word for word. */
+export function PlayedQuote({ line, told, place, player, onLine }: { line: TranscriptLine; told?: boolean; place: string; player: ItemPlayer; onLine: (line: TranscriptLine) => void }) {
   const active = useSyncExternalStore(player.subscribe, () => {
     const { playing, positionMs } = player.getState();
     return playing && positionMs >= line.startMs && positionMs < line.endMs;
   });
-  return <Quote testID={`quote-${line.no}`} text={line.text} place={place} active={active} onPress={() => onLine(line)} />;
+  return <Quote testID={`quote-${line.no}`} text={told ? null : line.text} place={place} active={active} onPress={() => onLine(line)} />;
 }
 
 const styles = StyleSheet.create({

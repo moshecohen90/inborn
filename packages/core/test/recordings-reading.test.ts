@@ -58,6 +58,13 @@ describe("tables on a photographed page", () => {
 describe("sums and dates beside Korean, Japanese and Chinese print", () => {
   const read = asPrinted;
 
+  it("gives a Japanese sum its 円 back, and a date its 日", () => {
+    expect(read("居間のクロス交換 : 104,000円\n洋室のクロス交換 : 66,0004")).toBe("居間のクロス交換 : 104,000円\n洋室のクロス交換 : 66,000円");
+    expect(read("2026年10月14晶\n佐藤 様")).toBe("2026年10月14日\n佐藤 様");
+    expect(read("血小板 154,000、10月14日に3目 のうち1,0045 と")).toBe("血小板 154,000、10月14日に3目 のうち1,0045 と");
+    expect(read("Account 66,0004")).toBe("Account 66,0004");
+  });
+
   it("gives a sum its comma back, and leaves a dose alone", () => {
     expect(read("壁紙の張り替え 104.000円、寝室 66.000 円")).toBe("壁紙の張り替え 104,000円、寝室 66,000 円");
     expect(read("押金 1.036.000 元")).toBe("押金 1,036,000 元");
@@ -158,6 +165,10 @@ describe("a question about a long recording", () => {
     const notes = { items: [{ kind: "task", lines: [300] }] } as AskSource["notes"];
     const refs = askPlan("What do I have to do now?", [source(notes)], "en")!.refs;
     expect(refs.some((l) => l.no === 300)).toBe(true);
+  });
+  it("keeps the line of a date the model wrote with spaces", () => {
+    const line = { no: 11, startMs: 0, endMs: 0, recordingId: "p", text: "이 결정에 이의가 있으면 2026년 11월 11일까지 서면으로 제출해 주십시오." };
+    expect(readAnswer("2026 년 11 월 11 일까지 낼 수 있습니다 [1].", [line]).sources).toEqual([line]);
   });
   it("drops a line number that was cut off", () => {
     const answer = readAnswer("Marta sends the drawings on Friday [1]. The printer needs them. [1", [

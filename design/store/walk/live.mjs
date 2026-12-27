@@ -28,7 +28,7 @@ await ready();
 await finish(async () => {
   const talk = await share(talkOf(name.split("-")[1]), "audio/mp4", "taken-in", 20);
   if (!talk) throw new Error("the sound did not arrive");
-  const heard = await stage("heard", [go(`item/${talk}`), wait("item"), pause(1000), press("open-menu"), wait("item-menu"), shot("menu"), press("item-dictation"), pause(1500)], (s) => !s.has("item-status") && s.has("item-text"), 90);
+  const heard = await stage("heard", [go(`item/${talk}`), wait("item"), pause(1000), wait("item-kind"), shot("kind"), press("open-menu"), wait("item-menu"), shot("menu"), press("item-menu-close"), pause(600), press("item-kind-dictation"), pause(1500)], (s) => !s.has("item-status") && s.has("item-text"), 90);
   log(texts(heard, /^(item-heading|line-\d+)$/));
   if (!report.at(-1).ok) throw new Error("not heard: nothing after it can work");
   for (const form of job.forms) {
