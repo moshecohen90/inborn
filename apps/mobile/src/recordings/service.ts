@@ -21,7 +21,6 @@ import {
   worthLearning,
   writePaperNotes,
   writeNotes,
-  writeTalkForm,
   writtenLimit,
   type AskSource,
   type FormId,
@@ -900,7 +899,7 @@ export class RecordingsService {
     const open = order.filter((r) => !held.has(r.id) && !stopped.has(r.id) && !this.away.has(r.id));
     const spoken = open.find((r) => this.owesTranscript(r));
     if (spoken) return { id: spoken.id, step: "transcript" };
-    const dictated = open.find((r) => isDictated(r) && this.unnamed.get(r.id) !== asDue(r) && this.owesWriting(r)?.form);
+    const dictated = open.find((r) => this.unnamed.get(r.id) !== asDue(r) && this.owesWriting(r)?.form);
     if (dictated) return { id: dictated.id, step: "form", form: dictated.formDue! };
     /* While the microphone is open the language model stays out of memory. */
     if (live || !this.d.writer.model()) return null;
@@ -911,11 +910,11 @@ export class RecordingsService {
     return null;
   }
 
-  /** A dictation is clean the moment it is heard, everything else gets its notes; then the forms somebody asked for. */
+  /** A dictation is clean the moment it is heard and owes only the forms somebody asked for; everything else gets its notes. */
   private owesWriting(r: Recording): Pick<Job, "step" | "form"> | null {
     if (r.stage !== "ready" || !r.transcribedMs || this.wordless.has(r.id)) return null;
-    if (!isDictated(r) && !isUntold(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !(isThick(r) || this.d.writer.slow()))) return { step: "notes" };
-    return r.formDue ? { step: "form", form: r.formDue } : null;
+    if (isDictated(r)) return r.formDue ? { step: "form", form: r.formDue } : null;
+    return !isUntold(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !(isThick(r) || this.d.writer.slow())) ? { step: "notes" } : null;
   }
 
   /** Dictations whose speaker did not name the sections of the form they are to become: those wait for the model. */
@@ -993,8 +992,6 @@ export class RecordingsService {
     if (!r?.audio) return;
     const done: RecordingPatch = { stage: "ready", transcribedMs: Math.max(at, allowance(this.tierOf(id), r.durationMs).writtenMs) };
     if (isDictated(r)) await this.clean(r);
-    /* A form begun before these lines were there starts over. */
-    for (const f of await this.d.store.forms(id)) if (f.parts) await this.d.store.putForm({ ...f, parts: undefined });
     if (isWav(r.audio)) {
       const small = m4aName(id);
       try {
@@ -1041,35 +1038,26 @@ export class RecordingsService {
     if (!form) throw new Error(`unknown form ${job.form}`);
     if (!lines.some((l) => l.clean ?? l.text)) return void this.wordless.add(id);
     const clean = lines.map((l) => ({ no: l.no, text: l.clean ?? l.text, ...(l.check && { check: l.check }) }));
-    const named = isDictated(r) ? placeByName(form, lines, clean, r.language, !!this.d.writer.model()) : null;
+    const named = placeByName(form, lines, clean, r.language, !!this.d.writer.model());
     const modelId = named ? null : this.d.writer.model();
     if (!named) {
-      if (isDictated(r) && this.unnamed.get(id) !== asDue(r)) return void this.unnamed.set(id, asDue(r));
+      if (this.unnamed.get(id) !== asDue(r)) return void this.unnamed.set(id, asDue(r));
       if (!modelId) return;
       await this.d.ears.free();
     }
-    /* Read again at every write: sentences can be moved, and the form dropped, while it is being written. */
-    const now = async () => (await this.d.store.forms(id)).find((f) => f.form === form.id);
-    const o = { complete: this.completeFor(job, r.language), language: r.language, signal: job.ac.signal };
-    const talk = async () =>
-      writeTalkForm(form, lines, {
-        ...o,
-        done: (await now())?.parts,
-        onPart: async (parts, total) => {
-          const f = await now();
-          if (f) await this.d.store.putForm({ ...f, parts: parts.map((p) => [...p]) });
-          this.keepAwake();
-          this.set({ work: { id, step: "form", form: form.id, share: parts.length / total } });
-        },
-      });
-    const filled = named ?? (await (isDictated(r) ? placeDictation(form, lines, clean, o) : talk()));
+    const onPart = (share: number) => {
+      this.keepAwake();
+      this.set({ work: { id, step: "form", form: form.id, share } });
+    };
+    const filled = named ?? (await placeDictation(form, lines, clean, { complete: this.completeFor(job, r.language), language: r.language, signal: job.ac.signal, onPart }));
     if (job.ac.signal.aborted) return;
     if (!filled) throw new Error("the model wrote nothing usable");
-    const f = await now();
+    /* Read last: sentences can be moved, and the form dropped, while it is being written. */
+    const f = (await this.d.store.forms(id)).find((x) => x.form === form.id);
     if (!f) return;
     const kept = f.items.filter((i) => i.edited);
-    const fresh = filled.items.filter((i) => !kept.some((k) => k.lines[0] === i.lines[0])).map((i) => ({ ...i, id: newId(), ...(isDictated(r) && { text: "" }) }));
-    await this.d.store.putForm({ ...f, items: [...kept, ...fresh], modelId, coveredMs: r.transcribedMs, writtenAt: this.d.now?.() ?? Date.now(), parts: undefined });
+    const fresh = filled.items.filter((i) => !kept.some((k) => k.lines[0] === i.lines[0])).map((i) => ({ ...i, id: newId(), text: "" }));
+    await this.d.store.putForm({ ...f, items: [...kept, ...fresh], modelId, coveredMs: r.transcribedMs });
     await this.name(id, filled.title);
   }
 

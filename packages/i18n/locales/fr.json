@@ -882,7 +882,6 @@
   "item.clean.hint": "Touchez une phrase pour l'écouter. Maintenez-la pour la corriger.",
   "item.takeOut": "Retirer",
   "item.form.review": "Ceci est un brouillon. Vérifiez chaque nom, date, dose et consigne avec votre dictée avant de le classer.",
-  "item.form.reviewTalk": "Ceci est un brouillon. Vérifiez chaque nom, date, dose et consigne avec l'enregistrement avant de le classer.",
   "item.form.hint": "Touchez une phrase pour l'écouter. Maintenez-la pour la corriger ou la déplacer.",
   "item.form.empty": "Rien n'a été dit",
   "item.form.check": "À vérifier",

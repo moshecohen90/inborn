@@ -128,6 +128,7 @@ describe("SqlRecordingStore", () => {
     await store.editLine("a", 1, "The tenant paid in May.", "clean");
     await store.retake("a", "mic");
     expect(await store.lines("a")).toEqual([{ ...line(1, "The tenant paid in May."), edited: true }, line(2, "Fine.")]);
+    expect([await store.forms("a"), (await store.get("a"))!.formDue]).toEqual([[], null]);
   });
 
   it("keeps a sentence put right in the transcript when the recording becomes a conversation", async () => {
@@ -157,11 +158,11 @@ describe("SqlRecordingStore", () => {
     expect(await store.get("a")).toMatchObject({ formDue: null, forms: [] });
     await store.commitLines("a", [line(1, "Knee pain."), line(2, "Rest.")], 5000, "en");
     expect(await store.get("a")).toMatchObject({ formDue: "visit", forms: [] });
-    const visit = { ...asked, form: "visit" as const, createdAt: 1, writtenAt: 9, modelId: "writer", coveredMs: 5000, items: [{ id: "x", section: "plan", text: "", lines: [2] }] };
+    const visit = { ...asked, form: "visit" as const, createdAt: 1, modelId: "writer", coveredMs: 5000, items: [{ id: "x", section: "plan", text: "", lines: [2] }] };
     await store.putForm(visit);
-    await store.putForm({ ...asked, form: "referral", createdAt: 2, parts: [[{ section: "reason", text: "Knee pain.", lines: [1] }]] });
+    await store.putForm({ ...asked, form: "referral", createdAt: 2 });
     expect(await store.get("a")).toMatchObject({ formDue: "referral", forms: ["visit"] });
-    expect(await store.forms("a")).toEqual([visit, expect.objectContaining({ form: "referral", parts: [[expect.objectContaining({ section: "reason" })]] })]);
+    expect(await store.forms("a")).toEqual([visit, { ...asked, form: "referral", createdAt: 2 }]);
     await store.putForm({ ...asked, form: "referral", createdAt: 2, coveredMs: 5000, modelId: "writer" });
     expect(await store.get("a")).toMatchObject({ formDue: null, forms: ["visit", "referral"] });
     await store.clearLines("a", "de");
@@ -211,9 +212,8 @@ describe("SqlRecordingStore", () => {
     await store.commitLines("a", [line(1, "Knee pain.")], 5000, "en");
     await store.putNotes({ recordingId: "a", items: [], modelId: "writer", createdAt: 9, coveredMs: 5000 });
     await store.putDraft("a", { parts: [{ topic: "half", items: [] }], coveredMs: 2000 });
-    await store.putForm({ recordingId: "a", form: "visit", items: [], modelId: null, createdAt: 1, coveredMs: 0, parts: [[]] });
     await store.dropDrafts("a");
-    expect([await store.draft("a"), (await store.notes("a"))!.modelId, (await store.forms("a"))[0]!.parts]).toEqual([null, "writer", undefined]);
+    expect([await store.draft("a"), (await store.notes("a"))!.modelId]).toEqual([null, "writer"]);
   });
 
   it("keeps the folder of a client, finds by its name, and renames or empties it at once", async () => {

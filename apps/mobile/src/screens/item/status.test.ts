@@ -76,10 +76,6 @@ describe("what an item says about itself", () => {
     expect(statusOf(asked, written(), state(), "free", OFFER)).toEqual({ kind: "writer", view: OFFER, form: "visit" });
     expect(statusOf(asked, written(), state({ work: { id: "a", step: "form", form: "visit", share: 0.5 } }), "free", READY)).toEqual({ kind: "form", form: "visit", percent: 50, slow: false });
   });
-  it("a conversation gets its notes first, then the form asked for", () => {
-    expect(of(row({ formDue: "client" }), written())).toBe("next");
-    expect(of(row({ formDue: "client", notesMs: 30 * MIN }), written(1, true))).toBe("formNext");
-  });
   it("a recording without a word says so", () => {
     expect(of(row(), written(0))).toBe("silent");
   });

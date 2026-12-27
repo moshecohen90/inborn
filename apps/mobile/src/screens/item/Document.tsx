@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewProps } from "react-native";
 import { useTranslation } from "react-i18next";
-import { formOf, isDictated, UNPLACED, type FormItem, type Recording, type RecordingForm, type TranscriptLine } from "@inborn/core";
+import { formOf, UNPLACED, type FormItem, type Recording, type RecordingForm, type TranscriptLine } from "@inborn/core";
 import { SheetItem } from "../../components/chat/Sheet";
 import { NotSaved } from "../../components/shell/NotSaved";
 import { RenameField } from "../../components/shell/RenameField";
@@ -16,8 +16,6 @@ import { useType } from "../../services/type";
 import { placeIn } from "../home/meta";
 import { CheckTag } from "./CheckTag";
 import { PlayedQuote } from "./Notes";
-
-const QUOTES = 2;
 
 type Change = { section?: string; text?: string } | null;
 
@@ -46,7 +44,6 @@ export function Document({ row, form, lines, player, top, end, onLine, onScroll,
   const [writing, setWriting] = useState(false);
   const { failed, save, forget } = useSaving();
   const byNo = useMemo(() => new Map(lines.map((l) => [l.no, l])), [lines]);
-  const dictated = isDictated(row);
   const names = [...(formOf(form.form)?.sections.map((s) => s.id) ?? []), UNPLACED];
   const held = form.items.find((i) => i.id === chosen);
   const close = () => {
@@ -56,17 +53,14 @@ export function Document({ row, form, lines, player, top, end, onLine, onScroll,
   };
   const write = (change: Change) => held && onEdit(held.id, change);
   const edit = (change: Change) => void save(() => write(change), close);
-  const quotes = (i: FormItem): TranscriptLine[] => {
-    const said = i.lines.flatMap((no) => byNo.get(no) ?? []);
-    return dictated ? said.filter((l) => i.check && l.text !== i.text) : said.slice(0, QUOTES);
-  };
+  const quotes = (i: FormItem): TranscriptLine[] => i.lines.flatMap((no) => byNo.get(no) ?? []).filter((l) => i.check && l.text !== i.text);
   return (
     <ScrollView testID="item-document" keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={[styles.page, { maxWidth }]}>
       {top}
       {form.coveredMs > 0 ? (
         <>
           <View style={styles.notice}>
-            <Text style={[type.bodySmall, { color: theme.text }]}>{t(dictated ? "item.form.review" : "item.form.reviewTalk")}</Text>
+            <Text style={[type.bodySmall, { color: theme.text }]}>{t("item.form.review")}</Text>
             <Text style={[type.caption, { color: theme.text2 }]}>{t("item.form.hint")}</Text>
           </View>
           {names.map((section) => {
@@ -93,7 +87,6 @@ export function Document({ row, form, lines, player, top, end, onLine, onScroll,
               </View>
             );
           })}
-          {dictated ? null : <Text style={[type.caption, { color: theme.text3 }]}>{t("item.aiNotice")}</Text>}
         </>
       ) : null}
       {end}

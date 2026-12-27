@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compactGrammar } from "../src/llm/grammar";
-import { cleanByCode, cleanLines, FORMS, formOf, lineKey, paragraphs, placeByName, placeDictation, placeSchema, plainTidy, readForm, talkFormSchema, titleFrom, writeTalkForm, type FormId, type RecordingForm, type TranscriptLine } from "../src/recordings";
+import { cleanByCode, cleanLines, FORMS, formOf, lineKey, paragraphs, placeByName, placeDictation, placeSchema, plainTidy, readForm, titleFrom, type FormId, type RecordingForm, type TranscriptLine } from "../src/recordings";
 import { placeMessages, sectionOf } from "../src/recordings/filing";
 import { headingOf, isGreeting, isOwnName } from "../src/recordings/headings";
 
@@ -167,6 +167,13 @@ describe("placeDictation", () => {
     });
     expect(out!.items.map((i) => [i.section, i.lines[0]])).toEqual([["subjective", 2], ["objective", 3], ["plan", 1], ["other", 5]]);
     expect(out!.items[2]!.text).toBe(said[0]!.text);
+  });
+  it("tells how much of a long dictation is sorted", async () => {
+    const long = lines(...Array.from({ length: 120 }, (_, i) => `She has had headaches of kind ${i + 1} for two weeks, mostly in the evening and after reading.`));
+    const shares: number[] = [];
+    await placeDictation(form, long, whole(long), { language: "en", complete: async () => "{}", onPart: (s) => shares.push(s) });
+    expect(shares.length).toBeGreaterThan(1);
+    expect([shares.at(-1), [...shares].sort((x, y) => x - y)]).toEqual([1, shares]);
   });
   /** The same, with no heading in it. */
   const plain = lines("Start Amlodipine 5 milligrams.", ...said.slice(1).map((l) => l.text));
@@ -368,53 +375,13 @@ describe("sections named aloud", () => {
   });
 });
 
-describe("writeTalkForm", () => {
-  it("ties every sentence to its line and never shows a number nobody said", async () => {
-    const said = lines("The rent went up to 1250 euros in March.", "I told him he can object within two months.", "Lovely weather today.");
-    const out = await writeTalkForm(formOf("attendance")!, said, {
-      language: "en",
-      complete: async () =>
-        JSON.stringify({
-          items: [
-            { section: "advice", text: "He can object within two months.", line: 2 },
-            { section: "facts", text: "The rent went up to 1250 euros in March.", line: 1 },
-            { section: "facts", text: "The rent went up to 1350 euros in March.", line: 1 },
-            { section: "facts", text: "He pays 990 euros rent, up since March.", line: 1 },
-            { section: "actions", text: "Book a flight to Rome.", line: 3 },
-            { section: "nonsense", text: "The rent went up.", line: 1 },
-          ],
-        }),
-    });
-    expect(out!.items.map((i) => [i.section, i.text, i.check ?? false])).toEqual([
-      ["facts", "The rent went up to 1250 euros in March.", false],
-      ["advice", "He can object within two months.", false],
-    ]);
-  });
-  it("gives the speaker's own words where the model's number was not heard", async () => {
-    const said = lines("So we keep you on ten milligrams of lisinopril.", "Come back in 6 weeks.");
-    const visit = (text: string, line: number, language = "en") =>
-      writeTalkForm(formOf("visit")!, said, { language, complete: async () => JSON.stringify({ items: [{ section: "plan", text, line }] }) });
-    expect((await visit("Continue lisinopril 20 milligrams.", 1))!.items).toEqual([{ section: "plan", text: "“So we keep you on ten milligrams of lisinopril.”", lines: [1], check: true }]);
-    expect((await visit("Come back in 8 weeks.", 2))!.items).toEqual([{ section: "plan", text: "“Come back in 6 weeks.”", lines: [2], check: true }]);
-    expect((await visit("Come back in 6 weeks.", 2))!.items).toEqual([{ section: "plan", text: "Come back in 6 weeks.", lines: [2] }]);
-  });
-  it("gives the speaker's own words where the model turned them round", async () => {
-    const said = lines("She has no allergy to penicillin.");
-    const out = await writeTalkForm(formOf("visit")!, said, { language: "en", complete: async () => JSON.stringify({ items: [{ section: "subjective", text: "She has an allergy to penicillin.", line: 1 }] }) });
-    expect(out!.items).toEqual([{ section: "subjective", text: "“She has no allergy to penicillin.”", lines: [1], check: true }]);
-  });
-});
-
 describe("a form as it is read", () => {
   const stored = (items: RecordingForm["items"]): RecordingForm => ({ recordingId: "a", form: "visit", items, modelId: "writer", createdAt: 1, coveredMs: 1 });
-  it("has nothing in it when nothing said belongs there", async () => {
-    expect(await writeTalkForm(formOf("visit")!, lines("Lovely weather."), { language: "en", complete: async () => '{"items":[]}' })).toEqual({ title: "", items: [] });
-  });
   it("shows a dictated line as it stands now, and drops one that was taken back", () => {
     const [a, b, c] = lines("ten no five", "gone", "as heard");
-    const form = stored([{ id: "1", section: "plan", text: "", lines: [1] }, { id: "2", section: "plan", text: "", lines: [2] }, { id: "3", section: "plan", text: "", lines: [3] }, { id: "4", section: "plan", text: "Written by a model.", lines: [1] }]);
+    const form = stored([{ id: "1", section: "plan", text: "", lines: [1] }, { id: "2", section: "plan", text: "", lines: [2] }, { id: "3", section: "plan", text: "", lines: [3] }, { id: "4", section: "plan", text: "Put in other words.", lines: [1] }]);
     const read = readForm(form, [{ ...a!, clean: "Five.", check: true }, { ...b!, clean: "" }, c!], "en");
-    expect(read.items).toEqual([{ id: "1", section: "plan", text: "Five.", lines: [1], check: true }, { id: "3", section: "plan", text: "as heard", lines: [3] }, { id: "4", section: "plan", text: "Written by a model.", lines: [1] }]);
+    expect(read.items).toEqual([{ id: "1", section: "plan", text: "Five.", lines: [1], check: true }, { id: "3", section: "plan", text: "as heard", lines: [3] }, { id: "4", section: "plan", text: "Put in other words.", lines: [1] }]);
   });
   it("takes the mark off a line that was corrected, also when the mark was put there on filing", () => {
     const [a, b] = lines("Ramitril five milligrams.", "Review in two weeks.");
@@ -456,9 +423,5 @@ describe("the forms' answers as a grammar", () => {
     const names = g.split("\n").map((r) => r.split(" ::= ")[0]);
     expect(new Set(names).size).toBe(names.length);
     for (const rule of g.split("\n")) expect(rule).toMatch(/^[a-zA-Z0-9-]+ ::= \S/);
-  });
-  it("lets a conversation's form name only its own lines", () => {
-    const g = compactGrammar(talkFormSchema(said, formOf("visit")!));
-    expect(g).toContain('root-items-item-line ::= "1" | "2"');
   });
 });

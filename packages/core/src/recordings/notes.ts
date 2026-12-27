@@ -149,7 +149,7 @@ export function readJson(reply: string): Record<string, unknown> | null {
   return null;
 }
 
-export const tidy = (v: unknown): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
+const tidy = (v: unknown): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 
 const DIGITS = /\d+(?:[.,:]\d+)*/g;
 
@@ -224,10 +224,10 @@ const written = (v: unknown, line?: unknown): string => {
 };
 
 /** Lines around the cited one: a sentence often spans two, and a small model is off by one or two. */
-export const around = (part: readonly TranscriptLine[], no: number, reach = 2) => part.filter((l) => Math.abs(l.no - no) <= reach);
+const around = (part: readonly TranscriptLine[], no: number, reach = 2) => part.filter((l) => Math.abs(l.no - no) <= reach);
 
 /** What was said in the cited lines and right beside them. */
-export const nearTo = (part: readonly TranscriptLine[], lines: readonly number[], reach = 1): string[] => part.filter((l) => lines.some((no) => Math.abs(l.no - no) <= reach)).map((l) => l.text);
+const nearTo = (part: readonly TranscriptLine[], lines: readonly number[], reach = 1): string[] => part.filter((l) => lines.some((no) => Math.abs(l.no - no) <= reach)).map((l) => l.text);
 
 /* Korean endings change with the sentence: the same word is told by its first two syllables. */
 const hangulStems = (text: string): string[] => [...new Set((text.match(/[\uAC00-\uD7AF]{2,}/g) ?? []).map((w) => w.slice(0, 2)))];

@@ -41,10 +41,9 @@ export function statusOf(row: Recording, written: Written | null, state: Pick<Re
   if (row.audio && (row.stage === "transcribing" || row.transcribedMs < allowance(tier, row.durationMs).writtenMs)) return { kind: idle ?? "waiting" };
   if (!written) return null;
   if (!written.lines.length) return { kind: "silent" };
-  const due = row.formDue ? formStatus(row.formDue, writer, idle) : null;
   /* A dictation can be read as soon as it was heard: nothing to wait for but a form. What an opened sound becomes is still to be told. */
-  if (isDictated(row) || isUntold(row)) return due;
-  if (row.notesMs !== null && row.notesMs >= row.transcribedMs) return due;
+  if (isDictated(row)) return row.formDue ? formStatus(row.formDue, writer, idle) : null;
+  if (isUntold(row) || (row.notesMs !== null && row.notesMs >= row.transcribedMs)) return null;
   if (writer.kind === "ready" && !state.asked.has(row.id)) {
     if (isThick(row)) return { kind: "thick", pages: Math.round(row.durationMs / PAGE_MS) };
     if (writer.slow) return { kind: "slow" };

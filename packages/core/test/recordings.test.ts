@@ -684,7 +684,7 @@ describe("exports", () => {
 
   it("marks what a model wrote for people and for programs, and only that", () => {
     const parts = (o: Parameters<typeof exportRecording>[0]) => unzipSync(exportRecording(o, "docx").body as Uint8Array);
-    const written = parts({ ...input, form });
+    const written = parts(input);
     expect(new TextDecoder().decode(written["docProps/custom.xml"]!)).toContain("trainedAlgorithmicMedia");
     expect(new TextDecoder().decode(written["[Content_Types].xml"]!)).toContain("/docProps/custom.xml");
     expect(documentXmlToText(new TextDecoder().decode(written["word/document.xml"]!))).toContain(words.aiNotice);

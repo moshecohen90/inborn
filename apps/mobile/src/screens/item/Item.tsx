@@ -147,7 +147,8 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
 
   const forms = written?.forms ?? [];
   const form = view === "base" || view === "text" ? null : (forms.find((f) => f.form === view) ?? forms.at(-1) ?? null);
-  const missing = paper || writer.kind === "none" || !lines.length ? [] : FORMS.filter((f) => !forms.some((x) => x.form === f.id));
+  /* A model writing a document out of a conversation loses doses and decisions: only the speaker's own sentences become one. */
+  const missing = !dictated || writer.kind === "none" || !lines.length ? [] : FORMS.filter((f) => !forms.some((x) => x.form === f.id));
   const retake = (origin: "dictation" | "mic") => {
     const standing = prefs.dictationForm;
     return service.retake(id, origin, origin === "dictation" && standing !== "clean" ? standing : null);
@@ -160,14 +161,14 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   };
 
   const noted = !!written?.notes || !!written?.draft?.parts.length;
-  const tabbed = dictated ? !!lines.length : noted || !!forms.length;
+  const tabbed = dictated ? !!lines.length : noted;
   const made = tabbed && view !== "text";
   /* Sharing, writing again and deleting are about what is on the screen. */
   const shownForm = made ? form : null;
   const clean = useMemo(() => (dictated ? cleanLines(lines, row.language) : lines), [dictated, lines, row.language]);
   const status = statusOf(row, written, state, itemTier, writer);
   /* What the model wrote does not follow a correction by itself; a dictation shows the corrected sentences themselves. */
-  const writtenAt = made && !dictated && !paper ? (form ? form.writtenAt : written?.notes?.createdAt) : undefined;
+  const writtenAt = made && !dictated && !paper ? written?.notes?.createdAt : undefined;
   const stale = writtenAt !== undefined && row.correctedAt !== undefined && writtenAt < row.correctedAt;
   const locked = lockedMinutes(row, itemTier);
   const gift = state.gift === id && tier === "free" && row.stage === "ready" && !status;
@@ -213,7 +214,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       {status ? <StatusCard status={status} onRetry={() => (row.stage === "recording" ? service.look() : void service.first(id))} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
       {stale && !status ? (
         <Card testID="item-stale" lines={[t("item.stale")]}>
-          {writer.kind === "ready" ? <Button testID="item-write-again" variant="link" title={t(form ? "item.menu.renewForm" : "item.menu.renew")} onPress={() => void (form ? service.askForm(id, form.form) : service.renewNotes(id))} /> : null}
+          {writer.kind === "ready" ? <Button testID="item-write-again" variant="link" title={t("item.menu.renew")} onPress={() => void service.renewNotes(id)} /> : null}
         </Card>
       ) : null}
       {better}

@@ -34,7 +34,7 @@ export interface RecordingExportInput {
   words: ExportWords;
   /** Notes only, without the transcript. */
   notesOnly?: boolean;
-  /** A document made from it, which then goes out alone; headings in the user's language. */
+  /** A document made from a dictation, which then goes out alone; headings in the user's language. */
   form?: { name: string; sections: { title: string; items: readonly Pick<FormItem, "text" | "lines">[] }[] } | null;
 }
 
@@ -76,10 +76,7 @@ function blocks(o: RecordingExportInput): Block[] {
     return line ? place(o, line.startMs) : "";
   };
   const dictated = isDictated(o.recording);
-  if (o.form) {
-    const own = o.form.sections.filter((s) => s.items.length);
-    return own.map((s) => (dictated ? { title: s.title, rows: prose(s.items) } : { title: s.title, list: true, rows: s.items.map((i) => ({ text: i.text, time: timeOf(i) })) }));
-  }
+  if (o.form) return o.form.sections.filter((s) => s.items.length).map((s) => ({ title: s.title, rows: prose(s.items) }));
   const out: Block[] = [];
   /* The sentences no other heading took stand in the paper itself, right below. */
   const kinds = isPaper(o.recording) && !o.notesOnly ? ORDER.filter((k) => k !== "point") : ORDER;
@@ -97,10 +94,10 @@ function blocks(o: RecordingExportInput): Block[] {
 const subtitle = (o: RecordingExportInput) => [...(o.form ? [o.form.name] : []), stamp(o.recording.createdAt), ...(isPaper(o.recording) ? [] : [clock(o.recording.durationMs)])].join(" · ");
 
 /** A dictation keeps the speaker's own sentences; anything else had a model at work, which the reader is told. */
-const byModel = (o: RecordingExportInput) => (o.form ? !isDictated(o.recording) : !!o.notes);
+const byModel = (o: RecordingExportInput) => !o.form && !!o.notes;
 
 /** The machine-readable mark is for text a model wrote; the notes of a paper are its own sentences, sorted. */
-const generated = (o: RecordingExportInput) => byModel(o) && (!!o.form || !isPaper(o.recording));
+const generated = (o: RecordingExportInput) => byModel(o) && !isPaper(o.recording);
 
 function asText(o: RecordingExportInput): string {
   const out = [o.recording.title, subtitle(o)];

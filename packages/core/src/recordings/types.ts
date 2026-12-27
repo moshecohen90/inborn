@@ -102,7 +102,7 @@ export type FormId = "attendance" | "client" | "visit" | "referral" | "phone";
 export interface FormItem {
   id: string;
   section: string;
-  /** Empty in the store for a dictation: the sentence is its line, read from there. */
+  /** Empty in the store until somebody puts it in other words: the sentence is its line, read from there. */
   text: string;
   /** Lines it was taken from, first one first. */
   lines: number[];
@@ -119,8 +119,4 @@ export interface RecordingForm {
   createdAt: number;
   /** The transcript length it was written from; 0 while it is only asked for. */
   coveredMs: number;
-  /** When it was last written; absent while it is only asked for. */
-  writtenAt?: number;
-  /** What a conversation has given so far, part by part, so an interruption costs one part. */
-  parts?: Omit<FormItem, "id">[][];
 }

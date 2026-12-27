@@ -53,8 +53,6 @@ CREATE TABLE IF NOT EXISTS recording_forms (
   model_id TEXT,
   created_at INTEGER NOT NULL,
   covered_ms INTEGER NOT NULL,
-  written_at INTEGER,
-  parts TEXT,
   PRIMARY KEY (recording_id, form)
 );
 CREATE TABLE IF NOT EXISTS recording_papers (
@@ -108,7 +106,7 @@ export interface RecordingStore {
   commitLines(id: string, lines: readonly TranscriptLine[], transcribedMs: number, language: string | null): Promise<void>;
   /** Back to the start, to be written out again in this language; `chosen`: another one was heard before. */
   clearLines(id: string, language: string | null): Promise<void>;
-  /** One person's dictation after all, or a conversation after all: what was written from it goes, and what was put right by hand stays. */
+  /** One person's dictation after all, or a conversation after all: what was written from it goes, and what was put right by hand stays. A conversation has no documents: only a dictation is made into one. */
   retake(id: string, origin: "dictation" | "mic"): Promise<void>;
   /** By hand. In a dictation `clean` is what the person corrects; `text` stays what was heard. */
   editLine(id: string, no: number, text: string, column?: "text" | "clean", at?: number): Promise<void>;
@@ -157,7 +155,7 @@ type RecordingRow = {
   forms: string | null;
 };
 type LineRow = { recording_id: string; no: number; start_ms: number; end_ms: number; text: string; edited: number; clean: string | null; doubt: number };
-type FormRow = { recording_id: string; form: FormId; items: string; model_id: string | null; created_at: number; covered_ms: number; written_at: number | null; parts: string | null };
+type FormRow = { recording_id: string; form: FormId; items: string; model_id: string | null; created_at: number; covered_ms: number };
 type NotesRow = { recording_id: string; items: string; model_id: string; created_at: number; covered_ms: number };
 type PaperRow = { id: string; recording_id: string; kind: RecordingPaper["kind"]; name: string; file: string; first_page: number; pages: number; added_at: number };
 
@@ -289,7 +287,7 @@ export class SqlRecordingStore implements RecordingStore {
   /* What was asked for stays asked for, and is written again. */
   private unwritten = (id: string) => [
     ...["recording_notes", "recording_drafts"].map((t) => ({ sql: `DELETE FROM ${t} WHERE recording_id = ?`, params: [id] })),
-    { sql: "UPDATE recording_forms SET items = '[]', parts = NULL, model_id = NULL, covered_ms = 0, written_at = NULL WHERE recording_id = ?", params: [id] },
+    { sql: "UPDATE recording_forms SET items = '[]', model_id = NULL, covered_ms = 0 WHERE recording_id = ?", params: [id] },
   ];
 
   /* A person's corrected line is the clean one of a dictation too: no cleaning touches it again. */
@@ -297,6 +295,7 @@ export class SqlRecordingStore implements RecordingStore {
     const right = "CASE WHEN edited = 1 AND clean <> '' THEN clean ELSE text END";
     await this.db.batch([
       ...this.unwritten(id),
+      ...(origin === "mic" ? [{ sql: "DELETE FROM recording_forms WHERE recording_id = ?", params: [id] }] : []),
       { sql: `UPDATE recording_lines SET text = ${right}, clean = ${origin === "dictation" ? `CASE WHEN edited = 1 THEN ${right} END` : "NULL"}, doubt = 0 WHERE recording_id = ?`, params: [id] },
       { sql: "UPDATE recordings SET origin = ?, corrected_at = NULL WHERE id = ?", params: [origin, id] },
     ]);
@@ -322,21 +321,17 @@ export class SqlRecordingStore implements RecordingStore {
       modelId: r.model_id,
       createdAt: r.created_at,
       coveredMs: r.covered_ms,
-      ...(r.written_at === null ? {} : { writtenAt: r.written_at }),
-      ...(r.parts ? { parts: JSON.parse(r.parts) as RecordingForm["parts"] } : {}),
     }));
   }
 
   async putForm(f: RecordingForm): Promise<void> {
-    await this.db.run("INSERT OR REPLACE INTO recording_forms (recording_id, form, items, model_id, created_at, covered_ms, written_at, parts) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
+    await this.db.run("INSERT OR REPLACE INTO recording_forms (recording_id, form, items, model_id, created_at, covered_ms) VALUES (?, ?, ?, ?, ?, ?)", [
       f.recordingId,
       f.form,
       JSON.stringify(f.items),
       f.modelId,
       f.createdAt,
       f.coveredMs,
-      f.writtenAt ?? null,
-      f.parts ? JSON.stringify(f.parts) : null,
     ]);
   }
 
@@ -372,10 +367,7 @@ export class SqlRecordingStore implements RecordingStore {
   }
 
   async dropDrafts(id: string): Promise<void> {
-    await this.db.batch([
-      { sql: "DELETE FROM recording_drafts WHERE recording_id = ?", params: [id] },
-      { sql: "UPDATE recording_forms SET parts = NULL WHERE recording_id = ?", params: [id] },
-    ]);
+    await this.db.run("DELETE FROM recording_drafts WHERE recording_id = ?", [id]);
   }
 
   async draft(id: string): Promise<NotesDraft | null> {
