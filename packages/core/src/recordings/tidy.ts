@@ -3,7 +3,7 @@ import { compiled } from "./compiled";
 import { amountsOf } from "./facts";
 import { isGreeting, isIdle, isOwnName } from "./headings";
 import { breaksOf, withMarks } from "./spoken";
-import { brokenOff, carriedOver, findCue, mayCorrect, speaksOfItself, takeBack } from "./takeBack";
+import { brokenOff, carriedOver, findCue, mayCorrect, past, speaksOfItself, takeBack } from "./takeBack";
 import { CJK, sentences } from "./transcript";
 import type { TranscriptLine } from "./types";
 
@@ -130,7 +130,7 @@ export function cleanByCode(lines: readonly TranscriptLine[], language: string |
             /* "Weight is 171." "No, sorry, 174.": of the two it is the first that is wrong. */
             if (earlier && !text.slice(0, cue.from).trim()) clean[before]!.check = true;
           }
-          from = cue.to;
+          from = past(cue);
           continue;
         }
         if (taken.earlier === undefined) check = true;

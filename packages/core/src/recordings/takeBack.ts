@@ -179,13 +179,16 @@ function quoted(text: string, at: number): boolean {
   return open;
 }
 
+/** Where to look on after a cue. Words that close a sentence ("it should read 40") are found from the very start only, so from there on they are not found again. */
+export const past = (cue: Cue): number => cue.to || 1;
+
 /** The first thing taken back in a text, looking from `after` on. */
 export function findCue(text: string, language: string | null, after = 0): Cue | null {
   const cues = cuesOf(language);
   if (!cues) return null;
   const cjk = /^(?:ja|zh)/i.test(language!);
   const trail = cues.trail && !after ? compiled(`[${PAUSE}\\s]+(?:${cues.trail})[\\s${STOP}]*$`, "iu").exec(text) : null;
-  if (trail && !/[.!?]\s/.test(text.slice(0, trail.index))) return { kind: "fix", from: 0, to: 0, until: trail.index, opens: true };
+  if (trail && !lastSentence(text.slice(0, trail.index))) return { kind: "fix", from: 0, to: 0, until: trail.index, opens: true };
   const before = `(^|[${PAUSE}${STOP}])(\\s*)`;
   const then = `[\\s${PAUSE}${STOP}]*`;
   const both = `(?=\\s*[${PAUSE}${STOP}]|$)`;
@@ -244,7 +247,7 @@ export function brokenOff(text: string, language: string | null): { from: number
   const cues = cuesOf(language);
   if (!cues) return null;
   const nothing = (from: number) => !/[\p{L}\p{N}]/u.test(text.slice(from));
-  for (let cue = findCue(text, language); cue; cue = findCue(text, language, cue.to)) {
+  for (let cue = findCue(text, language); cue; cue = findCue(text, language, past(cue))) {
     if ((cue.kind === "fix" || cue.kind === "weak") && cue.until === undefined && nothing(cue.to)) return { from: cue.from, sure: cue.kind === "fix" || !cue.opens, weak: cue.kind === "weak" };
   }
   if (!cues.between) return null;

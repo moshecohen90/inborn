@@ -121,3 +121,18 @@ describe("a dictation sorted into a document", () => {
     expect((await sorted("visit", { 2: "complaint" }, "Good morning, everyone.", "Her knee is no better.")).map(([, no]) => no)).toEqual([2]);
   });
 });
+
+describe("a sentence that closes with \"it should read\"", () => {
+  it.each([
+    ["en", "The hearing is on 4 March, it should read.", "The hearing is on 4 March."],
+    ["en", "Deposit 1,400, it should say.", "She paid it in cash."],
+    ["de", "Der Termin ist am 4. März, muss es heißen.", "Sie zahlt bar."],
+    ["es", "La fianza es de 1400 euros, debe decir.", "La pagó en efectivo."],
+    ["fr", "Le dépôt est de 1 400 euros, il faut lire.", "Elle a payé comptant."],
+    ["pt", "A caução é de 1400 reais, deve constar.", "Ela pagou em dinheiro."],
+  ])("is kept as spoken and marked when nothing before it can be meant: %s %s", (language, said, next) => {
+    const clean = cleanByCode(lines(said, next), language);
+    expect(clean.map((l) => l.text)).toEqual([said, next]);
+    expect(clean[0]!.check).toBe(true);
+  });
+});
