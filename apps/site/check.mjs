@@ -88,10 +88,6 @@ const localeOf = (file) => LOCALES.find((l) => l.dir && (file === `${l.dir}/inde
 /* An hreflang set is only useful if it is complete and if every page it names names this one back: a one-way
    alternate is the single most common way a multilingual site tells a search engine the wrong thing. */
 const alternatesOf = (html) => new Map([...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]));
-/** A page that waits for review is built only on request, says so, and must stay out of every index and link. */
-const isDraft = (file) => readFileSync(path.join(dist, file), "utf8").includes('<meta name="robots" content="noindex">');
-const drafts = pages.filter(isDraft);
-if (process.env.RELEASE === "1") problems.push(...drafts.map((f) => `${f}: a draft page is in the build (build without DRAFTS=1)`));
 const byUrl = new Map(pages.map((f) => [`${siteOrigin}${servedPath(f)}`, f]));
 for (const file of pages) {
   const html = readFileSync(path.join(dist, file), "utf8");
@@ -138,7 +134,7 @@ for (const l of LOCALES) {
   const map = path.join(dist, `sitemap-${l.code}.xml`);
   if (!existsSync(map)) { problems.push(`missing sitemap-${l.code}.xml`); continue; }
   const urls = [...readFileSync(map, "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
-  const want = pages.filter((f) => localeOf(f) === l && !f.endsWith("404.html") && !isDraft(f)).map((f) => `${siteOrigin}${servedPath(f)}`).sort();
+  const want = pages.filter((f) => localeOf(f) === l && !f.endsWith("404.html")).map((f) => `${siteOrigin}${servedPath(f)}`).sort();
   if (urls.join("\n") !== want.join("\n")) problems.push(`sitemap-${l.code}.xml does not list exactly the ${l.code} pages (${urls.length} vs ${want.length})`);
   for (const u of urls) if (!byUrl.has(u)) problems.push(`sitemap-${l.code}.xml lists ${u}, which is not built`);
   const llms = readFileSync(path.join(dist, l.dir, "llms.txt"), "utf8");
@@ -222,7 +218,6 @@ for (const file of pages) {
     }
     if (/^(mailto:|data:)/.test(ref)) continue;
     const [local, id] = [ref.replace(/[#?].*$/, "") || servedPath(file), /#(.+)$/.exec(ref)?.[1]];
-    if (!isDraft(file) && drafts.some((d) => servedPath(d) === local)) problems.push(`${file}: links to a draft page (${ref})`);
     if (id && fileOf(local) && !hasId(fileOf(local), id)) problems.push(`${file}: ${ref} names a spot that page does not have`);
     const candidates = [local, `${local}.html`, local.replace(/\/$/, "/index.html")].map((p) => path.join(dist, p));
     if (!candidates.some((p) => existsSync(p))) problems.push(`${file}: dead link ${ref}`);
@@ -294,6 +289,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(`✓ ${pages.length} pages in ${LOCALES.length} languages: strings complete, hreflang symmetric, sitemaps exact, ${moved.length} redirects land, no script but our own, no external assets, no dead links, no banned wording, CSP present${shell ? `, no sideways scroll at ${WIDTHS.join("/")}` : ""}`);
-if (drafts.length) console.log(`· ${drafts.length} of them are drafts (DRAFTS=1); RELEASE=1 refuses them`);
 if (toTranslate.size) console.log(`· ${toTranslate.size} strings are still English in the other languages (src/i18n/TODO-translate.txt)`);
 if (standIns.length) console.log(`· ${standIns.length} stand-ins are still in place (src/placeholders.json); RELEASE=1 refuses them`);

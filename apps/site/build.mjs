@@ -14,7 +14,6 @@
  * for its translation is English in that file and its key is listed in src/i18n/TODO-translate.txt.
  *
  * Environment:
- *   DRAFTS=1      also builds the pages that wait for review (PROFESSIONS below), each marked as a draft and noindex
  *   SITE_ORIGIN   canonical origin for links, sitemap and JSON-LD (default packages/core/src/site/origins.json)
  */
 import { execFileSync } from "node:child_process";
@@ -109,8 +108,8 @@ export const stores = {
   ios: { name: "App Store", live: false, href: "https://apps.apple.com/app/id6809165161" },
 };
 
-/** One page per profession, from src/profession.html. While `live` is false only a DRAFTS build writes them; no menu links to them either way. */
-export const PROFESSIONS = { live: false, pages: { lawyers: "lawyer", doctors: "doctor" } };
+/** One page per profession, from src/profession.html, with the example it opens on. */
+export const PROFESSIONS = { lawyers: "lawyer", doctors: "doctor" };
 
 /** The line about a computer version. It stays off until there is one to download. */
 const DESKTOP_LIVE = false;
@@ -332,7 +331,7 @@ function strip(l, data, lit) {
   return `<div class="strip-box" dir="ltr" aria-hidden="true"><svg class="marks">${marks}</svg><div class="strip"><svg class="bars">${bars}</svg><span class="head"></span></div></div>`;
 }
 
-function exampleHtml(l, id) {
+function exampleHtml(l, id, more) {
   const { code, sound, data, real } = example(l, id);
   const line = (no) => data.lines.find((x) => x.no === no);
   const linesOf = (items) => new Set(items.flatMap((n) => n.lines).map(line));
@@ -373,7 +372,7 @@ ${data.summary ? `<h3>${esc(t(l, "example.short"))}</h3>\n<p${lang}>${esc(data.s
 <ol>${said}</ol>
 </div>
 </div>
-<p class="small">${esc(t(l, "example.made"))}</p>
+${more ? `<p class="more"><a href="${href(l, `/${more}`)}">${esc(t(l, `${more}.name`))}</a></p>\n` : ""}<p class="small">${esc(t(l, "example.made"))}</p>
 </section>`;
 }
 
@@ -381,7 +380,7 @@ ${data.summary ? `<h3>${esc(t(l, "example.short"))}</h3>\n<p${lang}>${esc(data.s
 function examplesHtml(l, ids) {
   const pick = ids.length < 2 ? "" : `<fieldset class="pick"><legend class="sr-only">${esc(t(l, "example.pick"))}</legend>${ids.map((id, i) =>
     `<label><input type="radio" name="example" value="${id}"${i ? "" : " checked"}><span>${esc(t(l, `example.${id}`))}</span></label>`).join("")}</fieldset>\n`;
-  return `<div class="examples" id="example">\n${pick}${ids.map((id) => exampleHtml(l, id)).join("\n")}\n</div>`;
+  return `<div class="examples" id="example">\n${pick}${ids.map((id) => exampleHtml(l, id, ids.length > 1 && Object.keys(PROFESSIONS).find((page) => PROFESSIONS[page] === id))).join("\n")}\n</div>`;
 }
 
 const computerHtml = (l) => (DESKTOP_LIVE
@@ -393,7 +392,7 @@ const computerHtml = (l) => (DESKTOP_LIVE
 const sealSvg = `<svg class="seal" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false"><circle cx="512" cy="512" r="294" fill="none" stroke="var(--sealed)" stroke-width="92"/><path d="M 723.5 307.8 A 294 294 0 0 1 794.6 431" fill="none" stroke="var(--accent-fill)" stroke-width="92" stroke-linecap="round"/><path d="M 723.5 307.8 A 294 294 0 0 1 794.6 431" fill="none" stroke="#FFD9A3" stroke-width="30" stroke-linecap="round"/></svg>`;
 
 const nav = [
-  ["/#example", "ui.nav.example"],
+  ...Object.keys(PROFESSIONS).map((id) => [`/${id}`, `${id}.name`]),
   ["/offline-transcription", "ui.nav.offline"],
   ["/support", "ui.nav.support"],
 ];
@@ -483,7 +482,7 @@ function langSwitch(l, p, place) {
 /** These titles are the document's own name in every language; the brand is added here. Every other title is written whole. */
 const BRAND_AFTER = new Set(["/privacy", "/terms", "/accessibility", "/404"]);
 
-function layout(l, { title, description, path: p, body, h1, kind = "narrow", script, draft, jsonld = [] }) {
+function layout(l, { title, description, path: p, body, h1, kind = "narrow", script, jsonld = [] }) {
   const pageTitle = BRAND_AFTER.has(p) ? `${title} · Inborn` : title;
   const url = abs(l, p);
   const alt = t(l, "ui.og-alt");
@@ -497,7 +496,7 @@ function layout(l, { title, description, path: p, body, h1, kind = "narrow", scr
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(pageTitle)}</title>
 <meta name="description" content="${esc(description)}">
-${draft ? '<meta name="robots" content="noindex">\n' : ""}<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0A0D11" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F5F7" media="(prefers-color-scheme: light)">
 <link rel="canonical" href="${url}">
@@ -534,7 +533,7 @@ ${ldjson({ "@context": "https://schema.org", "@graph": graph })}
   <a class="btn primary" href="${href(l, "/#get")}">${esc(t(l, "ui.get-inborn"))}</a>
 </div></header>
 <main id="main" class="${kind}">
-${draft ? '<div class="wrap"><aside class="notice draft" role="note" lang="en"><strong>Draft for review.</strong> This page is not published.</aside></div>\n' : ""}${h1 ? `<h1>${h1}</h1>` : ""}
+${h1 ? `<h1>${h1}</h1>` : ""}
 ${body}
 </main>
 <footer class="bottom"><div class="wrap">
@@ -699,7 +698,7 @@ ${["llms.offline", "llms.price", "llms.not"].map((k) => `- ${quote(l, t(l, k))}`
 
 ## ${t(l, "llms.product")}
 
-${["/", ...(PROFESSIONS.live ? Object.keys(PROFESSIONS.pages).map((id) => `/${id}`) : []), "/offline-transcription", "/support", "/ai-mark"].map(link).join("\n")}
+${["/", ...Object.keys(PROFESSIONS).map((id) => `/${id}`), "/offline-transcription", "/support", "/ai-mark"].map(link).join("\n")}
 
 ## ${t(l, "llms.legal")}
 
@@ -747,7 +746,7 @@ const PAGE_GRAPH = { home: homeGraph, "offline-transcription": offlineGraph, sup
 const PAGE_KIND = { home: "home", "offline-transcription": "read", support: "read", "ai-mark": "read" };
 
 /** The locale-independent page set: path, id, template or body function. */
-function pageSet(drafts) {
+function pageSet() {
   const pages = readdirSync(path.join(src, "pages")).map((file) => {
     const name = file.replace(/\.html$/, "");
     const id = name === "index" ? "home" : name;
@@ -761,8 +760,8 @@ function pageSet(drafts) {
     };
   });
   const profession = readFileSync(path.join(src, "profession.html"), "utf8");
-  if (PROFESSIONS.live || drafts) for (const [id, sample] of Object.entries(PROFESSIONS.pages)) {
-    pages.push({ id, path: `/${id}`, kind: "home", examples: [sample], draft: !PROFESSIONS.live, tpl: profession.replaceAll("{{t:~.", `{{t:${id}.`), file: "apps/site/src/profession.html" });
+  for (const [id, sample] of Object.entries(PROFESSIONS)) {
+    pages.push({ id, path: `/${id}`, kind: "home", examples: [sample], tpl: profession.replaceAll("{{t:~.", `{{t:${id}.`), file: "apps/site/src/profession.html" });
   }
   for (const [id, file, body] of LEGAL_PAGES) pages.push({ id, path: `/${id}`, file: `docs/legal/${file}`, body });
   return pages;
@@ -784,7 +783,7 @@ function render(l, entry) {
 }
 
 /** `out` exists so two test files can build at once without wiping each other's dist (they run in parallel workers). */
-export function build({ out = dist, drafts = process.env.DRAFTS === "1" } = {}) {
+export function build({ out = dist } = {}) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(pub, out, { recursive: true });
@@ -792,7 +791,7 @@ export function build({ out = dist, drafts = process.env.DRAFTS === "1" } = {}) 
   writeFileSync(path.join(out, "site.css"), readFileSync(path.join(src, "site.css")));
   writeFileSync(path.join(out, "_redirects"), redirects());
 
-  const set = pageSet(drafts);
+  const set = pageSet();
   const built = [];
   for (const l of LOCALES) {
     const pages = set.map((page) => render(l, page));
@@ -803,7 +802,7 @@ export function build({ out = dist, drafts = process.env.DRAFTS === "1" } = {}) 
       writeFileSync(path.join(out, file), layout(l, { ...page, body: page.html }));
       built.push(href(l, page.path));
     }
-    const urls = pages.filter((p) => p.path !== "/404" && !p.draft).map((p) => `  <url><loc>${abs(l, p.path)}</loc><lastmod>${lastmod(...p.source)}</lastmod></url>`).join("\n");
+    const urls = pages.filter((p) => p.path !== "/404").map((p) => `  <url><loc>${abs(l, p.path)}</loc><lastmod>${lastmod(...p.source)}</lastmod></url>`).join("\n");
     writeFileSync(path.join(out, `sitemap-${l.code}.xml`), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
     writeFileSync(path.join(out, root(l).slice(1), "llms.txt"), llmsTxt(l, pages));
   }
