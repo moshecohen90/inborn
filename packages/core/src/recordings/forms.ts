@@ -105,7 +105,8 @@ function spokenSections(form: Form, lines: readonly TranscriptLine[], language: 
     out.under.set(no, may[0]!);
     out.open.set(no, new Set(may));
   }
-  return { ...out, rest: said.rest };
+  /* The letter prints titles of its own: "Going back to her history, …" stands under History there. */
+  return { ...out, rest: new Map([...said.rest, ...own.rest]) };
 }
 
 const namedIn = ({ names, first, under }: Headed) => new Set([...names, ...first].map((no) => under.get(no))).size;

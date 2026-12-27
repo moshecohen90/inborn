@@ -3,6 +3,7 @@ import { getLocales } from "expo-localization";
 import { initLlama, type LlamaContext } from "llama.rn";
 import { initWhisper, initWhisperVad, type WhisperContext, type WhisperVadContext } from "whisper.rn/index";
 import type { SpeechSpan } from "@inborn/core";
+import { stopUntilEnded } from "../lib/stopUntilEnded";
 import { getVault } from "../vault/store";
 import type { Ears, Heard } from "./scribe";
 import { BASE_FILE, COHERE_ENCODER, COHERE_ID, COHERE_LANGUAGES, VAD_FILE, WHISPER_SMALL_ID, believable } from "./speechModels";
@@ -58,12 +59,11 @@ const stopIfAborted = (signal: AbortSignal): void => {
 };
 
 async function finished<R>(run: Transcribing<R>, signal: AbortSignal): Promise<R> {
-  const stop = () => void run.stop().catch(() => undefined);
-  signal.addEventListener("abort", stop, { once: true });
+  const ended = stopUntilEnded(signal, () => void run.stop().catch(() => undefined));
   try {
     return await run.promise;
   } finally {
-    signal.removeEventListener("abort", stop);
+    ended();
     stopIfAborted(signal);
   }
 }

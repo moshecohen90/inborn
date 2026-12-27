@@ -235,6 +235,32 @@ describe("sections named aloud", () => {
     const strings = locale(name);
     for (const form of FORMS) for (const { id } of form.sections) expect([strings[`form.${form.id}.${id}`], headingOf(`${strings[`form.${form.id}.${id}`]}.`, form, language)]).toEqual([strings[`form.${form.id}.${id}`], { section: id, rest: "" }]);
   });
+  it.each([["en", "en"], ["de", "de"], ["es", "es"], ["fr", "fr"], ["pt-BR", "pt"], ["ja", "ja"], ["ko", "ko"], ["zh-Hant", "zh"]])("are left out of the sentence in %s only when the page prints that very word", (name, language) => {
+    const strings = locale(name);
+    for (const form of FORMS) for (const { id } of form.sections) expect([form.id, id, headingOf(`${strings[`form.${form.id}.${id}`]}: xyz 5.`, form, language)]).toEqual([form.id, id, { section: id, rest: "Xyz 5." }]);
+  });
+  it.each<[FormId, string, string, string | null]>([
+    ["visit", "en", "Provisional diagnosis: scaphoid fracture.", "assessment"],
+    ["visit", "de", "Verdachtsdiagnose: Pneumonie.", "assessment"],
+    ["visit", "fr", "Hypothèse diagnostique: pneumonie.", "assessment"],
+    ["visit", "pt", "Hipótese diagnóstica: pneumonia.", "assessment"],
+    ["visit", "en", "Past medical history: hypertension.", "subjective"],
+    ["visit", "ja", "既往歴：高血圧。", "subjective"],
+    ["visit", "en", "Under treatment, the rash cleared.", null],
+    ["visit", "en", "O-negative blood group.", null],
+    ["visit", "en", "A-fib known since 2019.", null],
+    ["visit", "en", "P-waves are absent.", null],
+    ["attendance", "en", "Re-served the notice on 3 May.", null],
+    ["attendance", "en", "The client, Mrs Harris, did not sign.", null],
+    ["attendance", "de", "Der Mandant, Herr Weber, lehnt ab.", null],
+    ["attendance", "en", "Her instructions, not in writing, were to wait.", "instructions"],
+  ])("never cost a word that changes what was said (%s, %s: %s)", (id, language, text, section) => {
+    const at = headingOf(text, formOf(id)!, language);
+    expect([at?.section ?? null, at?.rest ?? text]).toEqual([section, text]);
+  });
+  it("keep a line that is only a name, when the name says more than the title above it", () => {
+    expect(under("visit", "en", "Subjective.", "Her wrist hurts.", "Objective.", "It is swollen.", "Provisional diagnosis.", "Scaphoid fracture.", "Plan.", "A scan.")).toEqual([["subjective", 2], ["objective", 4], ["assessment", 5], ["assessment", 6], ["plan", 8]]);
+  });
   it.each([["en", "en"], ["de", "de"], ["es", "es"], ["fr", "fr"], ["pt-BR", "pt"], ["ja", "ja"], ["ko", "ko"], ["zh-Hant", "zh"]])("are not mistaken for the document's own name in %s, which the page prints already", (name, language) => {
     const strings = locale(name);
     for (const form of FORMS) {
@@ -302,7 +328,7 @@ describe("sections named aloud", () => {
     expect(await letter("referral", "en", { 1: "who_and_why", 2: "measured_or_seen", 3: "asks_colleague", 4: "asks_colleague", 5: "earlier_or_medicine" }, ...said)).toEqual([
       ["reason", "Linda Harris, 58, here about her blood pressure."],
       ["history", "She is allergic to penicillin."],
-      ["findings", "The first reading was 154 over 92."],
+      ["findings", "On exam, the first reading was 154 over 92."],
       ["findings", "High blood pressure, still above goal."],
       ["request", "Refer to cardiology within two weeks."],
     ]);

@@ -146,6 +146,8 @@ const cuesOf = (language: string | null): Cues | null => CUES[(language ?? "").t
 
 const PAUSE = ",，、;；:…–—\\-";
 const STOP = ".!?。！？";
+/* A hyphen inside a word is no pause: "no-show", "non-smoker". */
+const PAUSED = `(?:[${PAUSE.replace("\\-", "")}]|(?<=\\s)-|-(?=\\s|$))`;
 const END = "(?![\\p{L}\\p{N}])";
 const ENDS_PAUSED = new RegExp(`[\\s${PAUSE}]+$`, "u");
 /* "Delete that last sentence, I mixed up the notes." */
@@ -187,11 +189,11 @@ export function findCue(text: string, language: string | null, after = 0): Cue |
   const cues = cuesOf(language);
   if (!cues) return null;
   const cjk = /^(?:ja|zh)/i.test(language!);
-  const trail = cues.trail && !after ? compiled(`[${PAUSE}\\s]+(?:${cues.trail})[\\s${STOP}]*$`, "iu").exec(text) : null;
+  const trail = cues.trail && !after ? compiled(`\\s*${PAUSED}[${PAUSE}\\s]*(?:${cues.trail})[\\s${STOP}]*$`, "iu").exec(text) : null;
   if (trail && !lastSentence(text.slice(0, trail.index))) return { kind: "fix", from: 0, to: 0, until: trail.index, opens: true };
-  const before = `(^|[${PAUSE}${STOP}])(\\s*)`;
+  const before = `(^|[${STOP}]|${PAUSED})(\\s*)`;
   const then = `[\\s${PAUSE}${STOP}]*`;
-  const both = `(?=\\s*[${PAUSE}${STOP}]|$)`;
+  const both = `(?=\\s*(?:[${STOP}]|${PAUSED})|$)`;
   const end = cjk ? "" : END;
   const kinds: [Cue["kind"], string | undefined, string][] = [
     ["erase", cues.erase, `${end}${REASON}`],

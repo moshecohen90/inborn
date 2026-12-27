@@ -4,7 +4,7 @@ import { sourceLines } from "../src/recordings/notes";
 import { pageAt, pageSource, paperLines } from "../src/recordings/paper";
 import { findOnPage } from "../src/recordings/findOnPage";
 import type { RecordingPaper } from "../src/recordings/types";
-import { joinRows, type TextPiece } from "../src/recordings/joinRows";
+import { asPrinted, joinRows, type TextPiece } from "../src/recordings/joinRows";
 import pages from "./fixtures/join-rows.json";
 
 const line = (no: number, text: string) => ({ no, startMs: no * 5000, endMs: no * 5000 + 4000, text });
@@ -56,13 +56,21 @@ describe("tables on a photographed page", () => {
 });
 
 describe("sums and dates beside Korean, Japanese and Chinese print", () => {
-  const read = (text: string) => joinRows([{ text: "", x: 0, y: 0, width: 1, height: 0.02 }], text);
+  const read = asPrinted;
 
   it("gives a sum its comma back, and leaves a dose alone", () => {
     expect(read("壁紙の張り替え 104.000円、寝室 66.000 円")).toBe("壁紙の張り替え 104,000円、寝室 66,000 円");
     expect(read("押金 1.036.000 元")).toBe("押金 1,036,000 元");
     expect(read("보증금 3.000만 원")).toBe("보증금 3,000만 원");
     expect(read("カルベジロール 3.125 mg、体温 36.500度、0.500円")).toBe("カルベジロール 3.125 mg、体温 36.500度、0.500円");
+  });
+
+  it.each(["1ドル=158.325円", "1ドル = 158.325 円", "為替レートは158.325円", "1台当たり12.500円", "kWh당 120.500원", "환율 1.432원", "匯率為31.250元", "每股31.250元"])("leaves the decimals of a rate: %s", (rate) => {
+    expect(read(rate)).toBe(rate);
+  });
+
+  it("changes nothing in a text that was typed", () => {
+    expect(joinRows([], "보증금 3.125만 원")).toBe("보증금 3.125만 원");
   });
 
   it("gives a Korean date its year sign back", () => {

@@ -145,3 +145,37 @@ describe("F443 · llama.rn: the rendered chat plus the prefill as a raw prompt",
     expect((calls.completion!.messages as Message[]).at(-1)).toEqual(QUESTION);
   });
 });
+
+describe("stopping an answer of llama.rn", () => {
+  it("never starts one that was stopped before it began", async () => {
+    const { LlamaRnLM } = await import("./llamaRn");
+    const lm = new LlamaRnLM();
+    const completion = vi.fn();
+    Object.assign(lm as object, { ctx: { completion, stopCompletion: async () => {} }, session });
+    const c = new AbortController();
+    c.abort();
+    expect((await collect(lm.generate(session, HISTORY, {}, c.signal))).done).toBeUndefined();
+    expect(completion).not.toHaveBeenCalled();
+  });
+
+  it("says stop again until the engine has ended, since it forgets one that comes while it starts", async () => {
+    const { LlamaRnLM } = await import("./llamaRn");
+    const lm = new LlamaRnLM();
+    let stops = 0;
+    let end = (_: object) => {};
+    const ctx = {
+      completion: () => new Promise((r) => (end = r)),
+      stopCompletion: async () => {
+        stops += 1;
+        if (stops === 2) end({ content: "Dear", timings: {} });
+      },
+    };
+    Object.assign(lm as object, { ctx, session });
+    const c = new AbortController();
+    const out = collect(lm.generate(session, HISTORY, {}, c.signal));
+    c.abort();
+    expect((await out).text).toBe("Dear");
+    await new Promise((r) => setTimeout(r, 300));
+    expect(stops).toBe(2);
+  });
+});

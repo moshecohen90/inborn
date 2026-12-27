@@ -226,9 +226,19 @@ const missingFrom = (where: string, wanted: readonly Amount[]): Amount[] => {
 /** An item's lines and the one that carries a number they do not; a number no such line carries is the reader's to compare. */
 function vouched(text: string, lines: number[], part: readonly TranscriptLine[]): Pick<NoteItem, "lines" | "check"> {
   const read = (of: readonly TranscriptLine[]) => of.map((l) => l.text).join("\n");
-  const missing = missingFrom(read(part.filter((l) => lines.some((no) => Math.abs(l.no - no) <= 2))), amountsIn(text));
-  if (!missing.length) return { lines };
+  const near = part.filter((l) => lines.some((no) => Math.abs(l.no - no) <= 2));
+  const amounts = amountsIn(text);
+  const missing = missingFrom(read(near), amounts);
   const terms = [...evidenceTerms(text)].filter((w) => !/\d/.test(w));
+  if (!missing.length) {
+    /* The line on show is the one with the number in it, not its neighbour. */
+    const cited = near.filter((l) => lines.includes(l.no));
+    const unseen = missingFrom(read(cited), amounts);
+    const carrier = unseen.length ? near.find((l) => !missingFrom(l.text, unseen).length) : undefined;
+    if (!carrier) return { lines };
+    if (unseen.length < amounts.length) return { lines: [...lines, carrier.no] };
+    return { lines: [carrier.no, ...cited.filter((l) => sourceShare(terms, [l.text]) > 0).map((l) => l.no)] };
+  }
   const other = part
     .filter((l) => !missingFrom(l.text, missing).length)
     .map((l) => ({ no: l.no, share: sourceShare(terms, [read(around(part, l.no, 1))]) }))

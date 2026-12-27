@@ -135,4 +135,27 @@ describe("a sentence that closes with \"it should read\"", () => {
     expect(clean.map((l) => l.text)).toEqual([said, next]);
     expect(clean[0]!.check).toBe(true);
   });
+
+  it.each([
+    ["en", "The right knee is swollen.", "The left knee is as it should be."],
+    ["en", "The right lung is clear.", "The left lung is not as clear as it should be."],
+    ["en", "She signed the lease in March.", "The contract does not say what it should say."],
+    ["es", "Firmó el contrato en marzo.", "El contrato no dice lo que debe decir."],
+    ["pt", "Ele assinou em março.", "A cláusula 5 está como deveria ser."],
+    ["de", "Das rechte Knie ist geschwollen.", "Im Vertrag steht nicht, wie es heißen sollte."],
+  ])("takes nothing back when it runs on without a pause: %s %s %s", (language, first, second) => {
+    const clean = cleanByCode(lines(first, second), language);
+    expect(clean.map((l) => l.text)).toEqual([first, second]);
+    expect(clean.some((l) => l.check)).toBe(false);
+  });
+
+  it.each([
+    ["en", "The follow-up is on 9 March.", "No-show at the second visit."],
+    ["fr", "Vu ce jour en consultation.", "Patient de 45 ans, non-fumeur."],
+    ["fr", "Le bail date de mars.", "Elle invoque le non-respect du bail."],
+  ])("takes no hyphen inside a word for a pause: %s %s %s", (language, first, second) => {
+    const clean = cleanByCode(lines(first, second), language);
+    expect(clean.map((l) => l.text)).toEqual([first, second]);
+    expect(clean.some((l) => l.check)).toBe(false);
+  });
 });

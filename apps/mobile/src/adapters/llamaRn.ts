@@ -1,6 +1,7 @@
 import { initLlama, type JinjaFormattedChatResult, type TokenData } from "llama.rn";
 import { ANSWER_CEILING, compactGrammar, continuationPrompt, pastPrefill, prefillText, sampling } from "@inborn/core";
 import type { Capabilities, Delta, GenOpts, LoadOptions, LocalLM, Message, ModelRef, Session, Stats } from "@inborn/core";
+import { stopUntilEnded } from "../lib/stopUntilEnded";
 
 type Ctx = Awaited<ReturnType<typeof initLlama>>;
 
@@ -78,8 +79,6 @@ export class LlamaRnLM implements LocalLM {
         sentText = content.length;
       }
     };
-    const onAbort = () => void ctx.stopCompletion();
-    signal.addEventListener("abort", onAbort, { once: true });
     const sampler = sampling(opts);
     const wire = messages.map((m) => ({ role: m.role, content: m.content }));
     const enableThinking = opts.reasoning ?? true;
@@ -103,6 +102,8 @@ export class LlamaRnLM implements LocalLM {
         stop = [...stop, ...(j.additional_stops ?? [])];
       } else input = { prompt: formatted.prompt + prefillText(cont.text) };
     }
+    if (signal.aborted) return;
+    const ended = stopUntilEnded(signal, () => void ctx.stopCompletion());
     const onToken = (data: TokenData) => {
       if (!ttft) ttft = Date.now() - started;
       if (data.accumulated_text === undefined) push({ text: data.token });
@@ -147,23 +148,20 @@ export class LlamaRnLM implements LocalLM {
       .finally(() => {
         finished = true;
         this.inflight = null;
+        ended();
         wake?.();
       });
-    try {
-      while (true) {
-        const d = queue.shift();
-        if (d) {
-          yield d;
-          if (d.done) return;
-          continue;
-        }
-        if (failure) throw failure;
-        if (finished) return;
-        await new Promise<void>((r) => (wake = r));
-        wake = null;
+    while (true) {
+      const d = queue.shift();
+      if (d) {
+        yield d;
+        if (d.done) return;
+        continue;
       }
-    } finally {
-      signal.removeEventListener("abort", onAbort);
+      if (failure) throw failure;
+      if (finished) return;
+      await new Promise<void>((r) => (wake = r));
+      wake = null;
     }
   }
 

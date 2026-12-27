@@ -233,6 +233,13 @@ describe("notes", () => {
     expect(told("Pay the bill of $184.60", 3, letter)).toEqual({ kind: "date", text: "Pay the bill of $184.60", lines: [2] });
   });
 
+  it("shows the line with the number in it, not the one beside it", () => {
+    const letter = talk(["您搬離後,我檢查了房屋。", "牆面需要重新粉刷,因此押金 36,000 元將用於以下費用 :", "客廳粉刷 :22,000 元", "臥室粉刷 : 14,000 元"]);
+    for (const [text, line] of [["36,000元", 2], ["22,000元", 3], ["14,000元", 4]] as const) for (const cited of [2, 3, 4]) expect(told(text, cited, letter)).toEqual({ kind: "date", text, lines: [line] });
+    const said = talk(["We spoke about the flat.", "The rent of the flat has gone up again.", "It is 900 a month now.", "She pays by card."]);
+    expect(told("The rent of the flat has gone up to 900", 2, said)).toEqual({ kind: "date", text: "The rent of the flat has gone up to 900", lines: [3, 2] });
+  });
+
   it("knows a date, an hour and an amount however they are written", () => {
     const said = talk(["Creatinine was 116 on 14.09.2026.", "Die Prüfung ist um 8 Uhr am 2. Dezember.", "La multa es de 1.840,00 euros.", "The rent is $4,2OO a month."]);
     for (const [text, line] of [["Creatinine 116, taken on 14/9/2026", 1], ["Prüfung am 2. Dezember um 08:00 Uhr", 2], ["Multa de 1840 euros", 3], ["Rent of $4,200 a month", 4]] as const) expect(told(text, line, said)).toEqual({ kind: "date", text, lines: [line] });

@@ -248,8 +248,11 @@ internal class PageReading(val text: String, val confidence: Double, private val
     val size = words.map { w -> w.box[3] - w.box[1] }.sorted()[words.size / 2]
     val pieces = ArrayList<MutableList<Word>>()
     for (word in words) {
-      /* A column of single digits read as one upright word. */
-      if (word.box[3] - word.box[1] > size * 4) continue
+      if (word.box[3] - word.box[1] > size * 4) {
+        /* A ruled line passes for an "l". A column of digits read as one upright word fits no row, and a table must not lose it: the page stays as it was read. */
+        if (word.text.count { it.isLetterOrDigit() } < 2) continue
+        return emptyList()
+      }
       val last = pieces.lastOrNull()?.last()
       val gap = if (last == null) 0 else maxOf(word.box[0] - last.box[2], last.box[0] - word.box[2])
       if (last == null || word.startsLine || gap > size * 1.5) pieces += mutableListOf(word) else pieces.last() += word
