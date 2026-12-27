@@ -292,10 +292,12 @@ export class SqlRecordingStore implements RecordingStore {
     { sql: "UPDATE recording_forms SET items = '[]', parts = NULL, model_id = NULL, covered_ms = 0, written_at = NULL WHERE recording_id = ?", params: [id] },
   ];
 
+  /* A person's corrected line is the clean one of a dictation too: no cleaning touches it again. */
   async retake(id: string, origin: "dictation" | "mic"): Promise<void> {
+    const right = "CASE WHEN edited = 1 AND clean <> '' THEN clean ELSE text END";
     await this.db.batch([
       ...this.unwritten(id),
-      { sql: "UPDATE recording_lines SET text = CASE WHEN edited = 1 AND clean <> '' THEN clean ELSE text END, clean = NULL, doubt = 0 WHERE recording_id = ?", params: [id] },
+      { sql: `UPDATE recording_lines SET text = ${right}, clean = ${origin === "dictation" ? `CASE WHEN edited = 1 THEN ${right} END` : "NULL"}, doubt = 0 WHERE recording_id = ?`, params: [id] },
       { sql: "UPDATE recordings SET origin = ?, corrected_at = NULL WHERE id = ?", params: [origin, id] },
     ]);
   }

@@ -17,7 +17,7 @@ import { PasscodeSheet } from "../../lock/PasscodeSheet";
 import { WipeSheet } from "./WipeSheet";
 import { WordsSheet } from "./WordsSheet";
 import { useRecordings } from "../../recordings/current";
-import { securityRows } from "./securityRows";
+import { securityRows, turnedOffBy } from "./securityRows";
 import { reportProblem } from "../../lib/problemReport";
 import { lockCopy, timeoutLabel, wipeWarning } from "../../lock/lockCopy";
 import { useType } from "../../services/type";
@@ -36,7 +36,8 @@ export function Settings() {
   const { prefs, updatePrefs, lock, setDelivery, engine, store, storageKind } = useAppServices();
   const { tier } = useEntitlement();
   const { manager, state: licence } = useLicenceState();
-  const [passcode, setPasscode] = useState<"set" | "off" | null>(null);
+  const [passcode, setPasscode] = useState<"set" | "change" | "off">("set");
+  const [passcodeOpen, setPasscodeOpen] = useState(false);
   const [wipeOpen, setWipeOpen] = useState(false);
   const [wordsOpen, setWordsOpen] = useState(false);
   const { service, state: recordings } = useRecordings();
@@ -63,10 +64,31 @@ export function Settings() {
     return r?.kind === "failed" ? t("paywall.restoreFailed") : undefined;
   };
 
-  /* Whoever is handed the open phone can turn the lock on, not off. */
+  const askPasscode = (what: typeof passcode) => {
+    setPasscode(what);
+    setPasscodeOpen(true);
+  };
+  /* Whoever is handed the open phone can turn the lock on, not off, and not put their own passcode in place of the owner's. */
   const toggleLock = async (on: boolean) => {
-    if (lock.kind === "passcode" && (on || lock.passcodeSet)) setPasscode(on ? "set" : "off");
-    else if (on || (await lock.unlock(t("lock.turnOff"), t("chats.cancel")))) setLock({ enabled: on });
+    if (on) return lock.kind === "passcode" ? askPasscode("set") : setLock({ enabled: true });
+    const by = turnedOffBy(lock);
+    if (by === "passcode") askPasscode("off");
+    else if (!by || (await lock.unlock(t("lock.turnOff"), t("chats.cancel")))) setLock({ enabled: false });
+  };
+  const submitPasscode = async (code: string) => {
+    if (passcode === "set") {
+      await lock.setPasscode(code);
+      setPasscodeOpen(false);
+      setLock({ enabled: true });
+      return true;
+    }
+    if (!(await lock.unlockWithPasscode(code))) return false;
+    if (passcode === "change") setPasscode("set");
+    else {
+      setPasscodeOpen(false);
+      setLock({ enabled: false });
+    }
+    return true;
   };
 
   const applyPreview = (p: (typeof PREVIEWS)[number]) => {
@@ -123,7 +145,7 @@ export function Settings() {
             <Segmented testID="lock-timeout" options={LOCK_TIMEOUTS.map((s) => ({ value: s, label: timeoutLabel(t, s) }))} value={prefs.lock.timeoutSec} onChange={(s) => setLock({ timeoutSec: s })} />
           </View>
         ) : null}
-        {lock.kind === "passcode" && lock.passcodeSet ? <Row label={t("passcode.change")} onPress={() => setPasscode("set")} chevron /> : null}
+        {lock.kind === "passcode" && lock.passcodeSet ? <Row label={t("passcode.change")} onPress={() => askPasscode(prefs.lock.enabled ? "change" : "set")} chevron /> : null}
         {rows.hideInSwitcher ? (
           <Row
             testID="row-hide"
@@ -225,28 +247,12 @@ export function Settings() {
       ) : null}
 
       <PasscodeSheet
-        visible={passcode === "set"}
-        mode="set"
-        onClose={() => setPasscode(null)}
-        onSubmit={async (code) => {
-          await lock.setPasscode(code);
-          setPasscode(null);
-          setLock({ enabled: true });
-          return true;
-        }}
-      />
-      <PasscodeSheet
-        visible={passcode === "off"}
-        mode="verify"
-        action={t("lock.turnOff")}
-        warning={wipeWarning(t, lock.failed, prefs.lock.wipeAfterFailed)}
-        onClose={() => setPasscode(null)}
-        onSubmit={async (code) => {
-          if (!(await lock.unlockWithPasscode(code))) return false;
-          setPasscode(null);
-          setLock({ enabled: false });
-          return true;
-        }}
+        visible={passcodeOpen}
+        mode={passcode === "set" ? "set" : "verify"}
+        action={t(passcode === "off" ? "lock.turnOff" : "passcode.change")}
+        warning={passcode === "set" ? null : wipeWarning(t, lock.failed, prefs.lock.wipeAfterFailed)}
+        onClose={() => setPasscodeOpen(false)}
+        onSubmit={submitPasscode}
       />
       <WipeSheet visible={wipeOpen} onClose={() => setWipeOpen(false)} />
       {service ? <WordsSheet visible={wordsOpen && words.length > 0} onClose={() => setWordsOpen(false)} words={words} onForget={(w) => void service.forget(w)} /> : null}

@@ -92,7 +92,7 @@ describe("a correction said over two lines", () => {
 });
 
 describe("a day taken back", () => {
-  const cleaned = (language: string, ...said: string[]) => cleanByCode(lines(...said), language).map((l) => [l.text, !!l.check]);
+  const cleaned = (language: string, ...said: string[]) => cleanByCode(lines(...said), language).map((l): [string, boolean] => [l.text, !!l.check]);
   const LETTER = "We send a letter before action by Monday, the 16th of November, we give them 14 days to pay.";
 
   it.each([
@@ -126,6 +126,19 @@ describe("a day taken back", () => {
     ["when the days are led in by other words", ["She was seen on 13 November. Sorry, correction. By 16 November, we need the scan."]],
   ])("stays as it was spoken, marked, %s", (_, said) => {
     expect(cleaned("en", ...said)).toEqual(said.map((text) => [text, true]));
+  });
+
+  /* Each of these named, or asked for, something other than the day that was wrong. */
+  it.each([
+    ["en", "She took it from 3 May. Sorry, until 5 May."],
+    ["en", "Was she seen on 3 May? No, on 5 May."],
+    ["de", "Er nahm es ab dem 3. Mai. Entschuldigung, bis zum 5. Mai."],
+    ["pt", "Está na quarta semana de gravidez. Desculpe, 3 de maio."],
+    ["zh", "他每週三次服藥。抱歉，更正，星期五。"],
+    ["zh", "每周五片。抱歉，更正，星期三。"],
+  ])("keeps the first statement as it was spoken: %s %s", (language, said) => {
+    const first = said.split(/(?<=[.?。])/u)[0]!;
+    expect(cleaned(language, said).map(([text]) => text).join(" ").replace(/\s/g, "")).toContain(first.replace(/\s/g, ""));
   });
 
   it("does not leave two words of correction standing after one another", () => {

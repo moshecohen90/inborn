@@ -43,7 +43,10 @@ class MemoryStore implements RecordingStore {
   retake: RecordingStore["retake"] = async (id, origin) => {
     [this.written, this.drafts].forEach((m) => m.delete(id));
     this.filled = this.filled.map((f) => (f.recordingId === id ? { ...f, items: [], coveredMs: 0, parts: undefined } : f));
-    this.text.set(id, (this.text.get(id) ?? []).map(({ clean, check: _, ...l }) => ({ ...l, text: l.edited && clean ? clean : l.text })));
+    this.text.set(id, (this.text.get(id) ?? []).map(({ clean, check: _, ...l }) => {
+      const text = l.edited && clean ? clean : l.text;
+      return { ...l, text, ...(l.edited && origin === "dictation" ? { clean: text } : {}) };
+    }));
     this.rows.set(id, { ...this.rows.get(id)!, origin, correctedAt: undefined });
   };
   editLine: RecordingStore["editLine"] = async (id, no, text, column = "text", at) => {
@@ -591,6 +594,21 @@ describe("RecordingsService", () => {
     await p.service.retake(id, "dictation", "client");
     await vi.waitFor(() => expect(p.store.filled.find((f) => f.form === "client")?.coveredMs).toBe(10_000));
     expect([p.store.rows.get(id)!.origin, p.store.written.has(id), !!p.store.text.get(id)![0]!.clean]).toEqual(["dictation", false, true]);
+  });
+
+  it("keeps a sentence put right before the file was called a dictation: in the text, in an answer, and open to another correction", async () => {
+    const p = phone();
+    await p.up();
+    p.world.says = ["Um, take 15 milligrams."];
+    p.disk.set("content://a", 10_000);
+    const id = (await p.service.importAudio("content://a", "a.mp3"))!;
+    await p.quiet();
+    await p.service.correct(id, 1, "Take 50 milligrams.");
+    await p.service.retake(id, "dictation");
+    await p.quiet();
+    expect(await p.service.sources([id])).toMatchObject([{ lines: [{ text: "Take 50 milligrams." }] }]);
+    await p.service.correct(id, 1, "Take 55 milligrams.");
+    expect(await p.service.sources([id])).toMatchObject([{ lines: [{ text: "Take 55 milligrams." }] }]);
   });
 
   it("reads a thick document in, and writes its notes only when somebody asks", async () => {

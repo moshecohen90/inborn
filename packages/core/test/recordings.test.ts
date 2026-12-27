@@ -38,6 +38,7 @@ import {
   type TranscriptLine,
 } from "../src";
 import { documentXmlToText } from "../src/rag/extract/docx";
+import { setsDeadline } from "../src/recordings/dates";
 
 const talk = (texts: string[], stepMs = 5000): TranscriptLine[] => texts.map((text, i) => ({ no: i + 1, startMs: i * stepMs, endMs: i * stepMs + stepMs - 400, text }));
 
@@ -454,6 +455,19 @@ describe("a paper", () => {
     expect(await kinds("ja", "2026年11月27日までにお支払いください。", "2026年3月1日から2027年2月28日まで有効です。")).toEqual(["date", "point"]);
     expect(await kinds("ko", "2026년 11월 27일까지 납부해 주십시오.", "계약 기간은 2026년 3월 1일부터 2027년 2월 28일까지입니다.")).toEqual(["date", "point"]);
     expect(await kinds("zh", "請於2026年11月27日前繳納費用。", "租期自2026年3月1日至2027年2月28日。")).toEqual(["date", "point"]);
+  });
+
+  it.each([
+    ["en", "Payment is due within 14 days of receipt.", "The wound healed within 10 days."],
+    ["de", "Bitte überweisen Sie den vom Mieter geschuldeten Betrag bis zum 27. November 2026.", "Er war bis zum 3. Mai 2026 in stationärer Behandlung."],
+    ["es", "El pago del alquiler debe hacerse hasta el 5 de mayo de 2026.", "Estuvo ingresado hasta el 3 de mayo de 2026."],
+    ["fr", "Le règlement du solde doit parvenir jusqu'au 5 mai 2026.", "Il a été hospitalisé jusqu'au 3 mai 2026."],
+    ["pt", "O pagamento do valor de R$ 300 deve ser feito até 5 de maio de 2026.", "Ficou internado até 3 de maio de 2026."],
+    ["ja", "5月3日から有効な書類を5月20日までに提出してください。", "5月3日まで入院していた。"],
+    ["ko", "통지일부터 14일 이내에 이의를 제기할 수 있습니다.", "5월 3일까지 입원했습니다."],
+    ["zh", "請自收到通知之日起14天內提出異議。", "請於5月3日前來門診。"],
+  ])("tells a deadline from what is over in %s", (language, due, over) => {
+    expect([setsDeadline(due, language), setsDeadline(over, language)]).toEqual([true, false]);
   });
 
   it("is titled by its subject or its heading, never by a clause or the closing name, and keeps the title it has when it names none", () => {

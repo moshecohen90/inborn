@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { TRANSLATION_LANGUAGES, isDictated, isPaper, reportText, type ChatMessage, type Recording, type RecordingForm, type ReportInput } from "@inborn/core";
+import { TRANSLATION_LANGUAGES, isDictated, isPaper, isUntold, reportText, type ChatMessage, type Recording, type RecordingForm, type ReportInput } from "@inborn/core";
 import { ReportSheet } from "../../components/chat/ReportSheet";
 import { Sheet, SheetItem } from "../../components/chat/Sheet";
 import { Button } from "../../components/shell/primitives";
@@ -25,6 +25,7 @@ interface Props {
   form: RecordingForm | null;
   /** Whether this phone can write now. */
   writes: boolean;
+  onRetake: (origin: "dictation" | "mic") => Promise<void>;
   /** A paper takes one more page; nothing else does. */
   onAddPage?: () => void;
 }
@@ -32,7 +33,7 @@ interface Props {
 type Stage = "menu" | "rename" | "language" | "drop" | "delete";
 
 /** The rest of what can be done with an item, one sheet that changes what it asks. */
-export function ItemMenu({ visible, onClose, service, row, written, form, writes, onAddPage }: Props) {
+export function ItemMenu({ visible, onClose, service, row, written, form, writes, onRetake, onAddPage }: Props) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
@@ -43,6 +44,8 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
   const { id, title } = row;
   const made = form ?? (isDictated(row) ? null : (written?.notes ?? null));
   const paper = isPaper(row);
+  /* The page itself asks what an opened sound is; nothing is made of it before. */
+  const untold = isUntold(row);
   const close = () => {
     onClose();
     setStage("menu");
@@ -90,13 +93,13 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
                 {writes && form.coveredMs > 0 ? <SheetItem testID="form-renew" label={t("item.menu.renewForm")} onPress={act(() => service.askForm(id, form.form))} /> : null}
                 <SheetItem testID="form-drop" label={t("item.menu.dropForm")} onPress={() => setStage("drop")} />
               </>
-            ) : writes && !isDictated(row) && written?.lines.length ? (
+            ) : writes && !untold && !isDictated(row) && written?.lines.length ? (
               <SheetItem testID="item-renew" label={t("item.menu.renew")} onPress={act(() => service.renewNotes(id))} />
             ) : null}
-            {paper || row.origin === "sample" ? null : isDictated(row) ? (
-              <SheetItem testID="item-conversation" label={t("item.menu.conversation")} onPress={act(() => service.retake(id, "mic"))} />
+            {paper || untold || row.origin === "sample" ? null : isDictated(row) ? (
+              <SheetItem testID="item-conversation" label={t("item.menu.conversation")} onPress={act(() => onRetake("mic"))} />
             ) : (
-              <SheetItem testID="item-dictation" label={t("item.menu.dictation")} onPress={act(() => service.retake(id, "dictation"))} />
+              <SheetItem testID="item-dictation" label={t("item.menu.dictation")} onPress={act(() => onRetake("dictation"))} />
             )}
             {row.audio ? <SheetItem testID="item-language" label={t("item.menu.language")} onPress={() => setStage("language")} /> : null}
             {made?.modelId ? <SheetItem testID="item-report" label={t("item.menu.report")} onPress={report} /> : null}

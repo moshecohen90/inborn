@@ -57,7 +57,10 @@ export function PasscodeSheet({ visible, mode, onClose, onSubmit, action, warnin
     }
     setBusy(true);
     try {
-      if (await onSubmit(code)) return;
+      if (await onSubmit(code)) {
+        setError(null);
+        return;
+      }
       setError(t("passcode.wrong"));
     } catch (e: unknown) {
       setError(t("passcode.saveFailed", { error: e instanceof Error ? e.message : String(e) }));

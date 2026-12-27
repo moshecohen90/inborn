@@ -448,8 +448,11 @@ function putInto(earlier: string, right: string, language: string, strict: boole
   return out;
 }
 
+const ASKED = /[?？]\s*$|(?:か|니까|[吗嗎])[。.]?\s*$/u;
+
 const lower = (s: string) => s.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase());
 /* "Antes del 13", "au 13": the article is in the word already. */
+const STARTS = /^(?:from|since|ab|vom|seit|desde|a partir|à partir|depuis|dès|du)(?![\p{L}])/iu;
 const HOLDS_ARTICLE = /(?:del|al|[dn][ao]|[ad]u|jusqu['’]au)$/iu;
 
 /** "By Friday, 13 November." + "By Monday, the 16th of November, we give them 14 days.": the only day of a sentence gives way to the one said for it, however each is put; null when its place is not plain. */
@@ -457,6 +460,8 @@ function redated(sentence: string, right: string, language: string, kind: Cue["k
   const [was, another] = daysIn(sentence, language);
   const now = daysIn(right, language)[0];
   if (!was || another || !now || now.start || NEGATED.test(sentence.slice(0, was.start))) return null;
+  /* "From 3 May." "Until 5 May.": the other end, not the right one. */
+  if (was.by && now.by && STARTS.test(was.by) !== STARTS.test(now.by)) return null;
   const [after, more] = [sentence.slice(was.end), right.slice(now.end)];
   const goesOn = /[\p{L}\p{N}]/u.test(more.replace(ENDS, "").replace(COPULA, ""));
   /* What follows the new day belongs behind it only when the old one ended its sentence and both are led in by the same word. */
@@ -513,8 +518,6 @@ function wordForWord(was: string, now: string, language: string, goesOn: boolean
   return goesOn || !gained.length;
 }
 
-const ASKED = /[?？]\s*$|か[。.]?\s*$/u;
-
 /** "Metoprolol 50 in the morning, no." "Metoprolol 25 in the evening.": the next of a row, which begins like the one before. */
 function beginsLike(said: string, next: string, language: string): boolean {
   const [a, b] = [said.slice(lastSentence(said)), next].map((text) => tokens(text, language).filter((t) => t.kind !== "article"));
@@ -565,6 +568,8 @@ export function takeBack(text: string, cue: Cue, earlier: string | null, languag
   if (!whole) return null;
   const at = lastSentence(whole);
   const [kept, sentence] = [whole.slice(0, at), whole.slice(at)];
+  /* "Was she seen on 3 May? No, on 5 May.": an answer. */
+  if (cue.opens && isWeak(cue.kind) && ASKED.test(sentence)) return null;
   const cut = firstSentence(right);
   const [said, rest] = [right.slice(0, cut), right.slice(cut)];
   const day = (): Taken | null => {

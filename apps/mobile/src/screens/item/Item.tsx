@@ -144,9 +144,9 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   const forms = written?.forms ?? [];
   const form = view === "base" || view === "text" ? null : (forms.find((f) => f.form === view) ?? forms.at(-1) ?? null);
   const missing = paper || writer.kind === "none" || !lines.length ? [] : FORMS.filter((f) => !forms.some((x) => x.form === f.id));
-  const tell = (origin: "dictation" | "mic") => () => {
+  const retake = (origin: "dictation" | "mic") => {
     const standing = prefs.dictationForm;
-    void service.retake(id, origin, origin === "dictation" && standing !== "clean" ? standing : null);
+    return service.retake(id, origin, origin === "dictation" && standing !== "clean" ? standing : null);
   };
   const make = (id: FormId) => {
     closeSheet();
@@ -196,8 +196,8 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       {again?.failed ? <Card testID="not-read" lines={[t("item.rewrite.failed")]} /> : null}
       {isUntold(row) ? (
         <Card testID="item-kind" title={t("item.kind.title")} lines={[t("item.kind.body")]}>
-          <Button testID="item-kind-dictation" variant="secondary" title={t("item.menu.dictation")} onPress={tell("dictation")} />
-          <Button testID="item-kind-talk" variant="secondary" title={t("item.menu.conversation")} onPress={tell("mic")} />
+          <Button testID="item-kind-dictation" variant="secondary" title={t("item.menu.dictation")} onPress={() => void retake("dictation")} />
+          <Button testID="item-kind-talk" variant="secondary" title={t("item.menu.conversation")} onPress={() => void retake("mic")} />
         </Card>
       ) : null}
       {status ? <StatusCard status={status} onRetry={() => (row.stage === "recording" ? service.look() : void service.first(id))} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
@@ -274,7 +274,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       ) : null}
       <AskSheet visible={sheet === "ask"} onClose={closeSheet} service={service} ids={ids} scope={paper ? "paper" : "talk"} place={(l) => placeIn(t, row, l.startMs)} onSource={showSource} />
       <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} onFailed={() => setSheet("share")} />
-      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} writes={writer.kind === "ready"} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
+      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} writes={writer.kind === "ready"} onRetake={retake} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
       <PaperSheet flow={more} visible={sheet === null && !word} />
       <FormsSheet visible={sheet === "forms"} onClose={closeSheet} title={t("form.make")} lead={leadGroup(prefs.dictationForm, forms[0]?.form)} without={forms.map((f) => f.form)} onPick={make} />
       <FolderSheet visible={sheet === "folder"} onClose={closeSheet} folders={folders} chosen={row.folder} onPick={(folder) => service.putFolder(id, folder)} />
