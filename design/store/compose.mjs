@@ -40,8 +40,12 @@ const C = { bg: "#0A0D11", s1: "#12161B", border: "#1F262E", text: "#EEF2F5", te
 /* --listings=<dir>: copy from another checkout (a copy branch not yet merged into this one) */
 const LISTINGS = resolve(arg("listings", join(ROOT, "docs/store")));
 const listing = (locale) => JSON.parse(readFileSync(join(LISTINGS, `listing.${locale}.json`), "utf8"));
-/* The eyebrow is the app's own onboarding seal label in the panel's language. */
-const sealLabel = (locale) => JSON.parse(readFileSync(join(ROOT, "packages/i18n/locales", `${locale}.json`), "utf8"))["onboarding.sealed.label"];
+/* The eyebrow is the line the app's own proof screen opens with. */
+const sent = (locale) => {
+  const words = JSON.parse(readFileSync(join(ROOT, "packages/i18n/locales", `${locale}.json`), "utf8"))["home.sentNothing"];
+  if (!words) throw new Error(`${locale}: home.sentNothing is missing`);
+  return words;
+};
 
 async function main() {
   const pw = loadPlaywright();
@@ -64,7 +68,7 @@ async function main() {
       await page.setViewportSize({ width: set.w, height: set.h });
       if (set.feature) {
         const text = copy.google.short_description;
-        writeFileSync(tmp, feature({ locale, text, sealLabel: sealLabel(locale), icon: APP_ICON }));
+        writeFileSync(tmp, feature({ locale, text, sent: sent(locale), icon: APP_ICON }));
         await page.goto(fileUrl(tmp));
         await page.evaluate(() => document.fonts.ready);
         if (await page.evaluate(() => document.querySelector(".g").scrollWidth > 1024 || document.querySelector(".g").scrollHeight > 500)) warnings.push(`${locale}/${name}: the feature graphic copy runs outside 1024×500`);

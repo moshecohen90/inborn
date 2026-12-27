@@ -115,7 +115,7 @@ ${layout({ w, h, maxW: set.tablet ? w * 0.86 : w - Math.round(180 * U), gap: Mat
 }
 
 /* Play's feature graphic, 1024×500: the icon, the name, and the short description as the line. */
-export function feature({ locale, text, sealLabel, icon }) {
+export function feature({ locale, text, sent, icon }) {
   const small = locale === "ja" || locale === "zh-Hant";
   return `<!doctype html><html><head><meta charset="utf-8"><style>${fontCss()}
 html,body{margin:0;width:1024px;height:500px;overflow:hidden}
@@ -126,6 +126,6 @@ img{position:absolute;left:130px;top:132px;width:236px;height:236px;border-radiu
 .n{font:700 100px/1 Plex;letter-spacing:-.03em;color:${INK};margin-top:10px}
 .d{font-size:${small ? 25 : 27}px;line-height:1.3;color:${INK_2};margin-top:14px;text-wrap:balance;${breakCss(locale)}}
 </style></head><body><div class="g"><img src="${fileUrl(icon)}"><div class="t">
-<div class="eb"><svg width="22" height="22" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="11" stroke="${GREEN}" stroke-width="2.4"/><circle cx="14" cy="14" r="3" fill="${GREEN}"/></svg><span>${esc(sealLabel)}</span></div>
+<div class="eb"><svg width="22" height="22" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="11" stroke="${GREEN}" stroke-width="2.4"/><circle cx="14" cy="14" r="3" fill="${GREEN}"/></svg><span>${esc(sent)}</span></div>
 <div class="n">Inborn</div><div class="d">${phrased(locale, text)}</div></div></div></body></html>`;
 }
