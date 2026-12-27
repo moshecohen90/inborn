@@ -13,15 +13,14 @@ import { LAUNCH_LOCALES, RTL_LOCALES } from "@inborn/i18n";
 const repo = join(__dirname, "../../..");
 /* Its own output directory: legal-texts.test.ts builds the site too, and a shared dist is a race between workers. */
 const dist = mkdtempSync(join(tmpdir(), "inborn-site-i18n-"));
-const draftDist = mkdtempSync(join(tmpdir(), "inborn-site-drafts-"));
 const read = (p: string) => readFileSync(join(repo, p), "utf8");
 const readDist = (p: string) => readFileSync(join(dist, p), "utf8");
 
 type Locale = { code: string; dir: string; name: string; og: string };
 let site: {
-  build: (options?: { out?: string; drafts?: boolean }) => string[];
+  build: (options?: { out?: string }) => string[];
   EXAMPLES: string[];
-  PROFESSIONS: { live: boolean; pages: Record<string, string> };
+  PROFESSIONS: Record<string, string>;
   LOCALES: Locale[];
   EN: Locale;
   RTL_LOCALES: Set<string>;
@@ -40,18 +39,18 @@ let built: string[] = [];
 beforeAll(async () => {
   site = (await import(/* @vite-ignore */ join(repo, "apps/site/build.mjs"))) as typeof site;
   wording = (await import(/* @vite-ignore */ join(repo, "apps/site/wording.mjs"))) as typeof wording;
-  built = site.build({ out: dist, drafts: false });
-  site.build({ out: draftDist, drafts: true });
+  built = site.build({ out: dist });
 }, 120_000);
 
 afterAll(() => {
-  for (const dir of [dist, draftDist]) rmSync(dir, { recursive: true, force: true });
+  rmSync(dist, { recursive: true, force: true });
 });
 
 const pageOf = (l: Locale, p: string) => readDist(`${l.dir ? `${l.dir}/` : ""}${p.replace(/^\//, "")}`);
 const urlOf = (l: Locale, p: string) => `${site.siteOrigin}${l.dir ? `/${l.dir}` : ""}${p === "/index.html" ? "/" : p.replace(/\.html$/, "")}`;
+const PROFESSION_PAGES = ["/lawyers.html", "/doctors.html"];
 /** The pages the English root serves; every other language owes exactly the same set. */
-const PAGES = ["/index.html", "/offline-transcription.html", "/support.html", "/ai-mark.html", "/privacy.html", "/terms.html", "/licenses.html", "/accessibility.html", "/404.html"];
+const PAGES = ["/index.html", ...PROFESSION_PAGES, "/offline-transcription.html", "/support.html", "/ai-mark.html", "/privacy.html", "/terms.html", "/licenses.html", "/accessibility.html", "/404.html"];
 /** Strings still in English in the other seven files, named one by one so that an unnamed one fails. */
 const TO_TRANSLATE = read("apps/site/src/i18n/TODO-translate.txt").split("\n").filter((k) => k && !k.startsWith("#"));
 
@@ -183,7 +182,6 @@ describe("F315 · a language switcher, hreflang, sitemaps and llms.txt", () => {
 });
 
 describe("the examples and the pages for one profession", () => {
-  const PROFESSION_PAGES = ["/lawyers.html", "/doctors.html"];
   const text = (html: string) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ");
 
   it("shows a lawyer's and a doctor's example on the home page, each with the line that says to check it", () => {
@@ -201,19 +199,14 @@ describe("the examples and the pages for one profession", () => {
     for (const id of site.EXAMPLES) expect(site.strings.en![`example.review.${id}`]).toMatch(/^This is a draft\. Check every name, .* against the recording/);
   });
 
-  it("keeps the drafts out of the site until they are switched on", () => {
-    if (site.PROFESSIONS.live) return;
+  it("leads from the home page's example and from every menu to the page for that profession", () => {
     for (const l of site.LOCALES) {
-      for (const [page, id] of Object.entries(site.PROFESSIONS.pages)) {
-        const p = `/${page}.html`;
-        expect(existsSync(join(dist, l.dir, p)), `${l.code}${p} is in the site`).toBe(false);
-        const draft = readFileSync(join(draftDist, l.dir, p), "utf8");
-        expect(draft, `${l.code}${p}`).toContain('<meta name="robots" content="noindex">');
-        expect(draft, `${l.code}${p}`).toContain("Draft for review.");
-        expect(draft, `${l.code}${p}`).toContain(site.strings[l.code]![`example.review.${id}`]!);
-      }
-      for (const file of [`sitemap-${l.code}.xml`, join(l.dir, "llms.txt"), join(l.dir, "index.html"), join(l.dir, "support.html")]) {
-        expect(readFileSync(join(draftDist, file), "utf8"), `${file} names a draft`).not.toMatch(/\/(lawyers|doctors)\b/);
+      const home = pageOf(l, "/index.html");
+      for (const [page, id] of Object.entries(site.PROFESSIONS)) {
+        const link = `href="${l.dir ? `/${l.dir}` : ""}/${page}"`;
+        expect(new RegExp(`<section class="example" id="${id}"[\\s\\S]*?</section>`).exec(home)?.[0], `${l.code} ${id}`).toContain(link);
+        for (const p of PAGES) expect(pageOf(l, p).split(link).length, `${l.code}${p} names ${page} in the menu and at the foot`).toBeGreaterThanOrEqual(3);
+        expect(pageOf(l, `/${page}.html`), `${l.code} ${page}`).toContain(site.strings[l.code]![`example.review.${id}`]!);
       }
     }
   });
@@ -224,7 +217,7 @@ describe("the examples and the pages for one profession", () => {
     for (const l of site.LOCALES) {
       expect(wording.stringProblems(l.code, site.strings[l.code]!)).toEqual([]);
       for (const p of ["/index.html", "/offline-transcription.html", "/support.html", "/404.html", ...PROFESSION_PAGES]) {
-        expect(wording.wordingProblems(`${l.code}${p}`, text(readFileSync(join(draftDist, l.dir, p), "utf8")))).toEqual([]);
+        expect(wording.wordingProblems(`${l.code}${p}`, text(pageOf(l, p)))).toEqual([]);
       }
     }
   });
@@ -235,7 +228,7 @@ describe("the home page's one script and where the site sends people", () => {
     for (const l of site.LOCALES) {
       for (const p of PAGES) {
         const scripts = [...pageOf(l, p).matchAll(/<script(?! type="application\/ld\+json")[^>]*>/g)].map((m) => m[0]);
-        const own = p === "/index.html" ? /^<script src="\/demo\.js\?v=[0-9a-f]+" defer>$/ : p === "/ai-mark.html" ? /^<script src="\/mark\.js\?v=[0-9a-f]+" type="module">$/ : null;
+        const own = p === "/index.html" || PROFESSION_PAGES.includes(p) ? /^<script src="\/demo\.js\?v=[0-9a-f]+" defer>$/ : p === "/ai-mark.html" ? /^<script src="\/mark\.js\?v=[0-9a-f]+" type="module">$/ : null;
         if (own) expect(scripts, `${l.code}${p}`).toEqual([expect.stringMatching(own)]);
         else expect(scripts, `${l.code}${p}`).toEqual([]);
       }
