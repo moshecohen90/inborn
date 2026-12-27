@@ -364,7 +364,7 @@ ${strip(l, data, lit)}
 </div>
 <div class="example-body">
 <div class="notes">
-${data.summary ? `<h3>${esc(t(l, "example.short"))}</h3>\n<p${lang}>${esc(data.summary)}</p>\n` : ""}${notes}
+${notes}
 <p class="review">${esc(t(l, `example.review.${id}`))}</p>
 </div>
 <div class="talk">

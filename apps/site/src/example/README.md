@@ -19,7 +19,6 @@ pair of its own gets the English pair, labelled "Example in English". Never pair
   "language": "en",
   "durationMs": 62000,
   "lines": [{ "no": 1, "startMs": 400, "endMs": 5200, "text": "File memo, Dana Whitlock, unpaid deposit." }],
-  "summary": "A few sentences.",
   "items": [{ "kind": "actions", "text": "Send the letter by 14 January.", "lines": [9], "check": true }],
   "peaks": [0.85, 0.59]
 }
@@ -29,7 +28,6 @@ pair of its own gets the English pair, labelled "Example in English". Never pair
   `subjective`, `objective`, `assessment`, `plan`. Any recording: `task`, `decision`, `date`, `point`.
 - `lines` holds the `no` of the lines the note came from; a tap plays the first.
 - `check` is optional: the app marked this note for checking, because the speaker corrected themselves there.
-- `summary` is optional. A dictation has none.
 - `peaks` is optional: the loudness of the sound from 0 to 1, evenly spaced, any count. It draws the strip above the text.
   Without it the strip is flat.
 - The people and the cases are invented: no real firm, clinic or person, and medicines by their generic names.
