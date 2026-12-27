@@ -466,7 +466,19 @@ describe("a paper", () => {
     ["ja", "5月3日から有効な書類を5月20日までに提出してください。", "5月3日まで入院していた。"],
     ["ko", "통지일부터 14일 이내에 이의를 제기할 수 있습니다.", "5월 3일까지 입원했습니다."],
     ["zh", "請自收到通知之日起14天內提出異議。", "請於5月3日前來門診。"],
-  ])("tells a deadline from what is over in %s", (language, due, over) => {
+    ["en", "Follow-up in clinic within two weeks.", "The swelling settled within two weeks."],
+    ["en", "The tenant agrees to vacate the premises within 30 days.", "He was discharged home within 3 days."],
+    ["en", "Send the signed copy back within 10 days.", "The signed copy was sent back within 10 days."],
+    ["de", "Widerspruch innerhalb von vier Wochen nach Zustellung.", "Die Schwellung ging innerhalb von zwei Wochen zurück."],
+    ["de", "Der Mieter hat die Wohnung bis zum 31. Mai 2026 zu räumen.", "Er hat bis zum 3. Mai 2026 gearbeitet."],
+    ["es", "Contra esta resolución cabe recurso en el plazo de 20 días.", "La fiebre cedió dentro de los 3 días."],
+    ["fr", "Un recours est possible dans un délai de 30 jours.", "La fièvre a cédé sous 3 jours."],
+    ["pt", "Cabe recurso no prazo de 15 dias.", "A febre cedeu dentro de 3 dias."],
+    ["ja", "30日以内に明け渡すこと。", "過去7日以内に発熱なし。"],
+    ["ko", "2주 이내에 재진.", "증상은 3일 이내에 사라졌다."],
+    ["zh", "請於5月7日前來電確認。", "他於3天內康復。"],
+    ["zh", "兩週內複診。", "過去14天內曾出國。"],
+  ])("tells a deadline from what is over in %s: %s", (language, due, over) => {
     expect([setsDeadline(due, language), setsDeadline(over, language)]).toEqual([true, false]);
   });
 

@@ -147,6 +147,60 @@ describe("a day taken back", () => {
   });
 });
 
+describe("a slip put right inside a sentence", () => {
+  const cleaned = (language: string, said: string) => cleanByCode(lines(said), language).map((l) => [l.text, !!l.check]);
+
+  /* Days, relatives and sides whose names hold one another, and corrections that leave the noun out. */
+  it.each([
+    ["en", "It began the day before yesterday, sorry, yesterday.", "It began yesterday."],
+    ["en", "She comes back tomorrow, sorry, the day after tomorrow.", "She comes back the day after tomorrow."],
+    ["en", "Send it by quarter past four, sorry, half past four.", "Send it by half past four."],
+    ["en", "Pain in the right knee, sorry, in the left.", "Pain in the left knee."],
+    ["en", "He was off from 3 May until 5 May, sorry, until 6 May.", "He was off from 3 May until 6 May."],
+    ["de", "Sie kommt übermorgen, Entschuldigung, morgen.", "Sie kommt morgen."],
+    ["de", "Schmerzen im rechten Knie, Entschuldigung, im linken.", "Schmerzen im linken Knie."],
+    ["es", "Vuelve pasado mañana, perdón, mañana.", "Vuelve mañana."],
+    ["es", "Dolor en la rodilla derecha, perdón, en la izquierda.", "Dolor en la rodilla izquierda."],
+    ["es", "Dolor en la rodilla derecha y en el pie izquierdo, perdón, en el derecho.", "Dolor en la rodilla derecha y en el pie derecho."],
+    ["fr", "La douleur a commencé avant-hier soir, non, hier matin.", "La douleur a commencé hier matin."],
+    ["fr", "Douleur au genou droit, pardon, au gauche.", "Douleur au genou gauche."],
+    ["pt", "Ela volta depois de amanhã, desculpe, amanhã.", "Ela volta amanhã."],
+    ["pt", "Dor no joelho direito, desculpe, no esquerdo.", "Dor no joelho esquerdo."],
+    ["ja", "一昨日の夜から、いや、昨日の朝から痛むそうです。", "昨日の朝から痛むそうです。"],
+    ["ja", "母が糖尿病、いや、祖母が糖尿病です。", "祖母が糖尿病です。"],
+    ["ko", "모레 오전, 아니, 내일 오전에 오십니다.", "내일 오전에 오십니다."],
+    ["zh", "他大前天晚上，不對，前天早上開始頭痛。", "他前天早上開始頭痛。"],
+    ["zh", "星期三十點開庭。抱歉，更正，星期四。", "星期四十點開庭。"],
+  ])("reads as it was meant, marked: %s %s", (language, said, meant) => {
+    expect(cleaned(language, said)).toEqual([[meant, true]]);
+  });
+
+  /* What is not a plain exchange is for the person who spoke to put right. */
+  it.each([
+    ["en", "She has no fever, sorry, fever and chills since Monday."],
+    ["de", "Sie hat kein Fieber, nein, sie hat Fieber."],
+    ["es", "No tiene fiebre, perdón, tiene fiebre."],
+    ["pt", "Ela não tem febre, desculpe, tem febre."],
+    ["ja", "熱はありません、いや、熱はあります。"],
+    ["ko", "약을 안 드셨습니다, 아니, 드셨습니다."],
+    ["zh", "沒有發燒，不對，有發燒。"],
+    ["en", "He was off from 3 May, sorry, until 5 May."],
+    ["de", "Krank seit dem 3. Mai, Entschuldigung, bis zum 5. Mai."],
+    ["es", "Estuvo de baja desde el 3 de mayo, perdón, hasta el 5 de mayo."],
+    ["fr", "En arrêt depuis le 3 mai, pardon, jusqu'au 5 mai."],
+    ["pt", "Ficou afastado desde 3 de maio, desculpe, até 5 de maio."],
+    ["ja", "5月3日から休み、いや、5月5日まで休みです。"],
+    ["ko", "5월 3일부터 쉬었습니다, 아니, 5월 5일까지 쉬었습니다."],
+    ["zh", "病人從5月3日起住院。抱歉，更正，到5月5日。"],
+  ])("never turns a finding around or loses one end of a time: %s %s", (language, said) => {
+    expect(cleaned(language, said)).toEqual([[said, true]]);
+  });
+
+  it("does not say a word twice", () => {
+    for (const [text] of cleaned("en", "Pain in the upper left arm, sorry, the left arm.")) expect(text).not.toMatch(/\bthe the\b/i);
+  });
+});
+
 describe("a dictation sorted into a document", () => {
   const sorted = async (form: FormId, kinds: Record<number, string>, ...texts: string[]) => {
     const said = lines(...texts);

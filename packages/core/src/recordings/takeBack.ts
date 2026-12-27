@@ -284,10 +284,15 @@ interface Token {
 
 const ARTICLES = "one|eine?[nmrs]?|un[oa]?|une|uma?";
 const KOREAN_COUNTS = "한|두|세|네|반|다섯|여섯|일곱|여덟|아홉|열|스무";
+/* Days and weeks named by how far they are. One of them holds the name of another, so each is one word: "the day before yesterday, sorry, yesterday". */
+const NEAR = "(?:the )?day (?:before yesterday|after tomorrow)|(?:the )?(?:week|month|year) (?:before last|after next)|(?:last|this|next) (?:week|month|year)|avant-hier|apr[èe]s-demain|antes de (?:ayer|ontem)|pasado mañana|depois de amanhã";
+const NEAR_HAN = "一昨[日年]|明[々明]?[後后]日|[昨今明][日天]|大?[前後后]天|再?来[週月年]|先々[週月]|先[週月]|今[週月年]|[昨去前明後]年|[上下]+[個个]?(?:[週周月]|星期|禮拜|礼拜)|[本這这][個个]?(?:[週周月]|星期|禮拜|礼拜)";
+const WEEKDAY_HAN = "(?<![每一两兩])(?:星期|週|周|禮拜|礼拜)[一二三四五六日天](?!次)";
+const KIN_HAN = "義理の[父母兄弟姉妹]|(?:外?曾?祖|岳|伯|叔|姑|舅|姨|繼|继|養|养)[父母]|[父母](?:[親亲]|さん)?";
 const DIGITS = "[£$€¥₩]?[\\d０-９][\\d０-９.,:]*(?<![.,:])%?";
 /* The first group is a number, the second an article. No named groups: Hermes leaves `groups` undefined. */
-const LATIN = new RegExp(`(${DIGITS}|(?:${NUMBER_WORDS})(?![\\p{L}\\p{N}])(?:(?:\\s+(?:and|und|y|e|et)\\s+|\\s+|-)(?:${NUMBER_WORDS}|${ARTICLES})(?![\\p{L}\\p{N}]))*)|((?:${ARTICLES})(?![\\p{L}\\p{N}]))|([\\p{L}\\p{M}\\p{N}]+(?:['’.](?=\\p{L}))?)`, "giu");
-const HAN = /([\d０-９][\d０-９.,:]*(?:[十百千万萬億]+(?:[\d０-９][\d０-９.,:]*)?)*|[〇一二三四五六七八九十百千万萬億半両兩]+)|(?:[A-Za-z]+|[ァ-ヺー]+|公分|毫米|公[釐厘]|厘米|公尺|毫克|微克|公克|公斤|毫升|公升|小[時时]|分[鐘钟]|[\p{L}ー])/gu;
+const LATIN = new RegExp(`(?<![\\p{L}])(?:${NEAR})(?![\\p{L}])|((?:(?:a )?quarter|half) (?:past|to) (?:${DIGITS}|${NUMBER_WORDS})(?![\\p{L}\\p{N}])|${DIGITS}|(?:${NUMBER_WORDS})(?![\\p{L}\\p{N}])(?:(?:\\s+(?:and|und|y|e|et)\\s+|\\s+|-)(?:${NUMBER_WORDS}|${ARTICLES})(?![\\p{L}\\p{N}]))*)|((?:${ARTICLES})(?![\\p{L}\\p{N}]))|([\\p{L}\\p{M}\\p{N}]+(?:['’.](?=\\p{L}))?)`, "giu");
+const HAN = new RegExp(`${NEAR_HAN}|${WEEKDAY_HAN}|${KIN_HAN}|${/([\d０-９][\d０-９.,:]*(?:[十百千万萬億]+(?:[\d０-９][\d０-９.,:]*)?)*|[〇一二三四五六七八九十百千万萬億半両兩]+)|(?:[A-Za-z]+|[ァ-ヺー]+|公分|毫米|公[釐厘]|厘米|公尺|毫克|微克|公克|公斤|毫升|公升|小[時时]|分[鐘钟]|[\p{L}ー])/u.source}`, "gu");
 const HANGUL = new RegExp(`(\\d[\\d.,:]*(?:[만천백억]+(?:\\d[\\d.,:]*)?)*|(?:${KOREAN_COUNTS})(?=\\s))|(?:[\\p{L}]+)`, "gu");
 
 const fold = (s: string) => foldDiacritics(s.normalize("NFKC").toLowerCase()).replace(/['’.]$/, "");
@@ -308,7 +313,8 @@ const FAMILIES = [
   "upper|lower|ober(?:e[nmrs]?)|unter(?:e[nmrs]?)|superior(?:es)?|inferior(?:es)?|superieure?s?|inferieure?s?|上|下|위|아래",
   "mornings?|afternoons?|evenings?|nights?|noon|midnight|bedtime|morgens?|vormittags?|mittags?|nachmittags?|abends?|nachts?|mananas?|tardes?|noches?|matins?|midi|apres-midi|soirs?|nuits?|manhas?|noites?|朝|昼|夕|晩|夜|早|中|晚|아침(?:에)?|점심(?:에)?|저녁(?:에)?|밤(?:에)?",
   "before|after|vor|nach|antes|despues|avant|apres|depois|前|後|后|전|후|오전|오후",
-  "today|tomorrow|yesterday|heute|morgen|gestern|hoy|manana|ayer|aujourd|demain|hier|hoje|amanha|ontem|今|明|昨|오늘|내일|어제",
+  `today|tomorrow|yesterday|heute|(?:über|uber)?morgen|(?:vor)?gestern|hoy|manana|(?:ante)?ayer|aujourd|demain|hier|hoje|amanha|(?:ante)?ontem|今|明|昨|오늘|내일|모레|어제|그제|그저께|${foldDiacritics(NEAR)}|${NEAR_HAN}`,
+  KIN_HAN,
   "(?:mon|tues|wednes|thurs|fri|satur|sun)days?|(?:mon|diens|donners|frei|sams|sonn)tags?|mittwochs?|lunes|martes|miercoles|jueves|viernes|sabado|domingo|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|segunda|terca|quarta|quinta|sexta|(?:월|화|수|목|금|토|일)요일(?:에)?",
   "january|february|march|april|may|june|july|august|september|october|november|december|januar|februar|marz|mai|juni|juli|oktober|dezember|enero|febrero|marzo|abril|mayo|junio|julio|agosto|sept?iembre|octubre|noviembre|diciembre|janvier|fevrier|mars|avril|juin|juillet|aout|septembre|octobre|novembre|decembre|janeiro|fevereiro|marco|maio|junho|julho|setembro|outubro|novembro|dezembro",
   "天|週|周|小時|小时|分鐘|分钟|日間|週間|days?|weeks?|months?|years?|tagen?|wochen?|monaten?|jahren?|dias?|semanas?|mes(?:es)?|anos?|jours?|semaines?|mois|ans?|annees?",
@@ -332,8 +338,10 @@ function alike(a: string, b: string): boolean {
   return row[b.length]! / Math.max(a.length, b.length) >= 0.55;
 }
 
+const inFamily = (t: Token): boolean => FAMILIES.some((f) => f.test(t.key));
+/* "Noite" and "ontem" sound alike, but one is a time of day and the other a day. */
 const swaps = (a: Token, b: Token): boolean =>
-  (a.kind !== "word" && b.kind !== "word") || (a.kind === "word" && b.kind === "word" && (FAMILIES.some((f) => f.test(a.key) && f.test(b.key)) || alike(a.key, b.key)));
+  (a.kind !== "word" && b.kind !== "word") || (a.kind === "word" && b.kind === "word" && (FAMILIES.some((f) => f.test(a.key) && f.test(b.key)) || (!(inFamily(a) && inFamily(b)) && alike(a.key, b.key))));
 const linked = (a: Token, b: Token): boolean => PREPOSITIONS.some((p) => p.test(a.key) && p.test(b.key));
 const joins = (t: Token): boolean => t.kind === "article" || PREPOSITIONS.some((p) => p.test(t.key));
 const COPULA = /(?:입니다|이에요|예요|이요|요|でした|です|だ|的)$/u;
@@ -359,7 +367,9 @@ const fit = (a: readonly Token[], b: readonly Token[]): Fit => {
 const worth = (f: Fit) => 2 * f.same + 1.5 * f.swapped - f.free;
 
 const ENDS = new RegExp(`[\\s${PAUSE}${STOP}]+$`, "u");
-const NEGATED = /(?<![\p{L}])(?:not|never|nicht|kein\p{L}*|pas|não|ohne|without|sans|sin)\s*$/iu;
+const NEGATED = /(?:(?<![\p{L}])(?:not|never|nicht|kein\p{L}*|nie|pas|não|nem|sem|nunca|ohne|without|sans|sin|안|못)|[沒没]有?|[不未無无])\s*$/iu;
+/* In Portuguese "no" is "in the", in French a number. */
+const negated = (before: string, language: string): boolean => NEGATED.test(before) || (/^(?:en|es)/i.test(language) && /(?<![\p{L}])no\s*$/iu.test(before));
 const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 
 const isWeak = (kind: Cue["kind"]) => kind === "weak" || kind === "bare";
@@ -381,7 +391,11 @@ function takesOver(left: string, right: string, language: string, kind: Cue["kin
     if (isWeak(kind) && k === l.length && !f.swapped && (f.same < 2 || f.free > 1)) continue;
     if (worth(f) > best.worth) best = { at: from.start, worth: worth(f) };
   }
-  return best.at;
+  if (han || best.at < 0) return best.at;
+  /* "The upper left arm" + "the left arm", "in the left arm" + "the lower left arm": it is taken up again at its own first word. */
+  const at = l.findIndex((t) => t.start === best.at);
+  const again = equal(l[at]!, r[0]!) || swaps(l[at]!, r[0]!) || linked(l[at]!, r[0]!) ? at : at > 0 && equal(l[at - 1]!, r[0]!) ? at - 1 : l.findIndex((t, i) => i > at && equal(t, r[0]!));
+  return again < 0 ? best.at : l[again]!.start;
 }
 
 /** "To the lab at Ridge Road" + "to the clinic": where the sentence is taken up again with the same word, a few words back. */
@@ -390,7 +404,7 @@ function takesUp(left: string, right: string, language: string, kind: Cue["kind"
   if (!l.length || !r.length) return -1;
   const han = /^(?:ja|zh)/i.test(language);
   const reach = l.slice(-(han ? 14 : 8));
-  const head = han && !FAMILIES.some((f) => f.test(r[0]!.key)) ? 2 : 1;
+  const head = han && !inFamily(r[0]!) ? 2 : 1;
   for (let i = reach.length - head; i >= 0; i--) {
     if (isWeak(kind) && reach[i] === l[0]) continue;
     const meets = reach.slice(i, i + head).every((t, n) => r[n] && (equal(t, r[n]) || (!han && linked(t, r[n]!))));
@@ -440,9 +454,11 @@ function putInto(earlier: string, right: string, language: string, strict: boole
   }
   places.sort((a, b) => b.worth - a.worth);
   if (!places.length || (places[1] && places[1].worth === places[0]!.worth)) return null;
+  const at = places[0]!.at;
+  if (at && equal(p[at - 1]!, r[0]!) && !equal(p[at]!, r[0]!)) return null;
   let out = earlier;
   for (let n = r.length - 1; n >= 0; n--) {
-    const t = p[places[0]!.at + n]!;
+    const t = p[at + n]!;
     if (!equal(t, r[n]!)) out = out.slice(0, t.start) + said.slice(r[n]!.start, r[n]!.end) + out.slice(t.end);
   }
   return out;
@@ -455,13 +471,37 @@ const lower = (s: string) => s.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCas
 const STARTS = /^(?:from|since|ab|vom|seit|desde|a partir|à partir|depuis|dès|du)(?![\p{L}])/iu;
 const HOLDS_ARTICLE = /(?:del|al|[dn][ao]|[ad]u|jusqu['’]au)$/iu;
 
+/** "In the right knee, sorry, in the left": one word gives way to the other of its kind, and what stands between stays. */
+function inItsPlace(sentence: string, right: string, language: string): string | null {
+  const said = right.replace(ENDS, "");
+  const r = tokens(said, language);
+  const [leads, word] = [r.slice(0, -1), r[r.length - 1]];
+  const family = word?.kind === "word" && leads.length && leads.length < 4 ? FAMILIES.find((f) => f.test(word.key)) : undefined;
+  if (!word || !family) return null;
+  const p = tokens(sentence, language);
+  const at = p.map((t) => family.test(t.key)).lastIndexOf(true);
+  if (at < 0 || negated(sentence.slice(0, p[at]!.start), language)) return null;
+  const led = p.slice(0, at).some((t, i) => at - i - leads.length < 3 && leads.every((x, n) => p[i + n] && i + n < at && (equal(p[i + n]!, x) || linked(p[i + n]!, x))) && p.slice(i + leads.length, at).every((x) => x.kind === "word"));
+  return led ? sentence.slice(0, p[at]!.start) + said.slice(word.start, word.end) + sentence.slice(p[at]!.end) : null;
+}
+
+const FROM = /(?<![\p{L}])(?:from|since|ab|seit|desde|a partir|à partir|depuis|dès|(?:vom|del?|d[ou])(?=\s+(?:dia\s+)?\d))(?![\p{L}])|[從从自]|から|부터/iu;
+const UNTIL = /(?<![\p{L}])(?:until|till|bis|hasta|até)(?![\p{L}])|jusqu|[到至]|まで|迄|까지/iu;
+/** "From 3 May, sorry, until 5 May.": the other end of the time, not the right one. */
+function otherEnd(sentence: string, right: string): boolean {
+  const said = /^[^,，、.。]{0,24}/u.exec(right)![0];
+  const [from, until] = [FROM.test(said), UNTIL.test(said)];
+  return from !== until && (from ? UNTIL.test(sentence) && !FROM.test(sentence) : FROM.test(sentence) && !UNTIL.test(sentence));
+}
+
 /** "By Friday, 13 November." + "By Monday, the 16th of November, we give them 14 days.": the only day of a sentence gives way to the one said for it, however each is put; null when its place is not plain. */
 function redated(sentence: string, right: string, language: string, kind: Cue["kind"]): string | null {
   const [was, another] = daysIn(sentence, language);
   const now = daysIn(right, language)[0];
-  if (!was || another || !now || now.start || NEGATED.test(sentence.slice(0, was.start))) return null;
-  /* "From 3 May." "Until 5 May.": the other end, not the right one. */
+  if (!was || another || !now || now.start || negated(sentence.slice(0, was.start), language)) return null;
   if (was.by && now.by && STARTS.test(was.by) !== STARTS.test(now.by)) return null;
+  /* "Na segunda e volta na sexta para exames": two days, though a day alone may be "the second". */
+  if (/^pt/i.test(language) && (sentence.match(/(?<![\p{L}])(?:segunda|terça|quarta|quinta|sexta)(?![\p{L}])/giu) ?? []).length > 1) return null;
   const [after, more] = [sentence.slice(was.end), right.slice(now.end)];
   const goesOn = /[\p{L}\p{N}]/u.test(more.replace(ENDS, "").replace(COPULA, ""));
   /* What follows the new day belongs behind it only when the old one ended its sentence and both are led in by the same word. */
@@ -495,8 +535,6 @@ export interface Taken {
   /** One day was put in the place of another: the rest of the sentence is untouched. */
   dated?: true;
 }
-
-const inFamily = (t: Token) => FAMILIES.some((f) => f.test(t.key));
 
 /** "In the morning, no, sorry." "In the evening she takes a statin.": the next finding, not the right words. A correction puts one word in the place of another, and only after an amount does the sentence go on. */
 function wordForWord(was: string, now: string, language: string, goesOn: boolean): boolean {
@@ -572,6 +610,7 @@ export function takeBack(text: string, cue: Cue, earlier: string | null, languag
   if (cue.opens && isWeak(cue.kind) && ASKED.test(sentence)) return null;
   const cut = firstSentence(right);
   const [said, rest] = [right.slice(0, cut), right.slice(cut)];
+  if (cue.kind !== "erase" && cue.kind !== "restart" && otherEnd(sentence, said.trimStart())) return null;
   const day = (): Taken | null => {
     const now = redated(sentence, said, language, cue.kind);
     return now === null ? null : { ...back(/[.!?。！？]\s*$/u.test(now) ? now : now + stop), dated: true };
@@ -588,6 +627,8 @@ export function takeBack(text: string, cue: Cue, earlier: string | null, languag
   const stop = cue.opens ? "" : (/[.!?。！？]\s*$/u.exec(said)?.[0] ?? "");
   const placed = contrasted(sentence, said, language);
   if (placed !== null) return back(placed + stop);
+  const swapped = cue.kind === "bare" ? null : inItsPlace(sentence, said, language);
+  if (swapped !== null) return back(swapped + (cue.opens ? "" : stop));
   if (cue.opens) {
     const put = putInto(sentence, said, language, isWeak(cue.kind));
     if (put !== null) return back(put);
@@ -601,6 +642,6 @@ export function takeBack(text: string, cue: Cue, earlier: string | null, languag
   const start = from < 0 && cue.kind !== "bare" ? takesUp(left, right, language, cue.kind) : from;
   /* "Not the left, actually the right": that is what was meant, not a slip. */
   if (start < 0) return cue.kind === "bare" ? null : day();
-  if (NEGATED.test(left.slice(0, start))) return null;
+  if (negated(left.slice(0, start), language)) return null;
   return { text: left.slice(0, start).trim() ? left.slice(0, start) + right : upper(right) };
 }
