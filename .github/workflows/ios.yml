@@ -1,0 +1,34 @@
+name: ios-compile
+on:
+  push:
+    branches: [relaunch-ioscheck]
+permissions: { contents: read }
+jobs:
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 120
+    env: { APP_VARIANT: development, EXPO_PUBLIC_QA: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4, cache: pnpm }
+      - run: xcodebuild -version; ls /Applications | grep -i xcode; pod --version
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/fetch-shipped-files.mjs
+      - run: pnpm --filter @inborn/mobile exec expo prebuild -p ios --no-install
+      - run: pod install
+        working-directory: apps/mobile/ios
+      - name: compile for the simulator
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          ws=$(ls -d *.xcworkspace | head -1); scheme=${ws%.xcworkspace}
+          xcodebuild -list -workspace "$ws" | head -20
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO > "$RUNNER_TEMP/x.log" 2>&1 || { grep -E "error:|fatal error|Undefined symbol" "$RUNNER_TEMP/x.log" | sort | uniq -c | head -80; tail -40 "$RUNNER_TEMP/x.log"; exit 1; }
+          du -sh build/Build/Products/Release-iphonesimulator/*.app
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with: { name: ios-log, path: "${{ runner.temp }}/x.log", retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with: { name: ios-sim-app, path: "apps/mobile/ios/build/Build/Products/Release-iphonesimulator/*.app", retention-days: 3 }
