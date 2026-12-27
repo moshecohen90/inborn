@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   allowance,
   appendLines,
+  askOpening,
   askPlan,
   clock,
   closeUp,
@@ -16,6 +17,7 @@ import {
   pauseIn,
   carryOver,
   mergeItems,
+  opensWith,
   PAGE_MS,
   pageAt,
   paperItems,
@@ -602,6 +604,18 @@ describe("questions", () => {
       "Question: And at what time?\nAnswer in English.",
     ]);
     expect(askPlan("When do I come back?", [source], "en", { before: null })!.messages).toEqual(first.messages);
+  });
+
+  it("all open alike about one short recording, so its lines can be read before the first is asked", () => {
+    const opening = askOpening([source], "en")!;
+    const first = askPlan("When do I come back?", [source], "en")!;
+    const next = askPlan("And at what time?", [source], "en", { before: { question: "When do I come back?", reply: "On the 14th [7].", refs: first.refs } })!;
+    expect([first, next].map((p) => opensWith(p.messages, opening))).toEqual([true, true]);
+    expect(opening[1]!.content.endsWith(`[8] ${visit[7]!.text}\n\n`)).toBe(true);
+    expect(opensWith(askPlan("Wann?", [source], "de")!.messages, opening)).toBe(false);
+    expect(opensWith(askPlan("When?", [{ ...source, lines: visit.slice(1) }], "en")!.messages, opening)).toBe(false);
+    expect(askOpening([{ ...source, lines: talk(Array.from({ length: 300 }, (_, i) => `We talked about the garden in week ${i}.`)) }], "en")).toBeNull();
+    expect(askOpening([], "en")).toBeNull();
   });
 
   it("looks beside the last answer when a question names nothing itself", () => {

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { compactGrammar } from "../src/llm/grammar";
 import { cleanByCode, cleanLines, FORMS, formOf, lineKey, paragraphs, placeByName, placeDictation, placeSchema, plainTidy, readForm, titleFrom, type FormId, type RecordingForm, type TranscriptLine } from "../src/recordings";
-import { placeMessages, sectionOf } from "../src/recordings/filing";
+import { placeMessages, sectionOf, UNPLACED } from "../src/recordings/filing";
 import { headingOf, isGreeting, isOwnName } from "../src/recordings/headings";
 
 const lines = (...texts: string[]): TranscriptLine[] => texts.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4000, text }));
@@ -325,6 +325,11 @@ describe("sections named aloud", () => {
     ["zh", ["主訴。", "膝蓋痛。", "檢查。", "腫脹。", "計畫。", "休息。", "過去病時再補充一點。", "她對盤尼西林過敏。"]],
   ])("take an afterthought back to its own section in %s", (language, said) => {
     expect(under("visit", language, ...said)).toEqual([["subjective", 2], ["subjective", 8], ["objective", 4], ["plan", 6]]);
+  });
+  it("leave what follows an afterthought unplaced when nobody says where the dictation went on", () => {
+    const said = ["Subjective.", "Her knee hurts.", "Objective.", "It is swollen.", "Plan.", "She will rest.", "Going back to her history, she is allergic to penicillin.", "It gave her a rash.", "Return visit in four weeks."];
+    expect(under("visit", "en", ...said)).toEqual([["subjective", 2], ["subjective", 7], ["objective", 4], ["plan", 6], [UNPLACED, 8], [UNPLACED, 9]]);
+    expect(placeByName(formOf("visit")!, lines(...said), whole(lines(...said)), "en", true)).toBeNull();
   });
   it("are left to the model when the speaker named only one, or only seemed to", () => {
     expect(placed("visit", "en", "Her knee hurts.", "It is swollen.", "Plan: rest.")).toBeNull();

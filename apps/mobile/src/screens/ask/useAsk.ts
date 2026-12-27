@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocales } from "expo-localization";
-import { askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
+import { askOpening, askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, opensWith, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
 import { i18next } from "@inborn/i18n";
 import { getEngine, loadSession, wasStoppedByGuard } from "../../engine";
 import { useRecordings } from "../../recordings";
@@ -27,14 +27,15 @@ export interface Asked {
 
 const ANSWER_TOKENS = 400;
 
-/** Questions about one item or many, answered from their lines; "And how much was it?" goes on from the one before. Nothing is stored. */
-export function useAsk(service: RecordingsService, ids: readonly string[]) {
+/** Questions about one item or many, answered from their lines; "And how much was it?" goes on from the one before. Nothing is stored. `open`: a question may come any moment. */
+export function useAsk(service: RecordingsService, ids: readonly string[], open: boolean) {
   const { prefs } = useAppServices();
   const { state } = useRecordings();
   const [entries, setEntries] = useState<Asked[]>([]);
   const shown = useRef(entries);
   shown.current = entries;
   const run = useRef<AbortController | null>(null);
+  const reading = useRef<{ ac: AbortController; opening: Message[] | null } | null>(null);
   const next = useRef(0);
   const familySafe = prefs.contentSafety;
   useEffect(() => () => run.current?.abort(), []);
@@ -61,6 +62,23 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
     };
   }, [service, within, based, state?.recordings, state?.revision]);
 
+  /* Reading the lines is most of the wait for an answer, so it starts while the question is still being typed. Work already under way is not stopped for it. */
+  const idle = !state?.work;
+  useEffect(() => {
+    if (!open || !idle || !getEngine().engine.capabilities().readsAhead) return;
+    const ac = new AbortController();
+    const mine: { ac: AbortController; opening: Message[] | null } = { ac, opening: null };
+    reading.current = mine;
+    void service
+      .sources(ids)
+      .then(async (sources) => {
+        const opening = (mine.opening = askOpening(sources, i18next.language));
+        if (opening && !ac.signal.aborted) await generate(opening, ac.signal, () => undefined, 0);
+      })
+      .catch((e: unknown) => console.warn("[ask] reading ahead", e));
+    return () => ac.abort();
+  }, [service, within, open, idle]);
+
   const answer = useCallback(
     async (key: number, question: string, before: AskedBefore | null, signal: AbortSignal) => {
       const show = (change: Partial<Asked>) => !signal.aborted && setEntries((all) => all.map((e) => (e.key === key ? { ...e, ...change } : e)));
@@ -71,6 +89,8 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
       /* Named, not left to the model: it answered a Japanese question in Chinese and a German one in English. */
       const language = detectLanguage(question) ?? (before && detectLanguage(before.question)) ?? i18next.language;
       const plan = askPlan(question, sources, language, { before });
+      const read = reading.current;
+      if (read && !(plan && read.opening && opensWith(plan.messages, read.opening))) read.ac.abort();
       if (!plan) return show({ state: "none" });
       show({ basis: plan.refs });
       /* A crisis number or a hard phrase the papers themselves hold may be repeated; one the model made up may not. */
@@ -108,11 +128,11 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
 }
 
 /** The whole reply, or null when it was cut off. */
-async function generate(messages: Message[], signal: AbortSignal, onText: (soFar: string) => void): Promise<string | null> {
+async function generate(messages: Message[], signal: AbortSignal, onText: (soFar: string) => void, maxTokens = ANSWER_TOKENS): Promise<string | null> {
   const session = await loadSession();
   let text = "";
   let done = false;
-  for await (const d of getEngine().engine.generate(session, messages, { maxTokens: ANSWER_TOKENS, temperature: 0.2, repeatPenalty: 1, reasoning: false }, signal)) {
+  for await (const d of getEngine().engine.generate(session, messages, { maxTokens, temperature: 0.2, repeatPenalty: 1, reasoning: false }, signal)) {
     if (d.text) onText((text += d.text));
     if (d.done) done = true;
   }

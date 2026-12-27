@@ -1,9 +1,12 @@
 import { initLlama, type JinjaFormattedChatResult, type TokenData } from "llama.rn";
-import { ANSWER_CEILING, compactGrammar, continuationPrompt, pastPrefill, prefillText, sampling } from "@inborn/core";
+import { ANSWER_CEILING, compactGrammar, continuationPrompt, opensWith, pastPrefill, prefillText, sampling } from "@inborn/core";
 import type { Capabilities, Delta, GenOpts, LoadOptions, LocalLM, Message, ModelRef, Session, Stats } from "@inborn/core";
 import { stopUntilEnded } from "../lib/stopUntilEnded";
 
 type Ctx = Awaited<ReturnType<typeof initLlama>>;
+
+/** Stands where the rest of the last message will come; the template would trim the line breaks before it. */
+const REST = "<rest>";
 
 /** llama.rn adapter (iOS + Android GGUF). Streams through a small queue so the callback API becomes AsyncIterable. */
 export class LlamaRnLM implements LocalLM {
@@ -12,10 +15,12 @@ export class LlamaRnLM implements LocalLM {
   private session: Session | null = null;
   private last: Stats = { tokPerSec: 0, ttftMs: 0, ctxUsed: 0, memMB: 0 };
   private inflight: Promise<unknown> | null = null;
+  /** What was read ahead, for as long as the engine's memory still opens with it. */
+  private ahead: Message[] | null = null;
   devInfo: Record<string, unknown> = {};
 
   capabilities(): Capabilities {
-    return { tools: false, maxContext: this.session?.nCtx ?? 4096, continuation: true };
+    return { tools: false, maxContext: this.session?.nCtx ?? 4096, continuation: true, readsAhead: true };
   }
 
   async load(model: ModelRef, opts: LoadOptions): Promise<Session> {
@@ -46,11 +51,16 @@ export class LlamaRnLM implements LocalLM {
       this.ctx = null;
     }
     this.session = null;
+    this.ahead = null;
   }
 
   async *generate(session: Session, messages: Message[], opts: GenOpts, signal: AbortSignal): AsyncIterable<Delta> {
     const ctx = this.ctx;
     if (!ctx || session !== this.session) throw new Error("model not loaded");
+    const onlyRead = opts.maxTokens === 0;
+    if (this.ahead && opensWith(messages, this.ahead)) {
+      if (onlyRead) return;
+    } else this.ahead = null;
     const queue: Delta[] = [];
     let wake: (() => void) | null = null;
     let finished = false;
@@ -101,6 +111,9 @@ export class LlamaRnLM implements LocalLM {
         };
         stop = [...stop, ...(j.additional_stops ?? [])];
       } else input = { prompt: formatted.prompt + prefillText(cont.text) };
+    } else if (onlyRead) {
+      const { prompt } = await ctx.getFormattedChat([...wire.slice(0, -1), { ...wire.at(-1)!, content: wire.at(-1)!.content + REST }], undefined, { jinja: true, enable_thinking: enableThinking, reasoning_format: "auto", add_generation_prompt: true });
+      input = { prompt: prompt.slice(0, prompt.lastIndexOf(REST)) };
     }
     if (signal.aborted) return;
     const ended = stopUntilEnded(signal, () => void ctx.stopCompletion());
@@ -135,6 +148,11 @@ export class LlamaRnLM implements LocalLM {
         opts.schema ? undefined : onToken,
       )
       .then((res) => {
+        if (onlyRead) {
+          this.last = { ...this.last, tokPerSec: 0 };
+          if (!signal.aborted) this.ahead = messages;
+          return;
+        }
         emit(res.content, res.reasoning_content);
         this.devInfo.timings = res.timings;
         if (__DEV__) console.log("[llama.rn] timings", JSON.stringify(res.timings));

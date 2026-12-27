@@ -141,14 +141,15 @@ const inOrder = (form: Form, items: Said[]): Said[] => {
 
 /**
  * A dictation whose speaker named the sections: they sorted it themselves, and no model is asked. Null when they did
- * not, and with `sure` also when they went back to a section and never said where they went on.
+ * not. After going back to a section they may never say where they went on: with `sure` that is null as well, without
+ * it those sentences stay unplaced.
  */
 export function placeByName(form: Form, lines: readonly TranscriptLine[], clean: readonly CleanLine[], language: string | null, sure = false): FilledForm | null {
   const kept = speakable(lines, clean, language);
   const { under, names, rest, open, whole } = spokenSections(form, kept, language);
   if (!whole || (sure && open.size)) return null;
   const said = kept.filter((l) => !names.has(l.no));
-  return { title: titleFrom(said.map((l) => ({ no: l.no, text: rest.get(l.no) ?? l.text })), language), items: inOrder(form, said.map((l) => placedItem(l, under.get(l.no)!))) };
+  return { title: titleFrom(said.map((l) => ({ no: l.no, text: rest.get(l.no) ?? l.text })), language), items: inOrder(form, said.map((l) => placedItem(l, open.has(l.no) ? UNPLACED : under.get(l.no)!))) };
 }
 
 export interface FillOptions {

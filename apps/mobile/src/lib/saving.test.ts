@@ -9,23 +9,28 @@ it("closes only once the change is written", async () => {
   const closed = vi.fn();
   const said: boolean[] = [];
   let written!: () => void;
-  const done = saving((f) => said.push(f))(() => new Promise<void>((ok) => (written = ok)), closed);
+  const busy: boolean[] = [];
+  const done = saving((f) => said.push(f), (now) => busy.push(now))(() => new Promise<void>((ok) => (written = ok)), closed);
   await Promise.resolve();
   expect(closed).not.toHaveBeenCalled();
+  expect(busy).toEqual([true]);
   written();
   await done;
   expect(closed).toHaveBeenCalledTimes(1);
   expect(said).toEqual([false]);
+  expect(busy).toEqual([true, false]);
 });
 
 it("a change that was not written stays open, says so, and can be saved again", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   const closed = vi.fn();
   const said: boolean[] = [];
-  const save = saving((f) => said.push(f));
+  const busy: boolean[] = [];
+  const save = saving((f) => said.push(f), (now) => busy.push(now));
   await save(() => Promise.reject(new Error("disk full")), closed);
   expect(closed).not.toHaveBeenCalled();
   expect(said).toEqual([false, true]);
+  expect(busy).toEqual([true, false]);
   await save(async () => undefined, closed);
   expect(closed).toHaveBeenCalledTimes(1);
   expect(said).toEqual([false, true, false]);
