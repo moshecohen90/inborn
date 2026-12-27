@@ -39,7 +39,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
   const { t } = useTranslation();
   const { store } = useAppServices();
   const [stage, setStage] = useState<Stage>("menu");
-  const { failed, save, forget } = useSaving();
+  const { failed, busy, save, forget } = useSaving();
   const [reported, setReported] = useState<ChatMessage | null>(null);
   const { id, title } = row;
   const made = form ?? (isDictated(row) ? null : (written?.notes ?? null));
@@ -90,16 +90,16 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
             <SheetItem testID="item-rename" label={t("chats.rename")} onPress={() => setStage("rename")} />
             {form ? (
               <>
-                {writes && form.coveredMs > 0 ? <SheetItem testID="form-renew" label={t("item.menu.renewForm")} onPress={act(() => service.askForm(id, form.form))} /> : null}
+                {writes && form.coveredMs > 0 ? <SheetItem testID="form-renew" disabled={busy} label={t("item.menu.renewForm")} onPress={act(() => service.askForm(id, form.form))} /> : null}
                 <SheetItem testID="form-drop" label={t("item.menu.dropForm")} onPress={() => setStage("drop")} />
               </>
             ) : writes && !untold && !isDictated(row) && written?.lines.length ? (
-              <SheetItem testID="item-renew" label={t("item.menu.renew")} onPress={act(() => service.renewNotes(id))} />
+              <SheetItem testID="item-renew" disabled={busy} label={t("item.menu.renew")} onPress={act(() => service.renewNotes(id))} />
             ) : null}
             {paper || untold || row.origin === "sample" ? null : isDictated(row) ? (
-              <SheetItem testID="item-conversation" label={t("item.menu.conversation")} onPress={act(() => onRetake("mic"))} />
+              <SheetItem testID="item-conversation" disabled={busy} label={t("item.menu.conversation")} onPress={act(() => onRetake("mic"))} />
             ) : (
-              <SheetItem testID="item-dictation" label={t("item.menu.dictation")} onPress={act(() => onRetake("dictation"))} />
+              <SheetItem testID="item-dictation" disabled={busy} label={t("item.menu.dictation")} onPress={act(() => onRetake("dictation"))} />
             )}
             {row.audio ? <SheetItem testID="item-language" label={t("item.menu.language")} onPress={() => setStage("language")} /> : null}
             {made?.modelId ? <SheetItem testID="item-report" label={t("item.menu.report")} onPress={report} /> : null}
@@ -123,14 +123,14 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
         {stage === "drop" && form ? (
           <View style={styles.body}>
             {say(t("item.dropForm.body"))}
-            <Button testID="form-drop-go" variant="danger" title={t("chats.delete")} onPress={act(() => service.dropForm(id, form.form))} />
+            <Button testID="form-drop-go" variant="danger" disabled={busy} title={t("chats.delete")} onPress={act(() => service.dropForm(id, form.form))} />
             <Button variant="link" title={t("chats.cancel")} onPress={close} />
           </View>
         ) : null}
         {stage === "delete" ? (
           <View style={styles.body}>
             {say(t(paper ? "item.delete.bodyPaper" : "item.delete.body"))}
-            <Button testID="item-delete-go" variant="danger" title={t("chats.delete")} onPress={act(() => service.remove(id))} />
+            <Button testID="item-delete-go" variant="danger" disabled={busy} title={t("chats.delete")} onPress={act(() => service.remove(id))} />
             <Button variant="link" title={t("chats.cancel")} onPress={close} />
           </View>
         ) : null}
