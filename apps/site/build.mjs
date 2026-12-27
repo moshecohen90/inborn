@@ -98,8 +98,7 @@ export const FACTS = {
   APP_SIZE: "130 MB",
   WRITER_MEMORY: "6 GB",
   SIZE_WRITER: formatModelBytes(bytesOf("writer")),
-  SIZE_EARS_EU: formatModelBytes(bytesOf("speech-parakeet")),
-  SIZE_EARS_ASIA: formatModelBytes(bytesOf("speech-whisper-small")),
+  SIZE_EARS: formatModelBytes(bytesOf("speech-cohere")),
 };
 
 /** `live` turns on when the public listing resolves: it puts the store's badge on every page and drops the "not yet" line. */
@@ -403,7 +402,7 @@ export const legalRoutes = ["/privacy", "/terms", "/licenses", "/accessibility"]
 const legalLabel = (l, route) => t(l, `ui.legal.${route.slice(1)}`);
 
 /** Every `{{TOKEN}}` the generator fills. Anything else left in a page is an unfilled placeholder and a bug. */
-export const TOKENS = ["PRICE", "SIZE_APP", "SIZE_WRITER", "SIZE_EARS_EU", "SIZE_EARS_ASIA", "WRITER_PHONES", "DATE", "BADGES", "IPHONE_LINE", "EXAMPLE", "QR", "LANGUAGE_ROWS", "COMPUTER"];
+export const TOKENS = ["PRICE", "SIZE_APP", "SIZE_WRITER", "SIZE_EARS", "WRITER_PHONES", "DATE", "BADGES", "IPHONE_LINE", "EXAMPLE", "QR", "LANGUAGE_ROWS", "COMPUTER"];
 
 /** Two locales read a dollar price with a comma; the amount and the currency stay the ones the store charges in the US. */
 /** The same file size as each language writes it: a decimal comma where the language has one, octets in French, never split over two lines. */
@@ -434,8 +433,7 @@ function quote(l, s) {
     PRICE: price(l),
     SIZE_APP: t(l, "fact.size-app").replace("{{APP_SIZE}}", size(l, FACTS.APP_SIZE)),
     SIZE_WRITER: size(l, FACTS.SIZE_WRITER),
-    SIZE_EARS_EU: size(l, FACTS.SIZE_EARS_EU),
-    SIZE_EARS_ASIA: size(l, FACTS.SIZE_EARS_ASIA),
+    SIZE_EARS: size(l, FACTS.SIZE_EARS),
     WRITER_PHONES: t(l, "fact.writer-phones").replace("{{WRITER_MEMORY}}", size(l, FACTS.WRITER_MEMORY)),
   };
   return s.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => facts[k] ?? m);

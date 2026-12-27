@@ -10,10 +10,10 @@ const look = async (name: string, body: string | Uint8Array): Promise<string> =>
 };
 
 const talk: RecordingExportInput = {
-  recording: { title: 'Hart <v> "Nowak"', createdAt: Date.UTC(2026, 11, 24, 9), durationMs: 60_000, origin: "mic" },
-  notes: { summary: "They want to settle.", items: [] },
+  recording: { title: 'Hart <v> "Nowak"', createdAt: Date.UTC(2026, 11, 24, 9), durationMs: 60_000, origin: "mic", language: "en" },
+  notes: { items: [{ id: "1", kind: "task", text: "Ask for the settlement offer.", lines: [1] }] },
   lines: [{ no: 1, startMs: 0, endMs: 4000, text: "She wants to settle." }],
-  words: { summary: "In short", tasks: "To do", decisions: "Decided", dates: "Dates", points: "Worth knowing", transcript: "What was said", aiNotice: "Written by AI.", page: (n) => `p. ${n}` },
+  words: { tasks: "To do", decisions: "Decided", dates: "Dates", points: "Worth knowing", transcript: "What was said", aiNotice: "Written by AI.", page: (n) => `p. ${n}` },
 };
 const dictation: RecordingExportInput = { ...talk, recording: { ...talk.recording, origin: "dictation" }, notes: null };
 const read = (o: RecordingExportInput, format: RecordingFormat) => {
