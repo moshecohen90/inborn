@@ -16,12 +16,14 @@ import { useContentMaxWidth } from "../../lib/useLayout";
 import { openPaywall, useEntitlement } from "../../licence";
 import { foldersOf } from "../../recordings/folders";
 import type { RecordingsService, RecordingsState, Written } from "../../recordings/service";
+import { listenerFor } from "../../recordings/speechModels";
 import { useItem } from "../../recordings/useItem";
 import { useListener } from "../../recordings/useListener";
 import { usePlayer } from "../../recordings/usePlayer";
 import { useWriter } from "../../recordings/useWriter";
 import { useAppServices } from "../../services/AppServices";
 import { useType } from "../../services/type";
+import { useVault } from "../../vault/hooks";
 import { AskSheet } from "../ask/AskSheet";
 import { pageMeta, placeIn } from "../home/meta";
 import { PaperSheet } from "../home/PaperSheet";
@@ -91,6 +93,8 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   const itemTier = service.tierOf(id);
   const writer = useWriter();
   const listener = useListener(own ? row.language : null);
+  const { vault } = useVault();
+  const hasListener = !!row.language && !!vault.locate(listenerFor(row.language));
   const player = usePlayer(row.audio ? service.path(row.audio) : null, row.durationMs);
   const { prefs, updatePrefs } = useAppServices();
   /* Until one is chosen the newest document is shown. A search result is a sentence: it is shown in the text, not in a document made of it. */
@@ -174,7 +178,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       <DownloadCard testID="speech-card" view={listener} title={t("item.speech.title")} offer={t("item.speech.offer")} arriving={t("item.speech.arriving")} failed={t("item.speech.failed")} safe={t("item.writer.safe")} onGet={() => void service.wantsBetter(id)} />
     ) : null;
   const better =
-    state.better === id && !listener && row.stage === "ready" && row.audio && row.correctedAt === undefined ? (
+    state.better === id && !fixed && hasListener && row.stage === "ready" && row.audio && row.correctedAt === undefined ? (
       <Card testID="speech-again" title={t("item.speech.title")} lines={[t("item.speech.here"), t("item.rewrite.body")]}>
         <Button testID="speech-again-go" title={t("item.speech.again")} onPress={() => void service.rewrite(id, row.language).catch((e: unknown) => console.warn("[item]", e))} />
       </Card>
