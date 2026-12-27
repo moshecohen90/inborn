@@ -441,6 +441,18 @@ describe("questions", () => {
     expect(a.sources.map((l) => l.no)).toEqual([7, 6]);
   });
 
+  it("names the language of the answer last, where the model still remembers it", () => {
+    const last = (language: string | null) => askPlan("Wann komme ich wieder?", [source], language)!.messages[1]!.content.split("\n").pop();
+    expect(last("de")).toBe("Answer in German.");
+    expect(last("pt-BR")).toBe("Answer in Portuguese.");
+    expect(last("zh-Hant")).toBe("Answer in Chinese (Traditional).");
+    expect(last(null)).toBe("Question: Wann komme ich wieder?");
+  });
+
+  it("tells the model that what the lines leave out is not known", () => {
+    expect(askPlan("Were there witnesses?", [source], "en")!.messages[0]!.content).toContain("never say that it did not happen");
+  });
+
   it("reads two lines cited in one bracket", () => {
     const plan = askPlan("When do we meet, and what comes first?", [source], "en")!;
     const a = readAnswer("You meet on Thursday the 14th at 9:30 after a blood test [6, 7].", plan.refs);

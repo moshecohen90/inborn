@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocales } from "expo-localization";
-import { askPlan, crisisNumbersIn, detectCrisis, helpResources, readAnswer, screenText, withoutCrisisNumbers, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
+import { askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, readAnswer, screenText, withoutCrisisNumbers, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
+import { i18next } from "@inborn/i18n";
 import { getEngine, loadSession, wasStoppedByGuard } from "../../engine";
 import { useRecordings } from "../../recordings";
 import type { RecordingsService } from "../../recordings/service";
@@ -63,12 +64,14 @@ export function useAsk(service: RecordingsService, ids: readonly string[]) {
       const care = detectCrisis(question) ? helpResources(region) : null;
       if (care) show({ care });
       const sources = await service.sources(ids);
-      const plan = askPlan(question, sources, null);
+      /* Named, not left to the model: it answered a Japanese question in Chinese and a German one in English. */
+      const language = detectLanguage(question) ?? i18next.language;
+      const plan = askPlan(question, sources, language);
       if (!plan) return show({ state: "none" });
       show({ basis: plan.refs });
       /* A crisis number or a hard phrase the papers themselves hold may be repeated; one the model made up may not. */
       const known = [question, ...plan.refs.map((l) => l.text)].join("\n");
-      const clean = (reply: string, streaming: boolean) => withoutCrisisNumbers(readAnswer(reply, plan.refs).text, { streaming, question: known, region });
+      const clean = (reply: string, streaming: boolean) => service.asPrinted(withoutCrisisNumbers(readAnswer(reply, plan.refs).text, { streaming, question: known, region }), language);
       const reply = await generate(plan.messages, signal, (text) => show({ text: clean(text, true) }));
       if (reply === null) return show({ state: "failed" });
       const { text, sources: lines } = readAnswer(reply, plan.refs);
