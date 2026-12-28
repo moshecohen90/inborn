@@ -101,7 +101,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
   let mic: RecorderState = IDLE;
   let listen: Parameters<RecordingsDeps["onMic"]>[0] | null = null;
   const log: string[] = [];
-  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, peaks: async (): Promise<void> => undefined, says: null as string[] | null, speaks: "en", asked: [] as string[], answer: async (_s: AbortSignal, _keys?: string[]): Promise<string> => TITLE };
+  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, peaks: async (): Promise<void> => undefined, says: null as string[] | null, speaks: "en", asked: [] as string[], answer: async (_s: AbortSignal, _keys?: string[]): Promise<string> => sorts(_s, _keys) };
   const deps: RecordingsDeps = {
     store,
     mic: {
@@ -251,10 +251,10 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
   };
 }
 
-const TITLE = JSON.stringify({ title: "Boiler visit" });
 /** The writer's replies in turn: a kind for each line it is asked about, or a title. */
 const kinds = (named: Record<number, string>, title = "Two things") => async (_s: AbortSignal, keys: string[] = []) =>
   JSON.stringify(keys[0] === "title" ? { title } : Object.fromEntries(keys.map((k) => [k, named[Number.parseInt(k, 10)] ?? "talk"])));
+const sorts = kinds({}, "Boiler visit");
 
 describe("RecordingsService", () => {
   it("records, writes while the microphone is open, then notes, then keeps only the small file", async () => {
@@ -376,7 +376,7 @@ describe("RecordingsService", () => {
     await vi.waitFor(() => expect(p.service.getState().work).toBeNull());
     expect(stopped).toBe(true);
     p.world.busy = false;
-    p.world.answer = async () => TITLE;
+    p.world.answer = sorts;
     p.service.poke();
     await p.quiet();
     expect(p.store.written.has(id)).toBe(true);
@@ -792,7 +792,7 @@ describe("RecordingsService", () => {
     const p = phone();
     await p.up();
     const answer = kinds({ 1: "to_do", 2: "to_do" });
-    p.world.says = ["Somebody has to call the plumber about the boiler.", "The invoice of the painter has to be paid."];
+    p.world.says = ["Somebody has to call the plumber about the boiler.", "The invoice of the painter, 400 euros, has to be paid."];
     p.world.answer = answer;
     p.disk.set("content://a", 40_000);
     const id = await p.opened("content://a", "a.mp3");
@@ -811,6 +811,7 @@ describe("RecordingsService", () => {
     await vi.waitFor(async () => expect((await p.service.read(id)).notes!.items[0]!.id).not.toBe(first!.id));
     const { items } = (await p.service.read(id)).notes!;
     expect(items).toMatchObject([{ text: "Somebody has to call the plumber about the boiler.", done: true }]);
+    expect((await p.service.read(id)).leftOut).toEqual([]);
   });
 
   it("shows a line put right while the notes are written in the notes, and asks nothing twice", async () => {
@@ -876,7 +877,7 @@ describe("RecordingsService", () => {
     await p.up();
     p.disk.set("content://a", 20_000);
     p.world.says = ["Um, the tenant pays pays 900, no, sorry, 950 a month."];
-    p.world.answer = async () => TITLE;
+    p.world.answer = sorts;
     const id = await p.opened("content://a", "a.mp3");
     await p.quiet();
     expect(p.store.written.has(id)).toBe(true);
@@ -1088,7 +1089,7 @@ describe("RecordingsService", () => {
     p.world.answer = async () => PLACED;
     const id = await dictate(p, SAID, "attendance");
     expect(p.store.filled[0]?.coveredMs).toBeGreaterThan(0);
-    p.world.answer = async () => TITLE;
+    p.world.answer = sorts;
     await p.service.retake(id, "mic");
     await p.quiet();
     expect([p.store.filled, p.store.written.has(id), p.service.getState().recordings[0]!.formDue]).toEqual([[], true, null]);

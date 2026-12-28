@@ -1,6 +1,6 @@
 import type { Message } from "../llm/types";
 import { setsDeadline } from "./dates";
-import { itemsFrom, planNotes, readJson, titleOf, type NotesPart, type WriteNotesOptions, type WrittenNotes } from "./notes";
+import { itemsFrom, linesAfter, planNotes, readJson, titleOf, type NotesPart, type WriteNotesOptions, type WrittenNotes } from "./notes";
 import { paperText, SALUTATION } from "./paper";
 import { CJK } from "./transcript";
 import type { NoteItem, NoteKind, TranscriptLine } from "./types";
@@ -85,10 +85,11 @@ export function sortSchema(units: readonly Unit[], asked: number): Record<string
 /** Every sentence that is not letterhead, closing or heading becomes a note; null when stopped or when a reply cannot be read. */
 export async function writePaperNotes(lines: readonly TranscriptLine[], o: Pick<WriteNotesOptions, "complete" | "language" | "done" | "onPart" | "signal">): Promise<WrittenNotes | null> {
   if (!lines.length) return null;
-  const { parts } = planNotes(lines, PART_TOKENS);
   const silent = silentUnits(lines);
-  const read: NotesPart[] = [...(o.done ?? [])].slice(0, parts.length);
-  for (const part of parts.slice(read.length)) {
+  const read: NotesPart[] = [...(o.done ?? [])];
+  const { parts } = planNotes(linesAfter(lines, read), PART_TOKENS);
+  const steps = read.length + parts.length;
+  for (const part of parts) {
     if (o.signal?.aborted) return null;
     const units = paperUnits(part);
     const asked = units.filter((u) => !silent.has(u.no));
@@ -104,8 +105,8 @@ export async function writePaperNotes(lines: readonly TranscriptLine[], o: Pick<
       ];
       for (const u of asked) items.push({ kind: kinds.find(([, nos]) => u.lines.some((no) => nos.has(no)))?.[0] ?? (setsDeadline(u.text, o.language) ? "date" : "point"), text: "", lines: u.lines });
     }
-    read.push({ items });
-    await o.onPart?.(read, parts.length);
+    read.push({ items, upTo: part[part.length - 1]!.no });
+    await o.onPart?.(read, steps);
   }
   return { title: paperTitle(lines), items: read.flatMap((p) => p.items) };
 }

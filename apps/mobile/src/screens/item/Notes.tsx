@@ -1,7 +1,7 @@
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewProps } from "react-native";
 import { useTranslation } from "react-i18next";
-import { isPaper, leftOut, PAGE_MS, type NoteItem, type NoteKind, type Recording, type TranscriptLine } from "@inborn/core";
+import { isPaper, PAGE_MS, type NoteItem, type NoteKind, type Recording, type TranscriptLine } from "@inborn/core";
 import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
 import { SheetItem } from "../../components/chat/Sheet";
 import { NotSaved } from "../../components/shell/NotSaved";
@@ -46,6 +46,7 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
   const { t } = useTranslation();
   const paper = isPaper(row);
   const [unfolded, setUnfolded] = useState(false);
+  const [allPoints, setAllPoints] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const [allLeft, setAllLeft] = useState(false);
   const { failed, save, forget } = useSaving();
@@ -53,11 +54,12 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
     setChosen(null);
     forget();
   };
-  const { notes, draft, lines } = written;
-  const items: Shown[] = useMemo(() => notes?.items ?? (draft?.parts ?? []).flatMap((p) => p.items), [notes, draft]);
+  const { notes, draft, lines, asides, leftOut: left } = written;
+  const items: Shown[] = useMemo(() => {
+    if (!notes) return (draft?.parts ?? []).flatMap((p) => p.items);
+    return allPoints ? [...notes.items, ...asides].sort((a, b) => a.lines[0]! - b.lines[0]!) : notes.items;
+  }, [notes, draft, asides, allPoints]);
   const byNo = useMemo(() => new Map(lines.map((l) => [l.no, l])), [lines]);
-  /* A paper is read on its page; a talk is not heard again, so a passed-over dose or date must show by itself. */
-  const left = useMemo(() => (paper || !notes ? [] : leftOut(lines, notes)), [paper, notes, lines]);
   const onePage = paper && row.durationMs <= PAGE_MS;
   return (
     <ScrollView testID="item-notes" keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={100} contentContainerStyle={[styles.page, { maxWidth }]}>
@@ -96,6 +98,7 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
                   />
                 ))
               : null}
+            {kind === "point" && open && !allPoints && asides.length ? <More testID="more-points" count={asides.length} onPress={() => setAllPoints(true)} /> : null}
           </View>
         );
       })}
@@ -106,9 +109,7 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
             <PlayedQuote key={l.no} line={l} place={placeIn(t, row, l.startMs)} player={player} onLine={onLine} />
           ))}
           {!allLeft && left.length > LEFT_OUT_SHOWN ? (
-            <Pressable testID="left-out-more" accessibilityRole="button" onPress={() => setAllLeft(true)} style={styles.fold}>
-              <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("item.section.more", { count: left.length - LEFT_OUT_SHOWN })}</Text>
-            </Pressable>
+            <More testID="left-out-more" count={left.length - LEFT_OUT_SHOWN} onPress={() => setAllLeft(true)} />
           ) : null}
         </View>
       ) : null}
@@ -119,6 +120,17 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
         <NotSaved shown={failed} />
       </Sheet>
     </ScrollView>
+  );
+}
+
+function More({ testID, count, onPress }: { testID: string; count: number; onPress: () => void }) {
+  const theme = useTheme();
+  const type = useType();
+  const { t } = useTranslation();
+  return (
+    <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={styles.fold}>
+      <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("item.section.more", { count })}</Text>
+    </Pressable>
   );
 }
 
