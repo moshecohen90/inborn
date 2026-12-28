@@ -92,7 +92,7 @@ function card(theme) {
 }
 
 /* The words of a capture, as the reader in words.swift found them. */
-const flat = (s) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[\s.,:;·•'’"“”„()\-–—‑，。、：；！？!?]/g, "");
+const flat = (s) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[$\s.,:;·•'’"“”„()\-–—‑，。、：；！？!?]/g, "");
 function find(name, text, nth = 0) {
   const want = flat(text);
   const hit = shots[name].lines.filter((l) => flat(l.t).includes(want)).at(nth);
@@ -157,6 +157,8 @@ const above = (name, text, air = 40) => {
   const before = Math.max(0, ...shots[name].lines.filter((q) => q.b[1] + q.b[3] <= y + 4 && q !== l).map((q) => q.b[1] + q.b[3]));
   return Math.max(y - air, before + 8);
 };
+/** Where to cut a picture under a line that has to stay whole. */
+const below = (name, text, air = 40) => { const l = find(name, text); return l ? l.b[1] + l.b[3] + air : shots[name].h; };
 const clean = (name, y, dir = 1) => { // the nearest row of pixels with no word on it
   const s = shots[name];
   let q = y;

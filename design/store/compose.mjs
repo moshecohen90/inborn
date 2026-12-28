@@ -81,7 +81,7 @@ for (const name of ONLY) {
     const app = json(join(ROOT, "packages/i18n/locales", `${locale}.json`));
     const shots = captures(set.src, locale);
     if (!shots) { warnings.push(`${locale}/${name}: no captures in ${relative(ROOT, join(RAW, set.src, locale))}`); continue; }
-    const words = { form: app["form.attendance"], nothing: app["home.sentNothing"], check: app["item.form.check"], asked: app["record.consent.title"], agreed: app["record.consent.go"], air: app["home.airplane"], ...places[locale] };
+    const words = { form: app["form.attendance"], nothing: app["home.sentNothing"], check: app["item.form.check"], asked: app["record.consent.title"], agreed: app["record.consent.go"], cancel: app["chats.cancel"], air: app["home.airplane"], ...places[locale] };
     const client = listing.screenshots.find((c) => c.id === "folders").hand.at(-1);
     const css = styles(locale);
     /* One headline size for the whole set: the largest at which the widest line of all the cards still fits. */

@@ -58,7 +58,8 @@ const CARDS = {
     const c = card("mint");
     const t = c.title();
     const q = c.hand(copy.hand[0], { x: M + 6, y: t.b + 62, w: W - 2 * M - 10, h: H * 0.17, max: 150, turn: -2.5 });
-    const top = above("ask", copy.words.answer, 50);
+    const said = [copy.words.answer].flat(); // the same question can be answered in other words on the tablet
+    const top = above("ask", said.find((q) => shots.ask.lines.some((l) => flat(l.t).includes(flat(q)))) ?? said[0], 50);
     const lines = rows("ask", copy.words.quote, top, true); // the page behind the answer can hold the same words, and so can the answer
     const last = lines.at(-1) ?? [0, 1900, 900, 40];
     const a = c.screen("ask", { from: top, to: last[1] + last[3] + 34, y: q.b + 70, radius: 40, ...BOX });
@@ -105,7 +106,7 @@ const CARDS = {
     const c = card("pad");
     const t = c.title();
     const asked = find("consent", copy.words.asked)?.b[1] ?? 1090;
-    const s = c.screen("consent", tablet ? { from: asked - 48, to: asked + 420, y: H * 0.69, radius: 40, ...BOX } : { from: above("consent", copy.words.asked, 50), to: 2290, y: H * 0.665, radius: 40 });
+    const s = c.screen("consent", tablet ? { from: asked - 36, to: below("consent", copy.words.cancel, 46), y: H * 0.69, radius: 40, ...BOX } : { from: above("consent", copy.words.asked, 50), to: 2290, y: H * 0.665, radius: 40 });
     const y = t.b + 60;
     const h = s.y - y - 70;
     const say = (text, x, top, w, high, tail, turn) => { bubble(c, x, top, w, high, tail); c.hand(text, { x: x + 44, y: top + 34, w: w - 88, h: high - 68, max: 190, turn, align: "center", color: "var(--ink)" }); };
@@ -144,7 +145,8 @@ CARDS.feature = () => {
   let size = 40;
   while (size < 76 && c.place(t).w < 536) t.style.fontSize = `${(size += 1)}px`;
   const b = c.place(t);
-  const from = above("dictation", copy.client, 56);
+  const named = rows("dictation", copy.client)[0]?.[1] ?? 700; // the title may break in the middle of the name
+  const from = clean("dictation", named - 14, -1) - 22;
   const s = c.screen("dictation", { from, to: from + 1300, x: 640, y: 74, w: 610, radius: 32, corners: "top" });
   /* The name stands in the title too; the folder's line is the short one. */
   const folder = shots.dictation.lines.filter((l) => flat(l.t).includes(flat(copy.client))).sort((a, b) => a.t.length - b.t.length)[0];
