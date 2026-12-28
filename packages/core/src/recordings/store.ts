@@ -117,7 +117,6 @@ export interface RecordingStore {
   putItems(id: string, items: readonly NoteItem[]): Promise<void>;
   /** The notes stay readable until the new ones take their place. */
   renewNotes(id: string): Promise<void>;
-  /** Parts written from lines that have changed since. */
   draft(id: string): Promise<NotesDraft | null>;
   putDraft(id: string, draft: NotesDraft): Promise<void>;
   forms(id: string): Promise<RecordingForm[]>;

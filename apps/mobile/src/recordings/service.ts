@@ -10,6 +10,7 @@ import {
   isPaper,
   isThick, isUntold,
   learnable,
+  leftOut,
   monthOf,
   newId,
   PAGE_MS,
@@ -134,6 +135,10 @@ export interface Sheet {
 export interface Written {
   lines: TranscriptLine[];
   notes: RecordingNotes | null;
+  /** Of a long talk, the lesser facts. */
+  asides: NoteItem[];
+  /** Of a talk, the lines with a number that is in no note. */
+  leftOut: TranscriptLine[];
   /** Notes so far, while they are being written. */
   draft: NotesDraft | null;
   forms: RecordingForm[];
@@ -629,8 +634,11 @@ export class RecordingsService {
     const said = <I extends NoteItem | NotesPart["items"][number]>(items: readonly I[]): I[] => (r && isPaper(r) ? paperItems : talkItems)(items, lines);
     return {
       lines,
-      notes: notes && { ...notes, items: said(notes.items.filter((i) => !i.gone)) },
-      draft: draft && { ...draft, parts: draft.parts.map((p) => ({ ...p, items: said(p.items) })) },
+      notes: notes && { ...notes, items: said(notes.items.filter((i) => !i.gone && !i.aside)) },
+      asides: said((notes?.items ?? []).filter((i) => i.aside && !i.gone)),
+      /* A paper is read on its page; a talk is not heard again, so a passed-over dose or date must show by itself. */
+      leftOut: notes && r && !isPaper(r) ? leftOut(lines, notes) : [],
+      draft: draft && { ...draft, parts: draft.parts.map((p) => ({ ...p, items: said(p.items.filter((i) => !i.aside)) })) },
       forms: forms.map((f) => readForm(f, lines, r?.language ?? null)),
       papers,
     };

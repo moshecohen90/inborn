@@ -217,6 +217,7 @@ describe("notes", () => {
   it("asks for every line by its own words, so the model can skip, move and invent none", async () => {
     const asked: string[][] = [];
     await writeNotes(visit, { language: "en", complete: async (_m, schema) => (asked.push(schema.required as string[]), "{}") });
+    expect(asked).toHaveLength(1);
     expect(asked[0]).toHaveLength(visit.length);
     expect(asked[0]![4]).toMatch(/^5 Yes/);
   });
@@ -229,11 +230,36 @@ describe("notes", () => {
     ]);
   });
 
-  it("keep short statements apart when nobody asked anything", async () => {
+  it("keep every errand in a box of its own, however short it is said", async () => {
     const lines = talk(["Take paracetamol.", "Drink water.", "No penicillin.", "Rest today."]);
-    const notes = await sorted(lines, ["to_do", "to_do", "fact", "to_do"]);
-    expect(notes.flatMap((n) => n[2])).toEqual([1, 2, 3, 4]);
-    expect(notes.find((n) => n[2].includes(3))).not.toEqual(notes[0]);
+    expect((await sorted(lines, ["to_do", "to_do", "fact", "to_do"])).filter((n) => n[0] === "task").map((n) => n[1])).toEqual(["Take paracetamol.", "Drink water. No penicillin.", "Rest today."]);
+    const asked = talk(["Anything else before we close?", "Send the contract.", "Call Weber.", "Stop the aspirin."]);
+    expect(await sorted(asked, ["talk", "to_do", "to_do", "to_do"])).toEqual([
+      ["task", "Anything else before we close? Send the contract.", [1, 2]],
+      ["task", "Call Weber.", [3]],
+      ["task", "Stop the aspirin.", [4]],
+    ]);
+    const later = talk(["I will send the signed lease to her lawyer.", "By Friday."]);
+    expect(await sorted(later, ["to_do", "to_do"])).toEqual([["task", "I will send the signed lease to her lawyer. By Friday.", [1, 2]]]);
+  });
+
+  it("never show a question as an errand without the answer it got", async () => {
+    const lines = talk(["Should I keep taking the aspirin every morning?", "No.", "Shall we say the 9th at five?", "The 9th is taken by another patient, the 10th at five would work for us.", "Fine."]);
+    expect(await sorted(lines, ["to_do", "talk", "date", "fact", "talk"])).toEqual([
+      ["task", "Should I keep taking the aspirin every morning? No.", [1, 2]],
+      ["date", "Shall we say the 9th at five? The 9th is taken by another patient, the 10th at five would work for us.", [3, 4]],
+    ]);
+    const edge = talk([...Array.from({ length: 15 }, (_, i) => `The witness described room number ${i + 1} of the house.`), "Should I keep taking the aspirin every morning?", "No."]);
+    expect(await sorted(edge, [...Array(15).fill("talk"), "to_do", "talk"] as string[])).toEqual([["task", "Should I keep taking the aspirin every morning? No.", [16, 17]]]);
+  });
+
+  it("know a question where speech recognition left its mark out, and a statement that only sounds like one", async () => {
+    const facts = async (language: string, texts: string[]) => (await sorted(talk(texts), texts.map(() => "fact"), language)).map((n) => n[1]);
+    expect(await facts("zh", ["你對青黴素有沒有過敏的反應嗎。", "病人對青黴素過敏，去年住過院。"])).toEqual(["病人對青黴素過敏，去年住過院。"]);
+    expect(await facts("ko", ["페니실린에 알레르기가 있으십니까.", "지난달에 병원에 다녀오셨나요", "계약서를 다시 보내 드릴까요.", "그 약은 언제부터 드시는가요."])).toEqual([]);
+    const said = ["어제 저녁부터 아이가 열이 나요.", "환자는 이번 달에 병원에 안가요.", "보증금을 아직 못 받았으니까."];
+    expect(await facts("ko", said)).toEqual(said);
+    expect(await facts("ja", ["ペニシリンのアレルギーはありますか。", "熱は昨日の夜からありましたが。"])).toEqual(["熱は昨日の夜からありましたが。"]);
   });
 
   it("make nothing of a question, unless it sets a day or asks for something", async () => {
@@ -256,13 +282,21 @@ describe("notes", () => {
     expect(await sorted(lines, kinds)).toEqual([["decision", "Who pays the court fee for the appeal? The tenant.", [16, 17]]]);
   });
 
-  it("keep every to-do of a long talk, and of its facts the weightier ones", async () => {
-    const lines = talk(Array.from({ length: 16 * 12 }, (_, i) => (i % 16 === 3 ? `The repair of the roof came to ${400 + i} euros in all.` : i % 16 === 7 ? `I will write to the owner about window ${i} this week.` : "We walked around the garden and looked at the old wall.")));
-    const notes = await sorted(lines, lines.map((_, i) => (i % 16 === 7 ? "to_do" : "fact")));
-    expect(notes.filter((n) => n[0] === "task")).toHaveLength(12);
-    const facts = notes.filter((n) => n[0] === "point");
-    expect(facts.length).toBeLessThan(30);
-    expect(facts.filter((n) => /euros/.test(n[1]))).toHaveLength(12);
+  it("keep every to-do and every number of a long talk, and let its lesser facts step back without losing one", async () => {
+    const lines = talk(
+      Array.from({ length: 16 * 12 }, (_, i) =>
+        i % 16 === 3 ? `The repair of the roof came to ${400 + i} euros in all.` : i % 16 === 4 ? "She takes five milligrams of it." : i % 16 === 5 ? `Window ${i} cost 90 euros.` : i % 16 === 7 ? `I will write to the owner about window ${i} this week.` : i === 90 ? "She is allergic to penicillin and nuts." : "We walked around the garden and looked at the old wall.",
+      ),
+    );
+    const kinds = lines.map((_, i) => (i % 16 === 7 ? "to_do" : "fact"));
+    const notes = await writeNotes(lines, { language: "en", complete: async (_m, schema) => JSON.stringify(Object.fromEntries(Object.keys(schema.properties as object).map((k) => [k, kinds[Number.parseInt(k, 10) - 1] ?? ""]))) });
+    const shown = talkItems(notes!.items.filter((i) => !i.aside), lines);
+    expect(shown.filter((n) => n.kind === "task")).toHaveLength(12);
+    const facts = shown.filter((n) => n.kind === "point").map((n) => n.lines[0]! % 16);
+    expect(facts.filter((at) => at >= 4 && at <= 6)).toEqual(Array(12).fill([4, 5, 6]).flat());
+    expect(facts.length).toBeLessThan(12 * 4);
+    expect(talkItems(notes!.items.filter((i) => i.aside), lines).map((n) => n.text)).toContain("She is allergic to penicillin and nuts.");
+    expect(notes!.items.flatMap((i) => i.lines)).toEqual(lines.map((l) => l.no));
   });
 
   it("say what their lines say now, after one was put right", () => {
@@ -287,31 +321,48 @@ describe("notes", () => {
     const item = (id: string, lines: number[], more = {}) => ({ id, kind: "task" as const, text: "", lines, ...more });
     const old = [item("1", [4, 5], { done: true }), item("2", [9], { gone: true }), item("3", [12])];
     const fresh = [item("a", [5]), item("b", [8, 9]), item("c", [12]), item("d", [70])];
-    expect(carryOver(old, fresh)).toEqual([{ ...fresh[0], done: true }, fresh[2], fresh[3], old[1]]);
+    expect(carryOver(old, fresh)).toEqual([{ ...fresh[0], done: true }, { ...fresh[1], lines: [8] }, fresh[2], fresh[3], old[1]]);
+    expect(carryOver([item("1", [4], { done: true }), item("2", [9], { gone: true })], [item("a", [4, 5]), item("b", [9])])).toEqual([item("a", [4, 5]), item("2", [9], { gone: true })]);
   });
 
-  it("goes on from the parts already written after an interruption", async () => {
+  it("goes on after an interruption where it stopped, also when a line was put right meanwhile, and reads no line twice", async () => {
     const long = talk(Array.from({ length: 500 }, (_, i) => `Sentence number ${i} about the house and the garden wall.`));
-    const total = Math.ceil(long.length / 16);
-    let asked = 0;
-    let requests = 0;
-    const saved: number[] = [];
-    const notes = await writeNotes(long, {
-      language: "en",
-      done: [{ items: [] }],
-      onPart: (p, steps) => {
-        saved.push(p.length);
-        expect(steps).toBeGreaterThanOrEqual(total + 1);
-        requests = steps;
-      },
-      complete: async (_m, schema) => {
-        asked++;
-        return "title" in (schema.properties as object) ? '{"title":"\\"the garden wall\\""}' : "{}";
-      },
-    });
-    expect(asked).toBe(requests - 1);
-    expect(saved.at(-1)).toBe(requests - 1);
-    expect(notes).toEqual({ title: "The garden wall", items: [] });
+    const asked: number[] = [];
+    let kept: readonly NotesPart[] = [];
+    const run = (lines: TranscriptLine[], requests: number) => {
+      let left = requests;
+      const stop = new AbortController();
+      return writeNotes(lines, {
+        language: "en",
+        done: kept,
+        signal: stop.signal,
+        onPart: (p, steps) => {
+          kept = [...p];
+          expect(p.length).toBeLessThan(steps);
+          if (!--left) stop.abort();
+        },
+        complete: async (_m, schema) => {
+          const keys = Object.keys(schema.properties as object);
+          if (keys[0] === "title") return '{"title":"\\"the garden wall\\""}';
+          asked.push(...keys.map((k) => Number.parseInt(k, 10)));
+          return JSON.stringify(Object.fromEntries(keys.map((k) => [k, "to_do"])));
+        },
+      });
+    };
+    expect(await run(long, 7)).toBeNull();
+    const put = long.map((l) => (l.no < 40 ? { ...l, text: `${l.text} It was built by the grandfather of the present owner, who kept every bill and every letter about it.` } : l));
+    const notes = await run(put, -1);
+    expect(asked).toEqual(long.map((l) => l.no));
+    expect(notes!.title).toBe("The garden wall");
+    expect(notes!.items.flatMap((i) => i.lines)).toEqual(asked);
+  });
+
+  it("has no notes when a reply leaves a line out, never notes with a hole in them", async () => {
+    const answer = (keys: string[]) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, "fact"])));
+    const o = (reply: (keys: string[]) => string) => ({ language: "en", complete: async (_m: unknown, schema: Record<string, unknown>) => reply(schema.required as string[]) });
+    expect((await writeNotes(visit, o(answer)))!.items.length).toBeGreaterThan(4);
+    expect(await writeNotes(visit, o((keys) => answer(keys.slice(0, -1))))).toBeNull();
+    expect(await writeNotes(visit, o((keys) => answer(keys).slice(0, -9)))).toBeNull();
   });
 
   it("writes nothing when stopped or when the model gives nothing usable", async () => {
@@ -322,12 +373,13 @@ describe("notes", () => {
     expect(await writeNotes(visit, o)).toBeNull();
     expect(await writeNotes([], o)).toBeNull();
   });
-  it("name the lines whose numbers they passed over, each number once and however it is written", () => {
-    const said = (...items: string[]) => ({ items: items.map((text) => ({ text })) });
-    const lines = talk(["We lower it to 10 mg.", "The test is on 14 January at 9:30.", "Again: the 14 January.", "See you soon."]);
-    expect(leftOut(lines, said("The dose is now 10 mg."))).toEqual([lines[1]]);
-    expect(leftOut(talk(["They offer 4,200 dollars.", "１０ mg a day."]), said("The offer is 4200 dollars.", "10 mg a day."))).toEqual([]);
-    expect(leftOut(talk(["Take 2.5 mg."]), said("Take 25 mg."))).toHaveLength(1);
+  it("name the lines whose numbers they passed over, each number once, in digits or in words", () => {
+    const left = (texts: string[], ...noted: number[]) => leftOut(talk(texts), { items: noted.map((no) => ({ lines: [no] })) }).map((l) => l.no);
+    expect(left(["We lower it to 10 mg.", "The test is on 14 January at 9:30.", "Again: the 14 January.", "See you soon."], 1)).toEqual([2]);
+    expect(left(["The offer is 4200 dollars and 10 mg.", "They offer 4,200 dollars.", "１０ mg a day."], 1)).toEqual([]);
+    expect(left(["Take 25 mg.", "Take 2.5 mg."], 1)).toEqual([2]);
+    expect(left(["Start with five milligrams.", "The oven first.", "I told her she has two years to sue.", "Er hat seit August sechsmal gefehlt."])).toEqual([1, 3, 4]);
+    expect(left(["Start with five milligrams."], 1)).toEqual([]);
   });
 });
 
