@@ -788,7 +788,7 @@
   "item.section.decisions": "Decided",
   "item.section.dates": "Dates",
   "item.section.points": "Worth knowing",
-  "item.section.leftOut": "Numbers said, but not in the notes",
+  "item.section.leftOut": "Said, but not in the notes",
   "item.section.more": "{count, plural, one {Show # more} other {Show # more}}",
   "item.section.transcript": "What was said",
   "item.paper.tasks": "To do",

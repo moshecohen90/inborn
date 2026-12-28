@@ -788,7 +788,7 @@
   "item.section.decisions": "Décidé",
   "item.section.dates": "Dates",
   "item.section.points": "Bon à savoir",
-  "item.section.leftOut": "Chiffres dits, mais absents des notes",
+  "item.section.leftOut": "Dit, mais absent des notes",
   "item.section.more": "{count, plural, one {En voir # de plus} other {En voir # de plus}}",
   "item.section.transcript": "Ce qui a été dit",
   "item.paper.tasks": "À faire",
