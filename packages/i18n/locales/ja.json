@@ -788,7 +788,7 @@
   "item.section.decisions": "決まったこと",
   "item.section.dates": "日付",
   "item.section.points": "知っておきたいこと",
-  "item.section.leftOut": "話に出たが、ノートにない数字",
+  "item.section.leftOut": "話に出たが、ノートにないこと",
   "item.section.more": "{count, plural, other {あと#件を表示}}",
   "item.section.transcript": "話した内容",
   "item.paper.tasks": "やること",

@@ -788,7 +788,7 @@
   "item.section.decisions": "已決定",
   "item.section.dates": "日期",
   "item.section.points": "值得知道",
-  "item.section.leftOut": "提到了，但筆記裡沒有的數字",
+  "item.section.leftOut": "說了，但筆記裡沒有",
   "item.section.more": "{count, plural, other {再顯示 # 句}}",
   "item.section.transcript": "說了什麼",
   "item.paper.tasks": "待辦",

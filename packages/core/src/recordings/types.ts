@@ -72,8 +72,6 @@ export interface NoteItem {
   done?: boolean;
   /** Taken out by the person; kept so that notes written again leave it out too. */
   gone?: boolean;
-  /** A lesser fact of a long talk, shown on request. */
-  aside?: boolean;
 }
 
 export interface RecordingNotes {

@@ -788,7 +788,7 @@
   "item.section.decisions": "Beschlossen",
   "item.section.dates": "Termine",
   "item.section.points": "Gut zu wissen",
-  "item.section.leftOut": "Gesagte Zahlen, die nicht in den Notizen stehen",
+  "item.section.leftOut": "Gesagt, aber nicht in den Notizen",
   "item.section.more": "{count, plural, one {# weiteren zeigen} other {# weitere zeigen}}",
   "item.section.transcript": "Was gesagt wurde",
   "item.paper.tasks": "Zu erledigen",

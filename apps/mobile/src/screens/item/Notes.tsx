@@ -19,8 +19,7 @@ import { Quote } from "./Quote";
 
 const ORDER: readonly NoteKind[] = ["task", "decision", "date", "point"];
 /* What a longer talk or paper says besides stands in its text; here it stays one tap away. */
-const FOLD_POINTS = 12;
-const LEFT_OUT_SHOWN = 5;
+const SHOWN = 12;
 
 type Shown = Omit<NoteItem, "id"> & { id?: string };
 
@@ -46,7 +45,6 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
   const { t } = useTranslation();
   const paper = isPaper(row);
   const [unfolded, setUnfolded] = useState(false);
-  const [allPoints, setAllPoints] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const [allLeft, setAllLeft] = useState(false);
   const { failed, save, forget } = useSaving();
@@ -54,11 +52,8 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
     setChosen(null);
     forget();
   };
-  const { notes, draft, lines, asides, leftOut: left } = written;
-  const items: Shown[] = useMemo(() => {
-    if (!notes) return (draft?.parts ?? []).flatMap((p) => p.items);
-    return allPoints ? [...notes.items, ...asides].sort((a, b) => a.lines[0]! - b.lines[0]!) : notes.items;
-  }, [notes, draft, asides, allPoints]);
+  const { notes, draft, lines, leftOut: left } = written;
+  const items: Shown[] = useMemo(() => notes?.items ?? (draft?.parts ?? []).flatMap((p) => p.items), [notes, draft]);
   const byNo = useMemo(() => new Map(lines.map((l) => [l.no, l])), [lines]);
   const onePage = paper && row.durationMs <= PAGE_MS;
   return (
@@ -67,7 +62,7 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
       {ORDER.map((kind) => {
         const own = items.filter((i) => i.kind === kind);
         if (!own.length) return null;
-        const folds = kind === "point" && own.length > FOLD_POINTS;
+        const folds = kind === "point" && own.length > SHOWN;
         const open = !folds || unfolded;
         const label = t(sectionKey(paper, kind));
         return (
@@ -98,18 +93,17 @@ export function Notes({ row, written, player, top, end, onLine, onScroll, onTick
                   />
                 ))
               : null}
-            {kind === "point" && open && !allPoints && asides.length ? <More testID="more-points" count={asides.length} onPress={() => setAllPoints(true)} /> : null}
           </View>
         );
       })}
       {left.length ? (
         <View testID="item-left-out" style={styles.section}>
           <MonoLabel>{t("item.section.leftOut")}</MonoLabel>
-          {(allLeft ? left : left.slice(0, LEFT_OUT_SHOWN)).map((l) => (
+          {(allLeft ? left : left.slice(0, SHOWN)).map((l) => (
             <PlayedQuote key={l.no} line={l} place={placeIn(t, row, l.startMs)} player={player} onLine={onLine} />
           ))}
-          {!allLeft && left.length > LEFT_OUT_SHOWN ? (
-            <More testID="left-out-more" count={left.length - LEFT_OUT_SHOWN} onPress={() => setAllLeft(true)} />
+          {!allLeft && left.length > SHOWN ? (
+            <More testID="left-out-more" count={left.length - SHOWN} onPress={() => setAllLeft(true)} />
           ) : null}
         </View>
       ) : null}

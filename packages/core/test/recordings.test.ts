@@ -208,7 +208,7 @@ describe("notes", () => {
       ["point", "So your blood pressure is still a little high today.", [1]],
       ["task", "I would like you to take the new tablet once a day, in the morning.", [2]],
       ["task", "Start with five milligrams, and we will see how you feel.", [3]],
-      ["task", "Yes, stop the old tablets from tomorrow.", [5]],
+      ["task", "Okay, and should I stop the old one? Yes, stop the old tablets from tomorrow.", [4, 5]],
       ["task", "Please book a blood test before you come back.", [6]],
       ["date", "Let's meet again on Thursday the 14th at 9:30.", [7]],
     ]);
@@ -217,8 +217,8 @@ describe("notes", () => {
   it("asks for every line by its own words, so the model can skip, move and invent none", async () => {
     const asked: string[][] = [];
     await writeNotes(visit, { language: "en", complete: async (_m, schema) => (asked.push(schema.required as string[]), "{}") });
-    expect(asked).toHaveLength(1);
-    expect(asked[0]).toHaveLength(visit.length);
+    expect(asked.map((keys) => keys.length)).toEqual([visit.length, 1]);
+    expect(asked[1]).toEqual(["title"]);
     expect(asked[0]![4]).toMatch(/^5 Yes/);
   });
 
@@ -257,15 +257,15 @@ describe("notes", () => {
     const facts = async (language: string, texts: string[]) => (await sorted(talk(texts), texts.map(() => "fact"), language)).map((n) => n[1]);
     expect(await facts("zh", ["你對青黴素有沒有過敏的反應嗎。", "病人對青黴素過敏，去年住過院。"])).toEqual(["病人對青黴素過敏，去年住過院。"]);
     expect(await facts("ko", ["페니실린에 알레르기가 있으십니까.", "지난달에 병원에 다녀오셨나요", "계약서를 다시 보내 드릴까요.", "그 약은 언제부터 드시는가요."])).toEqual([]);
-    const said = ["어제 저녁부터 아이가 열이 나요.", "환자는 이번 달에 병원에 안가요.", "보증금을 아직 못 받았으니까."];
+    const said = ["어제 저녁부터 아이가 열이 나요.", "환자는 이번 달에 병원에 안가요.", "보증금을 아직 못 받았으니까.", "약은 하루에 하나요.", "내일 병원가요.", "다음 주에 부산가요."];
     expect(await facts("ko", said)).toEqual(said);
-    expect(await facts("ja", ["ペニシリンのアレルギーはありますか。", "熱は昨日の夜からありましたが。"])).toEqual(["熱は昨日の夜からありましたが。"]);
+    expect(await facts("ja", ["熱は昨日の夜からありましたが。", "ペニシリンのアレルギーはありますか。"])).toEqual(["熱は昨日の夜からありましたが。"]);
   });
 
   it("make nothing of a question, unless it sets a day or asks for something", async () => {
     const lines = talk(["Was the flat painted before she moved in there?", "Shall we say the 9th at five in the afternoon?", "Could you send me the signed copy of the contract?"]);
     expect(await sorted(lines, ["fact", "date", "to_do"])).toEqual([
-      ["date", lines[1]!.text, [2]],
+      ["date", `${lines[1]!.text} ${lines[2]!.text}`, [2, 3]],
       ["task", lines[2]!.text, [3]],
     ]);
   });
@@ -282,21 +282,59 @@ describe("notes", () => {
     expect(await sorted(lines, kinds)).toEqual([["decision", "Who pays the court fee for the appeal? The tenant.", [16, 17]]]);
   });
 
-  it("keep every to-do and every number of a long talk, and let its lesser facts step back without losing one", async () => {
-    const lines = talk(
-      Array.from({ length: 16 * 12 }, (_, i) =>
-        i % 16 === 3 ? `The repair of the roof came to ${400 + i} euros in all.` : i % 16 === 4 ? "She takes five milligrams of it." : i % 16 === 5 ? `Window ${i} cost 90 euros.` : i % 16 === 7 ? `I will write to the owner about window ${i} this week.` : i === 90 ? "She is allergic to penicillin and nuts." : "We walked around the garden and looked at the old wall.",
-      ),
-    );
-    const kinds = lines.map((_, i) => (i % 16 === 7 ? "to_do" : "fact"));
-    const notes = await writeNotes(lines, { language: "en", complete: async (_m, schema) => JSON.stringify(Object.fromEntries(Object.keys(schema.properties as object).map((k) => [k, kinds[Number.parseInt(k, 10) - 1] ?? ""]))) });
-    const shown = talkItems(notes!.items.filter((i) => !i.aside), lines);
-    expect(shown.filter((n) => n.kind === "task")).toHaveLength(12);
-    const facts = shown.filter((n) => n.kind === "point").map((n) => n.lines[0]! % 16);
-    expect(facts.filter((at) => at >= 4 && at <= 6)).toEqual(Array(12).fill([4, 5, 6]).flat());
-    expect(facts.length).toBeLessThan(12 * 4);
-    expect(talkItems(notes!.items.filter((i) => i.aside), lines).map((n) => n.text)).toContain("She is allergic to penicillin and nuts.");
-    expect(notes!.items.flatMap((i) => i.lines)).toEqual(lines.map((l) => l.no));
+  it("lose no line of a long talk", async () => {
+    const lines = talk(Array.from({ length: 16 * 12 }, (_, i) => (i % 16 === 7 ? `I will write to the owner about window ${i} this week.` : i === 90 ? "She is allergic to penicillin and nuts." : "We walked around the garden and looked at the old wall.")));
+    const notes = await sorted(lines, lines.map((_, i) => (i % 16 === 7 ? "to_do" : "fact")));
+    expect(notes.filter((n) => n[0] === "task")).toHaveLength(12);
+    expect(notes.flatMap((n) => n[2])).toEqual(lines.map((l) => l.no));
+  });
+
+  it("list an errand, an appointment and a decision each in its own place when they follow a question", async () => {
+    const asked = "Can you send me the signed lease?";
+    for (const [says, kind] of [["And you need to pay the 400 deposit to the court by Friday.", "to_do"], ["Her knee surgery is planned for 14 March at the Hadassah hospital.", "date"], ["We settle the case with the owner for 40,000 euros.", "decided"]] as const) {
+      const notes = await sorted(talk([asked, says]), ["to_do", kind]);
+      expect(notes).toHaveLength(2);
+      expect(notes[0]![0]).toBe("task");
+      expect(notes[1]).toEqual([kind === "to_do" ? "task" : kind === "date" ? "date" : "decision", says, [2]]);
+    }
+    const one = talk(["Can you bring the X-rays?", "Yes, I will bring them on 14 March."]);
+    expect((await sorted(one, ["to_do", "date"])).map((n) => [n[0], n[2]])).toEqual([["task", [1, 2]], ["date", [1, 2]]]);
+  });
+
+  it("keep an answer given in more than one line, or after a pause for thought", async () => {
+    const aspirin = "Should I keep taking the aspirin every morning?";
+    expect(await sorted(talk([aspirin, "Hmm.", "No."]), ["to_do", "talk", "talk"])).toEqual([["task", `${aspirin} Hmm. No.`, [1, 2, 3]]]);
+    expect(await sorted(talk([aspirin, "The one from the hospital?", "Yes. No, stop it."]), ["to_do", "talk", "to_do"])).toEqual([["task", `${aspirin} The one from the hospital? Yes. No, stop it.`, [1, 2, 3]]]);
+    const lease = ["Can you send the lease to her lawyer?", "Yes, I will send it.", "By Friday."];
+    expect(await sorted(talk(lease), ["to_do", "to_do", "date"])).toEqual([["task", lease.join(" "), [1, 2, 3]]]);
+  });
+
+  it("keep a fact or a day that was asked about and confirmed", async () => {
+    const allergic = talk(["Is she allergic to penicillin?", "Yes."]);
+    for (const kind of ["fact", "talk"]) expect(await sorted(allergic, [kind, "talk"])).toEqual([["point", "Is she allergic to penicillin? Yes.", [1, 2]]]);
+    expect(await sorted(talk(["Is the hearing on Wednesday?", "Yes."]), ["date", "talk"])).toEqual([["date", "Is the hearing on Wednesday? Yes.", [1, 2]]]);
+    const history = talk(["Do you smoke?", "No.", "Any operations before?", "Yes, my appendix.", "In 2011."]);
+    expect((await sorted(history, [])).map((n) => n[1])).toEqual(["Do you smoke? No.", "Any operations before? Yes, my appendix. In 2011."]);
+    const resit = talk(["재시험은 어떻게 되나요?", "재시험은 12월 2일 아침 8시예요."]);
+    expect((await sorted(resit, ["talk", "fact"], "ko")).map((n) => n[2])).toEqual([[1, 2]]);
+  });
+
+  it("put how often beside what, and no two errands in one box", async () => {
+    for (const [language, medicine, often] of [
+      ["en", "Take paracetamol.", "Twice a day."],
+      ["de", "Nehmen Sie Ibuprofen.", "Alle zwölf Stunden."],
+      ["fr", "Prenez du paracétamol.", "Deux fois par jour."],
+      ["es", "Tome el ibuprofeno.", "Cada ocho horas."],
+      ["pt", "Tome a losartana.", "Duas vezes por dia."],
+      ["ja", "薬を飲んでください。", "朝と夜、食後です。"],
+      ["ko", "약을 드세요.", "하루 두 번이요."],
+      ["zh", "这个药要吃。", "早上和晚上，饭后。"],
+    ] as const)
+      expect((await sorted(talk([medicine, often]), ["to_do", "to_do"], language)).map((n) => [n[0], n[2]])).toEqual([["task", [1, 2]]]);
+    const boxes = async (language: string, texts: string[]) => (await sorted(talk(texts), texts.map(() => "to_do"), language)).filter((n) => n[0] === "task").length;
+    expect(await boxes("en", ["Can you send the lease?", "Can you call Weber?"])).toBe(2);
+    expect(await boxes("en", ["Send the contract to the court.", "And pay them."])).toBe(2);
+    expect(await boxes("ko", ["계약서를 변호사에게 보내세요.", "전화하세요."])).toBe(2);
   });
 
   it("say what their lines say now, after one was put right", () => {
@@ -321,8 +359,10 @@ describe("notes", () => {
     const item = (id: string, lines: number[], more = {}) => ({ id, kind: "task" as const, text: "", lines, ...more });
     const old = [item("1", [4, 5], { done: true }), item("2", [9], { gone: true }), item("3", [12])];
     const fresh = [item("a", [5]), item("b", [8, 9]), item("c", [12]), item("d", [70])];
-    expect(carryOver(old, fresh)).toEqual([{ ...fresh[0], done: true }, { ...fresh[1], lines: [8] }, fresh[2], fresh[3], old[1]]);
+    expect(carryOver(old, fresh)).toEqual([{ ...fresh[0], done: true }, ...fresh.slice(1), old[1]]);
     expect(carryOver([item("1", [4], { done: true }), item("2", [9], { gone: true })], [item("a", [4, 5]), item("b", [9])])).toEqual([item("a", [4, 5]), item("2", [9], { gone: true })]);
+    const twice = [{ ...item("1", [4, 5]), kind: "date" as const }, item("2", [4, 5], { gone: true })];
+    expect(carryOver(twice, [{ ...item("a", [4, 5]), kind: "date" as const }, item("b", [4, 5])]).map((i) => i.id)).toEqual(["a", "2"]);
   });
 
   it("goes on after an interruption where it stopped, also when a line was put right meanwhile, and reads no line twice", async () => {
@@ -357,11 +397,11 @@ describe("notes", () => {
     expect(notes!.items.flatMap((i) => i.lines)).toEqual(asked);
   });
 
-  it("has no notes when a reply leaves a line out, never notes with a hole in them", async () => {
+  it("shows a line the reply left out, and has no notes when a reply cannot be read", async () => {
     const answer = (keys: string[]) => JSON.stringify(Object.fromEntries(keys.map((k) => [k, "fact"])));
     const o = (reply: (keys: string[]) => string) => ({ language: "en", complete: async (_m: unknown, schema: Record<string, unknown>) => reply(schema.required as string[]) });
     expect((await writeNotes(visit, o(answer)))!.items.length).toBeGreaterThan(4);
-    expect(await writeNotes(visit, o((keys) => answer(keys.slice(0, -1))))).toBeNull();
+    expect((await writeNotes(visit, o((keys) => answer(keys.slice(1)))))!.items[0]).toMatchObject({ kind: "point", lines: [1] });
     expect(await writeNotes(visit, o((keys) => answer(keys).slice(0, -9)))).toBeNull();
   });
 
@@ -373,13 +413,45 @@ describe("notes", () => {
     expect(await writeNotes(visit, o)).toBeNull();
     expect(await writeNotes([], o)).toBeNull();
   });
-  it("name the lines whose numbers they passed over, each number once, in digits or in words", () => {
-    const left = (texts: string[], ...noted: number[]) => leftOut(talk(texts), { items: noted.map((no) => ({ lines: [no] })) }).map((l) => l.no);
-    expect(left(["We lower it to 10 mg.", "The test is on 14 January at 9:30.", "Again: the 14 January.", "See you soon."], 1)).toEqual([2]);
-    expect(left(["The offer is 4200 dollars and 10 mg.", "They offer 4,200 dollars.", "１０ mg a day."], 1)).toEqual([]);
-    expect(left(["Take 25 mg.", "Take 2.5 mg."], 1)).toEqual([2]);
-    expect(left(["Start with five milligrams.", "The oven first.", "I told her she has two years to sue.", "Er hat seit August sechsmal gefehlt."])).toEqual([1, 3, 4]);
-    expect(left(["Start with five milligrams."], 1)).toEqual([]);
+
+  it("keep the answer with what it changes, however short it is", async () => {
+    for (const [language, says, but] of [
+      ["en", "I will send the letter to the landlord.", "No, don't send it yet."],
+      ["en", "We accept the offer of 40,000.", "No, we don't."],
+      ["de", "Ich schicke dem Vermieter die Kündigung.", "Nein, noch nicht."],
+      ["es", "Le mando el contrato mañana.", "No, no lo mande todavía."],
+      ["ja", "示談の申し出は受けます。", "いいえ、受けません。"],
+      ["ko", "계약서를 상대방에게 보내겠습니다.", "아니요, 아직 보내지 마세요."],
+    ] as const)
+      expect((await sorted(talk([says, but]), ["to_do", "talk"], language)).map((n) => n[2])).toEqual([[1, 2]]);
+    const day = ["The next appointment is on Tuesday at ten.", "Sorry, Wednesday."];
+    expect((await sorted(talk(day), ["date", "talk"])).map((n) => [n[0], n[2]])).toEqual([["date", [1, 2]]]);
+    const warfarin = ["Should I stop the warfarin before the operation?", "That's a good question, let me look at your chart first.", "One moment.", "No, keep taking it."];
+    expect(await sorted(talk(warfarin), ["to_do", "talk", "talk", "talk"])).toEqual([["task", warfarin.join(" "), [1, 2, 3, 4]]]);
+  });
+
+  it("put a dose said on a line of its own with its medicine", async () => {
+    for (const [language, medicine, dose] of [
+      ["en", "Take the metoprolol.", "One tablet."],
+      ["de", "Nehmen Sie das Metoprolol.", "Eine halbe Tablette."],
+      ["es", "Tome enalapril.", "Diez miligramos."],
+      ["ja", "アムロジピンを飲んでください。", "5ミリです。"],
+      ["ko", "암로디핀을 드세요.", "5밀리그램이요."],
+    ] as const)
+      expect((await sorted(talk([medicine, dose]), ["to_do", "fact"], language)).map((n) => [n[0], n[2]])).toEqual([["task", [1, 2]]]);
+  });
+
+  it("list what they passed over, amounts and days first, and no question or nod", () => {
+    const left = (texts: string[], noted: number[] = [], language = "en") => leftOut(talk(texts), { items: noted.map((no) => ({ lines: [no] })) }, language).map((l) => l.no);
+    expect(left(["We lower it to 10 mg.", "She does not want to go to court yet.", "The test is on 14 January at 9:30.", "How are you?", "Okay."], [1])).toEqual([3, 2]);
+    expect(left(["I'm allergic to penicillin.", "Hello.", "Yes."])).toEqual([1]);
+    expect(left(["We accept.", "But not about the settlement."], [1])).toEqual([2]);
+    expect(left(["Er nimmt keine Medikamente ein.", "Ja."], [], "de")).toEqual([1]);
+    expect(left(["Le advertí que no firme ninguna renuncia."], [], "es")).toEqual([1]);
+    expect(left(["ペニシリンで発疹が出たことがあります。", "はい。"], [], "ja")).toEqual([1]);
+    expect(left(["他對花生過敏。", "好。"], [], "zh")).toEqual([1]);
+    expect(left(["아침에 한 알 드세요."], [], "ko")).toEqual([1]);
+    expect(left(["We give her 10 mg of ramipril.", "And the bisoprolol is 10 mg as well."], [1, 2])).toEqual([]);
   });
 });
 
