@@ -16,7 +16,6 @@ import {
   linesFromSlice,
   pauseIn,
   carryOver,
-  mergeItems,
   opensWith,
   PAGE_MS,
   pageAt,
@@ -29,8 +28,7 @@ import {
   planNotes,
   readAnswer,
   readJson,
-  readPart,
-  sourceLines,
+  talkItems,
   titleMessages,
   unloop,
   writeNotes,
@@ -193,83 +191,87 @@ describe("transcript lines", () => {
 });
 
 describe("notes", () => {
-  it("keeps the line a task was said in, repairs a wrong line, and drops what nobody said", () => {
-    const part = readPart(
-      JSON.stringify({
-        topic: "Blood pressure",
-        items: [
-          { kind: "task", text: "Book a blood test before the next visit.", line: 6 },
-          { kind: "date", text: "Next visit on Thursday the 14th at 9:30.", line: 1 },
-          { kind: "task", text: "Exercise three times a week and avoid salt.", line: 3 },
-          { kind: "gossip", text: "The doctor was late.", line: 2 },
-        ],
-      }),
-      visit,
-    );
-    expect(part.items).toEqual([
-      { kind: "task", text: "Book a blood test before the next visit.", lines: [6] },
-      { kind: "date", text: "Next visit on Thursday the 14th at 9:30.", lines: [7] },
+  /** The notes of a talk whose lines the model called `kinds`, in order, each with the words it shows. */
+  const sorted = async (lines: TranscriptLine[], kinds: string[], language = "en") => {
+    const notes = await writeNotes(lines, {
+      language,
+      complete: async (_m, schema) => {
+        const keys = Object.keys(schema.properties as object);
+        return JSON.stringify(keys[0] === "title" ? { title: "A talk" } : Object.fromEntries(keys.map((k) => [k, kinds[Number.parseInt(k, 10) - 1] ?? "talk"])));
+      },
+    });
+    return talkItems(notes!.items, lines).map((i): [string, string, readonly number[]] => [i.kind, i.text, i.lines]);
+  };
+
+  it("are the lines somebody said, each under the kind the model gave it", async () => {
+    expect(await sorted(visit, ["fact", "to_do", "to_do", "talk", "to_do", "to_do", "date", "talk"])).toEqual([
+      ["point", "So your blood pressure is still a little high today.", [1]],
+      ["task", "I would like you to take the new tablet once a day, in the morning.", [2]],
+      ["task", "Start with five milligrams, and we will see how you feel.", [3]],
+      ["task", "Yes, stop the old tablets from tomorrow.", [5]],
+      ["task", "Please book a blood test before you come back.", [6]],
+      ["date", "Let's meet again on Thursday the 14th at 9:30.", [7]],
     ]);
   });
 
-  it("does not show a number the line contradicts", () => {
-    expect(sourceLines("Meet again on Thursday the 21st at 9:45.", 7, visit)).toEqual([]);
-    expect(sourceLines("Meet again on Thursday the 14th at 9:30.", 7, visit)).toEqual([7]);
+  it("asks for every line by its own words, so the model can skip, move and invent none", async () => {
+    const asked: string[][] = [];
+    await writeNotes(visit, { language: "en", complete: async (_m, schema) => (asked.push(schema.required as string[]), "{}") });
+    expect(asked[0]).toHaveLength(visit.length);
+    expect(asked[0]![4]).toMatch(/^5 Yes/);
   });
 
-  it("trusts the cited line when the notes are written in another script", () => {
-    expect(sourceLines("血液検査を予約する", 6, visit)).toEqual([6]);
-    expect(sourceLines("血液検査を予約する", 60, visit)).toEqual([]);
+  it("bring the question with a short answer, and join what goes on from it", async () => {
+    const lines = talk(["Can you send the lease to her lawyer?", "Yes, by Friday.", "Good, Friday.", "The boiler was replaced in the spring by the owner."]);
+    expect(await sorted(lines, ["talk", "to_do", "date", "fact"])).toEqual([
+      ["task", "Can you send the lease to her lawyer? Yes, by Friday. Good, Friday.", [1, 2, 3]],
+      ["point", "The boiler was replaced in the spring by the owner.", [4]],
+    ]);
   });
 
-  it("keeps an item whose words were inflected or replaced when its facts were said there", () => {
-    const exam = talk(["다음 주에는 수업이 없어요.", "재시험은 12월 2일 아침 8시예요.", "준비물은 계산기와 신분증입니다."]);
-    expect(sourceLines("재시험은 12 월 2 일 아침 8 시에 이루어집니다", 2, exam)).toEqual([2]);
-    expect(sourceLines("계산기와 신분증을 준비하세요", 3, exam)).toEqual([3]);
-    expect(sourceLines("재시험은 12 월 5 일 저녁에 있습니다", 2, talk(["안녕하세요.", "반갑습니다."]))).toEqual([]);
+  it("keep short statements apart when nobody asked anything", async () => {
+    const lines = talk(["Take paracetamol.", "Drink water.", "No penicillin.", "Rest today."]);
+    const notes = await sorted(lines, ["to_do", "to_do", "fact", "to_do"]);
+    expect(notes.flatMap((n) => n[2])).toEqual([1, 2, 3, 4]);
+    expect(notes.find((n) => n[2].includes(3))).not.toEqual(notes[0]);
   });
 
-  const told = (text: string, line: number, lines: TranscriptLine[]) => readPart(JSON.stringify({ topic: "", items: [{ kind: "date", text, line }] }), lines).items[0];
-
-  it("shows the line that carries a number the cited one does not, and marks a number that stands nowhere", () => {
-    const letter = talk(["Meadow Power, December 3, 2026.", "Your bill is $184.60.", "Please pay it soon.", "The money goes to our bank.", "A plan is possible.", "Ask for the plan before December 14.", "We close at five."]);
-    expect(told("Ask for a payment plan before December 14, 2026", 6, letter)).toEqual({ kind: "date", text: "Ask for a payment plan before December 14, 2026", lines: [6, 1] });
-    expect(told("Ask for a payment plan before December 14, 2027", 6, letter)).toMatchObject({ lines: [6], check: true });
-    expect(told("Pay the bill of $184.60", 3, letter)).toEqual({ kind: "date", text: "Pay the bill of $184.60", lines: [2] });
+  it("make nothing of a question, unless it sets a day or asks for something", async () => {
+    const lines = talk(["Was the flat painted before she moved in there?", "Shall we say the 9th at five in the afternoon?", "Could you send me the signed copy of the contract?"]);
+    expect(await sorted(lines, ["fact", "date", "to_do"])).toEqual([
+      ["date", lines[1]!.text, [2]],
+      ["task", lines[2]!.text, [3]],
+    ]);
   });
 
-  it("shows the line with the number in it, not the one beside it", () => {
-    const letter = talk(["您搬離後,我檢查了房屋。", "牆面需要重新粉刷,因此押金 36,000 元將用於以下費用 :", "客廳粉刷 :22,000 元", "臥室粉刷 : 14,000 元"]);
-    for (const [text, line] of [["36,000元", 2], ["22,000元", 3], ["14,000元", 4]] as const) for (const cited of [2, 3, 4]) expect(told(text, cited, letter)).toEqual({ kind: "date", text, lines: [line] });
-    const said = talk(["We spoke about the flat.", "The rent of the flat has gone up again.", "It is 900 a month now.", "She pays by card."]);
-    expect(told("The rent of the flat has gone up to 900", 2, said)).toEqual({ kind: "date", text: "The rent of the flat has gone up to 900", lines: [3, 2] });
+  it("keep a deadline the model took for small talk", async () => {
+    const lines = talk(["The appeal has to be filed by 14 January 2027."]);
+    expect(setsDeadline(lines[0]!.text, "en")).toBe(true);
+    expect(await sorted(lines, ["talk"])).toEqual([["date", lines[0]!.text, [1]]]);
   });
 
-  it("knows a date, an hour and an amount however they are written", () => {
-    const said = talk(["Creatinine was 116 on 14.09.2026.", "Die Prüfung ist um 8 Uhr am 2. Dezember.", "La multa es de 1.840,00 euros.", "The rent is $4,2OO a month."]);
-    for (const [text, line] of [["Creatinine 116, taken on 14/9/2026", 1], ["Prüfung am 2. Dezember um 08:00 Uhr", 2], ["Multa de 1840 euros", 3], ["Rent of $4,200 a month", 4]] as const) expect(told(text, line, said)).toEqual({ kind: "date", text, lines: [line] });
-    expect(told("Prüfung am 2. Dezember um 09:00 Uhr", 2, said)).toMatchObject({ check: true });
+  it("go on over the edge of a request", async () => {
+    const lines = talk([...Array.from({ length: 15 }, (_, i) => `The witness described room number ${i + 1} of the house.`), "Who pays the court fee for the appeal?", "The tenant.", "Agreed."]);
+    const kinds = [...Array(16).fill("talk"), "decided", "talk"] as string[];
+    expect(await sorted(lines, kinds)).toEqual([["decision", "Who pays the court fee for the appeal? The tenant.", [16, 17]]]);
   });
 
-  it("leaves the numbers of the lines out of what is written", () => {
-    for (const text of ["6| Book a blood test.", "Line 6: Book a blood test.", "Book a blood test. (line 6)", "Book a blood test. (6)", "Book a blood test. (Zeilen 5-6)"]) expect(told(text, 6, visit)).toMatchObject({ text: "Book a blood test.", lines: [6] });
-    expect(told("Book a blood test (2)", 1, talk(["Book a blood test."]))).toMatchObject({ text: "Book a blood test (2)", check: true });
+  it("keep every to-do of a long talk, and of its facts the weightier ones", async () => {
+    const lines = talk(Array.from({ length: 16 * 12 }, (_, i) => (i % 16 === 3 ? `The repair of the roof came to ${400 + i} euros in all.` : i % 16 === 7 ? `I will write to the owner about window ${i} this week.` : "We walked around the garden and looked at the old wall.")));
+    const notes = await sorted(lines, lines.map((_, i) => (i % 16 === 7 ? "to_do" : "fact")));
+    expect(notes.filter((n) => n[0] === "task")).toHaveLength(12);
+    const facts = notes.filter((n) => n[0] === "point");
+    expect(facts.length).toBeLessThan(30);
+    expect(facts.filter((n) => /euros/.test(n[1]))).toHaveLength(12);
   });
 
-  it("takes the mark off a note that another part of the talk bears out", () => {
-    const item = (lines: number[], more = {}) => ({ topic: "", items: [{ kind: "task" as const, text: "Pay 900 euros for the boiler.", lines, ...more }] });
-    expect(mergeItems([item([4], { check: true }), item([90])])).toEqual([{ kind: "task", text: "Pay 900 euros for the boiler.", lines: [4, 90] }]);
-    expect(mergeItems([item([4]), item([90], { check: true })])[0]!.check).toBeUndefined();
-  });
-
-  it("drops an item that is only a line number", () => {
-    const part = readPart(JSON.stringify({ topic: "", items: [{ kind: "task", text: "324", line: 6 }, { kind: "task", text: "Book a blood test.", line: 6 }] }), visit);
-    expect(part.items.map((i) => i.text)).toEqual(["Book a blood test."]);
+  it("say what their lines say now, after one was put right", () => {
+    const items = [{ text: "", lines: [1, 2] }, { text: "", lines: [9] }];
+    expect(talkItems(items, talk(["Pay 900 euros", "for the boiler."]))).toEqual([{ text: "Pay 900 euros for the boiler.", lines: [1, 2] }]);
   });
 
   it("reads a reply cut off by its token cap", () => {
-    const cut = '{"topic":"High pressure","items":[{"kind":"task","text":"Stop the old tablets","line":5},{"kind":"task","text":"Book a bl';
-    expect(readPart(cut, visit).items).toEqual([{ kind: "task", text: "Stop the old tablets", lines: [5] }]);
+    expect(readJson('{"items":[{"line":5},{"line":6},{"li')).toEqual({ items: [{ line: 5 }, { line: 6 }] });
     expect(readJson("I cannot do that")).toBeNull();
   });
 
@@ -281,75 +283,34 @@ describe("notes", () => {
     expect(Math.min(...parts.map((p) => p.length))).toBeGreaterThan(50);
   });
 
-  it("joins the same task noted in two parts and keeps the order it was said in", () => {
-    const items = mergeItems(
-      [
-        { topic: "", items: [{ kind: "task", text: "Send the drawings to Anna.", lines: [40] }] },
-        {
-          topic: "",
-          items: [
-            { kind: "task", text: "Send the drawings to Anna", lines: [90] },
-            { kind: "date", text: "Delivery on 3 May.", lines: [12] },
-          ],
-        },
-      ],
-    );
-    expect(items).toEqual([
-      { kind: "date", text: "Delivery on 3 May.", lines: [12] },
-      { kind: "task", text: "Send the drawings to Anna.", lines: [40, 90] },
-    ]);
-  });
-
-  it("keeps what the person ticked and removed when the notes are written again", () => {
-    const item = (id: string, text: string, line: number, more = {}) => ({ id, kind: "task" as const, text, lines: [line], ...more });
-    const old = [item("1", "Send the drawings to Anna.", 4, { done: true }), item("2", "Call the plumber about the boiler.", 9, { gone: true }), item("3", "Pay the invoice.", 12)];
-    const fresh = [item("a", "Send Anna the drawings.", 4), item("b", "Call the plumber about the boiler", 9), item("c", "Pay the invoice by Friday.", 12), item("d", "Send Anna the drawings.", 70)];
+  it("keeps what the person ticked and removed when the lines are sorted again", () => {
+    const item = (id: string, lines: number[], more = {}) => ({ id, kind: "task" as const, text: "", lines, ...more });
+    const old = [item("1", [4, 5], { done: true }), item("2", [9], { gone: true }), item("3", [12])];
+    const fresh = [item("a", [5]), item("b", [8, 9]), item("c", [12]), item("d", [70])];
     expect(carryOver(old, fresh)).toEqual([{ ...fresh[0], done: true }, fresh[2], fresh[3], old[1]]);
-  });
-
-  it("gives a tick to the closest of two similar notes, and to none that says something else", () => {
-    const item = (id: string, text: string, lines: number[], more = {}) => ({ id, kind: "task" as const, text, lines, ...more });
-    const old = [item("1", "Send the lease to the landlord.", [4, 5], { gone: true }), item("2", "Send the signed lease to the landlord today.", [5, 6], { done: true }), item("3", "Take 5 mg in the evening.", [9], { done: true }), item("4", "Do not call the witness.", [12], { gone: true })];
-    const fresh = [item("a", "Send the signed lease to the landlord.", [5, 6]), item("b", "Take 10 mg in the evening.", [9]), item("c", "Call the witness.", [12])];
-    expect(carryOver(old, fresh)).toEqual([{ ...fresh[0], done: true }, fresh[1], fresh[2], old[0], old[3]]);
-  });
-
-  it("keeps two statements apart that differ in an amount or in a not", () => {
-    const part = (...texts: string[]) => ({ topic: "", items: texts.map((text, i) => ({ kind: "point" as const, text, lines: [i + 1] })) });
-    const texts = ["She takes five milligrams in the evening.", "She takes nine milligrams in the evening.", "The patient is allergic to penicillin.", "The patient is not allergic to penicillin."];
-    expect(mergeItems([part(...texts)], "en").map((i) => i.text)).toEqual(texts);
-    expect(mergeItems([part(texts[0]!), part("In the evening she takes five milligrams.")], "en")).toHaveLength(1);
-    expect(mergeItems([part("Raise losartan from 50 to 100 mg."), part("Raise losartan from 100 to 50 mg.")], "en")).toHaveLength(2);
-    expect(mergeItems([part("Take 1.250 mg of digoxin."), part("Take 1250 mg of digoxin.")], "en")).toHaveLength(2);
-    expect(mergeItems([part("The tenant owes the landlord a rent of 1.250 euros since May."), part("The tenant owes the landlord a rent of 1250 euros since May.")], "en")).toHaveLength(1);
-  });
-
-  it("marks a note that turns its line round", () => {
-    const lines = talk(["The tenant did not sign the new contract."]);
-    const read = (text: string) => readPart(JSON.stringify({ topic: "", items: [{ kind: "point", text, line: 1 }] }), lines, "en").items[0];
-    expect(read("The tenant signed the new contract.")).toMatchObject({ lines: [1], check: true });
-    expect(read("The tenant did not sign the contract.")).not.toHaveProperty("check");
   });
 
   it("goes on from the parts already written after an interruption", async () => {
     const long = talk(Array.from({ length: 500 }, (_, i) => `Sentence number ${i} about the house and the garden wall.`));
-    const total = planNotes(long).parts.length;
+    const total = Math.ceil(long.length / 16);
     let asked = 0;
+    let requests = 0;
     const saved: number[] = [];
     const notes = await writeNotes(long, {
       language: "en",
-      done: [{ topic: "The garden", items: [] }],
+      done: [{ items: [] }],
       onPart: (p, steps) => {
         saved.push(p.length);
-        expect(steps).toBe(total + 1);
+        expect(steps).toBeGreaterThanOrEqual(total + 1);
+        requests = steps;
       },
       complete: async (_m, schema) => {
         asked++;
-        return "items" in (schema.properties as object) ? '{"topic":"The garden wall","items":[]}' : '{"title":"\\"the garden wall\\""}';
+        return "title" in (schema.properties as object) ? '{"title":"\\"the garden wall\\""}' : "{}";
       },
     });
-    expect(asked).toBe(total);
-    expect(saved.at(-1)).toBe(total);
+    expect(asked).toBe(requests - 1);
+    expect(saved.at(-1)).toBe(requests - 1);
     expect(notes).toEqual({ title: "The garden wall", items: [] });
   });
 
@@ -652,7 +613,7 @@ describe("the free documents of a month", () => {
 });
 
 describe("exports", () => {
-  const words: ExportWords = { tasks: "Next steps", decisions: "Decisions", dates: "Dates", points: "Good to know", transcript: "Transcript", aiNotice: "Notes written by AI on this phone. Check it before use.", page: (n) => `p. ${n}` };
+  const words: ExportWords = { tasks: "Next steps", decisions: "Decisions", dates: "Dates", points: "Good to know", transcript: "Transcript", aiNotice: "AI on this phone picked and sorted these sentences.", page: (n) => `p. ${n}` };
   const input = {
     recording: { title: "Doctor <visit> & tests", createdAt: new Date(2026, 4, 2, 9, 30).getTime(), durationMs: 40_000, origin: "mic" as const, language: "en" },
     notes: { items: [{ id: "1", kind: "task" as const, text: "Book a blood test.", lines: [6], done: true }] },
@@ -709,19 +670,16 @@ describe("exports", () => {
     expect(body).not.toContain(words.aiNotice);
   });
 
-  it("marks what a model wrote for people and for programs, and only that", () => {
-    const parts = (o: Parameters<typeof exportRecording>[0]) => unzipSync(exportRecording(o, "docx").body as Uint8Array);
-    const written = parts(input);
-    expect(new TextDecoder().decode(written["docProps/custom.xml"]!)).toContain("trainedAlgorithmicMedia");
-    expect(new TextDecoder().decode(written["[Content_Types].xml"]!)).toContain("/docProps/custom.xml");
-    expect(documentXmlToText(new TextDecoder().decode(written["word/document.xml"]!))).toContain(words.aiNotice);
-    expect(exportRecording(input, "html").body).toContain("digitalsourcetype/trainedAlgorithmicMedia");
-    expect(parts({ ...note, form })["docProps/custom.xml"]).toBeUndefined();
-    expect(exportRecording(note, "html").body).not.toContain("digitalsourcetype");
+  it("says in the file that a model sorted the notes, and marks none of it as text a model wrote", () => {
     const paper = { ...input, recording: { ...input.recording, origin: "paper" as const } };
-    expect(exportRecording(paper, "html").body).toContain(words.aiNotice);
-    expect(exportRecording(paper, "html").body).not.toContain("digitalsourcetype");
-    expect(parts(paper)["docProps/custom.xml"]).toBeUndefined();
+    for (const [o, told] of [[input, true], [paper, true], [note, false], [{ ...note, form }, false]] as const) {
+      const parts = unzipSync(exportRecording(o, "docx").body as Uint8Array);
+      const page = exportRecording(o, "html").body as string;
+      expect(documentXmlToText(new TextDecoder().decode(parts["word/document.xml"]!)).includes(words.aiNotice)).toBe(told);
+      expect(page.includes(words.aiNotice)).toBe(told);
+      expect(page).not.toContain("trainedAlgorithmicMedia");
+      expect(Object.keys(parts)).not.toContain("docProps/custom.xml");
+    }
   });
 
   it("keeps a paragraph that was asked for inside a line, in every kind of file", () => {

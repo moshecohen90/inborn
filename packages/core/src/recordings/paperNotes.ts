@@ -1,6 +1,6 @@
 import type { Message } from "../llm/types";
 import { setsDeadline } from "./dates";
-import { planNotes, readJson, titleOf, type NotesPart, type WriteNotesOptions, type WrittenNotes } from "./notes";
+import { itemsFrom, planNotes, readJson, titleOf, type NotesPart, type WriteNotesOptions, type WrittenNotes } from "./notes";
 import { paperText, SALUTATION } from "./paper";
 import { CJK } from "./transcript";
 import type { NoteItem, NoteKind, TranscriptLine } from "./types";
@@ -61,11 +61,7 @@ export function silentUnits(lines: readonly TranscriptLine[]): Set<number> {
   return out;
 }
 
-/** Stored without words: what a note on a paper says is what its lines say now. */
-export const paperItems = <I extends Pick<NoteItem, "text" | "lines">>(items: readonly I[], lines: readonly TranscriptLine[]): I[] => {
-  const text = new Map(lines.map((l) => [l.no, l.text]));
-  return items.map((i) => ({ ...i, text: joined(i.lines.flatMap((no) => text.get(no) ?? [])) })).filter((i) => i.text);
-};
+export const paperItems = <I extends Pick<NoteItem, "text" | "lines">>(items: readonly I[], lines: readonly TranscriptLine[]): I[] => itemsFrom(items, lines, joined);
 
 const RULES = [
   "You read a letter or document for the person who received it. Each line starts with its number.",
@@ -108,7 +104,7 @@ export async function writePaperNotes(lines: readonly TranscriptLine[], o: Pick<
       ];
       for (const u of asked) items.push({ kind: kinds.find(([, nos]) => u.lines.some((no) => nos.has(no)))?.[0] ?? (setsDeadline(u.text, o.language) ? "date" : "point"), text: "", lines: u.lines });
     }
-    read.push({ topic: "", items });
+    read.push({ items });
     await o.onPart?.(read, parts.length);
   }
   return { title: paperTitle(lines), items: read.flatMap((p) => p.items) };

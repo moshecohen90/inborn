@@ -87,7 +87,7 @@ describe("SqlRecordingStore", () => {
     await store.editLine("a", 1, "Doctor Cohen.", "text", 77);
     expect(await store.lines("a")).toEqual([{ ...line(1, "Doctor Cohen."), edited: true }]);
     expect((await store.get("a"))!.correctedAt).toBe(77);
-    await store.putDraft("a", { parts: [{ topic: "s", items: [] }], coveredMs: 5000 });
+    await store.putDraft("a", { parts: [{ items: [] }], coveredMs: 5000 });
     expect((await store.draft("a"))!.parts).toHaveLength(1);
     const items = [{ id: "i1", kind: "task" as const, text: "Book it", lines: [1] }];
     await store.putNotes({ recordingId: "a", items, modelId: "fast", createdAt: 9, coveredMs: 5000 });
@@ -96,7 +96,7 @@ describe("SqlRecordingStore", () => {
     await store.putItems("a", [{ ...items[0]!, done: true }]);
     expect((await store.get("a"))!.openTasks).toBe(0);
     expect((await store.notes("a"))!.items[0]).toMatchObject({ done: true, lines: [1] });
-    await store.putDraft("a", { parts: [{ topic: "s", items: [] }], coveredMs: 5000 });
+    await store.putDraft("a", { parts: [{ items: [] }], coveredMs: 5000 });
     await store.renewNotes("a");
     expect([(await store.notes("a"))!.modelId, (await store.get("a"))!.notesMs, await store.draft("a")]).toEqual(["fast", 0, null]);
     await store.putItems("a", [{ ...items[0]!, gone: true }]);
@@ -214,7 +214,7 @@ describe("SqlRecordingStore", () => {
     await store.add(recording("a", 1));
     await store.commitLines("a", [line(1, "Knee pain.")], 5000, "en");
     await store.putNotes({ recordingId: "a", items: [], modelId: "writer", createdAt: 9, coveredMs: 5000 });
-    await store.putDraft("a", { parts: [{ topic: "half", items: [] }], coveredMs: 2000 });
+    await store.putDraft("a", { parts: [{ items: [] }], coveredMs: 2000 });
     await store.dropDrafts("a");
     expect([await store.draft("a"), (await store.notes("a"))!.modelId]).toEqual([null, "writer"]);
   });

@@ -93,11 +93,11 @@ function blocks(o: RecordingExportInput): Block[] {
 
 const subtitle = (o: RecordingExportInput) => [...(o.form ? [o.form.name] : []), stamp(o.recording.createdAt), ...(isPaper(o.recording) ? [] : [clock(o.recording.durationMs)])].join(" · ");
 
-/** A dictation keeps the speaker's own sentences; anything else had a model at work, which the reader is told. */
+/**
+ * Notes are sentences a model picked and sorted, which the reader is told. No file here carries the machine-readable
+ * mark: that is for text a model wrote. If one ever rephrases or sums up, its file needs the mark again.
+ */
 const byModel = (o: RecordingExportInput) => !o.form && !!o.notes;
-
-/** The machine-readable mark is for text a model wrote; the notes of a paper are its own sentences, sorted. */
-const generated = (o: RecordingExportInput) => byModel(o) && !isPaper(o.recording);
 
 function asText(o: RecordingExportInput): string {
   const out = [o.recording.title, subtitle(o)];
@@ -135,7 +135,7 @@ function asHtml(o: RecordingExportInput): string {
       return (b.title ? `<h2>${xml(b.title)}</h2>` : "") + rows;
     })
     .join("");
-  return `<!DOCTYPE html><html dir="${dir}"><head><meta charset="utf-8">${generated(o) ? `<meta name="digitalSourceType" content="${AI_SOURCE}">` : ""}<title>${xml(o.recording.title)}</title><style>
+  return `<!DOCTYPE html><html dir="${dir}"><head><meta charset="utf-8"><title>${xml(o.recording.title)}</title><style>
 @page{margin:20mm 18mm}body{font:11pt/1.55 -apple-system,Roboto,"Noto Sans",sans-serif;color:#1b1b1b;margin:0}
 h1{font-size:19pt;line-height:1.25;margin:0 0 2mm}h2{font-size:12pt;margin:7mm 0 2mm;break-after:avoid}
 .meta,.ai{color:#666;font-size:9pt;margin:0 0 1mm}ul{margin:0;padding-inline-start:5mm}li{margin:0 0 1.5mm}li.done{text-decoration:line-through}
@@ -162,18 +162,12 @@ function asDocx(o: RecordingExportInput): Uint8Array {
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const style = (id: string, name: string, size: number, before: number) =>
     `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="${before}" w:after="80"/></w:pPr><w:rPr><w:b/><w:sz w:val="${size}"/><w:szCs w:val="${size}"/></w:rPr></w:style>`;
-  const marked = generated(o);
   const files: Record<string, string> = {
-    "[Content_Types].xml": `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>${marked ? '<Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/>' : ""}</Types>`,
-    "_rels/.rels": `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>${marked ? '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/>' : ""}</Relationships>`,
+    "[Content_Types].xml": `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`,
+    "_rels/.rels": `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`,
     "word/_rels/document.xml.rels": `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     "word/styles.xml": `${head}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${style("Title", "Title", 36, 0)}${style("Heading1", "heading 1", 26, 280)}</w:styles>`,
     "word/document.xml": `${head}<w:document ${W}><w:body>${body.join("")}<w:sectPr><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`,
-    ...(marked
-      ? {
-          "docProps/custom.xml": `${head}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="2" name="DigitalSourceType"><vt:lpwstr>${AI_SOURCE}</vt:lpwstr></property></Properties>`,
-        }
-      : {}),
   };
   return zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])));
 }
