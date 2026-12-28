@@ -788,7 +788,7 @@
   "item.section.decisions": "Decidido",
   "item.section.dates": "Fechas",
   "item.section.points": "Conviene saber",
-  "item.section.leftOut": "Cifras que se dijeron, pero no están en las notas",
+  "item.section.leftOut": "Se dijo, pero no está en las notas",
   "item.section.more": "{count, plural, one {Ver # más} other {Ver # más}}",
   "item.section.transcript": "Lo que se dijo",
   "item.paper.tasks": "Por hacer",
