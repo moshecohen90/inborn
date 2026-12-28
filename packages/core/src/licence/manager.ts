@@ -98,6 +98,9 @@ export interface LicenceState {
 
 const FREE: Entitlement = { tier: "free", purchase: null, fromCache: false, graceEndsAt: null };
 
+/** The code of a failure that a connection would cure. */
+export const STORE_UNREACHABLE = "store-unreachable";
+
 export class LicenceManager {
   private readonly listeners = new Set<() => void>();
   private key: Uint8Array;
@@ -192,10 +195,18 @@ export class LicenceManager {
   async buy(productId: ProductId): Promise<void> {
     if (this._state.purchase.kind === "purchasing") return;
     this.set({ purchase: { kind: "purchasing", productId } });
+    /* No price from the store: it was out of reach when it was last asked (Play answers from its cache without a connection). It may be there by now, and may know of a purchase. */
+    if (!this._state.prices[productId]) {
+      const before = this.tier;
+      await this.refresh();
+      if (!this._state.storeReachable) return this.set({ purchase: { kind: "failed", productId, code: STORE_UNREACHABLE } });
+      if (this.tier !== before) return this.set({ purchase: { kind: "idle" } });
+    }
     try {
       await this.opts.provider.purchase(productId);
     } catch (e) {
-      this.set({ purchase: { kind: "failed", productId, code: errorCode(e) } });
+      /* The store may say it here, through onError, or both; backing out is no failure either way. */
+      this.onError({ code: errorCode(e), message: String(e), productId });
     }
   }
 
@@ -206,7 +217,7 @@ export class LicenceManager {
       await this.opts.provider.restore();
       await this.refresh();
       const found = this._state.storeReachable ? (this.cache?.purchases.filter((x) => x.store === this.store).length ?? 0) : 0;
-      this.set({ restore: this._state.storeReachable ? { kind: "done", found } : { kind: "failed", code: "store-unreachable" } });
+      this.set({ restore: this._state.storeReachable ? { kind: "done", found } : { kind: "failed", code: STORE_UNREACHABLE } });
     } catch (e) {
       this.set({ restore: { kind: "failed", code: errorCode(e) } });
     }

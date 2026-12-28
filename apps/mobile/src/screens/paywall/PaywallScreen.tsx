@@ -1,21 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { BannerSpacer } from "../../components/shell/bannerInset";
-import { useTheme } from "../../services/theme";
+import { AccessibilityInfo, ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
-import { FREE_DOCUMENTS, type PaywallPlace, type PaywallReason, type ProductId, type Store } from "@inborn/core";
+import { FREE_DOCUMENTS, PRODUCTS, STORE_UNREACHABLE, type PaywallPlace, type PaywallReason, type ProductId, type Store } from "@inborn/core";
+import { BannerSpacer } from "../../components/shell/bannerInset";
+import { Actions, Button } from "../../components/shell/primitives";
+import { useLargeText, useTheme } from "../../lib/theme";
+import { useWide } from "../../lib/useLayout";
+import { useLongPage } from "../../lib/useLongPage";
 import { DEV_AUTOBUY, DEV_RESULT_FILE, devBuild } from "../../licence/devFlags";
 import { useLicenceState } from "../../licence/hooks";
 import { writeLicenceResult } from "../../licence/storage";
 import { useWriter } from "../../recordings/useWriter";
+import { font, useType } from "../../services/type";
 import { LicenceKeySheet } from "./LicenceKeySheet";
+import { PlanTable } from "./PlanTable";
 import { paywallStatus } from "./status";
-import { TierCard } from "./TierCard";
-import { ValueLines } from "./ValueLines";
 import { WebStoreBlock } from "./WebStoreBlock";
-import { useType } from "../../services/type";
+
+/** A window lower than this has no room for the large headline. */
+const SHORT_WINDOW = 700;
+/** A store that has not answered by now is treated as out of reach until it does. */
+const STORE_PATIENCE_MS = 5_000;
 
 export interface PaywallScreenProps {
   onClose: () => void;
@@ -25,22 +32,57 @@ export interface PaywallScreenProps {
   onOpenDoc?: (doc: "terms" | "privacy") => void;
   /** Presented as a sheet over another screen: iOS already keeps it clear of the status bar. */
   modal?: boolean;
+  /** The second step of the opening: nobody was refused anything yet. */
+  intro?: boolean;
 }
 
 const storeName = (t: (k: string) => string, store: Store | null): string => (store === "app-store" ? t("paywall.store.appStore") : store === "play" ? t("paywall.store.play") : store === "microsoft-store" ? t("paywall.store.microsoft") : t("paywall.store.licenceKey"));
 
-/** S60: why it opened, what Premium does beside what Free does, one price, Restore, the one-store rule. */
-export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScreenProps) {
+/** S60: what Free gives beside what Premium gives, one price, and two ways on that stay in reach: buy it, or go on without. */
+export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: PaywallScreenProps) {
   const type = useType();
   const { t, i18n } = useTranslation();
-  const { theme } = useTheme();
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const short = useWindowDimensions().height < SHORT_WINDOW;
+  const wide = useWide();
+  const large = useLargeText();
+  const { long, scroll } = useLongPage();
   const { manager, state } = useLicenceState();
   const [keySheet, setKeySheet] = useState(false);
+  const [late, setLate] = useState(false);
   const writes = useWriter().kind !== "none";
   const autobuyDone = useRef(false);
+  const title = useRef<Text>(null);
 
   useEffect(() => () => manager?.acknowledgePurchaseUi(), [manager]);
+
+  const waiting = !!manager?.store && !!state && (state.phase !== "ready" || state.storeReachable === null);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setLate(true), STORE_PATIENCE_MS);
+    return () => {
+      clearTimeout(timer);
+      setLate(false);
+    };
+  }, [waiting]);
+
+  /* A first launch without a connection must be able to buy later without a restart. */
+  useEffect(() => {
+    if (!manager?.store) return;
+    const retry = () => {
+      const offer = manager.offers()[0];
+      if (manager.state.phase === "ready" && offer && !manager.priceOf(offer.productId).fromStore) void manager.refresh();
+    };
+    retry();
+    const sub = AppState.addEventListener("change", (s) => (s === "active" ? retry() : undefined));
+    return () => sub.remove();
+  }, [manager]);
+
+  const bought = state?.purchase.kind === "done";
+  useEffect(() => {
+    if (bought && title.current) AccessibilityInfo.sendAccessibilityEvent(title.current, "focus");
+  }, [bought]);
 
   /* Headless simulator proof: buy the named product once the store answered, then record the outcome (dev bundles only). */
   useEffect(() => {
@@ -60,29 +102,32 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
   }, [state]);
 
   if (!manager || !state) {
-    return <View style={[styles.root, { backgroundColor: theme.bg }]} />;
+    return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
   }
 
   const store = manager.store;
-  const tier = state.entitlement.tier;
-  const offers = manager.offers();
-  const place: PaywallPlace = store === "licence-key" || store === "microsoft-store" ? "computer" : "phone";
-  const busyProduct = state.purchase.kind === "purchasing" ? state.purchase.productId : null;
+  const { tier, purchase, fromCache, graceEndsAt } = state.entitlement;
   const owned = tier !== "free";
-  const purchase = state.entitlement.purchase;
+  const offer = manager.offers()[0];
+  const price = offer ? manager.priceOf(offer.productId) : null;
+  const place: PaywallPlace = store === "licence-key" || store === "microsoft-store" ? "computer" : "phone";
+  const buying = state.purchase.kind === "purchasing";
+  const restoring = state.restore.kind === "running";
+  const loading = waiting && !late;
+  const launchEnds = loading ? undefined : offer?.endsAt;
   const when = (ms: number) => new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric" }).format(new Date(ms));
 
-  const status = (): { text: string; tone: "info" | "danger" | "ok" } | null => {
-    const found = state.restore.kind === "done" ? state.restore.found : 0;
+  const status = (): { text: string; tone: "info" | "danger" } | null => {
+    if (owned) return store && state.storeReachable === false ? { text: t("paywall.offline"), tone: "info" } : null;
     switch (paywallStatus(state)) {
-      case "bought":
-        return { text: t("paywall.owned.pro"), tone: "ok" };
-      case "buyFailed":
-        return { text: t("paywall.failed", { code: state.purchase.kind === "failed" ? state.purchase.code : "" }), tone: "danger" };
+      case "buyFailed": {
+        const code = state.purchase.kind === "failed" ? state.purchase.code : "";
+        return { text: code === STORE_UNREACHABLE ? t("paywall.restoreFailed") : t("paywall.failed", { code }), tone: "danger" };
+      }
       case "restoring":
         return { text: t("paywall.restoring"), tone: "info" };
       case "restored":
-        return { text: t("paywall.restored", { count: found }), tone: found ? "ok" : "info" };
+        return { text: t("paywall.restored", { count: state.restore.kind === "done" ? state.restore.found : 0 }), tone: "info" };
       case "restoreFailed":
         return { text: t("paywall.restoreFailed"), tone: "danger" };
       case "codeFailed":
@@ -90,10 +135,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
       case "pending":
         return { text: t("paywall.pending"), tone: "info" };
     }
-    if (state.storeReachable === false && store) {
-      if (state.entitlement.fromCache && state.entitlement.graceEndsAt && tier === "free") return { text: t("paywall.graceExpired"), tone: "danger" };
-      return { text: t("paywall.offline"), tone: "info" };
-    }
+    if (store && state.storeReachable === false && fromCache && graceEndsAt) return { text: t("paywall.graceExpired"), tone: "danger" };
     return null;
   };
   const line = status();
@@ -103,104 +145,126 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
     void act();
   };
 
-  return (
-    <View style={[styles.root, { backgroundColor: theme.bg, paddingTop: modal && Platform.OS === "ios" ? 12 : insets.top + 8 }]}>
-      <View style={styles.header}>
-        <Pressable testID="close-paywall" accessibilityRole="button" accessibilityLabel={t("paywall.close")} onPress={onClose} hitSlop={8} style={styles.headerBtn}>
-          <Icon name="x" size={20} color={theme.text2} />
-        </Pressable>
-        <View style={styles.headerBtn} />
-      </View>
-      <BannerSpacer />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}>
-        <Text testID="paywall-title" style={[type.display, { color: theme.text }]}>
-          {t("paywall.title")}
-        </Text>
-        <Text style={[type.body, { color: theme.text2 }]}>{t("paywall.sub")}</Text>
-        {reason ? (
-          <Text testID="paywall-why" style={[type.body, styles.why, { color: theme.accent, borderColor: theme.accent }]}>
-            {t(`paywall.why.${reason}`, { limit: FREE_DOCUMENTS })}
+  const link = (label: string, onPress: () => void, { testID, disabled, role = "link" }: { testID?: string; disabled?: boolean; role?: "link" | "button" } = {}) => (
+    <Pressable testID={testID} accessibilityRole={role} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={styles.link}>
+      <Text style={[type.bodySmall, styles.underlined, { color: theme.text2 }]}>{label}</Text>
+    </Pressable>
+  );
+  const recover =
+    !store || owned ? null : store === "licence-key" ? (
+      <Pressable testID="enter-key" accessibilityRole="button" onPress={() => setKeySheet(true)} style={styles.recover}>
+        <Text style={[type.bodySmall, type.strong, { color: theme.text2 }]}>{t("paywall.key.title")}</Text>
+      </Pressable>
+    ) : (
+      <Pressable testID="restore" accessibilityRole="button" accessibilityState={{ disabled: buying || restoring }} disabled={buying || restoring} onPress={fresh(() => manager.restore())} style={styles.recover}>
+        <Text style={[type.bodySmall, type.strong, { color: theme.text2 }]}>{t("paywall.restore")}</Text>
+      </Pressable>
+    );
+  const small = [type.caption, styles.small, { color: theme.text3 }];
+
+  const foot =
+    store === null ? null : (
+      <Actions style={wide ? styles.wideFoot : null}>
+        {line ? (
+          <Text testID="paywall-status" accessibilityLiveRegion="polite" style={[type.bodySmall, { color: line.tone === "danger" ? theme.danger : theme.text2 }]}>
+            {line.text}
           </Text>
         ) : null}
-
-        {store === null ? null : <ValueLines place={place} theme={theme} reason={reason} writes={writes} />}
-
         {owned ? (
-          <View testID="owned" style={[styles.owned, { borderColor: theme.sealed, backgroundColor: theme.surface1 }]}>
-            <Text style={[type.monoLabel, { color: theme.sealed }]}>{t("paywall.owned.pro")}</Text>
-            <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.owned.sub", { store: storeName(t, store) })}</Text>
-            {purchase?.familyShared ? <Text style={[type.mono, styles.mono, { color: theme.text3 }]}>{t("paywall.familyShared")}</Text> : null}
-            {state.entitlement.fromCache && state.entitlement.graceEndsAt ? <Text style={[type.mono, styles.mono, { color: theme.text3 }]}>{t("paywall.grace", { when: when(state.entitlement.graceEndsAt) })}</Text> : null}
-          </View>
-        ) : null}
+          <Button testID="paywall-continue" title={t("opening.continue")} onPress={onClose} />
+        ) : (
+          <>
+            {offer && price ? (
+              <View>
+                <View style={styles.price}>
+                  {loading ? <View testID="price-loading" style={[styles.blank, { backgroundColor: theme.border }]} /> : <Text testID={`price-${offer.productId}`} style={[type.title, { color: theme.text }]}>{price.display}</Text>}
+                  {launchEnds && !large ? <Text style={[type.monoLabel, styles.chip, { color: theme.accent, borderColor: theme.accent }]}>{t("paywall.launch")}</Text> : null}
+                  <Text testID="paywall-once" style={[type.bodySmall, launchEnds ? styles.onceLaunch : styles.once, { color: theme.text2 }]}>{launchEnds ? t("paywall.once.launch", { price: manager.priceOf(PRODUCTS.pro).display, date: when(launchEnds) }) : t("paywall.once")}</Text>
+                </View>
+                {loading || price.fromStore ? null : <Text testID="paywall-price-offline" style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.price.offline")}</Text>}
+              </View>
+            ) : null}
+            {offer ? <Button testID={`buy-${offer.productId}`} title={t("paywall.buy")} trailing={buying ? <ActivityIndicator color={theme.ctaText} /> : undefined} disabled={loading || restoring || state.purchase.kind === "pending" || store === "licence-key"} onPress={fresh(() => manager.buy(offer.productId))} /> : null}
+            <Button testID="paywall-free" variant="secondary" title={t("paywall.free")} onPress={onClose} />
+          </>
+        )}
+      </Actions>
+    );
 
-        {line ? (
-          <Text testID="paywall-status" style={[type.bodySmall, { color: line.tone === "danger" ? theme.danger : line.tone === "ok" ? theme.sealed : theme.text2 }]}>
-            {line.text}
+  return (
+    <View testID="paywall" style={[styles.flex, { backgroundColor: theme.bg, paddingTop: modal && Platform.OS === "ios" ? 12 : insets.top }]}>
+      <View style={styles.bar}>
+        <Pressable testID="close-paywall" accessibilityRole="button" accessibilityLabel={t("paywall.close")} onPress={onClose} style={styles.close}>
+          <Icon name="x" size={20} color={theme.text2} />
+        </Pressable>
+        {large ? null : recover}
+      </View>
+      <BannerSpacer />
+      <ScrollView style={styles.flex} {...scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, short ? styles.shortPage : null, wide || !store ? { paddingBottom: insets.bottom + 24 } : null]}>
+        <View testID={owned ? "owned" : undefined} style={styles.head}>
+          {owned ? <Icon name="check" size={26} color={theme.sealed} /> : null}
+          <Text ref={title} testID="paywall-title" accessibilityRole="header" style={[short ? type.title : type.display, { color: theme.text }]}>
+            {owned ? t("paywall.owned.pro") : t("paywall.title")}
+          </Text>
+          <Text style={[type.body, { color: theme.text2 }]}>{owned ? t("paywall.owned.sub", { store: storeName(t, store) }) : t("paywall.sub")}</Text>
+          {owned && purchase?.familyShared ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.familyShared")}</Text> : null}
+          {owned && fromCache && graceEndsAt ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.grace", { when: when(graceEndsAt) })}</Text> : null}
+        </View>
+        {reason && !intro && !owned ? (
+          <Text testID="paywall-why" style={[type.body, styles.why, { color: theme.accent, borderColor: theme.accent }]}>
+            {t(`paywall.why.${reason}`, { limit: FREE_DOCUMENTS })}
           </Text>
         ) : null}
 
         {store === null ? (
           <WebStoreBlock theme={theme} />
         ) : (
-          <View style={styles.cards}>
-            {offers.map((offer, i) => (
-              <TierCard key={offer.productId} offer={offer} price={manager.priceOf(offer.productId)} theme={theme} primary={i === 0} busy={busyProduct === offer.productId} disabled={busyProduct !== null || state.purchase.kind === "pending" || state.restore.kind === "running" || store === "licence-key"} onBuy={fresh(() => manager.buy(offer.productId))} />
-            ))}
-          </View>
+          <PlanTable place={place} reason={reason} writes={writes} owned={owned} />
         )}
 
-        {store ? (
-          <View style={styles.links}>
-            {store === "licence-key" ? (
-              <Pressable testID="enter-key" accessibilityRole="button" onPress={() => setKeySheet(true)} style={styles.legalLink}>
-                <Text style={[type.bodySmall, type.strong, styles.link, { color: theme.text }]}>{t("paywall.key.title")}</Text>
-              </Pressable>
-            ) : (
-              <Pressable testID="restore" accessibilityRole="button" disabled={busyProduct !== null || state.restore.kind === "running"} onPress={fresh(() => manager.restore())} style={styles.legalLink}>
-                <Text style={[type.bodySmall, type.strong, styles.link, { color: theme.text }]}>{t("paywall.restore")}</Text>
-              </Pressable>
-            )}
-            {manager.canRedeemStoreCode() ? (
-              <Pressable testID="redeem-code" accessibilityRole="button" disabled={busyProduct !== null || state.code.kind === "opening"} onPress={fresh(() => manager.redeemStoreCode())} style={styles.legalLink}>
-                <Text style={[type.bodySmall, type.strong, styles.link, { color: theme.text }]}>{t("paywall.code.title")}</Text>
-              </Pressable>
-            ) : null}
-            {Platform.OS === "ios" ? <Text style={[type.mono, styles.mono, { color: theme.text3 }]}>{state.familyShareable ? t("paywall.familySharing.ios") : t("paywall.familySharing.iosOff")}</Text> : null}
-            {Platform.OS === "android" ? <Text style={[type.mono, styles.mono, { color: theme.text3 }]}>{t("paywall.familySharing.play")}</Text> : null}
+        <View style={styles.links}>
+          {large ? recover : null}
+          {store && !owned && manager.canRedeemStoreCode() ? link(t("paywall.code.title"), fresh(() => manager.redeemStoreCode()), { testID: "redeem-code", disabled: buying || restoring || state.code.kind === "opening", role: "button" }) : null}
+          {link(t("paywall.terms"), () => onOpenDoc?.("terms"), { testID: "paywall-terms" })}
+          {link(t("paywall.privacy"), () => onOpenDoc?.("privacy"), { testID: "paywall-privacy" })}
+        </View>
+        {store && !owned ? (
+          <View style={styles.lines}>
+            <Text style={small}>{t("paywall.oneStore", { store: storeName(t, store) })}</Text>
+            {!intro && Platform.OS === "ios" ? <Text style={small}>{state.familyShareable ? t("paywall.familySharing.ios") : t("paywall.familySharing.iosOff")}</Text> : null}
+            {!intro && Platform.OS === "android" ? <Text style={small}>{t("paywall.familySharing.play")}</Text> : null}
           </View>
         ) : null}
-
-        {store ? <Text style={[type.bodySmall, styles.footer, { color: theme.text3 }]}>{t("paywall.oneStore", { store: storeName(t, store) })}</Text> : null}
-        <View style={styles.legal}>
-          <Pressable accessibilityRole="link" onPress={() => onOpenDoc?.("terms")} style={styles.legalLink}>
-            <Text style={[type.mono, styles.mono, { color: theme.text2 }]}>{t("paywall.terms")}</Text>
-          </Pressable>
-          <Text style={[type.mono, styles.mono, { color: theme.text3 }]}>·</Text>
-          <Pressable accessibilityRole="link" onPress={() => onOpenDoc?.("privacy")} style={styles.legalLink}>
-            <Text style={[type.mono, styles.mono, { color: theme.text2 }]}>{t("paywall.privacy")}</Text>
-          </Pressable>
-        </View>
-        {devBuild() && state.rejected.length ? <Text style={[type.mono, styles.mono, styles.centered, { color: theme.text3 }]}>{`refused: ${state.rejected.join(", ")}`}</Text> : null}
+        {devBuild() && state.rejected.length ? <Text style={small}>{`refused: ${state.rejected.join(", ")}`}</Text> : null}
+        {wide ? foot : null}
       </ScrollView>
+      {wide || !foot ? null : <View style={[styles.foot, { borderTopColor: long ? theme.border : "transparent", paddingBottom: insets.bottom + 12 }]}>{foot}</View>}
       {keySheet ? <LicenceKeySheet manager={manager} theme={theme} onClose={() => setKeySheet(false)} /> : null}
     </View>
   );
 }
 
+const PAGE = 560;
+
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 },
-  headerBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: "center", justifyContent: "center" },
-  list: { paddingHorizontal: 20, gap: 14, maxWidth: 560, width: "100%", alignSelf: "center" },
-  cards: { gap: 12 },
-  owned: { borderWidth: 1, borderRadius: radius.card, padding: 14, gap: 4 },
+  flex: { flex: 1 },
+  bar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: MIN_TOUCH, paddingHorizontal: 4, width: "100%", maxWidth: PAGE, alignSelf: "center" },
+  close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: "center", justifyContent: "center" },
+  recover: { minHeight: MIN_TOUCH, justifyContent: "center", paddingHorizontal: 12 },
+  page: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 12, gap: 14, maxWidth: PAGE, width: "100%", alignSelf: "center" },
+  shortPage: { paddingTop: 0, gap: 12 },
+  head: { gap: 6 },
   why: { borderLeftWidth: 2, paddingLeft: 10 },
-  links: { alignItems: "center" },
-  link: { textDecorationLine: "underline" },
-  mono: { textAlign: "center" },
-  footer: { textAlign: "center" },
-  legal: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10 },
-  legalLink: { minHeight: MIN_TOUCH, justifyContent: "center", paddingHorizontal: 4 },
-  centered: { textAlign: "center" },
+  links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: 20 },
+  link: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: "center", justifyContent: "center" },
+  underlined: { textDecorationLine: "underline" },
+  lines: { gap: 4 },
+  small: { ...font("sans"), textAlign: "center" },
+  foot: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  wideFoot: { maxWidth: PAGE - 32 },
+  price: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 },
+  blank: { width: 72, height: 20, marginVertical: 4, borderRadius: 6 },
+  once: { flexGrow: 1 },
+  onceLaunch: { width: "100%" },
+  chip: { borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: 8, paddingVertical: 2 },
 });

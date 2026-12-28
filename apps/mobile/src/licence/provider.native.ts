@@ -1,12 +1,16 @@
 import { Platform } from "react-native";
 import * as iap from "expo-iap";
-import type { ProductId, PurchaseFailure, PurchaseProvider, RawPurchase, StoreProduct } from "@inborn/core";
+import { STORE_UNREACHABLE, type ProductId, type PurchaseFailure, type PurchaseProvider, type RawPurchase, type StoreProduct } from "@inborn/core";
 import { DEV_STORE_OFFLINE, devBuild } from "./devFlags";
 
 /**
  * StoreKit 2 (iOS) and Play Billing (Android) through expo-iap. iOS hands over the signed transaction (JWS), Android
  * the purchase JSON + RSA signature; both are verified in @inborn/core before anything unlocks (spec §12.4).
  */
+
+/** What a connection cures. Everything else is a failure of the purchase itself and keeps its own code. */
+const NO_CONNECTION = new Set<string>(["network-error", "service-error", "service-disconnected", "service-timeout", "connection-closed", "init-connection"]);
+const codeOf = (code: unknown): string => (typeof code !== "string" ? "unknown" : NO_CONNECTION.has(code) ? STORE_UNREACHABLE : code);
 
 const looksLikeJws = (s: string | null | undefined): s is string => typeof s === "string" && s.split(".").length === 3;
 
@@ -53,7 +57,7 @@ export function createStoreProvider(): PurchaseProvider {
             if (productId) for (const cb of purchaseCbs) cb({ productId, transactionId: "", state: "pending", proof: null, acknowledged: false });
             return;
           }
-          for (const cb of errorCbs) cb({ code: e.code ?? "unknown", message: e.message, ...(e.productId ? { productId: e.productId } : {}) });
+          for (const cb of errorCbs) cb({ code: codeOf(e.code), message: e.message, ...(e.productId ? { productId: e.productId } : {}) });
         }),
       ];
     },
@@ -89,7 +93,12 @@ export function createStoreProvider(): PurchaseProvider {
 
     async purchase(productId: ProductId) {
       gate();
-      await iap.requestPurchase({ type: "in-app", request: { apple: { sku: productId, andDangerouslyFinishTransactionAutomatically: false }, google: { skus: [productId] } } });
+      try {
+        await iap.requestPurchase({ type: "in-app", request: { apple: { sku: productId, andDangerouslyFinishTransactionAutomatically: false }, google: { skus: [productId] } } });
+      } catch (e) {
+        const { code, message } = e as { code?: unknown; message?: string };
+        throw Object.assign(new Error(message), { code: codeOf(code) });
+      }
     },
 
     async restore() {

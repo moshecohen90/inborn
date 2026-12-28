@@ -174,6 +174,7 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     expect(manager.state.purchase).toEqual({ kind: "purchasing", productId: PRODUCTS.pro });
     await manager.buy(PRODUCTS.work);
     expect(provider.purchaseCalls).toHaveLength(1);
+    provider.owned = [raw()];
     provider.emit(raw());
     await flush();
     expect(manager.state.purchase).toEqual({ kind: "done", productId: PRODUCTS.pro });
@@ -210,6 +211,23 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     provider.owned = [raw()];
     await manager.refresh();
     expect(manager.tier).toBe("pro");
+  });
+
+  it("backing out at the store is no failure, however the store says it", async () => {
+    const provider = new FakeProvider();
+    const { manager } = build(provider);
+    await manager.start();
+    provider.purchase = async () => {
+      provider.fail({ code: "user-cancelled", message: "cancelled", productId: PRODUCTS.pro });
+      throw Object.assign(new Error("cancelled"), { code: "user-cancelled" });
+    };
+    await manager.buy(PRODUCTS.pro);
+    expect(manager.state.purchase).toEqual({ kind: "idle" });
+    provider.purchase = async () => {
+      throw Object.assign(new Error("declined"), { code: "purchase-error" });
+    };
+    await manager.buy(PRODUCTS.pro);
+    expect(manager.state.purchase).toEqual({ kind: "failed", productId: PRODUCTS.pro, code: "purchase-error" });
   });
 
   it("restore re-reads the store; offline it reports failure and keeps the cached tier", async () => {
@@ -334,6 +352,34 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     provider.listed.push({ id: "inborn.pro.launch", displayPrice: "$14.99", currency: "USD", price: 14.99 });
     const withLaunch = build(provider, new MemoryCache(), () => NOW, NOW - DAY);
     await withLaunch.manager.start();
-    expect(withLaunch.manager.offers()[0]).toEqual({ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch" });
+    expect(withLaunch.manager.offers()[0]).toEqual({ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch", endsAt: NOW + 29 * DAY });
+  });
+
+  it("Buy asks the store again when it had no price: out of reach says so, back in reach goes on", async () => {
+    const provider = new FakeProvider("play");
+    provider.reachable = false;
+    const { manager } = build(provider);
+    await manager.start();
+    await manager.buy(PRODUCTS.pro);
+    expect(manager.state.purchase).toEqual({ kind: "failed", productId: PRODUCTS.pro, code: "store-unreachable" });
+    expect(provider.purchaseCalls).toEqual([]);
+    provider.reachable = true;
+    provider.listed = [{ id: "inborn.pro", displayPrice: "19,99 €", currency: "EUR", price: 19.99 }];
+    await manager.buy(PRODUCTS.pro);
+    expect(provider.purchaseCalls).toEqual([PRODUCTS.pro]);
+    expect(manager.priceOf(PRODUCTS.pro)).toMatchObject({ display: "19,99 €", fromStore: true });
+  });
+
+  it("Buy never charges for what the store, asked again, already knows as bought", async () => {
+    const provider = new FakeProvider();
+    provider.reachable = false;
+    const { manager } = build(provider);
+    await manager.start();
+    provider.reachable = true;
+    provider.owned = [raw()];
+    await manager.buy(PRODUCTS.pro);
+    expect(manager.tier).toBe("pro");
+    expect(provider.purchaseCalls).toEqual([]);
+    expect(manager.state.purchase).toEqual({ kind: "idle" });
   });
 });

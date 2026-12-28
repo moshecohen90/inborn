@@ -40,7 +40,7 @@ for (const theme of ["light", "dark"]) {
     go("settings/storage"), pause(1500), shot("24-storage"), go("settings/language"), pause(1000), shot("25-language"), go("settings/reports"), pause(1000), shot("26-reports"),
     go("settings/about"), pause(1000), shot("27-about"), go("settings/licenses"), pause(1500), shot("28-licenses"),
     go("proof"), pause(1800), shot("29-proof"), press("proof-details"), pause(600), act(() => touch.swipeUp()), pause(600), shot("30-proof-2"), go("proof/airplane"), pause(1200), shot("31-airplane"),
-    go("paywall"), pause(1800), shot("32-paywall"), act(() => touch.swipeUp()), pause(500), shot("33-paywall-2"),
+    go("paywall"), wait("paywall-price-offline"), pause(700), shot("32-paywall"), act(() => touch.swipeUp()), pause(500), shot("33-paywall-2"),
     go("search"), pause(900), shot("34-search"), { op: "type", testID: "search-input", text: { en: "deposit", de: "Kündigung", es: "fianza", fr: "dépôt", ja: "敷金", ko: "보증금", "pt-BR": "caução", "zh-Hant": "押金" }[locale] ?? "deposit" }, pause(1500), shot("35-search-hits"),
     go("documents"), pause(1200), shot("36-documents"), go("chat"), pause(1500), shot("37-chat"), go("chats"), pause(1000), shot("38-chats"),
     go("legal/privacy"), pause(1500), shot("39-privacy"),

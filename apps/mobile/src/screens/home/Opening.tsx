@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import type { Form } from "@inborn/core";
@@ -7,8 +7,9 @@ import { easing, MIN_TOUCH, motion } from "@inborn/ui";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Chip } from "../../components/shell/Chip";
 import { Actions, Button, MonoLabel, shellStyles } from "../../components/shell/primitives";
-import { useLargeText, useTheme } from "../../lib/theme";
+import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
+import { useLongPage } from "../../lib/useLongPage";
 import type { ItemPlayer } from "../../recordings/player";
 import type { Example, RecordingsService, Sample } from "../../recordings/service";
 import { usePlayer } from "../../recordings/usePlayer";
@@ -33,42 +34,31 @@ interface Props {
   samples: Record<Group, Sample>;
   leads: Group | null;
   onLeads: (leads: Group | null) => void;
-  onDictate: () => void;
-  onExample: (id: string) => void;
-  onSkip: () => void;
+  onNext: () => void;
 }
 
 /** The first screen of a new install, once: what comes out of a dictation, before any of one's own. */
-export function Opening({ service, samples, leads, onLeads, onDictate, onExample, onSkip }: Props) {
+export function Opening({ service, samples, leads, onLeads, onNext }: Props) {
   const theme = useTheme();
   const type = useType();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const maxWidth = useContentMaxWidth();
-  const large = useLargeText();
   const short = useWindowDimensions().height < SHORT_WINDOW;
   const [choice, setChoice] = useState<Choice>(leads ?? "law");
   const [arriving, setArriving] = useState(true);
   const [still, setStill] = useState(false);
-  const [height, setHeight] = useState({ page: 0, screen: 0 });
+  const { long, scroll } = useLongPage();
   const { row, example } = samples[choice === "medicine" ? "medicine" : "law"];
   const player = usePlayer(row.audio ? service.path(row.audio) : null, row.durationMs);
   const headline = useRef<Text>(null);
   useEffect(() => {
     if (headline.current) AccessibilityInfo.sendAccessibilityEvent(headline.current, "focus");
   }, []);
-  const leave = (to: () => void) => () => {
+  const next = () => {
     player.close();
-    to();
+    onNext();
   };
-  const skip = leave(onSkip);
-  useEffect(() => {
-    const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      skip();
-      return true;
-    });
-    return () => back.remove();
-  });
   const choose = (next: Choice) => {
     onLeads(next === "other" ? null : next);
     if (next === choice) return;
@@ -77,24 +67,15 @@ export function Opening({ service, samples, leads, onLeads, onDictate, onExample
     setArriving(false);
     setStill(false);
   };
-  const seeExample = <Button testID="opening-example" variant="link" title={t("opening.example")} onPress={leave(() => onExample(row.id))} />;
   return (
     <View testID="opening" onTouchStart={() => setStill(true)} style={[styles.flex, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
       <TopBar>
-        <Pressable testID="opening-skip" accessibilityRole="button" onPress={skip} style={styles.skip}>
+        <Pressable testID="opening-skip" accessibilityRole="button" onPress={next} style={styles.skip}>
           <Text style={[type.bodySmall, type.strong, { color: theme.text2 }]}>{t("opening.skip")}</Text>
         </Pressable>
       </TopBar>
       <BannerSpacer />
-      <ScrollView
-        style={styles.flex}
-        onLayout={(e) => {
-          const screen = e.nativeEvent.layout.height;
-          setHeight((h) => ({ ...h, screen }));
-        }}
-        onContentSizeChange={(_, page) => setHeight((h) => ({ ...h, page }))}
-        contentContainerStyle={[styles.page, short ? styles.shortPage : null, { maxWidth }]}
-      >
+      <ScrollView style={styles.flex} {...scroll} contentContainerStyle={[styles.page, short ? styles.shortPage : null, { maxWidth }]}>
         <View style={styles.intro}>
           <Text ref={headline} accessibilityRole="header" style={[short ? type.title : type.display, { color: theme.text }]}>
             {t("opening.title")}
@@ -110,12 +91,10 @@ export function Opening({ service, samples, leads, onLeads, onDictate, onExample
           </View>
         </View>
         <Spoken key={choice} example={example} plain={choice === "other"} player={player} arriving={arriving} still={still} short={short} />
-        {large ? seeExample : null}
       </ScrollView>
-      <View style={[styles.footer, { borderTopColor: height.page > height.screen + 1 ? theme.border : "transparent", paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.footer, { borderTopColor: long ? theme.border : "transparent", paddingBottom: insets.bottom + 12 }]}>
         <Actions>
-          <Button testID="opening-dictate" title={t("opening.dictate")} onPress={leave(onDictate)} />
-          {large ? null : seeExample}
+          <Button testID="opening-continue" title={t("opening.continue")} onPress={next} />
         </Actions>
       </View>
     </View>

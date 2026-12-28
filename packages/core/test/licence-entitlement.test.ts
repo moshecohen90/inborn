@@ -91,7 +91,7 @@ describe("offers and prices (spec §12.1, §8.7, §10.7 #50)", () => {
   it("Free sees Pro; the launch SKU replaces Pro inside the 30-day window only", () => {
     expect(offersFor("free", NOW, null).map((o) => o.productId)).toEqual([PRODUCTS.pro]);
     const launch = NOW - 10 * DAY;
-    expect(offersFor("free", NOW, launch)[0]).toEqual({ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch" });
+    expect(offersFor("free", NOW, launch)[0]).toEqual({ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch", endsAt: launch + 30 * DAY });
     expect(offersFor("free", launch + 30 * DAY, launch)[0]?.productId).toBe(PRODUCTS.pro);
     expect(offersFor("free", launch - 1, launch)[0]?.productId).toBe(PRODUCTS.pro);
     expect(launchPriceActive(NOW, undefined)).toBe(false);

@@ -20,5 +20,5 @@ it("nothing is said while nothing happened", () => {
 
 it("every tap that starts something first takes the last answer away", () => {
   const screen = readFileSync(join(__dirname, "PaywallScreen.tsx"), "utf8");
-  for (const act of ["buy(offer.productId)", "restore()", "redeemStoreCode()"]) expect(screen).toContain(`{fresh(() => manager.${act})}`);
+  for (const act of ["buy(offer.productId)", "restore()", "redeemStoreCode()"]) expect(screen).toContain(`fresh(() => manager.${act})`);
 });

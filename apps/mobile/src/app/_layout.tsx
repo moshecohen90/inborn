@@ -124,7 +124,8 @@ function Shell() {
   const stack = (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
       <Stack.Screen name="chats" options={{ animation: "slide_from_left" }} />
-      <Stack.Screen name="paywall" options={{ presentation: "modal" }} />
+      {/* In the opening it is the next page; from a locked tap it is a sheet over it. */}
+      <Stack.Screen name="paywall" options={({ route }) => ({ presentation: (route.params as { intro?: string } | undefined)?.intro ? "card" : "modal" })} />
     </Stack>
   );
   return (
