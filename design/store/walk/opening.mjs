@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { HERE, OUT, PKG, get, go, launch, locale, name, nodes, pause, press, put, run, setUp, sh, shot, sleep, talkOf, touch, wait } from "./kit.mjs";
+import { HERE, OUT, PKG, act, get, go, launch, locale, name, nodes, pause, press, put, run, setUp, sh, shot, sleep, talkOf, touch, wait } from "./kit.mjs";
 import { check, finish, items, look, paywall, ready, share, stage, texts } from "./real.mjs";
 
 const app = join(HERE, "../../..");
@@ -121,7 +121,7 @@ await finish(async () => {
   await shown("forms", [...open(first), press("make-form"), wait("forms-sheet"), pause(600)], "light", (s) => s.get("free-rule")?.includes(FREE));
   await stage("attendance", [press("pick-attendance"), pause(2500)], (s) => !s.has("item-status") && s.has("item-document"), 120);
   await shown("many-left", [...used(FREE - 6), ...open(first)], "light", (s) => s.has("item-document") && !s.has("free-left"));
-  await shown("few-left", [...used(FREE - 5), ...open(first), wait("free-left"), { op: "scrollTo", testID: "free-left" }, pause(600)], "light", (s) => s.get("free-left")?.includes(5) && s.get("free-left").includes(FREE));
+  await shown("few-left", [...used(FREE - 5), ...open(first), wait("free-left"), act(() => [1, 2, 3, 4].forEach(touch.swipeUp)), pause(1200)], "light", (s) => s.get("free-left")?.includes(5) && s.get("free-left").includes(FREE));
 
   await shown("used-home", [...used(FREE), ...home], "light", (s) => s.has("standing-form") && s.has("free-until"));
   const walled = await dictated("doctor", "walled");
