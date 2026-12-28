@@ -115,6 +115,11 @@ export function Settings() {
 
   return (
     <Screen header={{ back: true, title: t("settings.title") }} testID="settings">
+      <Section title={t("paywall.entry.title")}>
+        <Row testID="row-pro" label={t("paywall.seeWhatsIn")} sub={t(`paywall.entry.sub.${tier}`)} value={t(`paywall.tier.${tier}`)} onPress={() => openPaywall()} chevron />
+        {storeRestores ? <Row testID="row-restore" label={t("paywall.restore")} sub={restoreLine()} onPress={() => void manager?.restore()} disabled={licence?.restore.kind === "running"} /> : null}
+      </Section>
+
       <Section title={t("settings.appearance")}>
         <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("settings.appearance.theme")}</Text>
         <Segmented<ThemeMode>
@@ -219,12 +224,6 @@ export function Settings() {
           chevron
         />
         <Row testID="row-about" label={t("about.title")} onPress={() => router.push("/settings/about")} chevron />
-      </Section>
-
-      {/* The only place in the app that says Pro exists without a locked tap first (§12.3). */}
-      <Section title={t("paywall.entry.title")}>
-        <Row testID="row-pro" label={t("paywall.seeWhatsIn")} sub={t(`paywall.entry.sub.${tier}`)} value={t(`paywall.tier.${tier}`)} onPress={() => openPaywall()} chevron />
-        {storeRestores ? <Row testID="row-restore" label={t("paywall.restore")} sub={restoreLine()} onPress={() => void manager?.restore()} disabled={licence?.restore.kind === "running"} /> : null}
       </Section>
 
       {__DEV__ ? (

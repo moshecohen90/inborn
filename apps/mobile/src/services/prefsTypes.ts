@@ -1,5 +1,8 @@
-import type { FormId, MeterState } from "@inborn/core";
+import type { Form, FormId, MeterState } from "@inborn/core";
 import type { ThemeMode } from "@inborn/ui";
+
+/** Shows the opening once more on a phone that has been in use. */
+export const DEV_OPENING = process.env.EXPO_PUBLIC_DEV_OPENING === "1";
 
 export type AutoDeleteDays = 0 | 1 | 7 | 30;
 
@@ -25,6 +28,9 @@ export interface Prefs {
   contentSafety: boolean;
   /** The document a new dictation becomes by itself; null = not chosen yet, "clean" = its text only. */
   dictationForm: FormId | "clean" | null;
+  openingSeen: boolean;
+  /** The profession chosen in the opening: its forms and its example come first. */
+  leads: Form["group"] | null;
   meter: MeterState;
 }
 
@@ -38,6 +44,8 @@ export const defaultPrefs = (now: number): Prefs => ({
   clipboardExpirySec: 0,
   contentSafety: true,
   dictationForm: null,
+  openingSeen: false,
+  leads: null,
   meter: { outBytes: 0, inBytes: 0, lastTx: 0, lastRx: 0, since: now },
 });
 
@@ -51,12 +59,12 @@ export function recoverPrefs(primary: unknown, backup: unknown): unknown {
   return primary ?? backup ?? null;
 }
 
-/** Unknown or missing fields fall back to defaults so an older prefs file never breaks boot. */
+/** Unknown or missing fields fall back to defaults so an older prefs file never breaks boot; whoever has one is past the opening. */
 export function mergePrefs(raw: unknown, now: number): Prefs {
   const d = defaultPrefs(now);
   if (!raw || typeof raw !== "object") return d;
   const r = raw as Partial<Prefs> & { themeMode?: ThemeMode | "system" };
-  const merged = { ...d, ...r, lock: { ...d.lock, ...(r.lock ?? {}) }, meter: { ...d.meter, ...(r.meter ?? {}) } };
+  const merged = { ...d, ...r, openingSeen: r.openingSeen ?? !DEV_OPENING, lock: { ...d.lock, ...(r.lock ?? {}) }, meter: { ...d.meter, ...(r.meter ?? {}) } };
   // F309: pre-round-65 prefs stored the old "system" value; it means the same thing "auto" means now.
   if ((merged.themeMode as string) === "system") merged.themeMode = "auto";
   return merged;

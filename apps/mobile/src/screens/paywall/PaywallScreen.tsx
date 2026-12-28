@@ -5,10 +5,11 @@ import { useTheme } from "../../services/theme";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
-import type { PaywallPlace, PaywallReason, ProductId, Store } from "@inborn/core";
+import { FREE_DOCUMENTS, type PaywallPlace, type PaywallReason, type ProductId, type Store } from "@inborn/core";
 import { DEV_AUTOBUY, DEV_RESULT_FILE, devBuild } from "../../licence/devFlags";
 import { useLicenceState } from "../../licence/hooks";
 import { writeLicenceResult } from "../../licence/storage";
+import { useWriter } from "../../recordings/useWriter";
 import { LicenceKeySheet } from "./LicenceKeySheet";
 import { paywallStatus } from "./status";
 import { TierCard } from "./TierCard";
@@ -36,6 +37,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
   const insets = useSafeAreaInsets();
   const { manager, state } = useLicenceState();
   const [keySheet, setKeySheet] = useState(false);
+  const writes = useWriter().kind !== "none";
   const autobuyDone = useRef(false);
 
   useEffect(() => () => manager?.acknowledgePurchaseUi(), [manager]);
@@ -117,11 +119,11 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal }: PaywallScre
         <Text style={[type.body, { color: theme.text2 }]}>{t("paywall.sub")}</Text>
         {reason ? (
           <Text testID="paywall-why" style={[type.body, styles.why, { color: theme.accent, borderColor: theme.accent }]}>
-            {t(`paywall.why.${reason}`)}
+            {t(`paywall.why.${reason}`, { limit: FREE_DOCUMENTS })}
           </Text>
         ) : null}
 
-        {store === null ? null : <ValueLines place={place} theme={theme} />}
+        {store === null ? null : <ValueLines place={place} theme={theme} reason={reason} writes={writes} />}
 
         {owned ? (
           <View testID="owned" style={[styles.owned, { borderColor: theme.sealed, backgroundColor: theme.surface1 }]}>

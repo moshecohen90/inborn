@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { type FormId, type NewRecording, type NotesDraft, type Recording, type RecordingForm, type RecordingNotes, type RecordingPaper, type RecordingStore, type TranscriptLine } from "@inborn/core";
+import { FREE_DOCUMENTS, type FormId, type NewRecording, type NotesDraft, type Recording, type RecordingForm, type RecordingNotes, type RecordingPaper, type RecordingStore, type TranscriptLine } from "@inborn/core";
 import type { AudioSlice, RecorderState } from "../../modules/recorder";
 import type { Heard } from "./scribe";
 import { RecordingsService, WriterStopped, type Example, type RecordingsDeps } from "./service";
@@ -966,6 +966,82 @@ describe("RecordingsService", () => {
     expect(p.service.getState().recordings[0]).toMatchObject({ formDue: null });
   });
 
+  describe("the free documents of a month", () => {
+    const AT = new Date(2027, 0, 31, 12).getTime();
+    /** So many were made this month before the test begins. */
+    const used = async (p: ReturnType<typeof phone>, n: number, month = "2027-01") => {
+      p.world.now = AT;
+      p.world.answer = async () => PLACED;
+      await p.store.putState("documents", JSON.stringify(Object.fromEntries(Array.from({ length: n }, (_, i) => [`old-${i}`, month]))));
+    };
+
+    it("counts a dictation once, whatever is made of it, and gives nothing back when it is deleted", async () => {
+      const p = phone();
+      await used(p, 3);
+      const id = await dictate(p, SAID, "attendance");
+      expect(p.service.documentsLeft()).toBe(FREE_DOCUMENTS - 4);
+      await p.service.askForm(id, "client");
+      await p.quiet();
+      await p.service.askForm(id, "attendance");
+      await p.quiet();
+      expect([p.service.documentsLeft(), p.store.filled.length]).toEqual([FREE_DOCUMENTS - 4, 2]);
+      await p.service.remove(id);
+      const next = p.make();
+      await next.load();
+      expect(next.documentsLeft()).toBe(FREE_DOCUMENTS - 4);
+    });
+
+    it("counts nothing for plain text", async () => {
+      const p = phone();
+      await used(p, 0);
+      await dictate(p, SAID);
+      expect([p.store.filled.length, p.service.documentsLeft()]).toEqual([0, FREE_DOCUMENTS]);
+    });
+
+    it("leaves the next one as clean text, says so on that page only, and still makes more of what was counted", async () => {
+      const p = phone();
+      await used(p, FREE_DOCUMENTS - 1);
+      const last = await dictate(p, SAID, "attendance");
+      const plain = await dictate(p, SAID, "attendance");
+      const later = await dictate(p, SAID, "attendance");
+      expect(p.store.filled.map((f) => f.recordingId)).toEqual([last]);
+      expect(p.store.rows.get(plain)).toMatchObject({ stage: "ready" });
+      expect(await clean(p, plain)).toHaveLength(2);
+      expect([last, plain, later].map((id) => [p.service.mayMake(id), p.service.isWalled(id)])).toEqual([[true, false], [false, true], [false, false]]);
+      await p.service.askForm(plain, "client");
+      await p.service.askForm(last, "client");
+      await p.quiet();
+      expect(p.store.filled.map((f) => [f.recordingId, f.form])).toEqual([[last, "attendance"], [last, "client"]]);
+    });
+
+    it("starts again on the first of the month, and ends with Premium", async () => {
+      const p = phone();
+      await used(p, FREE_DOCUMENTS);
+      const plain = await dictate(p, SAID, "attendance");
+      expect([p.service.documentsLeft(), p.service.isWalled(plain)]).toEqual([0, true]);
+      p.world.tier = "pro";
+      expect([p.service.documentsLeft(), p.service.isWalled(plain)]).toEqual([null, false]);
+      p.world.tier = "free";
+      p.world.now = new Date(2027, 1, 1, 0, 0, 1).getTime();
+      expect([p.service.documentsLeft(), p.service.isWalled(plain)]).toEqual([FREE_DOCUMENTS, false]);
+      await p.service.askForm(plain, "attendance");
+      await p.quiet();
+      expect(p.service.documentsLeft()).toBe(FREE_DOCUMENTS - 1);
+    });
+
+    it("leaves the examples alone", async () => {
+      const p = phone();
+      await used(p, FREE_DOCUMENTS);
+      const id = await dictate(p, SAID);
+      p.store.rows.set(id, { ...p.store.rows.get(id)!, origin: "sample" });
+      await p.service.rename(id, "Example");
+      expect(p.service.mayMake(id)).toBe(true);
+      await p.service.askForm(id, "attendance");
+      await p.quiet();
+      expect([p.store.filled.length, Object.keys(p.service.getState().documents).length]).toEqual([1, FREE_DOCUMENTS]);
+    });
+  });
+
   it("writes one dictation in several forms, writes one again and drops one", async () => {
     const p = phone();
     p.world.answer = async () => PLACED;
@@ -1148,16 +1224,18 @@ describe("RecordingsService", () => {
     const p = phone();
     await p.up();
     const examples = (): Example[] => [
-      { title: "Harbour Street", language: "en", durationMs: 60_000, audio: "asset://law.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "The client called.", clean: "The client called." }], form: "attendance", items: [{ section: "facts", lines: [1] }] },
-      { title: "Knee pain", language: "en", durationMs: 50_000, audio: "asset://visit.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "Knee pain.", clean: "Knee pain." }], form: "visit", items: [{ section: "subjective", lines: [1] }] },
+      { title: "Harbour Street", language: "en", durationMs: 60_000, audio: "asset://law.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "The client called.", clean: "The client called." }], form: "attendance", items: [{ section: "facts", lines: [1] }], opening: { lines: [1], dropped: "" } },
+      { title: "Knee pain", language: "en", durationMs: 50_000, audio: "asset://visit.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "Knee pain.", clean: "Knee pain." }], form: "visit", items: [{ section: "subjective", lines: [1] }], opening: { lines: [1], dropped: "" } },
     ];
     await p.service.addExamples(examples);
     const rows = p.service.getState().recordings;
     expect(rows).toMatchObject([{ origin: "sample", title: "Knee pain", forms: ["visit"] }, { origin: "sample", title: "Harbour Street", stage: "ready", forms: ["attendance"], formDue: null }]);
     expect((await p.service.read(rows[1]!.id)).forms[0]!.items).toMatchObject([{ section: "facts", text: "The client called." }]);
+    expect(p.service.samples().map((s) => [s.row.id, s.example.title])).toEqual([[rows[1]!.id, "Harbour Street"], [rows[0]!.id, "Knee pain"]]);
     for (const r of rows) await p.service.remove(r.id);
     await p.service.addExamples(examples);
     expect(p.service.getState().recordings).toEqual([]);
+    expect(p.service.samples()).toEqual([]);
     expect(p.log).not.toContain("write");
   });
 });

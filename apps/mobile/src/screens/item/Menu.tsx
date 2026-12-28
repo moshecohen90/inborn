@@ -11,6 +11,7 @@ import { useSaving } from "../../lib/saving";
 import { afterSheetClose } from "../../lib/sheetHandover";
 import { shareFile } from "../../lib/share";
 import { useTheme } from "../../lib/theme";
+import { openPaywall } from "../../licence";
 import type { RecordingsService, Written } from "../../recordings/service";
 import { useAppServices } from "../../services/AppServices";
 import { useType } from "../../services/type";
@@ -52,6 +53,11 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
     forget();
   };
   const act = (run: () => Promise<void>) => () => void save(run, close);
+  const renewForm = (f: RecordingForm) => {
+    if (service.mayMake(id)) return void save(() => service.askForm(id, f.form), close);
+    close();
+    afterSheetClose(() => openPaywall("documents"));
+  };
   /* The page tells how reading the sound goes, and when it could not be read. */
   const rewrite = (language: string | null) => () => {
     close();
@@ -90,7 +96,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
             <SheetItem testID="item-rename" label={t("chats.rename")} onPress={() => setStage("rename")} />
             {form ? (
               <>
-                {writes && form.coveredMs > 0 ? <SheetItem testID="form-renew" disabled={busy} label={t("item.menu.renewForm")} onPress={act(() => service.askForm(id, form.form))} /> : null}
+                {writes && form.coveredMs > 0 ? <SheetItem testID="form-renew" disabled={busy} label={t("item.menu.renewForm")} onPress={() => renewForm(form)} /> : null}
                 <SheetItem testID="form-drop" label={t("item.menu.dropForm")} onPress={() => setStage("drop")} />
               </>
             ) : writes && !untold && !isDictated(row) && written?.lines.length ? (

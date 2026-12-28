@@ -9,7 +9,7 @@ import {
   closeUp,
   estimateRagTokens,
   exportRecording,
-  FREE_WRITTEN_MS,
+  FREE_DOCUMENTS, FREE_WRITTEN_MS, documentsLeft, nextMonth,
   isPhantom,
   leftOut,
   lineAt,
@@ -635,6 +635,19 @@ describe("the free part", () => {
     expect(allowance("free", 32 * 60_000).lockedMs).toBe(0);
     expect(allowance("free", 75 * 60_000)).toEqual({ writtenMs: FREE_WRITTEN_MS, lockedMs: 45 * 60_000 });
     expect(allowance("pro", 75 * 60_000).lockedMs).toBe(0);
+  });
+});
+
+describe("the free documents of a month", () => {
+  const made = { a: "2026-12", b: "2027-01", c: "2027-01" };
+  it("counts what was made in this month of the phone's calendar, and has no limit on Premium", () => {
+    expect(documentsLeft("free", made, new Date(2027, 0, 1).getTime())).toBe(FREE_DOCUMENTS - 2);
+    expect(documentsLeft("free", made, new Date(2026, 11, 31, 23, 59).getTime())).toBe(FREE_DOCUMENTS - 1);
+    expect(documentsLeft("free", Object.fromEntries(Array.from({ length: 25 }, (_, i) => [i, "2027-01"])), new Date(2027, 0, 9).getTime())).toBe(0);
+    expect(documentsLeft("pro", made, new Date(2027, 0, 1).getTime())).toBeNull();
+  });
+  it("names the day they start again, over the end of a year too", () => {
+    expect(new Date(nextMonth(new Date(2026, 11, 28, 15).getTime()))).toEqual(new Date(2027, 0, 1));
   });
 });
 
