@@ -41,7 +41,7 @@ export async function look(name, bytes) {
   }
   if (kind === "md" || kind === "txt") {
     const head = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/.exec(text(bytes))?.[1] ?? "";
-    return head.split(/\r?\n/).some((line) => line.startsWith("digital_source_type:") && isMark(line)) ? "yes" : "no";
+    return head.split(/\r?\n/).some((line) => /^ai_generated:\s*true\s*$/.test(line) || (line.startsWith("digital_source_type:") && isMark(line))) ? "yes" : "no";
   }
   return "other";
 }

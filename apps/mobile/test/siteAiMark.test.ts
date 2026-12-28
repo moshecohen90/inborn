@@ -22,16 +22,15 @@ const read = (o: RecordingExportInput, format: RecordingFormat) => {
 };
 
 describe("the page that looks for the AI mark", () => {
-  it("finds the mark in what the app's AI wrote", async () => {
-    expect(await read(talk, "docx")).toBe("yes");
-    expect(await read(talk, "html")).toBe("yes");
+  it("finds the mark in a chat, where the app's AI wrote the answers", async () => {
     const chat = exportChat({ id: "c", title: "Lease", createdAt: 0, updatedAt: 0, modelId: "writer" } as Parameters<typeof exportChat>[0], []);
     expect(await look(chat.filename, chat.body)).toBe("yes");
+    expect(await look("old.md", "---\ntitle: Lease\nai_generated: true\n---\nText\n")).toBe("yes");
+    expect(await look("mine.md", "---\ntitle: Lease\nai_generated: false\n---\nText\n")).toBe("no");
   });
 
-  it("finds none in a dictation the app only sorted", async () => {
-    expect(await read(dictation, "docx")).toBe("no");
-    expect(await read(dictation, "html")).toBe("no");
+  it("finds none in a conversation or a dictation, whose sentences the app only sorted", async () => {
+    for (const o of [talk, dictation]) for (const format of ["docx", "html"] as const) expect(await read(o, format)).toBe("no");
   });
 
   it("does not take the words in the text for the mark", async () => {
