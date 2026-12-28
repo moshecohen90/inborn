@@ -121,7 +121,7 @@ await finish(async () => {
   await shown("forms", [...open(first), press("make-form"), wait("forms-sheet"), pause(600)], "light", (s) => s.get("free-rule")?.includes(FREE));
   await stage("attendance", [press("pick-attendance"), pause(2500)], (s) => !s.has("item-status") && s.has("item-document"), 120);
   await shown("many-left", [...used(FREE - 6), ...open(first)], "light", (s) => s.has("item-document") && !s.has("free-left"));
-  await shown("few-left", [...used(FREE - 5), ...open(first), { op: "scrollTo", testID: "free-left" }, pause(600)], "light", (s) => s.get("free-left")?.includes(5) && s.get("free-left").includes(FREE));
+  await shown("few-left", [...used(FREE - 5), ...open(first), wait("free-left"), { op: "scrollTo", testID: "free-left" }, pause(600)], "light", (s) => s.get("free-left")?.includes(5) && s.get("free-left").includes(FREE));
 
   await shown("used-home", [...used(FREE), ...home], "light", (s) => s.has("standing-form") && s.has("free-until"));
   const walled = await dictated("doctor", "walled");

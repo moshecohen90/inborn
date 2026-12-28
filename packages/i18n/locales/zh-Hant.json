@@ -685,7 +685,7 @@
   "export.facts": "記憶",
   "export.personas": "角色",
   "about.technical": "技術細節",
-  "opening.title": "你只管說，Inborn 寫成紀錄。",
+  "opening.title": "你只管說，\nInborn 寫成紀錄。",
   "opening.sub": "除非你自己傳送，否則什麼都不會離開{device, select, phone {這支手機} tablet {這台平板} computer {這台電腦} other {這台裝置}}。",
   "opening.ask": "你最常寫的是什麼？",
   "opening.law": "諮詢紀錄",

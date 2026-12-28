@@ -685,7 +685,7 @@
   "export.facts": "기억",
   "export.personas": "페르소나",
   "about.technical": "기술 정보",
-  "opening.title": "말만 하세요. 기록은 Inborn이 남겨요.",
+  "opening.title": "말만 하세요.\n기록은 Inborn이 남겨요.",
   "opening.sub": "직접 보내기 전에는 아무것도 {device, select, phone {이 휴대폰} tablet {이 태블릿} computer {이 컴퓨터} other {이 기기}} 밖으로 나가지 않아요.",
   "opening.ask": "어떤 글을 가장 자주 쓰세요?",
   "opening.law": "상담 기록",

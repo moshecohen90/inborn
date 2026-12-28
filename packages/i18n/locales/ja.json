@@ -685,7 +685,7 @@
   "export.facts": "記憶",
   "export.personas": "ペルソナ",
   "about.technical": "技術情報",
-  "opening.title": "話すのはあなた。書くのはInborn。",
+  "opening.title": "話すのはあなた。\n書くのはInborn。",
   "opening.sub": "自分で送らないかぎり、{device, select, phone {このスマホ} tablet {このタブレット} computer {このパソコン} other {このデバイス}}の外には何も出ません。",
   "opening.ask": "いちばんよく書くものは何ですか？",
   "opening.law": "相談記録",
