@@ -5,13 +5,14 @@
  *
  *   node design/store/compose.mjs [--locale=en,ja,...] [--set=play-phone,play-tablet-7,...] [--card=dictation] [--raw=<dir>] [--out=<dir>] [--listings=<dir>]
  *
- * The drawings are in deck/cards.js. deck/words.swift reads where each word stands on a capture, so the pen lands on it in every language (macOS only).
+ * The drawings are in deck/cards.js. deck/words.swift reads where each word stands on a capture, so the line ends beside it in every language (macOS only).
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { findChromium, loadPlaywright } from "./chromium.mjs";
+import { envelope } from "./deck/wav.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../..");
@@ -23,27 +24,28 @@ const OUT = resolve(arg("out", join(HERE, "out")));
 const LISTINGS = resolve(arg("listings", join(ROOT, "docs/store")));
 const LOCALES = arg("locale", "en,ja,de,fr,es,pt-BR,ko,zh-Hant").split(",").filter(Boolean);
 
-/* `dpr` turns the width a card is drawn at into the size the store asks for. */
+/* Every card is drawn 1080 wide, so type and lines are the same on a phone and a tablet; `w` is the width the store gets. */
 const SETS = {
-  "play-phone": { store: "play", dir: "phone", w: 1080, h: 1920, dpr: 1, src: "android" },
-  "play-tablet-7": { store: "play", dir: "tablet-7", w: 1200, h: 1920, dpr: 1, src: "android-tablet" },
-  "play-tablet-10": { store: "play", dir: "tablet-10", w: 1600, h: 2560, dpr: 4 / 3, src: "android-tablet" },
+  "play-phone": { store: "play", dir: "phone", w: 1080, h: 1920, src: "android" },
+  "play-tablet-7": { store: "play", dir: "tablet-7", w: 1200, h: 1920, src: "android-tablet" },
+  "play-tablet-10": { store: "play", dir: "tablet-10", w: 1600, h: 2560, src: "android-tablet" },
   "play-feature": { store: "play", dir: ".", w: 1024, h: 500, dpr: 1, src: "android" },
-  "apple-6.9": { store: "apple", dir: "6.9", w: 1320, h: 2868, dpr: 1320 / 1080, src: "ios" },
-  "apple-ipad-13": { store: "apple", dir: "ipad-13", w: 2064, h: 2752, dpr: 1.72, src: "ipad" },
+  "apple-6.9": { store: "apple", dir: "6.9", w: 1320, h: 2868, src: "ios" },
+  "apple-ipad-13": { store: "apple", dir: "ipad-13", w: 2064, h: 2752, src: "ipad" },
 };
 const ONLY = arg("set", "play-phone,play-tablet-7,play-tablet-10,play-feature").split(",").filter(Boolean);
 
-/* Two hands: print for what the app writes, a pen for what is said. */
-const FACES = { ja: ["IBMPlexSansJP-Bold.ttf", "KleeOne-SemiBold.ttf"], ko: ["IBMPlexSansKR-Bold.ttf", "NanumPenScript-Regular.ttf"], "zh-Hant": ["IBMPlexSansTC-Bold.ttf", "LXGWWenKaiTC-Bold.ttf"] };
-const url = (f) => pathToFileURL(f).href;
-const face = (name, file) => {
-  if (!existsSync(join(FONTS, file))) throw new Error(`design/store/fonts/${file} is missing; README, "Store pictures", says where it comes from`);
-  return `@font-face{font-family:${name};font-weight:700;src:url("${url(join(FONTS, file))}")}`;
+/* One book face for every script; the CJK sisters are set smaller because their signs fill the whole square. */
+const FACES = {
+  ja: { file: "NotoSerifJP.ttf", size: 104, lead: 1.24, track: -0.02 },
+  ko: { file: "NotoSerifKR.ttf", size: 122, lead: 1.24, track: -0.02 },
+  "zh-Hant": { file: "NotoSerifTC.ttf", size: 134, lead: 1.24, track: -0.02 },
 };
-const styles = (locale) => {
-  const [print, pen] = FACES[locale] ?? ["IBMPlexSans-Bold.woff2", "Kalam-Bold.ttf"];
-  return readFileSync(join(DECK, "deck.css"), "utf8") + face("Head", print) + face("Hand", pen);
+const LATIN = { file: "SourceSerif4-opsz-wght.ttf", size: 137, lead: 1.04, track: -0.024 };
+const url = (f) => pathToFileURL(f).href;
+const styles = ({ file }) => {
+  if (!existsSync(join(FONTS, file))) throw new Error(`design/store/fonts/${file} is missing; README, "Store pictures", says where it comes from`);
+  return `${readFileSync(join(DECK, "deck.css"), "utf8")}@font-face{font-family:Head;font-weight:200 900;src:url("${url(join(FONTS, file))}")}`;
 };
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
 const size = (f) => { const b = readFileSync(f); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
@@ -61,10 +63,21 @@ function captures(src, locale) {
   return Object.fromEntries(files.map((f) => [f.slice(0, -4), { src: url(join(dir, f)), ...size(join(dir, f)), lines: lines[f] ?? [] }]));
 }
 
+/** The recording behind the pictures: the example the app itself plays, as strokes and as its sentences. */
+const heard = new Map();
+function recording(locale) {
+  if (!heard.has(locale)) {
+    const f = join(ROOT, "apps/mobile/assets/examples", `example-${locale}-lawyer`);
+    const { title, lines } = json(`${f}.json`);
+    heard.set(locale, { title, lines: lines.map((l) => l.text), ...envelope(`${f}.m4a`) });
+  }
+  return heard.get(locale);
+}
+
 const pw = loadPlaywright();
 if (!pw) throw new Error("playwright-core not found (set PLAYWRIGHT_CORE_DIR)");
 const browser = await pw.chromium.launch({ executablePath: findChromium(pw.chromium) });
-const code = ["pen.js", "kit.js", "cards.js"].map((f) => readFileSync(join(DECK, f), "utf8")).join("\n");
+const code = ["kit.js", "cards.js"].map((f) => readFileSync(join(DECK, f), "utf8")).join("\n");
 const places = json(join(DECK, "words.json"));
 const shown = [];
 const warnings = [];
@@ -72,8 +85,9 @@ mkdirSync(OUT, { recursive: true });
 
 for (const name of ONLY) {
   const set = SETS[name];
-  const [W, H] = [Math.round(set.w / set.dpr), Math.ceil(set.h / set.dpr)];
-  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: set.dpr });
+  const dpr = set.dpr ?? set.w / 1080;
+  const [W, H] = [Math.round(set.w / dpr), Math.round(set.h / dpr)];
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: dpr });
   page.on("pageerror", (e) => warnings.push(`${name}: ${e.message}`));
   const load = async (html) => { const f = join(OUT, `.card-${process.pid}.html`); writeFileSync(f, html); await page.goto(url(f)); rmSync(f); };
   for (const locale of LOCALES) {
@@ -81,15 +95,16 @@ for (const name of ONLY) {
     const app = json(join(ROOT, "packages/i18n/locales", `${locale}.json`));
     const shots = captures(set.src, locale);
     if (!shots) { warnings.push(`${locale}/${name}: no captures in ${relative(ROOT, join(RAW, set.src, locale))}`); continue; }
-    const words = { form: app["form.attendance"], nothing: app["home.sentNothing"], check: app["item.form.check"], asked: app["record.consent.title"], agreed: app["record.consent.go"], cancel: app["chats.cancel"], air: app["home.airplane"], ...places[locale] };
-    const client = listing.screenshots.find((c) => c.id === "folders").hand.at(-1);
-    const css = styles(locale);
+    shots.photo = { src: url(join(HERE, "walk/papers", `${locale}.jpg`)), w: 1500, h: 2000, lines: [] };
+    const words = { form: app["form.attendance"], law: app["form.group.law"], medicine: app["form.group.medicine"], nothing: app["home.sentNothing"], check: app["item.form.check"], asked: app["record.consent.title"], agreed: app["record.consent.go"], cancel: app["chats.cancel"], ...places[locale] };
+    const voice = recording(locale);
+    const face = FACES[locale] ?? LATIN;
+    const css = styles(face);
     /* One headline size for the whole set: the largest at which the widest line of all the cards still fits. */
-    await load(`<!doctype html><meta charset=utf8><style>${css}</style>${listing.screenshots.map((c) => `<span class=title style="font-size:100px">${c.headline.replace("\n", "<br>")}</span>`).join("")}`);
-    const widest = await page.evaluate(() => document.fonts.load("700 40px Head").then(() => Math.max(...[...document.querySelectorAll(".title")].map((t) => t.getBoundingClientRect().width))));
-    const margin = W > 1100 ? 72 : 60;
-    const headline = Math.min(W > 1100 ? 136 : 122, Math.floor((100 * (W - 2 * margin)) / widest));
-    if (headline < 100) warnings.push(`${locale}/${name}: the widest headline leaves only ${headline} px, shorten it`);
+    await load(`<!doctype html><meta charset=utf8><style>${css}</style>${listing.screenshots.map((c) => `<span class=title style="font-size:100px;letter-spacing:${face.track}em">${c.headline.replace(/'/g, "’").replace("\n", "<br>")}</span>`).join("")}`);
+    const widest = await page.evaluate(() => document.fonts.load("600 40px Head").then(() => Math.max(...[...document.querySelectorAll(".title")].map((t) => t.getBoundingClientRect().width))));
+    const type = { ...face, size: Math.min(face.size, Math.floor((100 * 944) / widest)) };
+    if (type.size < face.size * 0.86) warnings.push(`${locale}/${name}: the widest headline leaves only ${type.size} px, shorten it`);
     const dir = join(OUT, set.store, locale, set.dir);
     mkdirSync(dir, { recursive: true });
     const cards = name === "play-feature" ? [{ id: "feature", file: "feature-graphic", ...listing.feature_graphic }] : listing.screenshots.map((c, i) => ({ ...c, file: `${String(i + 1).padStart(2, "0")}-${c.id}` }));
@@ -97,9 +112,9 @@ for (const name of ONLY) {
     if (name !== "play-feature" && !arg("card")) for (const f of readdirSync(dir)) if (/^\d\d-.+\.png$/.test(f)) rmSync(join(dir, f));
     for (const c of cards) {
       if (arg("card") && arg("card") !== c.id) continue;
-      const deck = JSON.stringify({ W, H, margin, locale, headline, copy: { ...c, words, client }, shots });
-      const start = `Promise.all([document.fonts.load("700 40px Head"),document.fonts.load("700 40px Hand")]).then(()=>{CARDS["${c.id}"]();return Promise.all([...document.images].map(i=>i.decode()))}).then(()=>{window.__done=1})`;
-      await load(`<!doctype html><meta charset=utf8><style>${css}</style><div id=card><svg id=pen></svg></div><script>window.__warn=[];window.DECK=${deck}</script><script>${code}\n${start}</script>`);
+      const deck = JSON.stringify({ W, H, locale, type, copy: { ...c, words }, shots, voice });
+      const start = `Promise.all([document.fonts.load("600 40px Head"),document.fonts.load("400 40px Head")]).then(()=>{CARDS["${c.id}"]();return Promise.all([...document.images].map(i=>i.decode()))}).then(()=>{window.__done=1})`;
+      await load(`<!doctype html><html lang=${locale}><meta charset=utf8><style>${css}</style><div id=card><svg id=lines></svg></div><script>window.__warn=[];window.DECK=${deck}</script><script>${code}\n${start}</script>`);
       await page.waitForFunction("window.__done", null, { timeout: 15000 }).catch(() => warnings.push(`${locale}/${name}/${c.id} did not finish`));
       const file = join(dir, `${c.file}.png`);
       await page.screenshot({ path: file });

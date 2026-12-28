@@ -1,4 +1,4 @@
-// The screens behind the store pictures, from the real app, day and night, phone and tablet: one client's dictation, letter, voice message and what came later, read and answered by the real models.
+// The screens behind the store pictures, from the real app, phone and tablet: one client's dictation, letter, voice message and what came later, read and answered by the real models.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, readFileSync } from "node:fs";
 import { URL } from "node:url";
@@ -53,6 +53,11 @@ await finish(async () => {
   const heard = await stage("heard", [go(`item/${talk}`), wait("item"), wait("item-kind"), press("item-kind-dictation"), pause(1500)], (s) => !s.has("item-status") && s.has("item-text"), 90);
   log(texts(heard, /^(item-heading|line-\d+)$/));
   const spoken = [...heard].find(([k, v]) => /^line-\d+$/.test(k) && kept.test(v))?.[0] ?? "line-5";
+  /* Before there is a document: afterwards the sheet leaves out the form that was made. */
+  await forms("");
+  await tablet(true);
+  await forms("-tablet");
+  await tablet(false);
   const made = await stage("form", [...open(talk), press("make-form"), wait("forms-sheet"), pause(500), press("pick-attendance"), pause(2500)], (s) => !s.has("item-status") && s.has("item-document"), 120);
   log(texts(made, /^(item-heading|section-|check-|quote-)/));
   /* The line where the speaker corrected himself, with its mark: the picture is about that one. */
@@ -74,12 +79,8 @@ await finish(async () => {
 
   await views("");
   await asked("");
-  await night("dark");
-  await views("-night");
   /* The same on a tablet: Play shows its own set for them. */
-  await tablet(true, "dark");
-  await views("-tablet-night");
-  await night("light");
+  await tablet(true);
   await views("-tablet");
   await asked("-tablet");
   await recording("-tablet");
@@ -88,18 +89,17 @@ await finish(async () => {
   for (const f of faults) log("FAULT", f);
 
   /* Opened anew, because the app asks once whether it is on a phone. */
-  async function tablet(on, theme = "light") {
+  async function tablet(on) {
     sh(on ? "wm size 1600x2560; wm density 320" : "wm size reset; wm density reset");
     await sleep(4000);
-    await night(theme);
-  }
-  async function night(theme) {
     sh(`am force-stop ${PKG}`);
-    put("prefs.json", prefs(theme, now));
-    sh(`cmd uimode night ${theme === "dark" ? "yes" : "no"}`);
+    put("prefs.json", prefs("light", now));
     await sleep(1500);
     quietBar();
     await launch();
+  }
+  async function forms(kind) {
+    await run(`forms${kind}`, [{ op: "setTier", tier: "pro" }, ...open(talk), press("make-form"), wait("forms-sheet"), pause(1200), shot(`forms${kind}`), press("forms-sheet-close"), pause(800)], "store");
   }
   async function views(kind) {
     await run(`document${kind}`, [{ op: "setTier", tier: "pro" }, ...open(talk), pause(1500), shot(`dictation${kind}`), ...(fixed ? [{ op: "scrollTo", testID: `form-${fixed}` }, pause(900), shot(`fixed${kind}`)] : []), press("doc-text"), pause(1500), press(spoken), pause(1800), shot(`transcript${kind}`), press("item-play"), pause(500)], "store");

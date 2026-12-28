@@ -18,8 +18,8 @@ const LOCALES = readdirSync(STORE).filter((f) => /^listing\..+\.json$/.test(f));
 interface Listing {
   apple: { name: string; subtitle: string; promotional_text: string; description: string; whats_new: string; keywords: string };
   google: { title: string; short_description: string; full_description: string };
-  screenshots: { id: string; headline: string; hand: string[] }[];
-  feature_graphic: { headline: string; hand: string };
+  screenshots: { id: string; headline: string; label?: string }[];
+  feature_graphic: { headline: string; sub: string };
   reviewer_notes: string;
 }
 
@@ -70,7 +70,7 @@ describe("F205 · no Apple field names Android, and no Play field names Apple", 
     const cases: [string, (d: Listing) => void][] = [
       ["apple.whats_new", (d) => (d.apple.whats_new += "\n- On Android there is no Internet permission.")],
       ["apple.keywords", (d) => (d.apple.keywords = "android,offline")],
-      ["screenshots[0].hand[0]", (d) => (d.screenshots[0]!.hand[0] = "also on Android")],
+      ["screenshots[1].label", (d) => (d.screenshots[1]!.label = "also on Android")],
     ];
     for (const [path, edit] of cases) {
       const { code, out } = run(sabotage(edit));
@@ -82,7 +82,8 @@ describe("F205 · no Apple field names Android, and no Play field names Apple", 
   it("a picture may not speak of patients, name a price, drop a card or run to a third row", () => {
     const cases: [string, (d: Listing) => void][] = [
       ['screenshots[5].headline says "patient"', (d) => (d.screenshots[5]!.headline = "One folder\nfor each patient")],
-      ['feature_graphic.hand says "free"', (d) => (d.feature_graphic.hand = "and free")],
+      ['feature_graphic.sub says "free"', (d) => (d.feature_graphic.sub = "and free")],
+      ["feature_graphic.sub does not stand in google.full_description", (d) => (d.feature_graphic.sub = "Nobody can ever read your papers.")],
       ["screenshots are [", (d) => d.screenshots.pop()],
       ["screenshots[1].headline has 3 rows", (d) => (d.screenshots[1]!.headline = "a\nb\nc")],
     ];

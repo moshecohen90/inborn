@@ -1,15 +1,19 @@
 * { margin: 0; padding: 0; box-sizing: border-box }
 html, body { width: 100%; height: 100%; overflow: hidden }
-#card { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: Head, sans-serif }
-#pen { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
-.green { --bg: #0a7a4f; --ink: #fff8e7; --pen: #ffc44d; --red: #ff7a5c; --mark: #ffc44d }
-.night { --bg: #0c1713; --ink: #eaf7f0; --pen: #6be3ae; --red: #ff7a5c; --mark: #6be3ae }
-.mint { --bg: #cdefdd; --ink: #12211a; --pen: #0a6b46; --red: #e2402b; --mark: #ffd24a }
-.pad { --ink: #12211a; --pen: #e2402b; --red: #e2402b; --mark: #ffd24a; --bg: #fff1a8 }
-.pad::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 78px, #e3cf6d 78px 80px) }
-.title { position: absolute; font-family: Head, sans-serif; font-weight: 700; line-height: 1.06; letter-spacing: -0.022em; white-space: pre }
-.hand { position: absolute; font-family: Hand, cursive; font-weight: 700; line-height: 1.02; color: var(--pen); white-space: normal; text-wrap: balance; word-break: keep-all; letter-spacing: -0.01em }
-.screen { position: absolute; overflow: hidden; background: #fff }
-.screen img { display: block; max-width: none }
-.lift { box-shadow: 0 2px 6px #0002, 0 26px 60px #0003 }
-.fill { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
+#card { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--cloth); color: var(--ink); font-family: Head, serif; font-weight: 400;
+  --ink: #f6f4f0; --soft: #f6f4f099; --line: #f0b35b; --page: #f3f5f7 }
+.navy { --cloth: #152e44 }
+.green { --cloth: #15322b }
+.oxblood { --cloth: #4e1826 }
+#lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none }
+.title { position: absolute; font-weight: 600; white-space: pre }
+.text { position: absolute; color: var(--soft); letter-spacing: -0.01em; white-space: pre }
+.text b { font-weight: inherit; color: var(--line) }
+.text.run { white-space: normal }
+.text.even { text-wrap: balance }
+:lang(ja) .even { word-break: auto-phrase }
+:lang(ko) .even { word-break: keep-all }
+.fade { -webkit-mask: linear-gradient(90deg, #000 74%, transparent 97%) }
+.leaf { position: absolute; overflow: hidden; box-shadow: 0 0 46px #00000061 }
+.leaf img { position: absolute; max-width: none }
+.veil { position: absolute }
