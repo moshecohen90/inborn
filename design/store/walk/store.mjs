@@ -1,6 +1,7 @@
 // The screens behind the store pictures, from the real app, day and night, phone and tablet: one client's dictation, letter, voice message and what came later, read and answered by the real models.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, readFileSync } from "node:fs";
+import { URL } from "node:url";
 import { PKG, act, faults, go, launch, locale, log, paper, pause, prefs, press, put, quietBar, realBar, run, sh, shot, sleep, talkOf, wait } from "./kit.mjs";
 import { finish, look, question, ready, share, stage, texts } from "./real.mjs";
 
