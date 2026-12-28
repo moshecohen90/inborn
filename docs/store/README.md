@@ -90,7 +90,7 @@ Last run, 26.12.2026: PASS, all fields within limits, zero warnings.
 | `apple.keywords` | Keywords | 100 bytes | yes |
 | `apple.description` | Description | 4000 chars | yes |
 | `apple.whats_new` | What's New in This Version | 4000 chars | yes |
-| `screenshots[]` | screenshot overlays | see below | yes |
+| `screenshots[]` | the words on the pictures | see below | yes |
 | `reviewer_notes` | App Review Information, Notes | one global field, 4000 bytes | no, use the English |
 
 Apple indexes the app name, the subtitle and the keyword field. It does not index the
@@ -111,7 +111,7 @@ been live on the App Store, so the field is used on Play first.
 | `google.title` | App name | 30 chars | yes |
 | `google.short_description` | Short description | 80 chars | yes |
 | `google.full_description` | Full description | 4000 chars | yes |
-| `screenshots[]` | screenshot overlays | see below | yes |
+| `screenshots[]` | the words on the pictures | see below | yes |
 | `reviewer_notes` | app content / review notes | one global field | no, use the English |
 
 Play has no keyword field. It indexes the title, the short description and the full
@@ -129,26 +129,29 @@ terms in Japanese, Korean and Chinese. "Offline" is a reason to choose the app a
 the subtitle or short description, not in a title. Words for meeting minutes stay out of
 every field, the keyword fields included, because the app does not promise minutes.
 
-### Screenshots
+### Pictures
 
-Six frames per locale, headline plus subline, in the order of aso-pro.md section 5:
+Eight pictures per locale and one feature graphic for Play. In every one, what is said is written by hand and what the
+app writes is in print, and a pen line ties the drawing to its place on a real screen of the app.
 
-| # | What the screen shows |
-|---|---|
-| 1 | A document made from a dictation (attendance note). In German, Japanese and Korean: the clean dictation text and a short document |
-| 2 | Airplane mode on, a dictation being written. On Play also the permission list without Internet |
-| 3 | A question about a letter, the answer, and the photographed page with the sentence marked |
-| 4 | A dictation with one doubtful line underlined, and the player open on that sentence |
-| 5 | One client's folder: a dictation, a letter and a recorded conversation |
-| 6 | The question whether everyone has agreed, then the recording screen |
+| # | `id` | Drawn by hand | The real screen |
+|---|---|---|---|
+| 1 | `dictation` | A microphone, its cable running into the note | The attendance note |
+| 2 | `cloud` | A cloud with one word in it: nothing | "Sent to the internet: nothing" |
+| 3 | `change` | The slip struck out, the correction ringed | The sentence as written, with "Check this" |
+| 4 | `hear` | Play, and a wave | The words as spoken, the sentence that was tapped |
+| 5 | `paper` | The question | The answer, and the line on the photographed letter |
+| 6 | `folders` | Three folders, three names | What is in one of them |
+| 7 | `consent` | A question and two answers | "Has everyone agreed?" |
+| 8 | `signal` | Four bars crossed out | The home screen of a phone in airplane mode |
 
-`subline` is shared by both stores and so names neither platform and makes no claim barred on
-iPhone. `sublinePlay`, where present, replaces it in the Play images only: frame 2 says there
-that the app has no Internet permission. `accent` is the word of the headline the design
-sets apart. Use an invented lawyer or adviser in the captures, and do not show the home list
-or the form chips, because they show the two forms for doctors. The captures
-come from the `store` walk (README.md, "Store screenshots and walks in an emulator"); `design/store/compose.mjs`
-sets them under these lines.
+`headline` is two short rows (`\n` between them), set at one size across the set: a row is at most 22 wide, a full-width
+character counting as two. `hand` holds the handwriting, in the order the card uses it. Each language tells the client and
+the slip of its own example dictation, so the lines are written per language and not translated from the English. Both
+stores use one set, so the words name no platform; nor do they speak of patients, prices or Premium. The checker holds all of this.
+
+The captures come from the `store` walk (README.md, "Store pictures and walks in an emulator") and `design/store/compose.mjs`
+draws the cards round them. The few words of a capture that a card points at are in `design/store/deck/words.json`.
 
 ## Pushing the text
 
@@ -195,8 +198,8 @@ description.
 
 `voice_lines` lists, word for word and per field, every line that is true only if speech
 turns into text with no network on a fresh install, in that language: the offline word in a
-subtitle, short description or keyword, the airplane-mode line of each description, and the
-subline of screenshot 2. Two items of the release checklist stand behind them (aso-pro.md,
+subtitle, short description or keyword, and the airplane-mode line of each description. Picture 8
+("No signal?") says the same. Two items of the release checklist stand behind them (aso-pro.md,
 section 7): the release has no Internet permission and dictation works in airplane mode
 straight after the install, and the small listening model that ships is good enough in
 Japanese, Korean and Chinese. If that check fails for a language, these are the lines to
