@@ -1,4 +1,4 @@
-import { PAGE_MS, clock, isPaper, pageAt, type Recording } from "@inborn/core";
+import { PAGE_MS, clock, isPaper, nextMonth, pageAt, type Recording } from "@inborn/core";
 import type { RecordingsState } from "../../recordings/service";
 import { formatWhen } from "../../lib/when";
 
@@ -31,6 +31,12 @@ export function pageMeta(t: T, locale: string, r: Recording): string {
   const language = r.language ? t(`language.${r.language}`, { defaultValue: "" }) : "";
   return join([what(t, r, () => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(r.createdAt))), size(t, r), language]);
 }
+
+/* It is always the first of a month, and these two languages write that day as an ordinal. */
+const FIRST: Record<string, string> = { fr: "1er ", "pt-BR": "1º " };
+
+/** The day the free documents start again. */
+export const freeAgain = (locale: string): string => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(new Date(nextMonth(Date.now()))).replace(/^1 /, FIRST[locale] ?? "1 ");
 
 /** Where a line stands: the minute of a recording, the page of a paper. */
 export const placeIn = (t: T, r: Recording, ms: number): string => (isPaper(r) ? t("item.page", { page: pageAt(ms) }) : clock(ms));

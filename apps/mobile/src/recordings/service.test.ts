@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { type FormId, type NewRecording, type NotesDraft, type Recording, type RecordingForm, type RecordingNotes, type RecordingPaper, type RecordingStore, type TranscriptLine } from "@inborn/core";
+import { FREE_DOCUMENTS, type FormId, type NewRecording, type NotesDraft, type Recording, type RecordingForm, type RecordingNotes, type RecordingPaper, type RecordingStore, type TranscriptLine } from "@inborn/core";
 import type { AudioSlice, RecorderState } from "../../modules/recorder";
 import type { Heard } from "./scribe";
 import { RecordingsService, WriterStopped, type Example, type RecordingsDeps } from "./service";
@@ -74,7 +74,6 @@ class MemoryStore implements RecordingStore {
     if (this.written.has(id)) this.written.set(id, { ...this.written.get(id)!, coveredMs: 0 });
     this.drafts.delete(id);
   };
-  dropDrafts = async (id: string) => void this.drafts.delete(id);
   draft = async (id: string) => this.drafts.get(id) ?? null;
   putDraft = async (id: string, d: NotesDraft) => void this.drafts.set(id, d);
   papers = async (id: string) => this.sheets.filter((p) => p.recordingId === id);
@@ -102,7 +101,7 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
   let mic: RecorderState = IDLE;
   let listen: Parameters<RecordingsDeps["onMic"]>[0] | null = null;
   const log: string[] = [];
-  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, peaks: async (): Promise<void> => undefined, says: null as string[] | null, speaks: "en", asked: [] as string[], answer: async (_s: AbortSignal): Promise<string> => NOTES };
+  const world = { tier: over.tier ?? "free", model: over.model === undefined ? "fast" : over.model, busy: false, now: 1000, loadedEars: false, hearMs: 0, hearing: 0, failHear: false, unreadable: new Set<string>(), decoding: 0, decode: async (): Promise<void> => undefined, peaks: async (): Promise<void> => undefined, says: null as string[] | null, speaks: "en", asked: [] as string[], answer: async (_s: AbortSignal, _keys?: string[]): Promise<string> => TITLE };
   const deps: RecordingsDeps = {
     store,
     mic: {
@@ -199,11 +198,11 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
       slow: () => !!over.slow,
       busy: () => world.busy,
       release: async () => void log.push("release"),
-      complete: async (m, _s, _n, signal) => {
+      complete: async (m, schema, _n, signal) => {
         expect(world.loadedEars).toBe(false);
         world.asked.push(m.map((x) => x.content).join("\n"));
         log.push("write");
-        return world.answer(signal);
+        return world.answer(signal, schema.required as string[]);
       },
     },
     tier: () => world.tier,
@@ -252,7 +251,10 @@ function phone(over: { tier?: "free" | "pro"; model?: string | null; slow?: bool
   };
 }
 
-const NOTES = JSON.stringify({ topic: "Boiler visit", items: [{ kind: "task", text: "Call the plumber", source: 1 }], tasks: [], decisions: [], facts: [], questions: [] });
+const TITLE = JSON.stringify({ title: "Boiler visit" });
+/** The writer's replies in turn: a kind for each line it is asked about, or a title. */
+const kinds = (named: Record<number, string>, title = "Two things") => async (_s: AbortSignal, keys: string[] = []) =>
+  JSON.stringify(keys[0] === "title" ? { title } : Object.fromEntries(keys.map((k) => [k, named[Number.parseInt(k, 10)] ?? "talk"])));
 
 describe("RecordingsService", () => {
   it("records, writes while the microphone is open, then notes, then keeps only the small file", async () => {
@@ -374,7 +376,7 @@ describe("RecordingsService", () => {
     await vi.waitFor(() => expect(p.service.getState().work).toBeNull());
     expect(stopped).toBe(true);
     p.world.busy = false;
-    p.world.answer = async () => NOTES;
+    p.world.answer = async () => TITLE;
     p.service.poke();
     await p.quiet();
     expect(p.store.written.has(id)).toBe(true);
@@ -577,14 +579,14 @@ describe("RecordingsService", () => {
   it("puts what the writer wrote into the reader's characters and closes up its numbers", async () => {
     const p = phone();
     await p.up();
-    p.world.answer = async () => JSON.stringify({ topic: "租约争议", items: [{ kind: "date", text: "租约在 9 月 30 日結束", line: 1 }] });
+    p.world.answer = kinds({ 1: "date" }, "租约争议");
     p.world.speaks = "zh";
-    p.world.says = ["租約在9月30日結束。押金36,000元。"];
+    p.world.says = ["租约在9月30日結束。押金36,000元。"];
     p.disk.set("content://lease", 40_000);
     const id = (await p.opened("content://lease", "IMG_1.m4a"))!;
     await p.quiet();
     expect(p.store.rows.get(id)!.title).toBe("租約争議");
-    expect(p.store.written.get(id)!.items[0]!.text).toBe("租約在9月30日結束");
+    expect((await p.service.read(id)).notes!.items[0]!.text).toMatch(/^租約在9月30日結束。/);
   });
 
   it("hears a file from outside at once, and makes nothing of it until somebody says what it is", async () => {
@@ -789,8 +791,9 @@ describe("RecordingsService", () => {
   it("shows the old notes until the new ones are there, with the ticks and what was taken out", async () => {
     const p = phone();
     await p.up();
-    const answer = JSON.stringify({ topic: "Two things", items: [{ kind: "task", text: "One sentence was said", line: 1 }, { kind: "task", text: "Another sentence was said", line: 2 }] });
-    p.world.answer = async () => answer;
+    const answer = kinds({ 1: "to_do", 2: "to_do" });
+    p.world.says = ["Somebody has to call the plumber about the boiler.", "The invoice of the painter has to be paid."];
+    p.world.answer = answer;
     p.disk.set("content://a", 40_000);
     const id = await p.opened("content://a", "a.mp3");
     await p.quiet();
@@ -799,7 +802,7 @@ describe("RecordingsService", () => {
     await p.service.dropItem(id, second!.id);
     let go = () => undefined as void;
     const allowed = new Promise<void>((r) => void (go = r));
-    p.world.answer = async () => allowed.then(() => answer);
+    p.world.answer = (s, keys) => allowed.then(() => answer(s, keys));
     const asked = p.world.asked.length;
     await p.service.renewNotes(id);
     await vi.waitFor(() => expect(p.world.asked.length).toBeGreaterThan(asked));
@@ -807,40 +810,25 @@ describe("RecordingsService", () => {
     go();
     await vi.waitFor(async () => expect((await p.service.read(id)).notes!.items[0]!.id).not.toBe(first!.id));
     const { items } = (await p.service.read(id)).notes!;
-    expect(items).toMatchObject([{ text: "One sentence was said", done: true }]);
+    expect(items).toMatchObject([{ text: "Somebody has to call the plumber about the boiler.", done: true }]);
   });
 
-  it("marks a note whose number was not said there, until the person has compared it", async () => {
+  it("shows a line put right while the notes are written in the notes, and asks nothing twice", async () => {
     const p = phone();
     await p.up();
-    p.world.says = ["The boiler is old.", "It comes on Monday."];
-    p.world.answer = async () => JSON.stringify({ topic: "Boiler", items: [{ kind: "point", text: "The boiler is old", line: 1 }, { kind: "date", text: "It comes on Monday the 14th", line: 2 }] });
+    const answer = kinds({ 1: "to_do" });
+    let go = () => undefined as void;
+    const allowed = new Promise<void>((r) => void (go = r));
+    p.world.says = ["Somebody has to call Miller about the boiler."];
+    p.world.answer = (s, keys) => allowed.then(() => answer(s, keys));
     p.disk.set("content://a", 40_000);
-    const id = await p.opened("content://a", "a.mp3");
-    await p.quiet();
-    const items = async () => (await p.service.read(id)).notes!.items;
-    const at = (await items()).findIndex((i) => i.kind === "date");
-    expect((await items())[at]).toMatchObject({ check: true, lines: [2] });
-    await p.service.approve(id, (await items())[at]!.id);
-    expect((await items())[at]!.check).toBeUndefined();
-  });
-
-  it("starts the notes over when a line is corrected while they are written", async () => {
-    const p = phone();
-    await p.up();
-    p.disk.set("content://a", 40_000);
-    p.world.answer = async (signal) => {
-      if (p.world.asked.length === 1) await after(signal, 10_000);
-      return NOTES;
-    };
     const id = await p.opened("content://a", "a.mp3");
     await vi.waitFor(() => expect(p.world.asked.length).toBe(1));
-    await p.service.correct(id, 1, "The boiler leaks.");
-    await vi.waitFor(() => expect(p.store.written.has(id)).toBe(true));
-    expect(p.world.asked[0]).not.toContain("The boiler leaks.");
-    expect(p.world.asked.slice(1).join("\n")).toContain("The boiler leaks.");
-    const r = p.store.rows.get(id)!;
-    expect(p.store.written.get(id)!.createdAt).toBeGreaterThan(r.correctedAt!);
+    await p.service.correct(id, 1, "Somebody has to call Millner about the boiler.");
+    go();
+    await p.quiet();
+    expect((await p.service.read(id)).notes!.items).toMatchObject([{ kind: "task", text: "Somebody has to call Millner about the boiler." }]);
+    expect(p.world.asked).toHaveLength(2);
   });
 
   it("puts an import into the folder as it is called when it arrives", async () => {
@@ -888,7 +876,7 @@ describe("RecordingsService", () => {
     await p.up();
     p.disk.set("content://a", 20_000);
     p.world.says = ["Um, the tenant pays pays 900, no, sorry, 950 a month."];
-    p.world.answer = async () => NOTES;
+    p.world.answer = async () => TITLE;
     const id = await p.opened("content://a", "a.mp3");
     await p.quiet();
     expect(p.store.written.has(id)).toBe(true);
@@ -966,6 +954,82 @@ describe("RecordingsService", () => {
     expect(p.service.getState().recordings[0]).toMatchObject({ formDue: null });
   });
 
+  describe("the free documents of a month", () => {
+    const AT = new Date(2027, 0, 31, 12).getTime();
+    /** So many were made this month before the test begins. */
+    const used = async (p: ReturnType<typeof phone>, n: number, month = "2027-01") => {
+      p.world.now = AT;
+      p.world.answer = async () => PLACED;
+      await p.store.putState("documents", JSON.stringify(Object.fromEntries(Array.from({ length: n }, (_, i) => [`old-${i}`, month]))));
+    };
+
+    it("counts a dictation once, whatever is made of it, and gives nothing back when it is deleted", async () => {
+      const p = phone();
+      await used(p, 3);
+      const id = await dictate(p, SAID, "attendance");
+      expect(p.service.documentsLeft()).toBe(FREE_DOCUMENTS - 4);
+      await p.service.askForm(id, "client");
+      await p.quiet();
+      await p.service.askForm(id, "attendance");
+      await p.quiet();
+      expect([p.service.documentsLeft(), p.store.filled.length]).toEqual([FREE_DOCUMENTS - 4, 2]);
+      await p.service.remove(id);
+      const next = p.make();
+      await next.load();
+      expect(next.documentsLeft()).toBe(FREE_DOCUMENTS - 4);
+    });
+
+    it("counts nothing for plain text", async () => {
+      const p = phone();
+      await used(p, 0);
+      await dictate(p, SAID);
+      expect([p.store.filled.length, p.service.documentsLeft()]).toEqual([0, FREE_DOCUMENTS]);
+    });
+
+    it("leaves the next one as clean text, says so on that page only, and still makes more of what was counted", async () => {
+      const p = phone();
+      await used(p, FREE_DOCUMENTS - 1);
+      const last = await dictate(p, SAID, "attendance");
+      const plain = await dictate(p, SAID, "attendance");
+      const later = await dictate(p, SAID, "attendance");
+      expect(p.store.filled.map((f) => f.recordingId)).toEqual([last]);
+      expect(p.store.rows.get(plain)).toMatchObject({ stage: "ready" });
+      expect(await clean(p, plain)).toHaveLength(2);
+      expect([last, plain, later].map((id) => [p.service.mayMake(id), p.service.isWalled(id)])).toEqual([[true, false], [false, true], [false, false]]);
+      await p.service.askForm(plain, "client");
+      await p.service.askForm(last, "client");
+      await p.quiet();
+      expect(p.store.filled.map((f) => [f.recordingId, f.form])).toEqual([[last, "attendance"], [last, "client"]]);
+    });
+
+    it("starts again on the first of the month, and ends with Premium", async () => {
+      const p = phone();
+      await used(p, FREE_DOCUMENTS);
+      const plain = await dictate(p, SAID, "attendance");
+      expect([p.service.documentsLeft(), p.service.isWalled(plain)]).toEqual([0, true]);
+      p.world.tier = "pro";
+      expect([p.service.documentsLeft(), p.service.isWalled(plain)]).toEqual([null, false]);
+      p.world.tier = "free";
+      p.world.now = new Date(2027, 1, 1, 0, 0, 1).getTime();
+      expect([p.service.documentsLeft(), p.service.isWalled(plain)]).toEqual([FREE_DOCUMENTS, false]);
+      await p.service.askForm(plain, "attendance");
+      await p.quiet();
+      expect(p.service.documentsLeft()).toBe(FREE_DOCUMENTS - 1);
+    });
+
+    it("leaves the examples alone", async () => {
+      const p = phone();
+      await used(p, FREE_DOCUMENTS);
+      const id = await dictate(p, SAID);
+      p.store.rows.set(id, { ...p.store.rows.get(id)!, origin: "sample" });
+      await p.service.rename(id, "Example");
+      expect(p.service.mayMake(id)).toBe(true);
+      await p.service.askForm(id, "attendance");
+      await p.quiet();
+      expect([p.store.filled.length, Object.keys(p.service.getState().documents).length]).toEqual([1, FREE_DOCUMENTS]);
+    });
+  });
+
   it("writes one dictation in several forms, writes one again and drops one", async () => {
     const p = phone();
     p.world.answer = async () => PLACED;
@@ -1024,7 +1088,7 @@ describe("RecordingsService", () => {
     p.world.answer = async () => PLACED;
     const id = await dictate(p, SAID, "attendance");
     expect(p.store.filled[0]?.coveredMs).toBeGreaterThan(0);
-    p.world.answer = async () => NOTES;
+    p.world.answer = async () => TITLE;
     await p.service.retake(id, "mic");
     await p.quiet();
     expect([p.store.filled, p.store.written.has(id), p.service.getState().recordings[0]!.formDue]).toEqual([[], true, null]);
@@ -1129,13 +1193,15 @@ describe("RecordingsService", () => {
   it("keeps what the user corrects, ticks and removes", async () => {
     const p = phone();
     await p.up();
-    p.world.answer = async () => JSON.stringify({ topic: "Two things", items: [{ kind: "point", text: "One sentence was said", line: 1 }, { kind: "task", text: "Another sentence was said", line: 2 }] });
+    p.world.says = ["The boiler in the cellar is twenty years old.", "Somebody has to call the plumber about the boiler."];
+    p.world.answer = kinds({ 1: "fact", 2: "to_do" });
     p.disk.set("content://a", 40_000);
     const id = await p.opened("content://a", "a.mp3");
     await p.quiet();
     await p.service.correct(id, 1, "  Put   right. ");
     await p.service.correct(id, 2, "  ");
     const [first, second] = (await p.service.read(id)).notes!.items;
+    expect(first!.text).toBe("Put right.");
     await p.service.tick(id, second!.id, true);
     await p.service.dropItem(id, first!.id);
     const { lines, notes } = await p.service.read(id);
@@ -1148,16 +1214,18 @@ describe("RecordingsService", () => {
     const p = phone();
     await p.up();
     const examples = (): Example[] => [
-      { title: "Harbour Street", language: "en", durationMs: 60_000, audio: "asset://law.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "The client called.", clean: "The client called." }], form: "attendance", items: [{ section: "facts", lines: [1] }] },
-      { title: "Knee pain", language: "en", durationMs: 50_000, audio: "asset://visit.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "Knee pain.", clean: "Knee pain." }], form: "visit", items: [{ section: "subjective", lines: [1] }] },
+      { title: "Harbour Street", language: "en", durationMs: 60_000, audio: "asset://law.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "The client called.", clean: "The client called." }], form: "attendance", items: [{ section: "facts", lines: [1] }], opening: { lines: [1], dropped: "" } },
+      { title: "Knee pain", language: "en", durationMs: 50_000, audio: "asset://visit.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "Knee pain.", clean: "Knee pain." }], form: "visit", items: [{ section: "subjective", lines: [1] }], opening: { lines: [1], dropped: "" } },
     ];
     await p.service.addExamples(examples);
     const rows = p.service.getState().recordings;
     expect(rows).toMatchObject([{ origin: "sample", title: "Knee pain", forms: ["visit"] }, { origin: "sample", title: "Harbour Street", stage: "ready", forms: ["attendance"], formDue: null }]);
     expect((await p.service.read(rows[1]!.id)).forms[0]!.items).toMatchObject([{ section: "facts", text: "The client called." }]);
+    expect(p.service.samples().map((s) => [s.row.id, s.example.title])).toEqual([[rows[1]!.id, "Harbour Street"], [rows[0]!.id, "Knee pain"]]);
     for (const r of rows) await p.service.remove(r.id);
     await p.service.addExamples(examples);
     expect(p.service.getState().recordings).toEqual([]);
+    expect(p.service.samples()).toEqual([]);
     expect(p.log).not.toContain("write");
   });
 });

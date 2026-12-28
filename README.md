@@ -976,8 +976,8 @@ Verified: `plutil -lint` on the plist, `NOTICE.json` parses; license inventory f
 - Docs: one "not built" list above, privacy policy §3 web row says the model is served from the page's own origin, the store README documents
   `voice_lines`.
 
-## Store screenshots and walks in an emulator
-The six store pictures come from the real app, read and answered by the real models, not from mockups. The workflow
+## Store pictures and walks in an emulator
+The screens in the store pictures come from the real app, read and answered by the real models, not from mockups. The workflow
 `.github/workflows/walk.yml` (started by hand) builds the QA variant (`com.inbornapp.mobile.qa`, `EXPO_PUBLIC_QA=1`) and drives it in an
 Android emulator through the in-app bridge (`apps/mobile/src/qa`), with the scripts in `design/store/walk/`:
 
@@ -990,15 +990,18 @@ Android emulator through the in-app bridge (`apps/mobile/src/qa`), with the scri
 `names` limits a run to some walks, `apk_run` reuses the builds of an earlier run. Then, on a computer:
 ```
 # the captures go to design/store/raw/<android|android-tablet|ios|ipad>/<locale>/<screen>.png
-PLAYWRIGHT_CORE_DIR=<node_modules with playwright-core> node design/store/compose.mjs [--locale=en] [--set=play-phone]
+# the night captures as <screen>-night.png; the words on them are read with the Mac's own text reader
+PLAYWRIGHT_CORE_DIR=<node_modules with playwright-core> node design/store/compose.mjs [--locale=en] [--set=play-phone] [--card=cloud]
 node design/store/upload-asc.mjs --dry-run
 INBORN_PLAY_SA_KEYCHAIN=store-reviews:play-service-account node design/store/upload-play.mjs --dry-run
 ```
-- Copy comes from `docs/store/listing.<locale>.json` (`screenshots[]`; the feature graphic uses `google.short_description`). Fonts in
-  `design/store/fonts/` (gitignored, OFL, from the IBM/plex releases): IBM Plex Sans + Mono, Plex Sans JP / KR / TC.
+- The cards are drawn by `design/store/deck/` (`cards.js`: one function per card; `kit.js`: the headline, the handwriting, a piece of a
+  screen and where its words are; `pen.js`: the pen). Copy comes from `docs/store/listing.<locale>.json` (`screenshots[]`, `feature_graphic`).
+- Fonts in `design/store/fonts/` (gitignored, all OFL): IBM Plex Sans Bold and Plex Sans JP / KR / TC Bold (IBM/plex), and the hands: Kalam Bold,
+  Klee One SemiBold (ja), Nanum Pen Script (ko) from google/fonts, LXGW WenKai TC Bold (zh-Hant) from google/fonts.
 - The people, letters and talks in the pictures are invented: `design/store/walk/papers/`, `apps/mobile/assets/examples/`.
 - The iPhone simulator app is built with `node design/store/build.mjs`; `apps/mobile/ios-tests/ScreenshotDriverUITests.swift` taps in it.
-- Sets: Apple 6.9" 1320×2868 and 6.5" 1284×2778, iPad 13" 2064×2752; Play phone 1080×1920, 7" 1200×1920 and 10" 1600×2560, feature
+- Sets: Apple 6.9" 1320×2868, iPad 13" 2064×2752; Play phone 1080×1920, 7" 1200×1920 and 10" 1600×2560, feature
   graphic 1024×500, hi-res icon 512×512 from `apps/mobile/assets/icon.png`.
 
 ## QA bug fixes round 4b (`docs/qa/qa-run-2026-09-06.md` B7–B13, B17) — branch `fixes-r4b`

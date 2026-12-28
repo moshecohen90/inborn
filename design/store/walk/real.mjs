@@ -74,6 +74,17 @@ export async function share(file, type, label, minutes) {
   return mine;
 }
 export const texts = (seen, re) => [...seen].filter(([k]) => re.test(k)).map(([k, v]) => `${k}: ${v}`).join("\n");
+export const check = (label, ok, said = "") => {
+  log(label, ok ? "DONE" : "NOT DONE", said);
+  report.push({ label, ok: !!ok, seconds: 0, memory: {}, screen: { said } });
+};
+/** Does the steps and expects the paywall, with its reason and a price, then goes back. */
+export async function paywall(label, steps, theme = "premium") {
+  await run(label, [...steps, wait("paywall-title"), pause(1500), shot(label)], theme);
+  const seen = await look();
+  check(label, seen.has("paywall-title") && seen.has("paywall-values") && [...seen.keys()].some((k) => k.startsWith("price-")), texts(seen, /^(paywall-|price-|owned)/));
+  await run(`${label}-close`, [press("close-paywall"), pause(1200)], theme);
+}
 const asks = (q) => [{ op: "type", testID: "ask-input", text: q }, pause(300), press("ask-send"), pause(1500)];
 const answered = (s) => s.has("ask-answer") && !s.has("ask-stop");
 /** With `id` null the question goes into the sheet that is already open, after the one before it. */

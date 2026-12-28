@@ -64,10 +64,10 @@ describe("F147 · Pro has a visible front door", () => {
 describe("the paywall says what Premium does beside what Free does", () => {
   it("on the phone, on the computer and in the browser, from the one list the gates use", () => {
     const lines = read("screens/paywall/ValueLines.tsx");
-    expect(lines).toContain("PAYWALL_BULLETS[place].map");
-    expect(lines).toContain("t(`paywall.pro.${feature}`)");
-    expect(lines).toContain("t(`paywall.pro.${feature}.sub`)");
-    expect(read("screens/paywall/PaywallScreen.tsx")).toContain("<ValueLines place={place} theme={theme} />");
+    expect(lines).toContain("paywallBullets(place, reason, writes).map");
+    expect(lines).toContain("t(`paywall.pro.${feature}`, ");
+    expect(lines).toContain("t(`paywall.pro.${feature}.sub`, ");
+    expect(read("screens/paywall/PaywallScreen.tsx")).toContain("<ValueLines place={place} theme={theme} reason={reason} writes={writes} />");
     expect(read("screens/paywall/WebStoreBlock.tsx")).toContain('<ValueLines place="phone" theme={theme} />');
   });
 });

@@ -2,10 +2,12 @@ import { tierAtLeast } from "./entitlement";
 import type { LicenceTier } from "./types";
 
 /**
- * Everything Premium adds. Never gated: privacy, security, proof, recording and dictating without a limit, documents,
- * chat, accessibility, languages, reporting.
+ * Everything Premium adds. Never gated: privacy, security, proof, recording and dictating without a limit, the clean text,
+ * finished documents, chat, accessibility, languages, reporting.
  */
 export const FEATURES = {
+  /** More dictations made into documents than the free ones of a month (recordings/allowance.ts). */
+  documents: "pro",
   /** Everything after the free half hour of a recording, written out (recordings/allowance.ts). */
   fullRecordings: "pro",
   /** One question to all recordings and papers at once; asking a single one is free. */
@@ -29,6 +31,12 @@ export type PaywallPlace = "phone" | "computer";
  * `paywall.pro.<feature>` (what Premium does) and `paywall.pro.<feature>.sub` (what Free already does).
  */
 export const PAYWALL_BULLETS: Record<PaywallPlace, readonly Feature[]> = {
-  phone: ["fullRecordings", "askEverything", "exportFiles"],
+  phone: ["documents", "exportFiles", "fullRecordings", "askEverything"],
   computer: ["proModels"],
 };
+
+/** The same list with the answer to the tap that opened it first. `writes`: this phone can run the model that writes. */
+export function paywallBullets(place: PaywallPlace, reason: string | null = null, writes = true): Feature[] {
+  const works = PAYWALL_BULLETS[place].filter((f) => writes || (f !== "documents" && f !== "askEverything"));
+  return [...works.filter((f) => f === reason), ...works.filter((f) => f !== reason)];
+}

@@ -24,9 +24,7 @@ export function PlayerBar({ player, peaks }: { player: ItemPlayer; peaks: readon
   const shareAt = (e: GestureResponderEvent) => (width ? Math.max(0, Math.min(1, e.nativeEvent.locationX / width)) : 0);
   const bar = (
     <View style={[styles.bar, { backgroundColor: theme.surface1, borderColor: theme.border }]}>
-      <Pressable testID="item-play" accessibilityRole="button" accessibilityLabel={playing ? t("recorder.pause") : t("item.player.play")} onPress={() => player.toggle()} style={[styles.play, { backgroundColor: theme.ctaFill }]}>
-        <Icon name={playing ? "pause" : "play"} size={20} color={theme.ctaText} />
-      </Pressable>
+      <PlayButton testID="item-play" playing={playing} onPress={() => player.toggle()} />
       <View style={styles.middle}>
         <View
           testID="item-position"
@@ -72,6 +70,16 @@ export function PlayerBar({ player, peaks }: { player: ItemPlayer; peaks: readon
         </Text>
       ) : null}
     </View>
+  );
+}
+
+export function PlayButton({ playing, onPress, testID }: { playing: boolean; onPress: () => void; testID: string }) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={playing ? t("recorder.pause") : t("item.player.play")} onPress={onPress} style={[styles.play, { backgroundColor: theme.ctaFill }]}>
+      <Icon name={playing ? "pause" : "play"} size={20} color={theme.ctaText} />
+    </Pressable>
   );
 }
 

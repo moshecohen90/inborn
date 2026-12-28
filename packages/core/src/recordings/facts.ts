@@ -52,6 +52,3 @@ export function numbersOf(text: string): string[] {
 
 /** Every amount in a text, in digits or in words. */
 export const amountsOf = (text: string): string[] => [...numbersOf(text), ...(text.toLowerCase().match(SPOKEN_NUMBERS) ?? []), ...(text.match(HAN_NUMBERS) ?? [])];
-
-/** Two sentences that agree on every amount, in the order they were given, and on every "not"; how they are worded is for the caller to judge. */
-export const sameFacts = (a: string, b: string, language: string | null = null): boolean => amountsOf(a).join(" ") === amountsOf(b).join(" ") && turns(a, language) === turns(b, language);

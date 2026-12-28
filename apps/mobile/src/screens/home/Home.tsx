@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { clock, formatBytes, formOf, type FormId } from "@inborn/core";
 import { Icon, MIN_TOUCH, radius, type IconName } from "@inborn/ui";
 import { releaseShared } from "../../../modules/share-target";
-import { Seal } from "../../components/Seal";
 import { SheetItem } from "../../components/chat/Sheet";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Chip } from "../../components/shell/Chip";
@@ -19,23 +18,28 @@ import { sharedName } from "../../documents/office";
 import { listClipping } from "../../lib/listClipping";
 import { useSaving } from "../../lib/saving";
 import { afterSheetClose } from "../../lib/sheetHandover";
-import { useTheme } from "../../lib/theme";
+import { useLargeText, useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import { useUndo } from "../../lib/useUndo";
+import { useEntitlement } from "../../licence";
 import { useRecordings } from "../../recordings";
 import { folderNamed, foldersOf } from "../../recordings/folders";
 import { useLevel } from "../../recordings/useLevel";
 import { useAppServices } from "../../services/AppServices";
+import { DEV_OPENING } from "../../services/prefsTypes";
 import { useType } from "../../services/type";
 import { AskRow } from "../ask/AskRow";
 import { AskSheet } from "../ask/AskSheet";
 import { FolderSheet } from "../item/FolderSheet";
 import { FormsSheet } from "../item/FormsSheet";
 import { ItemRow } from "./ItemRow";
+import { Opening } from "./Opening";
 import { PaperSheet } from "./PaperSheet";
 import { RecordButton } from "./RecordButton";
 import { RecordSheet } from "./RecordSheet";
-import { placeIn, rowMeta } from "./meta";
+import { freeAgain, placeIn, rowMeta } from "./meta";
+import { byProfession, leadFirst } from "./samples";
+import { TopBar } from "./TopBar";
 import { usePaper } from "./usePaper";
 import { useRecord } from "./useRecord";
 
@@ -54,6 +58,9 @@ export function Home() {
   const maxWidth = useContentMaxWidth();
   const { service, state } = useRecordings();
   const { meter, prefs, updatePrefs, arrivals, arrivalsTaken } = useAppServices();
+  /* Bought on another screen: what the free documents say here goes at once. */
+  useEntitlement();
+  const large = useLargeText();
   const all = state?.recordings;
   const folders = useMemo(() => foldersOf(all ?? []), [all]);
   const [opened, setOpened] = useState<string | null>(null);
@@ -89,9 +96,13 @@ export function Home() {
   /* One after the other: the recorder takes in one file at a time. */
   const taking = useRef(Promise.resolve());
   const busy = !service || !!state?.importing || !!paper.reading;
+  /* Whoever came with a file sees what becomes of it, not the first screen. */
+  const [arrived, setArrived] = useState(false);
+  const samples = useMemo(() => (prefs.openingSeen || !service ? null : byProfession(service.samples())), [prefs.openingSeen, service, all]);
   useEffect(() => {
     if (busy || !arrivals.length) return;
     arrivalsTaken();
+    setArrived(true);
     /* Whose it is, only the person knows: the folder that happens to be open belongs to somebody else. */
     setOpened(null);
     for (const f of arrivals)
@@ -110,7 +121,26 @@ export function Home() {
       ? { name: paper.reading.name, line: t("home.readingPages", { page: paper.reading.page, pages: paper.reading.pages }), cancel: paper.cancel }
       : null;
   const own = state.recordings.filter((r) => r.origin !== "sample").length;
-  const items = state.recordings.filter((r) => r.id !== pending && !leaving.includes(r.id) && r.id !== live?.id && (folder ? r.folder === folder : r.origin !== "sample" || own < EXAMPLE_UNTIL));
+  if (samples && (!own || DEV_OPENING) && !arrived && !arrivals.length && !arriving && !live)
+    return (
+      <Opening
+        service={service}
+        samples={samples}
+        leads={prefs.leads}
+        onLeads={(leads) => updatePrefs({ leads })}
+        onDictate={() => {
+          updatePrefs({ openingSeen: true });
+          flow.begin("dictation");
+        }}
+        onExample={(id) => {
+          updatePrefs({ openingSeen: true });
+          openRow(id);
+        }}
+        onSkip={() => updatePrefs({ openingSeen: true })}
+      />
+    );
+  const listed = state.recordings.filter((r) => r.id !== pending && !leaving.includes(r.id) && r.id !== live?.id && (folder ? r.folder === folder : r.origin !== "sample" || own < EXAMPLE_UNTIL));
+  const items = leadFirst(listed, prefs.leads);
   const fresh = own === 0;
   const chosen = menu && state.recordings.find((r) => r.id === menu.id);
   const closeMenu = () => setMenu(null);
@@ -129,6 +159,7 @@ export function Home() {
     closeFolderMenu();
   };
   const standing = prefs.dictationForm;
+  const standingForm = standing && standing !== "clean" ? formOf(standing) : null;
   const stand = (dictationForm: FormId | "clean") => {
     setChoosing(false);
     updatePrefs({ dictationForm });
@@ -148,21 +179,28 @@ export function Home() {
       {live ? <LiveRecording paused={live.paused} onPress={() => router.push("/recording")} /> : <RecordButton size={fresh ? 120 : 88} label={t("home.dictate")} onPress={() => flow.begin("dictation")} />}
       {/* Chosen on the first dictation's own page; until then there is nothing to decide here. */}
       {(standing || folder) && !live ? (
-        <View style={styles.pills}>
-          {standing ? (
-            <Pressable testID="standing-form" accessibilityRole="button" accessibilityLabel={t("home.form", { form: t(`form.${standing}`) })} onPress={() => setChoosing(true)} style={[styles.pill, { borderColor: theme.border }]}>
-              <Text style={[type.bodySmall, { color: theme.text2 }]}>{t(`form.${standing}`)}</Text>
-              <Icon name="chevronDown" size={16} color={theme.text3} />
-            </Pressable>
-          ) : null}
-          {folder ? (
-            <Pressable testID="leave-folder" accessibilityRole="button" accessibilityLabel={t("folder.leave", { folder })} onPress={() => setOpened(null)} style={[styles.pill, { borderColor: theme.border }]}>
-              <Icon name="folder" size={16} color={theme.text2} />
-              <Text numberOfLines={1} style={[type.bodySmall, styles.pillText, { color: theme.text }]}>
-                {folder}
-              </Text>
-              <Icon name="x" size={16} color={theme.text3} />
-            </Pressable>
+        <View style={styles.standing}>
+          <View style={styles.pills}>
+            {standing ? (
+              <Pressable testID="standing-form" accessibilityRole="button" accessibilityLabel={t("home.form", { form: t(`form.${standing}`) })} onPress={() => setChoosing(true)} style={[styles.pill, { borderColor: theme.border }]}>
+                <Text style={[type.bodySmall, { color: theme.text2 }]}>{t(`form.${standing}`)}</Text>
+                <Icon name="chevronDown" size={16} color={theme.text3} />
+              </Pressable>
+            ) : null}
+            {folder ? (
+              <Pressable testID="leave-folder" accessibilityRole="button" accessibilityLabel={t("folder.leave", { folder })} onPress={() => setOpened(null)} style={[styles.pill, { borderColor: theme.border }]}>
+                <Icon name="folder" size={16} color={theme.text2} />
+                <Text numberOfLines={1} style={[type.bodySmall, styles.pillText, { color: theme.text }]}>
+                  {folder}
+                </Text>
+                <Icon name="x" size={16} color={theme.text3} />
+              </Pressable>
+            ) : null}
+          </View>
+          {standingForm && service.documentsLeft() === 0 ? (
+            <Text testID="free-until" style={[type.bodySmall, styles.centred, large ? null : styles.until, { color: theme.text2 }]}>
+              {t("form.free.until", { date: freeAgain(i18n.language) })}
+            </Text>
           ) : null}
         </View>
       ) : null}
@@ -207,14 +245,10 @@ export function Home() {
 
   return (
     <View testID="home" style={[styles.flex, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
-      <View style={[styles.header, column]}>
-        <View style={styles.brand}>
-          <Seal size={24} state="sealed" label="Inborn" />
-          <Text style={[type.heading, { color: theme.text }]}>Inborn</Text>
-        </View>
+      <TopBar>
         {state.recordings.length ? <IconButton testID="open-search" icon="search" label={t("chats.search")} onPress={() => router.push("/search")} /> : null}
         <IconButton testID="open-settings" icon="settings" label={t("settings.title")} onPress={() => router.push("/settings")} />
-      </View>
+      </TopBar>
       <BannerSpacer />
       <FlatList
         keyboardShouldPersistTaps="handled"
@@ -227,7 +261,7 @@ export function Home() {
       />
       {/* The one number every private app should be able to show; it opens the proof. */}
       <Pressable testID="open-proof" accessibilityRole="button" onPress={() => router.push("/proof")} style={[styles.footer, { borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <Text style={[type.mono, { color: theme.text3 }]}>{meter.measured && meter.out === 0 ? t("home.sentNothing") : t("home.sent", { sent: meter.measured ? formatBytes(meter.out) : t("storage.durable.state.unknown") })}</Text>
+        <Text style={[type.mono, styles.centred, { color: theme.text3 }]}>{meter.measured && meter.out === 0 ? t("home.sentNothing") : t("home.sent", { sent: meter.measured ? formatBytes(meter.out) : t("storage.durable.state.unknown") })}</Text>
       </Pressable>
       {pending || notDeleted ? (
         <View testID="undo-toast" style={[styles.toast, { backgroundColor: theme.surface2, borderColor: theme.border, bottom: insets.bottom + 56 }]}>
@@ -243,7 +277,7 @@ export function Home() {
       ) : null}
       <RecordSheet flow={flow} visible={inFront} onOpenFile={() => void paper.open()} />
       <PaperSheet flow={paper} visible={inFront} />
-      <FormsSheet visible={choosing} onClose={() => setChoosing(false)} title={t("home.formTitle")} lead={standing && standing !== "clean" ? (formOf(standing)?.group ?? null) : null} chosen={standing} onPick={stand} onClean={() => stand("clean")} />
+      <FormsSheet visible={choosing} onClose={() => setChoosing(false)} title={t("home.formTitle")} lead={standingForm?.group ?? prefs.leads} chosen={standing} onPick={stand} onClean={() => stand("clean")} />
       <Sheet visible={!!chosen} onClose={closeMenu} title={chosen?.title} testID="item-menu">
         {chosen && menu.renaming ? (
           <RenameField
@@ -338,6 +372,7 @@ function LiveRecording({ paused, onPress }: { paused: boolean; onPress: () => vo
 function Tile({ icon, label, onPress, disabled, testID }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; testID: string }) {
   const theme = useTheme();
   const type = useType();
+  const large = useLargeText();
   return (
     <Pressable
       testID={testID}
@@ -345,7 +380,7 @@ function Tile({ icon, label, onPress, disabled, testID }: { icon: IconName; labe
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, { borderColor: theme.border, backgroundColor: pressed ? theme.surface2 : theme.surface1, opacity: disabled ? 0.4 : 1 }]}
+      style={({ pressed }) => [styles.tile, large ? styles.wide : null, { borderColor: theme.border, backgroundColor: pressed ? theme.surface2 : theme.surface1, opacity: disabled ? 0.4 : 1 }]}
     >
       <Icon name={icon} size={20} color={theme.text2} />
       <Text style={[type.bodySmall, styles.flex, { color: theme.text }]}>{label}</Text>
@@ -364,14 +399,14 @@ function IconButton({ icon, label, onPress, testID }: { icon: IconName; label: s
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", minHeight: MIN_TOUCH, paddingLeft: 16, paddingRight: 6 },
-  brand: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   iconButton: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: "center", justifyContent: "center" },
   list: { paddingHorizontal: 16, paddingBottom: 96, flexGrow: 1 },
   top: { gap: 20, paddingTop: 24 },
   intro: { gap: 8 },
   centred: { textAlign: "center" },
   sub: { maxWidth: 480, alignSelf: "center" },
+  standing: { alignItems: "center", gap: 4 },
+  until: { maxWidth: 320 },
   pills: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: MIN_TOUCH, maxWidth: "100%", paddingHorizontal: 16, borderWidth: 1, borderRadius: radius.pill },
   pillText: { flexShrink: 1 },
@@ -380,6 +415,7 @@ const styles = StyleSheet.create({
   folderRow: { flexDirection: "row", alignItems: "center" },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: { flexGrow: 1, flexBasis: "45%", minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 1, borderRadius: radius.card },
+  wide: { flexBasis: "100%" },
   importing: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingVertical: 8, borderWidth: 1, borderRadius: radius.card },
   listLabel: { paddingTop: 8 },
   live: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: 10, minHeight: 56, paddingHorizontal: 20, borderWidth: 1, borderRadius: radius.pill },

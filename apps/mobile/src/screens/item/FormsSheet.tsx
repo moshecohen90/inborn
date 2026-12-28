@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { FORMS, type Form, type FormId } from "@inborn/core";
+import { FORMS, FREE_DOCUMENTS, type Form, type FormId } from "@inborn/core";
 import { Icon } from "@inborn/ui";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Sheet, SheetItem } from "../../components/chat/Sheet";
 import { MonoLabel } from "../../components/shell/primitives";
 import { useTheme } from "../../lib/theme";
+import { useEntitlement } from "../../licence";
+import { useType } from "../../services/type";
 
 type T = (key: string) => string;
 
@@ -28,11 +30,18 @@ interface Props {
 /** The documents a dictation can be made into, by profession. */
 export function FormsSheet({ visible, onClose, title, lead, without = [], chosen, onPick, onClean }: Props) {
   const theme = useTheme();
+  const type = useType();
   const { t } = useTranslation();
+  const { can } = useEntitlement();
   const groups: Form["group"][] = lead === "medicine" ? ["medicine", "law"] : ["law", "medicine"];
   const mark = (id: FormId | "clean") => (chosen === id ? <Icon name="check" size={20} color={theme.accent} /> : null);
   return (
     <Sheet visible={visible} onClose={onClose} title={title} testID="forms-sheet">
+      {can("documents") ? null : (
+        <Text testID="free-rule" style={[type.bodySmall, styles.rule, { color: theme.text2 }]}>
+          {t("form.free.rule", { limit: FREE_DOCUMENTS })}
+        </Text>
+      )}
       {onClean ? <SheetItem testID="form-clean" label={t("form.clean")} hint={t("form.cleanHint")} trailing={mark("clean")} onPress={onClean} /> : null}
       {groups.map((group) => {
         const own = FORMS.filter((f) => f.group === group && !without.includes(f.id));
@@ -53,6 +62,7 @@ export function FormsSheet({ visible, onClose, title, lead, without = [], chosen
 }
 
 const styles = StyleSheet.create({
+  rule: { paddingHorizontal: 12, paddingBottom: 4 },
   group: { paddingTop: 12 },
   label: { paddingHorizontal: 12 },
 });

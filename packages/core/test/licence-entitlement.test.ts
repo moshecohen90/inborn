@@ -118,6 +118,6 @@ describe("feature gates (spec §7.5–§7.9, §12.3)", () => {
   });
 
   it("nothing from the never-paid list is a gate", () => {
-    for (const never of ["appLock", "encryptedDb", "autoDelete", "panicWipe", "screenshotBlock", "proof", "accessibility", "languages", "report", "unlimitedChat", "documents"]) expect(never in FEATURES, never).toBe(false);
+    for (const never of ["appLock", "encryptedDb", "autoDelete", "panicWipe", "screenshotBlock", "proof", "accessibility", "languages", "report", "unlimitedChat", "dictation", "copy"]) expect(never in FEATURES, never).toBe(false);
   });
 });

@@ -19,6 +19,7 @@ export type Step =
   | { op: "scrollTo"; testID: string }
   | { op: "deeplink"; url: string }
   | { op: "setTier"; tier: Tier }
+  | { op: "documentsUsed"; n: number }
   | { op: "devPrompt"; lines: string[] }
   | { op: "sleep"; ms: number }
   | { op: "probeDownload"; url: string; session: ProbeSession; seconds?: number }
@@ -51,6 +52,8 @@ export interface Surface {
   scrollTo: (testID: string) => Promise<void>;
   deeplink: (url: string) => void;
   setTier: (tier: Tier) => Promise<void>;
+  /** As if this many documents had been made this month. */
+  documentsUsed: (n: number) => Promise<void>;
   /** Hands control to the driver, which takes the picture off the device and acknowledges. */
   screenshot: (name: string) => Promise<void>;
   /** Writes the line-based prompt file Chat.tsx already watches (`image:`, `attach:`, `strict:`, plain text). */
@@ -169,6 +172,10 @@ async function runStep(surface: Surface, step: Step): Promise<Partial<StepResult
       await surface.setTier(step.tier);
       await surface.sleep(SETTLE);
       return { detail: step.tier };
+    case "documentsUsed":
+      await surface.documentsUsed(step.n);
+      await surface.sleep(SETTLE);
+      return { detail: `${step.n} documents this month` };
     case "devPrompt":
       surface.devPrompt(step.lines);
       await surface.sleep(SETTLE);

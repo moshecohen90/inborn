@@ -76,8 +76,8 @@ CREATE TABLE IF NOT EXISTS recording_state (
 export const RECORDING_TABLES = ["recordings", "recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers", "recording_state"] as const;
 const OWNED = ["recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers"] as const;
 
-/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. `words`: what the person taught Inborn to write. `repaired`: the database was rebuilt, so files without a row are taken back in and not swept. `asked`: ids whose notes somebody asked for. */
-export type RecordingStateKey = "gift" | "better" | "example" | "words" | "repaired" | "asked";
+/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. `words`: what the person taught Inborn to write. `repaired`: the database was rebuilt, so files without a row are taken back in and not swept. `asked`: ids whose notes somebody asked for. `documents`: `DocumentsMade`. `walled`: the first dictation of a month that no free document was left for. */
+export type RecordingStateKey = "gift" | "better" | "example" | "words" | "repaired" | "asked" | "documents" | "walled";
 
 /** Parts of the notes written before an interruption. */
 export interface NotesDraft {
@@ -118,7 +118,6 @@ export interface RecordingStore {
   /** The notes stay readable until the new ones take their place. */
   renewNotes(id: string): Promise<void>;
   /** Parts written from lines that have changed since. */
-  dropDrafts(id: string): Promise<void>;
   draft(id: string): Promise<NotesDraft | null>;
   putDraft(id: string, draft: NotesDraft): Promise<void>;
   forms(id: string): Promise<RecordingForm[]>;
@@ -364,10 +363,6 @@ export class SqlRecordingStore implements RecordingStore {
       { sql: "UPDATE recording_notes SET covered_ms = 0 WHERE recording_id = ?", params: [id] },
       { sql: "DELETE FROM recording_drafts WHERE recording_id = ?", params: [id] },
     ]);
-  }
-
-  async dropDrafts(id: string): Promise<void> {
-    await this.db.run("DELETE FROM recording_drafts WHERE recording_id = ?", [id]);
   }
 
   async draft(id: string): Promise<NotesDraft | null> {

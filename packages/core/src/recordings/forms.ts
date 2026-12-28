@@ -2,7 +2,7 @@ import type { Message } from "../llm/types";
 import { evidenceTerms } from "../rag/citations";
 import { placeMessages, placeSchema, sectionOf, lineKey, UNPLACED } from "./filing";
 import { type Headed, headed, isGreeting, isIdle, isOwnName, isSignOff, namesMeeting, namesNewMatter } from "./headings";
-import { planNotes, readJson } from "./notes";
+import { planNotes, readJson, slices } from "./notes";
 import { titleFrom, type CleanLine } from "./tidy";
 import type { FormId, FormItem, RecordingForm, TranscriptLine } from "./types";
 
@@ -222,8 +222,6 @@ export async function placeDictation(form: Form, lines: readonly TranscriptLine[
   const opens = own.slice(0, 2).some((l) => l.no === about[0]?.no) ? about : own.filter((l) => !short(l.text));
   return { title: titleFrom(opens.length ? opens : own, o.language), items: inOrder(form, items) };
 }
-
-const slices = <T>(all: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size));
 
 /** A form as it is read: a dictated sentence is its line as it stands now, so correcting the line corrects every document. */
 export function readForm(form: RecordingForm, lines: readonly TranscriptLine[], language: string | null): RecordingForm {

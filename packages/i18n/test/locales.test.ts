@@ -67,6 +67,19 @@ describe("sizes in copy (QA F24)", () => {
   });
 });
 
+describe("the free documents of a month", () => {
+  const COUNTED = ["form.free.rule", "form.free.used", "paywall.why.documents", "paywall.pro.documents.sub"];
+  it("every line that says how many takes the number from {limit}", () => {
+    for (const f of files) {
+      const d = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, string>;
+      for (const key of COUNTED) {
+        expect(placeholders(d[key]!), `${f}:${key}`).toContain("limit");
+        expect(d[key], `${f}:${key}`).not.toMatch(/\d/);
+      }
+    }
+  });
+});
+
 describe("ledger labels in CJK locales (QA F32)", () => {
   /* MS and TOK / S stay Latin units in ja and ko; only the word "token" is translated, and zh-Hant had kept all three English. */
   const tokenLabels = ["ledger.msPerToken", "ledger.ttft", "ledger.tokens"] as const;

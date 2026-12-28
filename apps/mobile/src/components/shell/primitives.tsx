@@ -41,6 +41,7 @@ export function Button({
   onPress,
   variant = "cta",
   disabled,
+  trailing,
   testID,
   style,
 }: {
@@ -48,6 +49,7 @@ export function Button({
   onPress: () => void;
   variant?: ButtonVariant;
   disabled?: boolean;
+  trailing?: ReactNode;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -65,11 +67,13 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         variant === "link" ? styles.link : null,
+        trailing ? styles.withTrailing : null,
         { backgroundColor: bg, borderColor: variant === "secondary" ? theme.border : "transparent", opacity: disabled ? DISABLED_OPACITY : pressed ? 0.85 : 1 },
         style,
       ]}
     >
-      <Text style={[type.body, type.strong, variant === "link" ? type.bodySmall : null, { color: fg }]}>{title}</Text>
+      <Text style={[variant === "link" ? type.bodySmall : type.body, type.strong, styles.buttonText, trailing ? styles.shrinks : null, { color: fg }]}>{title}</Text>
+      {trailing}
     </Pressable>
   );
 }
@@ -231,6 +235,9 @@ const styles = StyleSheet.create({
   actions: { width: "100%", alignSelf: "center", gap: 8 },
   button: { minHeight: 48, paddingHorizontal: 20, borderRadius: radius.control, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   link: { minHeight: 44, borderWidth: 0 },
+  withTrailing: { flexDirection: "row", gap: 10 },
+  buttonText: { textAlign: "center" },
+  shrinks: { flexShrink: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   rowText: { flex: 1, gap: 2 },
   section: { gap: 0, paddingTop: 20 },

@@ -2,22 +2,17 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { OUT, adb, go, launch, log, name, nodes, pause, press, run, sh, shot, sleep, talkOf, touch, wait } from "./kit.mjs";
-import { finish, look, question, ready, report, share, stage, texts } from "./real.mjs";
+import { OUT, adb, go, launch, name, nodes, pause, press, run, sh, shot, sleep, talkOf, touch, wait } from "./kit.mjs";
+import { check, finish, look, paywall, question, ready, share, stage, texts } from "./real.mjs";
 
 const HERS = /Helen Carter/;
 const PATIENTS = /Linda Harris/;
 /* One talk at the start, silence, the other talk after minute 36: past the free half hour and its three minutes of grace. */
 const long = (first, last, file) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", talkOf(first), "-i", talkOf(last), "-filter_complex",
   "[0]aresample=16000,aformat=channel_layouts=mono,apad=whole_dur=2160[a];[1]aresample=16000,aformat=channel_layouts=mono[b];[a][b]concat=n=2:v=0:a=1", "-c:a", "aac", "-b:a", "48k", file]);
-const check = (label, ok, said = "") => {
-  log(label, ok ? "DONE" : "NOT DONE", said);
-  report.push({ label, ok: !!ok, seconds: 0, memory: {}, screen: { said } });
-};
 const open = (id) => [go(`item/${id}`), wait("item"), pause(1500)];
 /* A file from outside waits for its answer. */
 const talk = (id) => [...open(id), press("item-kind-talk"), pause(1500)];
-const has = (seen, re) => [...seen.keys()].some((k) => re.test(k));
 
 /** Waits for the words and the notes; a phone that writes slowly asks first. */
 async function heard(id, label, steps = open(id)) {
@@ -36,13 +31,6 @@ async function textOf(id) {
     await sleep(900);
   }
   return [...lines].sort(([a], [b]) => a.slice(5) - b.slice(5)).map(([, v]) => v).join("\n");
-}
-/** Does the steps and expects the paywall, with its reason and a price, then goes back. */
-async function paywall(label, steps) {
-  await run(label, [...steps, wait("paywall-title"), pause(1500), shot(label)], "premium");
-  const seen = await look();
-  check(label, seen.has("paywall-title") && seen.has("paywall-values") && has(seen, /^price-/), texts(seen, /^(paywall-|price-|owned)/));
-  await run(`${label}-close`, [press("close-paywall"), pause(1200)], "premium");
 }
 /** The system's own screen for a new file stands in front of the app: its button is pressed by a finger. */
 async function saveScreen(label) {
@@ -96,7 +84,7 @@ await finish(async () => {
   await run("premium", [{ op: "setTier", tier: "pro" }, pause(1000)], "premium");
   const rest = await heard(second, "rest-heard");
   await run("unlocked", [pause(500), shot("unlocked")], "premium");
-  check("rest-open", !rest.has("item-locked"), texts(rest, /^item-(gift|locked|stale|heading)$/));
+  check("rest-open", !rest.has("item-locked"), texts(rest, /^item-(gift|locked|heading)$/));
   const all = await textOf(second);
   check("rest-whole", PATIENTS.test(all) && HERS.test(all), all);
 

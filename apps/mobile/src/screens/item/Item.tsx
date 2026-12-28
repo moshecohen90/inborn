@@ -4,9 +4,10 @@ import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Icon, MIN_TOUCH } from "@inborn/ui";
-import { cleanLines, clock, formOf, FORMS, isDictated, isPaper, isUntold, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type LearnedWord, type Recording, type TranscriptLine } from "@inborn/core";
+import { cleanLines, clock, formOf, FORMS, FREE_DOCUMENTS, isDictated, isPaper, isUntold, monthOf, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type LearnedWord, type Recording, type TranscriptLine } from "@inborn/core";
 import { shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
+import { PremiumTag } from "../../components/shell/PremiumTag";
 import { Button } from "../../components/shell/primitives";
 import { Header } from "../../components/shell/Screen";
 import { readsPhotos } from "../../documents/extract";
@@ -25,7 +26,7 @@ import { useAppServices } from "../../services/AppServices";
 import { useType } from "../../services/type";
 import { useVault } from "../../vault/hooks";
 import { AskSheet } from "../ask/AskSheet";
-import { pageMeta, placeIn } from "../home/meta";
+import { freeAgain, pageMeta, placeIn } from "../home/meta";
 import { PaperSheet } from "../home/PaperSheet";
 import { usePaper } from "../home/usePaper";
 import { Card } from "./Card";
@@ -45,6 +46,9 @@ import { Transcript } from "./Transcript";
 import { ViewChips, type ItemView } from "./ViewChips";
 import { lockedMinutes, statusOf } from "./status";
 import { WordSheet } from "./WordSheet";
+
+/* The count is said once it is worth planning by. */
+const FEW_LEFT = 5;
 
 /** One recording or paper: its sound, what came of it, and every word. `line` is where a search led, `spoken` when it found it in the words as they were said. */
 export function ItemScreen({ id, line, spoken }: { id: string; line: number | null; spoken: boolean }) {
@@ -149,6 +153,8 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   const form = view === "base" || view === "text" ? null : (forms.find((f) => f.form === view) ?? forms.at(-1) ?? null);
   /* A model writing a document out of a conversation loses doses and decisions: only the speaker's own sentences become one. */
   const missing = !dictated || writer.kind === "none" || !lines.length ? [] : FORMS.filter((f) => !forms.some((x) => x.form === f.id));
+  const mayMake = service.mayMake(id);
+  const chooseForm = () => (mayMake ? setSheet("forms") : openPaywall("documents"));
   const retake = (origin: "dictation" | "mic") => {
     const standing = prefs.dictationForm;
     return service.retake(id, origin, origin === "dictation" && standing !== "clean" ? standing : null);
@@ -167,10 +173,10 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   const shownForm = made ? form : null;
   const clean = useMemo(() => (dictated ? cleanLines(lines, row.language) : lines), [dictated, lines, row.language]);
   const status = statusOf(row, written, state, itemTier, writer);
-  /* What the model wrote does not follow a correction by itself; a dictation shows the corrected sentences themselves. */
-  const writtenAt = made && !dictated && !paper ? written?.notes?.createdAt : undefined;
-  const stale = writtenAt !== undefined && row.correctedAt !== undefined && writtenAt < row.correctedAt;
   const locked = lockedMinutes(row, itemTier);
+  const walled = service.isWalled(id) && !!lines.length && !status && writer.kind !== "none";
+  const left = service.documentsLeft();
+  const fewLeft = shownForm && shownForm.coveredMs > 0 && left !== null && left <= FEW_LEFT && state.documents[id] === monthOf(Date.now());
   const gift = state.gift === id && tier === "free" && row.stage === "ready" && !status;
   /* One offer at a time at the top: the notes first, they are what the recording was made for. */
   const offersWriter = status?.kind === "writer" && status.view.kind === "offer";
@@ -212,9 +218,9 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
         </Card>
       ) : null}
       {status ? <StatusCard status={status} onRetry={() => (row.stage === "recording" ? service.look() : void service.first(id))} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
-      {stale && !status ? (
-        <Card testID="item-stale" lines={[t("item.stale")]}>
-          {writer.kind === "ready" ? <Button testID="item-write-again" variant="link" title={t("item.menu.renew")} onPress={() => void service.renewNotes(id)} /> : null}
+      {walled ? (
+        <Card testID="item-walled" title={t("form.free.used", { limit: FREE_DOCUMENTS })} lines={[t("form.free.used.body", { date: freeAgain(i18n.language) })]}>
+          <Button testID="item-walled-go" title={t("item.lockedGo")} onPress={() => openPaywall("documents")} />
         </Card>
       ) : null}
       {better}
@@ -223,6 +229,11 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   );
   const end = (
     <>
+      {fewLeft ? (
+        <Text testID="free-left" style={[type.bodySmall, { color: theme.text2 }]}>
+          {t("form.free.left", { left, limit: FREE_DOCUMENTS })}
+        </Text>
+      ) : null}
       {locked ? (
         <Card testID="item-locked" lines={[t("item.locked", { count: locked })]}>
           <Button testID="item-unlock" title={t("item.lockedGo")} onPress={() => openPaywall("fullRecordings")} />
@@ -262,8 +273,8 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       <View style={[styles.controls, { borderBottomColor: scrolled ? theme.border : "transparent" }]}>
         <View style={[styles.fixed, { maxWidth }]}>
           {row.audio ? <PlayerBar player={player} peaks={row.peaks} /> : null}
-          {tabbed ? <ViewChips views={views} shown={shown} onShow={setView} onMore={forms.length && missing.length ? () => setSheet("forms") : undefined} /> : null}
-          {tabbed && !forms.length && missing.length ? <Button testID="make-form" variant="secondary" title={t("form.make")} onPress={() => setSheet("forms")} /> : null}
+          {tabbed ? <ViewChips views={views} shown={shown} onShow={setView} onMore={forms.length && missing.length ? chooseForm : undefined} /> : null}
+          {tabbed && !forms.length && missing.length && !walled ? <Button testID="make-form" variant="secondary" title={t("form.make")} trailing={mayMake ? undefined : <PremiumTag />} onPress={chooseForm} /> : null}
         </View>
       </View>
       <View style={styles.flex}>
@@ -274,7 +285,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
         ) : dictated ? (
           <Transcript key="clean" {...page} lines={clean} marked={marked} onCorrect={fixed ? undefined : (no, text) => learn(service.correct(id, no, text))} onStrike={(no) => service.strike(id, no)} />
         ) : (
-          <Notes {...page} written={written!} onTick={(item, done) => service.tick(id, item, done)} onDrop={(item) => service.dropItem(id, item)} onRight={(item) => service.approve(id, item)} />
+          <Notes {...page} written={written!} onTick={(item, done) => service.tick(id, item, done)} onDrop={(item) => service.dropItem(id, item)} />
         )}
       </View>
       {lines.length && writer.kind !== "none" ? (
@@ -288,7 +299,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} onFailed={() => setSheet("share")} />
       <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} writes={writer.kind === "ready"} onRetake={retake} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
       <PaperSheet flow={more} visible={sheet === null && !word} />
-      <FormsSheet visible={sheet === "forms"} onClose={closeSheet} title={t("form.make")} lead={leadGroup(prefs.dictationForm, forms[0]?.form)} without={forms.map((f) => f.form)} onPick={make} />
+      <FormsSheet visible={sheet === "forms"} onClose={closeSheet} title={t("form.make")} lead={leadGroup(prefs.dictationForm, forms[0]?.form) ?? prefs.leads} without={forms.map((f) => f.form)} onPick={make} />
       <FolderSheet visible={sheet === "folder"} onClose={closeSheet} folders={folders} chosen={row.folder} onPick={(folder) => service.putFolder(id, folder)} />
       <WordSheet
         word={word}

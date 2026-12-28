@@ -69,8 +69,21 @@ const PLATFORM_FIELDS = {
     why: 'Play metadata should not point a buyer at another store, and an Apple platform name is copy no Android reader can act on',
   },
 };
-/* The screenshot overlays are one shared set that both stores render, so they may name neither platform. */
-const SHARED_SHOT_FIELDS = 'screenshots';
+/* The pictures are one shared set that both stores render, so their words may name neither platform. */
+const pictureTexts = (data) => [...strings(data.screenshots ?? [], 'screenshots'), ...strings(data.feature_graphic ?? {}, 'feature_graphic')]
+  .filter(([path]) => !path.endsWith('.id'));
+
+/**
+ * A picture is read in a second and quoted alone, so it may not promise what the app does not do or what a store
+ * reads as a health or pricing claim: no medical words, no price, no promise that everything is right.
+ */
+const PICTURE_NEVER = /\bdoctors?\b|\bphysicians?\b|\bpatients?\b|\bmedical\b|\bclinic(?:al)?\b|\bhospital\b|\bHIPAA\b|\bGDPR\b|\bArzt|\bÄrzt|\bPatient|\bmédec|\bmédic|\bpacient|\bpatient|\bclínic|\bcliniqu|\bhôpital|\bhospita|医師|医者|患者|病院|診療|의사|환자|병원|진료|醫師|醫生|病患|病人|醫院|診所|\bfree\b|\bkostenlos|\bgratuit|\bgrat[iu]s|\bgrátis|無料|무료|免費|[$€¥₩£]\s?\d|\bPremium\b/iu;
+
+// Two short rows at one size across the whole set: what fits a phone picture, a full-width character counting as two.
+const HEADLINE_ROWS = 2;
+const HEADLINE_ROW_MAX = 22;
+const PICTURES = ['dictation', 'cloud', 'change', 'hear', 'paper', 'folders', 'consent', 'signal'];
+const width = (s) => [...s].reduce((n, c) => n + (/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/u.test(c) ? 2 : 1), 0);
 
 // Every string in the listing, with its dotted path, so a hit names the field to fix.
 function* strings(node, path = '') {
@@ -78,8 +91,6 @@ function* strings(node, path = '') {
   if (Array.isArray(node)) { for (const [i, v] of node.entries()) yield* strings(v, `${path}[${i}]`); return; }
   if (node && typeof node === 'object') { for (const [k, v] of Object.entries(node)) yield* strings(v, path ? `${path}.${k}` : k); }
 }
-const SCREEN_HEADLINE_MAX = 45;  // thumbnail-readability guidance, not a hard store cap
-const SCREEN_SUBLINE_MAX = 60;
 const AB_SUBTITLE_MAX = 30;
 const AB_SHORT_MAX = 80;
 
@@ -117,7 +128,7 @@ for (const file of readdirSync(STORE_DIR).filter((f) => /^listing\..+\.json$/.te
   for (const [store, rule] of Object.entries(PLATFORM_FIELDS)) {
     const watched = [
       ...rule.fields.map((f) => [f, get(data, f)]),
-      ...(data[SHARED_SHOT_FIELDS] || []).flatMap((shot, i) => [[`screenshots[${i}].headline`, shot.headline], [`screenshots[${i}].subline`, shot.subline]]),
+      ...pictureTexts(data),
     ];
     for (const [path, text] of watched) {
       if (typeof text !== 'string') continue;
@@ -162,16 +173,23 @@ for (const file of readdirSync(STORE_DIR).filter((f) => /^listing\..+\.json$/.te
     if (dups.length) warns.push(`${loc}: apple.keywords repeats name/subtitle token(s): ${dups.join(', ')} (wasted budget)`);
   }
 
-  // screenshots
-  const shots = data.screenshots || [];
-  if (shots.length !== 6) errors.push(`${loc}: expected 6 screenshots, found ${shots.length}`);
-  shots.forEach((s, i) => {
-    if (!s.headline || !s.subline) errors.push(`${loc}: screenshot ${i + 1} missing headline/subline`);
-    if (cp(s.headline || '') > SCREEN_HEADLINE_MAX) warns.push(`${loc}: screenshot ${i + 1} headline ${cp(s.headline)} chars (>${SCREEN_HEADLINE_MAX}, thumbnail may truncate)`);
-    if (cp(s.subline || '') > SCREEN_SUBLINE_MAX) warns.push(`${loc}: screenshot ${i + 1} subline ${cp(s.subline)} chars (>${SCREEN_SUBLINE_MAX})`);
-  });
+  // the pictures
+  const ids = (data.screenshots || []).map((s) => s.id);
+  if (ids.join() !== PICTURES.join()) errors.push(`${loc}: screenshots are [${ids}], expected [${PICTURES}]`);
+  for (const [name, card] of [...(data.screenshots || []).map((s, i) => [`screenshots[${i}]`, s]), ['feature_graphic', data.feature_graphic ?? {}]]) {
+    const lines = (card.headline || '').split('\n');
+    if (!card.headline) errors.push(`${loc}: ${name} has no headline`);
+    if (![card.hand].flat().length || [card.hand].flat().some((h) => !h)) errors.push(`${loc}: ${name} has no handwriting`);
+    if (lines.length > HEADLINE_ROWS) errors.push(`${loc}: ${name}.headline has ${lines.length} rows, at most ${HEADLINE_ROWS}`);
+    for (const line of lines) if (width(line) > HEADLINE_ROW_MAX) errors.push(`${loc}: ${name}.headline row "${line}" is ${width(line)} wide, at most ${HEADLINE_ROW_MAX}`);
+  }
+  for (const [path, text] of pictureTexts(data)) {
+    const hit = text.match(PICTURE_NEVER);
+    if (hit) errors.push(`${loc}: ${path} says "${hit[0]}", which no store picture may say`);
+  }
 
   if (!data.reviewer_notes) errors.push(`${loc}: missing reviewer_notes`);
+  else if (Buffer.byteLength(data.reviewer_notes) > 4000) errors.push(`${loc}: reviewer_notes is ${Buffer.byteLength(data.reviewer_notes)} bytes, App Store Connect takes 4000`);
 
   // The URLs a store form asks for. Apple and Play both refuse a listing without a privacy policy URL, and the
   // accessibility statement is the one a regulator looks for, so every locale carries the same canonical set.

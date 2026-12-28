@@ -39,6 +39,18 @@ describe("prefs of older versions", () => {
   });
 });
 
+describe("the opening (shown once, to a new install)", () => {
+  it("waits for an install that has no prefs yet", () => {
+    expect(mergePrefs(null, 5).openingSeen).toBe(false);
+  });
+  it("never comes to an install that was here before it", () => {
+    expect(mergePrefs({ installedAt: 1 }, 5).openingSeen).toBe(true);
+  });
+  it("waits on when the app was closed before a choice, and keeps the profession that was tapped", () => {
+    expect(mergePrefs({ ...good, openingSeen: false, leads: "medicine" }, 5)).toMatchObject({ openingSeen: false, leads: "medicine" });
+  });
+});
+
 describe("mergePrefs theme migration (F309: 'system' becomes 'auto')", () => {
   it("migrates a pre-round-65 'system' themeMode to 'auto'", () => {
     expect(mergePrefs({ installedAt: 1, themeMode: "system" }, 5).themeMode).toBe("auto");

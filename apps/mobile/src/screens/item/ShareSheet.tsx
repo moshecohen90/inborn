@@ -44,7 +44,7 @@ export function ShareSheet({ visible, onClose, service, row, written, form, onFa
   const lines = written?.lines ?? [];
   const notes = written?.notes ?? null;
   const document = form && form.coveredMs > 0 ? form : null;
-  const said: readonly { check?: boolean }[] = document?.items ?? (isDictated(row) ? lines : (notes?.items ?? []));
+  const said: readonly { check?: boolean }[] = document?.items ?? (isDictated(row) ? lines : []);
   const open = said.filter((i) => i.check).length;
   const word = (kind: NoteKind) => t(sectionKey(paper, kind));
   const make = (format: RecordingFormat, notesOnly = false) =>

@@ -11,6 +11,7 @@ import { recordTransfer } from "../proof/transfers";
 import { allowedHosts } from "../vault/httpsDelivery";
 import { setSimulatedOffline } from "../vault/devOffline";
 import { getLicence } from "../licence/licence";
+import { getRecordings } from "../recordings";
 import { ackExists, cleanup, writeDevPrompt, writeProgress } from "./io";
 import { sweepWhenAcked, type NodeValue, type ProbeResult, type ProbeSession, type Step, type Surface, type Tier } from "./steps";
 import { currentRoot, dump, fiberOf, findAll, hostOf, isDisabled, pressTarget, propsOf, routeOf, scrollerOf, textOf, typeTarget, type QaFiber } from "./tree";
@@ -150,6 +151,11 @@ export function createSurface(getHandle: () => unknown, runId: string): Surface 
     async setTier(tier: Tier) {
       const manager = await getLicence();
       manager.pretendTier(tier === "free" ? null : tier);
+    },
+    async documentsUsed(n) {
+      const service = getRecordings();
+      if (!service) throw new Error("documentsUsed: this build keeps no recordings");
+      await service.pretendDocuments(n);
     },
     async screenshot(name) {
       writeProgress(runId, { awaiting: name });

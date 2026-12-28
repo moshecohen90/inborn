@@ -1,11 +1,12 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { formOf } from "@inborn/core";
+import { cleanByCode, formOf } from "@inborn/core";
 import type { Example } from "./service";
 
 const root = join(__dirname, "../../assets/examples");
 const locales = readdirSync(join(__dirname, "../../../../packages/i18n/locales")).map((f) => f.replace(".json", "")).filter((l) => l !== "pseudo");
+const joint = (language: string) => (/^(ja|zh)/.test(language) ? "" : " ");
 
 describe("the dictations inside the app", () => {
   it("are one of a lawyer and one of a doctor in every language, and nothing else", () => {
@@ -19,7 +20,7 @@ describe("the dictations inside the app", () => {
         const name = join(root, `example-${l}-${who}`);
         const e = JSON.parse(readFileSync(`${name}.json`, "utf8")) as Omit<Example, "audio">;
         expect(existsSync(`${name}.m4a`)).toBe(true);
-        expect(Object.keys(e).sort()).toEqual(["durationMs", "form", "items", "language", "lines", "peaks", "title"]);
+        expect(Object.keys(e).sort()).toEqual(["durationMs", "form", "items", "language", "lines", "opening", "peaks", "title"]);
         expect(e.language).toBe(l.slice(0, 2));
         expect(e.title.trim().length).toBeGreaterThan(3);
         expect(e.form).toBe(form);
@@ -39,5 +40,13 @@ describe("the dictations inside the app", () => {
           expect(sections).toContain(i.section);
           for (const no of i.lines) expect(no >= 1 && no <= e.lines.length).toBe(true);
         }
+        const shown = e.lines.filter((line) => e.opening.lines.includes(line.no));
+        const written = cleanByCode(shown, e.language);
+        const said = shown.map((line) => line.text).join(joint(e.language));
+        expect(shown).toHaveLength(e.opening.lines.length);
+        expect(said.split(e.opening.dropped)).toHaveLength(2);
+        expect(said.replace(e.opening.dropped, "").replace(/\s+/g, " ").trim()).toBe(written.map((line) => line.text).filter(Boolean).join(joint(e.language)));
+        expect(written.filter((line) => line.check)).toHaveLength(1);
+        expect(e.items.some((i) => i.lines.includes(e.opening.lines[0]!))).toBe(true);
       });
 });
