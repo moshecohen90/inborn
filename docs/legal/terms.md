@@ -49,7 +49,7 @@ Inborn uses artificial-intelligence models on your device to turn speech and pap
 - **Confidential work.** Inborn does not send your recordings or papers to us. Whether you may use it for information you must keep secret is for you and your workplace to decide. Keep your device locked, and take care with whom you share what you export.
 - **Prohibited uses.** You may not use Inborn to generate content that is illegal where you are, that sexualises minors, that facilitates fraud, harassment, violence or self-harm, or that infringes others' rights. Family-safe mode is on by default; turning it off does not change these rules.
 - **Reporting.** You can report anything the AI wrote from inside the app. Reports are saved on your device; nothing is sent unless you choose to email it to us.
-- **Marking.** When the AI wrote a text, Inborn says so, and the files that can carry a machine-readable mark carry one. Text you dictated, which Inborn only tidied and sorted, is not marked. Do not remove a mark where the law requires it to stay.
+- **Marking.** When the AI wrote a text, Inborn says so, and the files that can carry a machine-readable mark carry one. Text that Inborn only tidied and sorted, from a dictation, a recording or a paper, is not marked. Do not remove a mark where the law requires it to stay.
 
 ## 5. Third-party models and licences
 

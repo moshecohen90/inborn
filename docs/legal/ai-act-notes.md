@@ -31,25 +31,25 @@ Provider duty, applies to Inborn. Users must be informed at first interaction th
 
 What the app shows:
 - The question screen: "This is AI running on your phone. It can be wrong. Check important facts.", until the user dismisses it.
-- Every text a model wrote, on the screen and in the file made from it: "Written by AI on this phone", with a reminder to check it against the recording, the paper or the lines shown.
+- An answer about a recording or a paper: "Written by AI on this phone", with a reminder to check it against the lines shown. An exported chat: a visible line at the top.
+- The notes of a conversation or a paper, on the screen and in the file: a line that says the sentences are the source's own and that AI sorted them and can be wrong.
 - A dictation that was only tidied and sorted: no line, because the sentences are the speaker's.
 
 ### Art. 50(2): mark synthetic output in a machine-readable way
 
 Provider duty, applies to Inborn, covers **text** as well as audio, image and video. Exceptions: systems that only assist with standard editing (grammar fixing) or do not substantially alter the input. Marking must be "effective, interoperable, robust and reliable as far as technically feasible", by state of the art.
 
-Commission guidelines C/2026/6005, paragraphs 65, 68 and 90 to 92, are the basis for not marking a tidied and sorted dictation. The assessment is case-specific (91). The facts it rests on: the tidying is done by code and not by a language model; in a document made from a dictation the model returns only a section for each line and a short title for the item, and is not asked for sections when the speaker names the headings aloud; every sentence stays the speaker's own. If a later version lets a model rephrase a dictation, that text needs the mark.
+Commission guidelines C/2026/6005, paragraphs 65, 68 and 90 to 92, are the basis for not marking a tidied and sorted dictation or the notes of a conversation or a paper. The assessment is case-specific (91). The facts it rests on: the tidying is done by code and not by a language model; the model returns only a section or a kind for each line, or line numbers, and code prints the lines; the only words it writes are a short title; it is not asked for sections when the speaker names the headings aloud; every sentence stays the source's own. "AI-generated summaries of text" need the mark (list after 92), so these notes are never called a summary. If a later version lets a model rephrase or sum up a dictation, a conversation or a paper, that text needs the mark.
 
 The Code of Practice describes a layered approach for providers; for text the practical techniques are metadata and provenance because text watermarking is fragile and not required where infeasible. What Inborn does:
 
 | Output | Marking |
 |---|---|
-| Text written by a model, in Word | Visible line, and `DigitalSourceType` = the IPTC value `trainedAlgorithmicMedia` in the document properties |
-| Text written by a model, as a web page | Visible line, and a `digitalSourceType` meta tag with the same value |
-| Text written by a model, copied or shared as plain text | Visible line. Plain text has no metadata |
-| Chat export (Markdown) | `ai_generated: true`, `digital_source_type` with the same IPTC value, and a visible line |
-| Transcript, subtitles, dictation tidied and sorted | None (guidelines 65, 90 to 92) |
-| Means of detection (guidelines 70, 75, 76) | inbornapp.com/ai-mark: a public page that explains where the mark sits and reads it from a file in the browser. It goes live with the relaunched website |
+| Word and web files (dictation, conversation, paper) | No mark: no sentence in them was written by a model. The notes of a conversation or a paper carry a visible line |
+| Answer about a recording or a paper | Visible line on the screen. It is not saved or exported; selected text is plain text, which has no metadata |
+| Chat export (Markdown) | `ai_generated: true`, `digital_source_type` = the IPTC value `trainedAlgorithmicMedia`, and a visible line |
+| Transcript, subtitles, dictation tidied and sorted, notes of a conversation or a paper | None (guidelines 65, 90 to 92) |
+| Means of detection (guidelines 70, 75, 76) | inbornapp.com/ai-mark: a public page that explains where the mark sits and reads it from an exported chat in the browser. It goes live with the relaunched website |
 
 Inborn exports no synthetic speech and generates no images. If either is added, its marking is a separate compliance item.
 
@@ -71,12 +71,12 @@ Non-compliance with Art. 50 falls under Art. 99(3): fines up to €15 million or
 
 Professional users are deployers. What we ship so that they can comply without asking us:
 - Texts that say what the architecture does: what runs where, what leaves the device, which models are used and how their output is marked. Never say "HIPAA-compliant", "privileged" or "AI Act-compliant".
-- A line on every text a model wrote that asks the user to check names, dates and numbers against the source, which supports the checking bar guidance expects (ABA Opinion 512, Florida Bar 24-1, California 2026 guidance).
+- A line on every answer and on the notes of every conversation that asks the user to check them against the source, which supports the checking bar guidance expects (ABA Opinion 512, Florida Bar 24-1, California 2026 guidance).
 - Deletion of any item or of everything, automatic deletion of old chats, and exports, so a firm can keep its own records.
 
 ## 6. Checklist (owner: lead; verified at M8)
 
-- [ ] The AI line shows on the question screen and on every text a model wrote, in every app language.
-- [ ] Word, web page and chat exports carry the marking table above; unit test asserts the metadata fields.
+- [ ] The AI line shows on the question screen, on every answer and on the notes of every conversation and paper, in every app language.
+- [ ] The chat export carries the marking table above, and Word and web files carry no mark; unit tests assert both.
 - [ ] The mark can be read on the public page.
-- [ ] This note re-read when: image or speech generation is added; a cloud/BYO-key mode is ever considered (D6 says never); a scoring or decision feature is proposed; a model is allowed to rephrase a dictation; the Code of Practice is revised.
+- [ ] This note re-read when: image or speech generation is added; a cloud/BYO-key mode is ever considered (D6 says never); a scoring or decision feature is proposed; a model is allowed to rephrase or sum up a dictation, a conversation or a paper; the Code of Practice is revised.
