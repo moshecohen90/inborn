@@ -118,7 +118,6 @@ export interface RecordingStore {
   /** The notes stay readable until the new ones take their place. */
   renewNotes(id: string): Promise<void>;
   /** Parts written from lines that have changed since. */
-  dropDrafts(id: string): Promise<void>;
   draft(id: string): Promise<NotesDraft | null>;
   putDraft(id: string, draft: NotesDraft): Promise<void>;
   forms(id: string): Promise<RecordingForm[]>;
@@ -364,10 +363,6 @@ export class SqlRecordingStore implements RecordingStore {
       { sql: "UPDATE recording_notes SET covered_ms = 0 WHERE recording_id = ?", params: [id] },
       { sql: "DELETE FROM recording_drafts WHERE recording_id = ?", params: [id] },
     ]);
-  }
-
-  async dropDrafts(id: string): Promise<void> {
-    await this.db.run("DELETE FROM recording_drafts WHERE recording_id = ?", [id]);
   }
 
   async draft(id: string): Promise<NotesDraft | null> {

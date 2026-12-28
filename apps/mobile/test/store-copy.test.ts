@@ -104,8 +104,14 @@ describe("F205 · no Apple field names Android, and no Play field names Apple", 
 
   it("reviewer_notes may still name both platforms, because a reviewer needs them", () => {
     const dir = sabotage((d) => {
-      d.reviewer_notes = `${d.reviewer_notes}\nOn Android the app has no Internet permission; Google Play delivers the model packs.`;
+      d.reviewer_notes = "On Android the app has no Internet permission; Google Play delivers the model packs.";
     });
     expect(run(dir).code).toBe(0);
+  });
+
+  it("reviewer_notes stay within the 4000 bytes App Store Connect takes", () => {
+    const { code, out } = run(sabotage((d) => (d.reviewer_notes = "é".repeat(2001))));
+    expect(code).toBe(1);
+    expect(out).toContain("reviewer_notes is 4002 bytes");
   });
 });

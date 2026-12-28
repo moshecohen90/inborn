@@ -116,10 +116,10 @@ been live on the App Store, so the field is used on Play first.
 
 Play has no keyword field. It indexes the title, the short description and the full
 description, so the full descriptions read as sentences and carry the search words of their
-language in them. Each Play full description states that notes and answers made
-from a conversation are written by AI and can be wrong, that on Android the app has no
-Internet permission, that the writing model comes through Google Play and needs a connection
-once, and the not-a-medical-device sentence.
+language in them. Each Play full description states that the notes of a conversation are its
+own sentences picked by AI, that answers are written by AI, that both can be wrong, that on
+Android the app has no Internet permission, that the writing model comes through Google Play
+and needs a connection once, and the not-a-medical-device sentence.
 
 ### The title differs by language (aso-pro.md, section 2)
 

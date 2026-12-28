@@ -130,10 +130,14 @@ export async function run(label, steps, theme, timeout = 420_000) {
 export async function launch() {
   sh(`am force-stop ${PKG}`);
   sh(`rm -rf ${DOC}/qa`);
-  sh(`am start -W -a android.intent.action.VIEW -d inborn:// ${PKG}`);
-  for (let i = 0; i < 120; i++) {
-    if (get("qa/boot.json")) return;
-    await sleep(1000);
+  /* Started right after a clear, the new process can be killed along with the task Android is still removing: start it again. */
+  for (let start = 0; start < 3; start++) {
+    if (start) { log("  starting again"); sh(`am force-stop ${PKG}`); await sleep(3000); }
+    sh(`am start -W -a android.intent.action.VIEW -d inborn:// ${PKG}`);
+    for (let i = 0; i < 60; i++) {
+      if (get("qa/boot.json")) return;
+      await sleep(1000);
+    }
   }
   writeFileSync(join(OUT, `${name}-noboot.png`), execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64 << 20, timeout: 60_000 }));
   writeFileSync(join(OUT, `${name}-noboot.log`), adb("logcat", "-d", "-t", "3000"));

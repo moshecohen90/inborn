@@ -173,9 +173,6 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   const shownForm = made ? form : null;
   const clean = useMemo(() => (dictated ? cleanLines(lines, row.language) : lines), [dictated, lines, row.language]);
   const status = statusOf(row, written, state, itemTier, writer);
-  /* What the model wrote does not follow a correction by itself; a dictation shows the corrected sentences themselves. */
-  const writtenAt = made && !dictated && !paper ? written?.notes?.createdAt : undefined;
-  const stale = writtenAt !== undefined && row.correctedAt !== undefined && writtenAt < row.correctedAt;
   const locked = lockedMinutes(row, itemTier);
   const walled = service.isWalled(id) && !!lines.length && !status && writer.kind !== "none";
   const left = service.documentsLeft();
@@ -224,11 +221,6 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       {walled ? (
         <Card testID="item-walled" title={t("form.free.used", { limit: FREE_DOCUMENTS })} lines={[t("form.free.used.body", { date: freeAgain(i18n.language) })]}>
           <Button testID="item-walled-go" title={t("item.lockedGo")} onPress={() => openPaywall("documents")} />
-        </Card>
-      ) : null}
-      {stale && !status ? (
-        <Card testID="item-stale" lines={[t("item.stale")]}>
-          {writer.kind === "ready" ? <Button testID="item-write-again" variant="link" title={t("item.menu.renew")} onPress={() => void service.renewNotes(id)} /> : null}
         </Card>
       ) : null}
       {better}
@@ -293,7 +285,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
         ) : dictated ? (
           <Transcript key="clean" {...page} lines={clean} marked={marked} onCorrect={fixed ? undefined : (no, text) => learn(service.correct(id, no, text))} onStrike={(no) => service.strike(id, no)} />
         ) : (
-          <Notes {...page} written={written!} onTick={(item, done) => service.tick(id, item, done)} onDrop={(item) => service.dropItem(id, item)} onRight={(item) => service.approve(id, item)} />
+          <Notes {...page} written={written!} onTick={(item, done) => service.tick(id, item, done)} onDrop={(item) => service.dropItem(id, item)} />
         )}
       </View>
       {lines.length && writer.kind !== "none" ? (

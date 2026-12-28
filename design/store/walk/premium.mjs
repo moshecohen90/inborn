@@ -84,7 +84,7 @@ await finish(async () => {
   await run("premium", [{ op: "setTier", tier: "pro" }, pause(1000)], "premium");
   const rest = await heard(second, "rest-heard");
   await run("unlocked", [pause(500), shot("unlocked")], "premium");
-  check("rest-open", !rest.has("item-locked"), texts(rest, /^item-(gift|locked|stale|heading)$/));
+  check("rest-open", !rest.has("item-locked"), texts(rest, /^item-(gift|locked|heading)$/));
   const all = await textOf(second);
   check("rest-whole", PATIENTS.test(all) && HERS.test(all), all);
 

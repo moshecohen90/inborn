@@ -3,7 +3,7 @@ export { appendLines, clock, closeUp, isPhantom, lineAt, linesFromSlice, paragra
 export * from "./paper";
 export { asPrinted, joinRows, type TextPiece } from "./joinRows";
 export { findOnPage } from "./findOnPage";
-export { carryOver, leftOut, mergeItems, partMessages, planNotes, readJson, readPart, sourceLines, titleMessages, writeNotes, type NotesPart } from "./notes";
+export { carryOver, leftOut, planNotes, readJson, talkItems, titleMessages, writeNotes, type NotesPart } from "./notes";
 export { paperItems, paperTitle, writePaperNotes } from "./paperNotes";
 export { cleanByCode, cleanLines, plainTidy, titleFrom } from "./tidy";
 export { lineKey, placeSchema, UNPLACED } from "./filing";

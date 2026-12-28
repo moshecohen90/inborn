@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { askPlan, readAnswer, type AskSource } from "../src/recordings/ask";
-import { sourceLines } from "../src/recordings/notes";
 import { pageAt, pageSource, paperLines } from "../src/recordings/paper";
 import { findOnPage } from "../src/recordings/findOnPage";
 import type { RecordingPaper } from "../src/recordings/types";
@@ -134,18 +133,6 @@ describe("a line on the picture of its page", () => {
     const at = (page: number) => { const s = pageSource(papers, page); return s && [s.paper.id, s.index]; };
     expect([1, 2, 4, 5, 6].map(at)).toEqual([["a", 0], ["b", 0], ["b", 2], null, null]);
     expect(pageAt(paperLines(["One.", "Two."])[1]!.startMs)).toBe(2);
-  });
-});
-
-describe("numbers a photo reader misreads", () => {
-  it("knows 4,2OO and l2,600 as the amounts the note names", () => {
-    const part = [
-      line(1, "Dear tenant, the deposit of $4,2OO is due by March 3O."),
-      line(2, "The yearly rent rises to $l2,600 from May."),
-      line(3, "Kind regards, the office"),
-    ];
-    expect(sourceLines("The deposit of $4,200 is due by March 30", 1, part)).toEqual([1]);
-    expect(sourceLines("The yearly rent rises to $12,600", 2, part)).toEqual([2]);
   });
 });
 

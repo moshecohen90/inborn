@@ -189,6 +189,7 @@ for (const file of readdirSync(STORE_DIR).filter((f) => /^listing\..+\.json$/.te
   }
 
   if (!data.reviewer_notes) errors.push(`${loc}: missing reviewer_notes`);
+  else if (Buffer.byteLength(data.reviewer_notes) > 4000) errors.push(`${loc}: reviewer_notes is ${Buffer.byteLength(data.reviewer_notes)} bytes, App Store Connect takes 4000`);
 
   // The URLs a store form asks for. Apple and Play both refuse a listing without a privacy policy URL, and the
   // accessibility statement is the one a regulator looks for, so every locale carries the same canonical set.

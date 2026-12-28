@@ -18,6 +18,7 @@ import {
   placeByName,
   placeDictation,
   readForm,
+  talkItems,
   titleFrom,
   withWord,
   worthLearning,
@@ -625,7 +626,7 @@ export class RecordingsService {
     const [heard, notes, draft, forms, papers] = await Promise.all([s.lines(id), s.notes(id), s.draft(id), s.forms(id), s.papers(id)]);
     const r = this.state.recordings.find((x) => x.id === id);
     const lines = r && isDictated(r) ? onPaper(heard, r.language) : heard;
-    const said = <I extends NoteItem | NotesPart["items"][number]>(items: readonly I[]): I[] => (r && isPaper(r) ? paperItems(items, lines) : [...items]);
+    const said = <I extends NoteItem | NotesPart["items"][number]>(items: readonly I[]): I[] => (r && isPaper(r) ? paperItems : talkItems)(items, lines);
     return {
       lines,
       notes: notes && { ...notes, items: said(notes.items.filter((i) => !i.gone)) },
@@ -664,9 +665,7 @@ export class RecordingsService {
     /* Only a dictation keeps what was heard beside the correction. */
     const old = r.origin === "dictation" ? onPaper(await this.d.store.lines(id), r.language).find((l) => l.no === no) : undefined;
     await this.d.store.editLine(id, no, said, isDictated(r) ? "clean" : "text", this.now());
-    /* Their documents and notes read the lines themselves; what a model wrote about a talk is written again. */
-    if (isDictated(r) || isPaper(r)) this.edited();
-    else await this.startOver(id);
+    this.edited();
     for (const pair of old ? learnable(old.clean!, said, r.language) : []) {
       if (this.once.has(pair.heard) || this.state.learned.some((w) => w.heard === pair.heard && w.meant === pair.meant)) continue;
       const hits = await this.d.store.search([pair.heard], 500);
@@ -735,27 +734,12 @@ export class RecordingsService {
 
   dropItem = (id: string, itemId: string): Promise<void> => this.items(id, (all) => all.map((i) => (i.id === itemId ? { ...i, gone: true } : i)));
 
-  /** The person compared the number with what was said. */
-  approve = (id: string, itemId: string): Promise<void> => this.items(id, (all) => all.map(({ check, ...i }) => (check && i.id !== itemId ? { ...i, check } : i)));
-
   private async items(id: string, change: (items: NoteItem[]) => NoteItem[]): Promise<void> {
     const notes = await this.d.store.notes(id);
     if (!notes) return;
     await this.d.store.putItems(id, change(notes.items));
     await this.refresh();
     this.edited();
-  }
-
-  /** Lines changed under what is being written from them: that begins again, and finished notes stay as they are. */
-  private async startOver(id: string): Promise<void> {
-    const busy = this.job?.id === id && this.job.step !== "transcript";
-    if (busy) await this.leave(id);
-    await this.d.store.dropDrafts(id);
-    await this.refresh();
-    this.edited();
-    if (!busy) return;
-    this.free(id);
-    this.pump();
   }
 
   private edited(): void {
