@@ -113,7 +113,9 @@ await finish(async () => {
     const source = [...(await look())].find(([k, v]) => /^source-\d+$/.test(k) && plain(v).includes(quote))?.[0];
     if (!source) return void faults.push(`the answer does not name the line in the picture${kind}`);
     const [from, to] = kind ? [300, 1300] : [200, 900];
-    await run(`page${kind}`, [press(source), pause(2500), shot(`page${kind}`), act(() => sh(`input swipe ${from} 1200 ${to} 1200 900`)), pause(900), shot(`page-left${kind}`)], "store");
+    await run(`page-open${kind}`, [press(source), wait("page"), pause(2500)], "store");
+    for (let i = 0; i < 20 && (await look()).has("page-state"); i++) await sleep(1500); // finding the line in a small print takes its time
+    await run(`page${kind}`, [pause(1200), shot(`page${kind}`), act(() => sh(`input swipe ${from} 1200 ${to} 1200 900`)), pause(900), shot(`page-left${kind}`)], "store");
   }
   /* Last, because it leaves a recording of an empty room. The phone's own bar, for the airplane in it. */
   async function recording(kind) {
