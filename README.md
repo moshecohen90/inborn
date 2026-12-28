@@ -908,7 +908,7 @@ Mac was low on memory and passed on rerun.
 Archive, `-exportArchive`, `altool --validate-app` and `altool --upload-app` all sign through **cloud-managed
 distribution certificates**, and Apple grants those only to an ASC API key whose role is Admin or one that has been
 given the "Access to cloud-managed distribution certificates" checkbox. The App Manager key `inborn-asc-api`
-(`4V4PPDXM5A`) has neither, so it answers 403 FORBIDDEN_ERROR on export, and this Mac holds no local distribution
+(`JHV498GD2X`, which replaced the revoked `4V4PPDXM5A`) has neither, so it answers 403 FORBIDDEN_ERROR on export, and this Mac holds no local distribution
 identity to fall back on. Builds 6–11 were finished by hand with the Admin key; since 22.9.2026 it is the default.
 
 `scripts/asc-key-env.sh` reads the Admin key (Keychain `store-reviews` / `appstore-analytics-config`, key id
@@ -927,12 +927,12 @@ xcrun altool --upload-app  -f build/export/Inborn.ipa -t ios --apiKey "$INBORN_A
 ```
 
 Read-only ASC API work (build status, prices, portal identifiers) may keep the App Manager key:
-`INBORN_ASC_KEYCHAIN=inborn-asc-api:4V4PPDXM5A INBORN_ASC_ALLOW_NON_ADMIN=1 eval "$(scripts/asc-key-env.sh)"`.
+`INBORN_ASC_KEYCHAIN=inborn-asc-api:JHV498GD2X INBORN_ASC_ALLOW_NON_ADMIN=1 eval "$(scripts/asc-key-env.sh)"`.
 Verified 22.9.2026: the Admin entry answers `GET /v1/builds?filter[app]=6809165161` with HTTP 200 and builds 7–11 VALID.
 
 The alternative, one click for Moshe and not needed once the above is in use: App Store Connect →
 [Users and Access → Integrations → App Store Connect API](https://appstoreconnect.apple.com/access/integrations/api) →
-key `4V4PPDXM5A` → tick **Access to cloud-managed distribution certificates**. That would let `inborn-asc-api` export
+key `JHV498GD2X` → tick **Access to cloud-managed distribution certificates**. That would let `inborn-asc-api` export
 on its own; the recipe would then work with either key.
 
 ## Legal, compliance, QA and launch docs (legal-docs stream)
