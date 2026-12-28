@@ -130,8 +130,9 @@ export function Home() {
         onLeads={(leads) => updatePrefs({ leads })}
         onNext={() => {
           if (!front.current) return;
-          if (licence?.store && licence.offers().length) openPaywall(undefined, { intro: true });
-          else updatePrefs({ openingSeen: true });
+          if (!licence?.store || !licence.offers().length) return updatePrefs({ openingSeen: true });
+          front.current = false;
+          openPaywall(undefined, { intro: true });
         }}
       />
     );

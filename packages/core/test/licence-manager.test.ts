@@ -230,6 +230,35 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     expect(manager.state.purchase).toEqual({ kind: "failed", productId: PRODUCTS.pro, code: "purchase-error" });
   });
 
+  it("hands over a page to show before a slow store has answered, and takes the answer when it comes", async () => {
+    const provider = new FakeProvider();
+    let answer = () => {};
+    const slow = new Promise<void>((r) => (answer = r));
+    provider.connect = () => slow;
+    provider.owned = [raw()];
+    const { manager } = build(provider);
+    await manager.open();
+    const started = manager.start();
+    expect(manager.offers().map((o) => o.productId)).toEqual([PRODUCTS.pro]);
+    expect(manager.state).toMatchObject({ phase: "loading", storeReachable: null });
+    answer();
+    await started;
+    expect(manager.state.phase).toBe("ready");
+    expect(manager.tier).toBe("pro");
+  });
+
+  it("a payment somebody else approves later is waiting, however the store says it", async () => {
+    const provider = new FakeProvider();
+    const { manager } = build(provider);
+    await manager.start();
+    provider.purchase = async () => {
+      provider.fail({ code: "deferred-payment", message: "ask to buy", productId: PRODUCTS.pro });
+      throw Object.assign(new Error("ask to buy"), { code: "deferred-payment" });
+    };
+    await manager.buy(PRODUCTS.pro);
+    expect(manager.state.purchase).toEqual({ kind: "pending", productId: PRODUCTS.pro });
+  });
+
   it("restore re-reads the store; offline it reports failure and keeps the cached tier", async () => {
     const provider = new FakeProvider();
     const { manager } = build(provider);
@@ -265,6 +294,8 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     await manager.wipe();
     expect(cache.bytes).toBeNull();
     expect(manager.tier).toBe("free");
+    /* Nobody is sold what they own while the store has not been asked again. */
+    expect(manager.state).toMatchObject({ storeReachable: null, prices: {} });
     await manager.restore();
     expect(manager.tier).toBe("pro");
     expect(cache.bytes).not.toBeNull();

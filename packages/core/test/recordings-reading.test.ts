@@ -164,6 +164,12 @@ describe("a question about a long recording", () => {
     expect(behind("The document does not say when the deposit was paid.")).toEqual([]);
     expect(behind("The cleaning cost £900.00.")).toEqual([]);
   });
+  it("never shows a line that says otherwise behind an answer without markers", () => {
+    const lines = ["Professional cleaning on 3 May: £720.00", "Appointment 14 March at 11:00 is cancelled", "Next appointment 14 March at 9:30"].map((text, i) => ({ no: i + 1, startMs: 0, endMs: 0, recordingId: "p", text }));
+    const behind = (reply: string) => readAnswer(reply, lines).sources.map((l) => l.no);
+    expect(behind("The professional cleaning on 3 May cost £900.")).toEqual([]);
+    expect(behind("The next appointment is on 14 March at 9:30.")).toEqual([3]);
+  });
   it("drops a line number that was cut off", () => {
     const answer = readAnswer("Marta sends the drawings on Friday [1]. The printer needs them. [1", [
       { ...talk[299]!, recordingId: "r" },

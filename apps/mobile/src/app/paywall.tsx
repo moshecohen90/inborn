@@ -22,5 +22,5 @@ export default function PaywallRoute() {
       left();
     };
   }, [intro, navigation, updatePrefs]);
-  return <PaywallScreen intro={intro} modal={!intro} reason={readReason(reason, PAYWALL_REASONS)} onClose={() => router.back()} onOpenDoc={(doc) => router.push(`/legal/${doc}`)} />;
+  return <PaywallScreen intro={intro} modal={!intro} reason={readReason(reason, PAYWALL_REASONS)} onClose={() => (router.canGoBack() ? router.back() : router.replace("/"))} onOpenDoc={(doc) => router.push(`/legal/${doc}`)} />;
 }

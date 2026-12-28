@@ -62,7 +62,7 @@ export const touch = {
     sh(`input swipe ${cx} ${cy} ${cx} ${cy} 900`);
   },
   back: () => sh("input keyevent 4"),
-  swipeUp: () => sh("input swipe 500 1700 500 600 400"),
+  swipeUp: () => sh("input swipe 500 1400 500 300 400"),
 };
 
 /* The emulator's own launcher stops answering on a loaded runner, and its dialog lands on every picture. */

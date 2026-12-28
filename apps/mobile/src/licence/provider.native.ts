@@ -29,44 +29,46 @@ function toRaw(p: iap.Purchase): RawPurchase | null {
 export function createStoreProvider(): PurchaseProvider {
   const purchaseCbs = new Set<(p: RawPurchase) => void>();
   const errorCbs = new Set<(e: PurchaseFailure) => void>();
-  let connected = false;
+  let connection: Promise<void> | null = null;
   let subs: Array<{ remove: () => void }> = [];
   const offline = devBuild() && DEV_STORE_OFFLINE;
   const gate = () => {
     if (offline) throw Object.assign(new Error("store offline (EXPO_PUBLIC_STORE_OFFLINE)"), { code: "network-error" });
   };
 
+  const connect = async () => {
+    const ok = await iap.initConnection();
+    if (!ok) throw Object.assign(new Error("store connection refused"), { code: "iap-not-available" });
+    subs = [
+      iap.purchaseUpdatedListener((p) => {
+        const raw = toRaw(p);
+        if (raw) for (const cb of purchaseCbs) cb(raw);
+      }),
+      iap.purchaseErrorListener((e) => {
+        const productId = e.productId ?? e.productIds?.[0];
+        for (const cb of errorCbs) cb({ code: codeOf(e.code), message: e.message, ...(productId ? { productId } : {}) });
+      }),
+    ];
+  };
+
   return {
     store: Platform.OS === "ios" ? "app-store" : "play",
 
+    /* One connection for callers that ask at the same time: a second one would listen twice. */
     async connect() {
       gate();
-      if (connected) return;
-      const ok = await iap.initConnection();
-      if (!ok) throw Object.assign(new Error("store connection refused"), { code: "iap-not-available" });
-      connected = true;
-      subs = [
-        iap.purchaseUpdatedListener((p) => {
-          const raw = toRaw(p);
-          if (raw) for (const cb of purchaseCbs) cb(raw);
-        }),
-        iap.purchaseErrorListener((e) => {
-          /* Ask to Buy / deferred: not an error for the user, a waiting state (§10.7 #52). */
-          if (e.code === "deferred-payment" || e.code === "pending") {
-            const productId = e.productId ?? e.productIds?.[0];
-            if (productId) for (const cb of purchaseCbs) cb({ productId, transactionId: "", state: "pending", proof: null, acknowledged: false });
-            return;
-          }
-          for (const cb of errorCbs) cb({ code: codeOf(e.code), message: e.message, ...(e.productId ? { productId: e.productId } : {}) });
-        }),
-      ];
+      connection ??= connect().catch((e: unknown) => {
+        connection = null;
+        throw e;
+      });
+      await connection;
     },
 
     async disconnect() {
       for (const s of subs) s.remove();
       subs = [];
-      if (connected) await iap.endConnection().catch(() => undefined);
-      connected = false;
+      if (connection) await iap.endConnection().catch(() => undefined);
+      connection = null;
     },
 
     async products(ids: readonly ProductId[]): Promise<StoreProduct[]> {

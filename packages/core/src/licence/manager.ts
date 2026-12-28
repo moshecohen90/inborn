@@ -101,6 +101,9 @@ const FREE: Entitlement = { tier: "free", purchase: null, fromCache: false, grac
 /** The code of a failure that a connection would cure. */
 export const STORE_UNREACHABLE = "store-unreachable";
 
+/** Ask to Buy and slow payments: the store will answer later, nothing failed. */
+const WAITING = new Set(["deferred-payment", "pending"]);
+
 export class LicenceManager {
   private readonly listeners = new Set<() => void>();
   private key: Uint8Array;
@@ -108,6 +111,7 @@ export class LicenceManager {
   private unsubscribe: Array<() => void> = [];
   private readonly now: () => number;
   private readonly log: (m: string) => void;
+  private started = false;
   private pretend: LicenceTier | null = null;
   private _state: LicenceState = { phase: "idle", entitlement: FREE, storeReachable: null, prices: {}, familyShareable: false, purchase: { kind: "idle" }, restore: { kind: "idle" }, code: { kind: "idle" }, rejected: [] };
 
@@ -147,8 +151,8 @@ export class LicenceManager {
     return () => this.listeners.delete(cb);
   }
 
-  /** Boot: cache first (instant answer offline), then the store. Idempotent. */
-  async start(): Promise<void> {
+  /** What this device remembers: enough to show a page while a slow store is still being asked. */
+  async open(): Promise<void> {
     if (this._state.phase !== "idle") return;
     this.set({ phase: "loading" });
     const sealed = await this.opts.cache.load().catch(() => null);
@@ -160,6 +164,13 @@ export class LicenceManager {
       p.onPurchase((raw) => void this.onPurchase(raw)),
       p.onError((e) => this.onError(e)),
     );
+  }
+
+  /** Boot: cache first (instant answer offline), then the store. Idempotent. */
+  async start(): Promise<void> {
+    if (this.started) return;
+    this.started = true;
+    await this.open();
     await this.refresh();
     this.set({ phase: "ready" });
   }
@@ -271,7 +282,7 @@ export class LicenceManager {
   async wipe(): Promise<void> {
     this.cache = null;
     await this.opts.cache.clear().catch(() => undefined);
-    this.set({ entitlement: FREE, purchase: { kind: "idle" }, restore: { kind: "idle" }, code: { kind: "idle" }, rejected: [] });
+    this.set({ entitlement: FREE, storeReachable: null, prices: {}, purchase: { kind: "idle" }, restore: { kind: "idle" }, code: { kind: "idle" }, rejected: [] });
   }
 
   acknowledgePurchaseUi(): void {
@@ -302,7 +313,7 @@ export class LicenceManager {
     const current = this._state.purchase;
     const productId = (e.productId as ProductId | undefined) ?? (current.kind === "purchasing" || current.kind === "pending" ? current.productId : undefined);
     if (!productId) return;
-    this.set({ purchase: e.code === "user-cancelled" ? { kind: "idle" } : { kind: "failed", productId, code: e.code } });
+    this.set({ purchase: e.code === "user-cancelled" ? { kind: "idle" } : WAITING.has(e.code) ? { kind: "pending", productId } : { kind: "failed", productId, code: e.code } });
   }
 
   /** Verifies each proof, finishes/acknowledges what verified, records what was refused. */

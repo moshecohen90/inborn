@@ -177,10 +177,10 @@ export function readAnswer(reply: string, refs: readonly AskedLine[]): Answer {
   const printed = closeUp(text, detectLanguage(text));
   const said = [...evidenceTerms(printed)];
   const shares = (l: AskedLine) => sourceShare([...evidenceTerms(l.text)], [printed]) > 0 || sourceShare(said, [l.text]) > 0;
-  /* The model leaves its markers out now and then: a line whose figure and most of whose words the answer repeats is still the one behind it. */
+  /* The model leaves its markers out now and then: a line whose figures and most of whose words the answer repeats is still the one behind it. One figure that differs may be the very thing the answer got wrong. */
   const repeated = (l: AskedLine) => {
-    const figures = numbersOf(printed);
-    return numbersOf(l.text).some((q) => figures.includes(q)) && sourceShare([...evidenceTerms(l.text)], [printed]) >= 0.5;
+    const [line, figures] = [numbersOf(l.text), numbersOf(printed)];
+    return line.length > 0 && line.every((n) => figures.includes(n)) && sourceShare([...evidenceTerms(l.text)], [printed]) >= 0.5;
   };
   const sources = (MARKED.test(reply) ? cited : refs.filter(repeated)).flatMap((l) => {
     if (mainScript(l.text) !== mainScript(text) || shares(l)) return [l];
