@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 import { useTranslation } from "react-i18next";
-import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
+import { Icon, MIN_TOUCH, radius, type Theme } from "@inborn/ui";
 import { useActionMaxWidth } from "../../lib/useLayout";
 import { useTheme } from "../../services/theme";
 import { font, useType } from "../../services/type";
@@ -36,6 +36,9 @@ export function Mono({ children, color, style, testID }: { children: ReactNode; 
 
 type ButtonVariant = "cta" | "secondary" | "link" | "danger";
 
+/** The green of the action we want; one that cannot be pressed yet loses the green instead of fading, so its words stay readable. */
+export const ctaColors = (theme: Theme, off = false) => (off ? { fill: theme.well, edge: theme.border, ink: theme.text3 } : { fill: theme.ctaFill, edge: "transparent", ink: theme.ctaText });
+
 export function Button({
   title,
   onPress,
@@ -55,8 +58,10 @@ export function Button({
 }) {
   const { theme } = useTheme();
   const type = useType();
-  const bg = variant === "cta" ? theme.ctaFill : variant === "danger" ? theme.danger : variant === "secondary" ? theme.surface2 : "transparent";
-  const fg = variant === "cta" ? theme.ctaText : variant === "danger" ? theme.onDanger : theme.text;
+  const off = !!disabled && variant === "cta";
+  const cta = ctaColors(theme, off);
+  const bg = variant === "cta" ? cta.fill : variant === "danger" ? theme.danger : variant === "secondary" ? theme.surface2 : "transparent";
+  const fg = variant === "cta" ? cta.ink : variant === "danger" ? theme.onDanger : theme.text;
   return (
     <Pressable
       testID={testID}
@@ -68,7 +73,7 @@ export function Button({
         styles.button,
         variant === "link" ? styles.link : null,
         trailing ? styles.withTrailing : null,
-        { backgroundColor: bg, borderColor: variant === "secondary" ? theme.border : "transparent", opacity: disabled ? DISABLED_OPACITY : pressed ? 0.85 : 1 },
+        { backgroundColor: bg, borderColor: variant === "secondary" ? theme.border : cta.edge, opacity: disabled && !off ? DISABLED_OPACITY : pressed ? 0.85 : 1 },
         style,
       ]}
     >
@@ -195,7 +200,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, { backgroundColor: on ? theme.surface2 : "transparent", borderColor: on ? theme.text2 : theme.border }]}
+            style={[styles.segment, { backgroundColor: on ? theme.ctaTint : "transparent", borderColor: on ? theme.sealed : theme.border }]}
           >
             <Text style={[type.mono, { color: on ? theme.text : theme.text2 }]}>{o.label}</Text>
           </Pressable>

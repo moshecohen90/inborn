@@ -261,7 +261,7 @@ export function Chats({ store, activeChatId, onClose, embedded = false, onOpenCh
             {t("chats.deletedOne")}
           </Text>
           <Pressable testID="undo-delete" accessibilityRole="button" onPress={undo} hitSlop={12}>
-            <Text style={[type.body, type.strong, { color: theme.accent }]}>{t("chats.undo")}</Text>
+            <Text style={[type.body, type.strong, { color: theme.sealed }]}>{t("chats.undo")}</Text>
           </Pressable>
         </View>
       ) : null}

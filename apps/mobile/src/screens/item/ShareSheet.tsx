@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { exportRecording, formOf, isDictated, isPaper, safeFilename, UNPLACED, type NoteKind, type Recording, type RecordingForm, type RecordingFormat } from "@inborn/core";
 import { Sheet, SheetItem } from "../../components/chat/Sheet";
 import { PremiumTag } from "../../components/shell/PremiumTag";
+import { Button } from "../../components/shell/primitives";
 import { copyText } from "../../lib/clipboard";
 import { afterSheetClose } from "../../lib/sheetHandover";
 import { canSave, saveAudio, saveFile, shareAudio, shareFile } from "../../lib/share";
@@ -125,8 +126,10 @@ export function ShareSheet({ visible, onClose, service, row, written, form, onFa
     return (
       <Sheet visible={visible} onClose={close} title={t(`share.${what}`)} testID="share-sheet">
         {problem}
-        <SheetItem testID="share-save" label={t(saved === "yes" ? "share.saved" : saved === "failed" ? "share.saveFailed" : "share.save")} onPress={() => void save(what)} />
-        <SheetItem testID="share-send" label={t("chat.send")} onPress={send(what)} />
+        <View style={styles.actions}>
+          <Button testID="share-save" variant="secondary" title={t(saved === "yes" ? "share.saved" : saved === "failed" ? "share.saveFailed" : "share.save")} onPress={() => void save(what)} />
+          <Button testID="share-send" title={t("chat.send")} onPress={send(what)} />
+        </View>
       </Sheet>
     );
   return (
@@ -155,4 +158,5 @@ const warn = (e: unknown) => console.warn("[share]", e);
 
 const styles = StyleSheet.create({
   open: { paddingHorizontal: 12, paddingBottom: 4 },
+  actions: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8, gap: 12 },
 });

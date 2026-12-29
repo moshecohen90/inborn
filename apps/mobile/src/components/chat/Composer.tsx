@@ -5,7 +5,7 @@ import { directionOf } from "@inborn/core";
 import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
 import { useFontScale, useTheme } from "../../lib/theme";
 import { useType } from "../../services/type";
-import { DISABLED_OPACITY } from "../shell/primitives";
+import { ctaColors, DISABLED_OPACITY } from "../shell/primitives";
 import { captureHardwareEnter } from "../../../modules/hardware-keys";
 import { composerCanSend } from "../../images/intake";
 
@@ -58,6 +58,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, line
   const [focused, setFocused] = useState(false);
   const dir = value ? directionOf(value) : "ltr";
   const canSend = composerCanSend({ text: value, busy, disabled });
+  const send = ctaColors(theme, !canSend);
   /* A physical keyboard's Enter sends while the field has focus; Shift+Enter still breaks the line (QA T28, F108). Latest props through a ref: the capture is armed once per focus. */
   const enter = useRef({ canSend, onSend });
   enter.current = { canSend, onSend };
@@ -89,7 +90,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, line
           <Text style={[type.caption, styles.lineText, { color: line.tone === "danger" ? theme.danger : line.tone === "accent" ? theme.accent : theme.text2 }]}>{line.text}</Text>
           {line.action ? (
             <Pressable testID={line.action.id} accessibilityRole="button" onPress={line.action.onPress} hitSlop={8} style={styles.lineAction}>
-              <Text style={[type.caption, { color: theme.accent }]}>{line.action.label}</Text>
+              <Text style={[type.caption, { color: theme.sealed }]}>{line.action.label}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -143,14 +144,14 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, line
         {busy ? (
           /* Stopping your own answer is not a breach: §9.2 keeps danger for UNSEALED, deletion and errors (QA F246). */
           <Pressable testID="stop" accessibilityRole="button" accessibilityLabel={t("chat.stop")} onPress={onStop} style={styles.iconBtn}>
-            <View style={[styles.sendDot, { backgroundColor: theme.ctaFill }]}>
+            <View style={[styles.sendDot, { backgroundColor: theme.ctaFill, borderColor: "transparent" }]}>
               <Icon name="stop" size={14} color={theme.ctaText} fill />
             </View>
           </Pressable>
         ) : (
-          <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t("chat.send")} accessibilityState={{ disabled: !canSend }} disabled={!canSend} onPress={onSend} style={[styles.iconBtn, { opacity: canSend ? 1 : 0.45 }]}>
-            <View style={[styles.sendDot, { backgroundColor: theme.ctaFill }]}>
-              <Icon name="arrowUp" size={20} color={theme.ctaText} strokeWidth={2.5} />
+          <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t("chat.send")} accessibilityState={{ disabled: !canSend }} disabled={!canSend} onPress={onSend} style={styles.iconBtn}>
+            <View style={[styles.sendDot, { backgroundColor: send.fill, borderColor: send.edge }]}>
+              <Icon name="arrowUp" size={20} color={send.ink} strokeWidth={2.5} />
             </View>
           </Pressable>
         )}
@@ -171,5 +172,5 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 10, fontWeight: "700" },
   input: { flex: 1, minHeight: 44, paddingVertical: 10, paddingHorizontal: 4 },
   /* The filled circle is 36 for the look; the finger gets the 44 of `iconBtn` around it, because margin is not touchable (F322). */
-  sendDot: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  sendDot: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 });
