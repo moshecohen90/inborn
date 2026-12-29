@@ -41,5 +41,11 @@ public class VaultNativeModule: Module {
         return false
       }
     }
+
+    /* A fresh URL each time: a URL object answers from its own cache. A marked folder keeps its contents out, whose own value stays false. */
+    Function("isExcludedFromBackup") { (path: String) -> Bool in
+      let url = URL(fileURLWithPath: path.replacingOccurrences(of: "file://", with: ""))
+      return (try? url.resourceValues(forKeys: [.isExcludedFromBackupKey]))?.isExcludedFromBackup ?? false
+    }
   }
 }

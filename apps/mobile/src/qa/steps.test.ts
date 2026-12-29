@@ -41,6 +41,7 @@ function fake(nodes: Record<string, NodeValue> = {}) {
       return probes.shift() ?? { bytes: 0, ms: 0, complete: false };
     },
     idleTimerDisabled: async () => idle.disabled,
+    backupMarks: () => marks,
     setOffline: (offline) => {
       calls.push(`network:${offline ? "offline" : "online"}`);
       return net.allowed;
@@ -232,6 +233,20 @@ describe("idleTimer (round 91: the screen stays awake while a model downloads)",
     idle.disabled = false;
     const off = await run(surface, [{ op: "idleTimer", disabled: true }]);
     expect(off.steps[0]?.ok).toBe(false);
+  });
+});
+
+let marks: { name: string; excluded: boolean | null }[] = [];
+
+describe("backup (2.0 on iPhone: what the system answers, not what the app asked for)", () => {
+  it("lists every mark, and is red while the app's own folder still goes into backups", async () => {
+    marks = [{ name: "Documents", excluded: true }, { name: "SQLite", excluded: true }, { name: "prefs.json", excluded: false }];
+    const kept = await run(fake().surface, [{ op: "backup" }]);
+    expect(kept.steps[0]).toMatchObject({ ok: true, detail: "Documents=true SQLite=true prefs.json=false" });
+    for (const excluded of [false, null]) {
+      marks = [{ name: "Documents", excluded }, { name: "SQLite", excluded: true }];
+      expect((await run(fake().surface, [{ op: "backup" }])).ok).toBe(false);
+    }
   });
 });
 

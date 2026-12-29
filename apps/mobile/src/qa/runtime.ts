@@ -12,6 +12,7 @@ import { allowedHosts } from "../vault/httpsDelivery";
 import { setSimulatedOffline } from "../vault/devOffline";
 import { getLicence } from "../licence/licence";
 import { getRecordings } from "../recordings";
+import { backupMarks } from "../storage/backup";
 import { ackExists, cleanup, writeDevPrompt, writeProgress } from "./io";
 import { sweepWhenAcked, type NodeValue, type ProbeResult, type ProbeSession, type Step, type Surface, type Tier } from "./steps";
 import { currentRoot, dump, fiberOf, findAll, hostOf, isDisabled, pressTarget, propsOf, routeOf, scrollerOf, textOf, typeTarget, type QaFiber } from "./tree";
@@ -169,6 +170,7 @@ export function createSurface(getHandle: () => unknown, runId: string): Surface 
     devPrompt: writeDevPrompt,
     probeDownload,
     idleTimerDisabled: async () => (await requireOptionalNativeModule<{ isActivated: () => Promise<boolean> }>("ExpoKeepAwake")?.isActivated()) ?? false,
+    backupMarks,
     setOffline: (offline) => setSimulatedOffline(offline),
     cleanup,
     sleep,
