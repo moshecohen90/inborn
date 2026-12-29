@@ -85,6 +85,16 @@ export const night = () => {};
 export const letters = () => {};
 export const quietBar = () => {};
 export const realBar = () => {};
+/** The side button, and the way back; the phone has no passcode. */
+export const lock = () => call("idevicediagnostics", ["-u", DEVICE, "sleep"], 30_000);
+export const unlock = () => wda("POST", "/wda/unlock", {});
+/** Copies a folder of the app to this Mac, for what a script must measure. */
+export const pull = (rel, to) => device("copy", "from", ...inApp, "--source", `Documents/${rel}`, "--destination", to);
+export const list = () => {
+  const file = join(temp, "files.json");
+  device("info", "files", "--domain-type", "appDataContainer", "--domain-identifier", PKG, "--subdirectory", "Documents", "--json-output", file);
+  try { return JSON.parse(readFileSync(file, "utf8")).result.files; } catch { return []; }
+};
 export const megabytes = () => {
   const said = call("pymobiledevice3", ["developer", "dvt", "sysmon", "process", "single", "--udid", DEVICE, "-f", `pid=${pid()}`, "-k", "physFootprint"], 60_000).stdout ?? "";
   return Math.round(Number(/"physFootprint":\s*(\d+)/.exec(said)?.[1] ?? 0) / 1048576);

@@ -7,17 +7,37 @@ on:
   workflow_dispatch:
 permissions: { contents: read, actions: read }
 jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    outputs: { run: "${{ steps.find.outputs.run }}" }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - id: find
+        run: |
+          sleep 20
+          run=$(gh run list -w ios.yml -c "$GITHUB_SHA" -L 1 --json databaseId -q '.[0].databaseId')
+          [ -z "$run" ] || gh run watch "$run" --interval 60 > /dev/null || true
+          [ -n "$run" ] || run=$(gh run list -w ios.yml -b relaunch-ios -s success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "run=$run" >> "$GITHUB_OUTPUT"
   walk:
+    needs: app
     runs-on: macos-26
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 4
       matrix:
         include:
           - { walk: tour, name: en }
+          - { walk: tour, name: de }
+          - { walk: tour, name: ja }
+          - { walk: tour, name: en-large }
+          - { walk: tour, name: en-tablet }
+          - { walk: opening, name: en }
           - { walk: mic, name: en-doctor }
           - { walk: live, name: en-doctor }
+          - { walk: live, name: en-lawyer }
     env:
       GH_TOKEN: ${{ github.token }}
       LOOPBACK: "1"
@@ -29,11 +49,7 @@ jobs:
         with: { python-version: "3.12" }
       - name: the app
         run: |
-          sleep 20
-          mine=$(gh run list -w ios.yml -c "$GITHUB_SHA" -L 1 --json databaseId -q '.[0].databaseId')
-          [ -z "$mine" ] || gh run watch "$mine" --interval 60 > /dev/null || true
-          run=$(gh run list -w ios.yml -b relaunch-ios -s success -L 1 --json databaseId -q '.[0].databaseId')
-          gh run download "$run" -n app-iphonesimulator -D zip
+          gh run download "${{ needs.app.outputs.run }}" -n app-iphonesimulator -D zip
           mkdir app && ditto -x -k zip/app.zip app
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" -c "Print :CFBundleShortVersionString" app/*.app/Info.plist
       - name: a finger for the simulator, and the sound to nowhere
@@ -43,10 +59,10 @@ jobs:
           SwitchAudioSource -a || true
           SwitchAudioSource -t output -s "BlackHole 2ch" || true
           SwitchAudioSource -t input -s "BlackHole 2ch" || true
-      - if: ${{ matrix.walk != 'tour' && matrix.walk != 'opening' }}
+      - if: ${{ matrix.walk != 'tour' }}
         uses: actions/cache@v4
         with: { path: models, key: ios-live-models-1 }
-      - if: ${{ matrix.walk != 'tour' && matrix.walk != 'opening' }}
+      - if: ${{ matrix.walk != 'tour' }}
         run: |
           mkdir -p models && cd models
           get() { [ -f "$1" ] || curl -fsSL --retry 5 -o "$1" "https://huggingface.co/$2/resolve/main/$1"; }

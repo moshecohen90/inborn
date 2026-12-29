@@ -19,7 +19,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 export const DOC = "";
-export const prefs = (themeMode, now = Date.now()) => JSON.stringify({ installedAt: now - 12 * 86400e3, themeMode, locale, lock: { enabled: false, timeoutSec: 0, hideInSwitcher: false, screenshotProtection: false, wipeAfterFailed: null }, lockReminderShown: true, autoDeleteDays: 0, clipboardExpirySec: 0, contentSafety: true, dictationForm: null, meter: { outBytes: 0, inBytes: 0, lastTx: 0, lastRx: 0, since: now - 12 * 86400e3 } });
+export const prefs = (themeMode, now = Date.now()) => JSON.stringify({ openingSeen: true, installedAt: now - 12 * 86400e3, themeMode, locale, lock: { enabled: false, timeoutSec: 0, hideInSwitcher: false, screenshotProtection: false, wipeAfterFailed: null }, lockReminderShown: true, autoDeleteDays: 0, clipboardExpirySec: 0, contentSafety: true, dictationForm: null, meter: { outBytes: 0, inBytes: 0, lastTx: 0, lastRx: 0, since: now - 12 * 86400e3 } });
 
 /* The two answers to the system's question about the microphone, under the names Android gives them. */
 const ANSWERS = [[/^(Allow|Erlauben|許可)$/, "permission_allow_button"], [/^(Don.t Allow|Nicht erlauben|許可しない)$/, "permission_deny_button"]];
