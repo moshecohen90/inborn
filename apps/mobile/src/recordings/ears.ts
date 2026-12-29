@@ -78,7 +78,8 @@ const spansOf = (segments: { text: string; t0: number; t1: number }[]) => segmen
 
 async function openCohere(decoder: string): Promise<LlamaContext> {
   const ctx = await initLlama({ model: decoder, n_ctx: 2048, n_threads: THREADS, cpu_strict: false, n_gpu_layers: GPU ? 99 : 0, ctx_shift: false });
-  const whole = await ctx.initMultimodal({ path: decoder.replace(/[^/]+$/, COHERE_ENCODER), use_gpu: GPU }).catch(() => false);
+  /* On iPhones before the A14 the library turns the GPU down for the first file only; the second one on it ends the app. */
+  const whole = await ctx.initMultimodal({ path: decoder.replace(/[^/]+$/, COHERE_ENCODER), use_gpu: GPU && ctx.gpu }).catch(() => false);
   if (whole) return ctx;
   await ctx.release();
   throw new Error("the listener's second file did not load");

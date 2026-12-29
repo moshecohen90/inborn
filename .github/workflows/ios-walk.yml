@@ -29,13 +29,13 @@ jobs:
       matrix:
         include:
           - { walk: live, name: en-doctor }
-          - { walk: device, name: en-doctor, parts: "backup,downloads,opening,voiceover" }
+          - { walk: mic, name: en-doctor }
           - { walk: premium, name: en }
           - { walk: live, name: en-lawyer }
           - { walk: live, name: ja-doctor }
           - { walk: live, name: de-lawyer }
           - { walk: opening, name: en }
-          - { walk: mic, name: en-doctor }
+          - { walk: device, name: en-doctor, parts: "backup,downloads,opening,voiceover" }
           - { walk: tour, name: en }
           - { walk: tour, name: de }
           - { walk: tour, name: ja }
