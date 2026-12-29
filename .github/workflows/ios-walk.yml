@@ -29,6 +29,9 @@ jobs:
         with: { python-version: "3.12" }
       - name: the app
         run: |
+          sleep 20
+          mine=$(gh run list -w ios.yml -c "$GITHUB_SHA" -L 1 --json databaseId -q '.[0].databaseId')
+          [ -z "$mine" ] || gh run watch "$mine" --interval 60 > /dev/null || true
           run=$(gh run list -w ios.yml -b relaunch-ios -s success -L 1 --json databaseId -q '.[0].databaseId')
           gh run download "$run" -n app-iphonesimulator -D zip
           mkdir app && ditto -x -k zip/app.zip app
