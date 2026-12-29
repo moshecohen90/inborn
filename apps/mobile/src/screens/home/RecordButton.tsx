@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Icon, sealMark } from "@inborn/ui";
+import { Icon } from "@inborn/ui";
 import { Seal } from "../../components/Seal";
 import { useTheme } from "../../lib/theme";
 import { useType } from "../../services/type";
@@ -14,7 +14,7 @@ export function RecordButton({ size, label, onPress }: { size: number; label: st
         <>
           <View style={{ width: size, height: size, opacity: pressed ? 0.7 : 1 }}>
             <View style={[styles.disc, { borderRadius: size / 2, backgroundColor: theme.surface1 }]} />
-            <Seal size={size} state="sealed" color={sealMark.ring} label="" testID="record-ring" />
+            <Seal size={size} state="sealed" label="" testID="record-ring" />
             <View style={styles.glyph}>
               <Icon name="mic" size={Math.round(size * 0.32)} color={theme.text} />
             </View>
