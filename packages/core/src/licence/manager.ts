@@ -212,6 +212,7 @@ export class LicenceManager {
       await this.refresh();
       if (!this._state.storeReachable) return this.set({ purchase: { kind: "failed", productId, code: STORE_UNREACHABLE } });
       if (this.tier !== before) return this.set({ purchase: { kind: "idle" } });
+      if (!this._state.prices[productId]) return this.set({ purchase: { kind: "failed", productId, code: STORE_UNREACHABLE } });
     }
     try {
       await this.opts.provider.purchase(productId);
@@ -225,6 +226,7 @@ export class LicenceManager {
     if (this._state.restore.kind === "running") return;
     this.set({ restore: { kind: "running" } });
     try {
+      await this.opts.provider.connect();
       await this.opts.provider.restore();
       await this.refresh();
       const found = this._state.storeReachable ? (this.cache?.purchases.filter((x) => x.store === this.store).length ?? 0) : 0;

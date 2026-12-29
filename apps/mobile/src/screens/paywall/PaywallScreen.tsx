@@ -115,6 +115,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
   const restoring = state.restore.kind === "running";
   const loading = waiting && !late;
   const launchEnds = loading ? undefined : offer?.endsAt;
+  const later = manager.priceOf(PRODUCTS.pro);
   const when = (ms: number) => new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric" }).format(new Date(ms));
 
   const status = (): { text: string; tone: "info" | "danger" } | null => {
@@ -179,12 +180,12 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
                 <View style={styles.price}>
                   {loading ? <View testID="price-loading" style={[styles.blank, { backgroundColor: theme.border }]} /> : <Text testID={`price-${offer.productId}`} style={[type.title, { color: theme.text }]}>{price.display}</Text>}
                   {launchEnds && !large ? <Text style={[type.monoLabel, styles.chip, { color: theme.accent, borderColor: theme.accent }]}>{t("paywall.launch")}</Text> : null}
-                  <Text testID="paywall-once" style={[type.bodySmall, launchEnds ? styles.onceLaunch : styles.once, { color: theme.text2 }]}>{launchEnds ? t("paywall.once.launch", { price: manager.priceOf(PRODUCTS.pro).display, date: when(launchEnds) }) : t("paywall.once")}</Text>
+                  <Text testID="paywall-once" style={[type.bodySmall, launchEnds ? styles.onceLaunch : styles.once, { color: theme.text2 }]}>{launchEnds && later.fromStore === price.fromStore ? t("paywall.once.launch", { price: later.display, date: when(launchEnds) }) : t("paywall.once")}</Text>
                 </View>
                 {loading || price.fromStore ? null : <Text testID="paywall-price-offline" style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.price.offline")}</Text>}
               </View>
             ) : null}
-            {offer ? <Button testID={`buy-${offer.productId}`} title={t("paywall.buy")} trailing={buying ? <ActivityIndicator color={theme.ctaText} /> : undefined} disabled={loading || restoring || state.purchase.kind === "pending" || store === "licence-key"} onPress={fresh(() => manager.buy(offer.productId))} /> : null}
+            {offer ? <Button testID={`buy-${offer.productId}`} title={t("paywall.buy")} trailing={buying ? <ActivityIndicator color={theme.ctaText} /> : undefined} disabled={waiting || restoring || state.purchase.kind === "pending" || store === "licence-key"} onPress={fresh(() => manager.buy(offer.productId))} /> : null}
             <Button testID="paywall-free" variant="secondary" title={t("paywall.free")} onPress={onClose} />
           </>
         )}
