@@ -16,9 +16,8 @@ jobs:
       - id: find
         run: |
           sleep 20
-          run=$(gh run list -w ios.yml -c "$GITHUB_SHA" -L 1 --json databaseId -q '.[0].databaseId')
-          [ -z "$run" ] || gh run watch "$run" --interval 60 > /dev/null || true
-          [ -n "$run" ] || run=$(gh run list -w ios.yml -b relaunch-ios -s success -L 1 --json databaseId -q '.[0].databaseId')
+          run=$(gh run list -w ios.yml -b relaunch-ios -L 9 --json databaseId,conclusion -q '[.[]|select(.conclusion=="" or .conclusion=="success")][0].databaseId')
+          gh run watch "$run" --interval 60 > /dev/null || true
           echo "run=$run" >> "$GITHUB_OUTPUT"
   walk:
     needs: app
