@@ -5,7 +5,7 @@ import { useTheme } from "../../lib/theme";
 import { SheetDrafts } from "../../lib/modalGuard";
 import { useSaving } from "../../lib/saving";
 import { useType } from "../../services/type";
-import { shape } from "../chat/styles";
+import { oneLine, shape } from "../chat/styles";
 import { NotSaved } from "./NotSaved";
 import { Button } from "./primitives";
 
@@ -50,7 +50,7 @@ export function RenameField({ value, of = "", label, multiline, onSave, onCancel
         accessibilityLabel={label}
         onChangeText={change}
         onSubmitEditing={multiline ? undefined : submit}
-        style={[shape.field, type.body, multiline ? styles.tall : null, { backgroundColor: theme.well, borderColor: theme.border, color: theme.text }]}
+        style={[shape.field, type.body, multiline ? styles.tall : oneLine, { backgroundColor: theme.well, borderColor: theme.border, color: theme.text }]}
       />
       <NotSaved shown={failed} />
       <View style={styles.actions}>

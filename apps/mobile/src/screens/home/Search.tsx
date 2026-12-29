@@ -4,7 +4,7 @@ import { Redirect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { isDictated, type AskedLine, type Recording, type RecordingHit } from "@inborn/core";
-import { shape } from "../../components/chat/styles";
+import { oneLine, shape } from "../../components/chat/styles";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Header } from "../../components/shell/Screen";
 import { listClipping } from "../../lib/listClipping";
@@ -63,7 +63,7 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
           accessibilityLabel={t("search.placeholder")}
           clearButtonMode="while-editing"
           autoCorrect={false}
-          style={[shape.field, type.body, { backgroundColor: theme.well, borderColor: theme.border, color: theme.text }]}
+          style={[shape.field, type.body, oneLine, { backgroundColor: theme.well, borderColor: theme.border, color: theme.text }]}
         />
         <AskRow testID="ask-all" label={t("search.ask")} onAsk={() => setAsking(true)} />
       </View>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { AppModal } from "./AppModal";
+import { oneLine } from "../chat/styles";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { radius } from "@inborn/ui";
@@ -84,7 +85,7 @@ export function CommandPalette({ visible, onClose }: { visible: boolean; onClose
             onSubmitEditing={all.length ? go(all[0]!.run) : onClose}
             placeholder={t("desktop.palette.placeholder")}
             placeholderTextColor={theme.text3}
-            style={[type.body, styles.input, { color: theme.text, borderBottomColor: theme.border }]}
+            style={[type.body, oneLine, styles.input, { color: theme.text, borderBottomColor: theme.border }]}
             accessibilityLabel={t("desktop.palette.placeholder")}
           />
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
