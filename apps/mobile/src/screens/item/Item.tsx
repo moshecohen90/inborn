@@ -264,7 +264,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       <Header
         end={
           <>
-            <HeaderButton testID="open-share" icon="share" label={t("share.title")} onPress={() => setSheet("share")} />
+            <HeaderButton testID="open-share" icon="share" cta label={t("share.title")} onPress={() => setSheet("share")} />
             <HeaderButton testID="open-menu" icon="more" label={t("chats.more")} onPress={() => setSheet("menu")} />
           </>
         }

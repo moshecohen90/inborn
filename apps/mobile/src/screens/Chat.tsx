@@ -4,7 +4,7 @@ import { useFocusEffect, useIsFocused } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getLocales } from "expo-localization";
-import { Icon, compactChrome } from "@inborn/ui";
+import { Icon, compactChrome, sealMark } from "@inborn/ui";
 import {
   isNotFoundReply,
   fileAsk,
@@ -1171,7 +1171,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
           </View>
         )}
         <View style={styles.sealWrap}>
-          <Seal size={28} color={theme.sealed} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={busy} label={sealLabel} />
+          <Seal size={28} color={sealMark.ring} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={busy} label={sealLabel} />
           {compactChrome(fontScale) ? null : (
             <Text testID="seal-label" numberOfLines={1} style={[type.monoLabel, styles.sealLabel, { color: theme.sealed }]}>
               {busy && liveTps > 0 ? t("chat.liveTps", { tps: liveTps.toFixed(0) }) : sealLabel}
@@ -1255,7 +1255,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
         ListHeaderComponent={safety ? <SafetyCard resources={safety} onDismiss={() => setSafety(null)} /> : null}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Seal size={72} color={theme.sealed} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={false} label={sealLabel} />
+            <Seal size={72} color={sealMark.ring} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={false} label={sealLabel} />
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
               {t("onboarding.headline", { device: deviceNoun() })}
             </Text>

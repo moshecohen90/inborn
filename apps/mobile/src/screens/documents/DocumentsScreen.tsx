@@ -231,7 +231,7 @@ export function DocumentsScreen({ onClose }: DocumentsScreenProps) {
           <Text style={[styles.body, styles.flex, { color: theme.text }]}>{pending ? t("documents.deleted") : t("vault.error.unknown")}</Text>
           {pending ? (
             <Pressable testID="undo" accessibilityRole="button" onPress={undo} style={styles.undo}>
-              <Text style={[styles.btnText, { color: theme.accent }]}>{t("chats.undo")}</Text>
+              <Text style={[styles.btnText, { color: theme.sealed }]}>{t("chats.undo")}</Text>
             </Pressable>
           ) : null}
         </View>

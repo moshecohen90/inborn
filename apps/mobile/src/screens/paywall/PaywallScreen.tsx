@@ -188,7 +188,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
                 {loading || price.fromStore ? null : <Text testID="paywall-price-offline" style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.price.offline")}</Text>}
               </View>
             ) : null}
-            {offer ? <Button testID={`buy-${offer.productId}`} title={t("paywall.buy")} trailing={buying ? <ActivityIndicator color={theme.ctaText} /> : undefined} disabled={waiting || restoring || state.purchase.kind === "pending" || store === "licence-key"} onPress={() => (Date.now() - shownAt.current < SECOND_TAP_MS ? undefined : fresh(() => manager.buy(offer.productId))())} /> : null}
+            {offer ? <Button testID={`buy-${offer.productId}`} title={t("paywall.buy")} trailing={buying ? <ActivityIndicator color={theme.text3} /> : undefined} disabled={waiting || restoring || state.purchase.kind === "pending" || store === "licence-key"} onPress={() => (Date.now() - shownAt.current < SECOND_TAP_MS ? undefined : fresh(() => manager.buy(offer.productId))())} /> : null}
             <Button testID="paywall-free" variant="link" title={intro ? t("paywall.free") : t("paywall.notNow")} onPress={onClose} />
           </>
         )}

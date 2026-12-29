@@ -167,9 +167,6 @@ const CARDS = {
     c.title();
     const q = copy.words.quote;
     const cut = q.slice(0, Math.max(6, Math.ceil(q.length * 0.6)));
-    const sheetOf = letter();
-    const start = seen("letter", [q, cut, q.slice(0, 8)])[0];
-    const inLetter = [start, ...rows("letter", q.slice(-14), { from: start[1] - 10, quiet: true }).filter((b) => b[1] < start[1] + 120)];
     const quotes = seen("ask", [q, cut, q.slice(0, 8)], { last: true });
     const question = seen("ask", [copy.words.answer].flat());
     const lines = inBox("ask");
@@ -180,24 +177,18 @@ const CARDS = {
     const to = Math.min(foot[1] + foot[3] + (wide ? 18 : 30), 2310);
     const k = SW / (shots.ask.w - BOX.left - BOX.right);
     const sheet = Math.max(H - Math.round((to - from) * k), wide ? 860 : 940);
-    const top = HEAD + 56;
-    const side = sheetOf.edge - (wide ? 84 : 56);
-    const kp = SW / (sheetOf.w - side);
-    const mid = (inLetter[0][1] + inLetter.at(-1)[1] + inLetter.at(-1)[3]) / 2;
-    const high = sheet - 60 - top;
-    /* A line that runs past the edge of the card above the passage goes, with its paragraph. */
-    const past = sheetOf.lines.filter((l) => l.b[0] + l.b[2] > sheetOf.w - 6 && l.b[1] + l.b[3] < inLetter[0][1]).map((l) => l.b[1] + l.b[3]);
-    const above = clean("letter", mid - (high * 0.6) / kp);
-    const from1 = Math.max(...past) > above ? clean("letter", Math.max(...past), 1, 24) : above;
-    const to1 = clean("letter", from1 + high / kp, -1);
-    const tall = (to1 - from1) * kp;
-    const at = top + (high - tall) / 2;
-    const l = c.leaf("letter", { left: side, from: from1, y: at, bottom: at + tall });
-    l.veil([span(inLetter, 8, 8).map(l.y)], 0.3);
+    /* The whole letter, its foot behind the answer, and the line that answers pulled out of it, as large as the card is wide. */
+    const top = HEAD + 50;
+    const w = (sheet - top) * 0.94;
+    const l = c.leaf("photo", { from: 124, x: (W - w) / 2, w, left: 126, right: 110, y: top, bottom: top + (1676 / 1264) * w });
+    const [l0, l1] = span(seen("photo", [q, cut, q.slice(0, 8)]), 0, 0).map(l.y);
+    l.veil([], 0.36);
+    const mid = Math.min((l0 + l1) / 2, sheet - 130);
+    c.strip(q, M, mid, W - M);
     const p = c.leaf("ask", { ...BOX, from, to, y: sheet, page: WHITE });
     const on = span(quotes, 12, 12).map(p.y);
     p.veil([on], 0.3);
-    c.path(`M${l.x(inLetter[0][0]) - 12} ${l.y(mid)}H${SPINE}V${on[0]}`, 4);
+    c.path(`M${M} ${mid}H${SPINE}V${on[0]}`, 4);
     c.path(`M${SPINE} ${on[0]}V${on[1]}`, 16);
   },
   folders() {

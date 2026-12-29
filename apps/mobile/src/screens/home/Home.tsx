@@ -267,7 +267,7 @@ export function Home() {
           </Text>
           {pending ? (
             <Pressable testID="undo" accessibilityRole="button" onPress={undo} style={styles.undo}>
-              <Text style={[type.body, type.strong, { color: theme.accent }]}>{t("chats.undo")}</Text>
+              <Text style={[type.body, type.strong, { color: theme.sealed }]}>{t("chats.undo")}</Text>
             </Pressable>
           ) : null}
         </View>

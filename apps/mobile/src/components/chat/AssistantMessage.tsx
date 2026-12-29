@@ -81,11 +81,11 @@ export const AssistantMessage = memo(function AssistantMessage({ row, onLongPres
           )}
           {looped && onRegenerate ? (
             <Pressable testID="regenerate" accessibilityRole="button" onPress={onRegenerate} hitSlop={8} style={styles.inlineBtn}>
-              <Text style={[type.caption, { color: theme.accent }]}>{t("chat.regenerate")}</Text>
+              <Text style={[type.caption, { color: theme.sealed }]}>{t("chat.regenerate")}</Text>
             </Pressable>
           ) : !looped && row.stopped && onContinue ? (
             <Pressable testID="continue" accessibilityRole="button" onPress={onContinue} hitSlop={8} style={styles.inlineBtn}>
-              <Text style={[type.caption, { color: theme.accent }]}>{t("chat.continue")}</Text>
+              <Text style={[type.caption, { color: theme.sealed }]}>{t("chat.continue")}</Text>
             </Pressable>
           ) : null}
         </View>

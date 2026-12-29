@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, readFileSync } from "node:fs";
 import { URL } from "node:url";
-import { PKG, act, faults, go, launch, locale, log, paper, pause, prefs, press, put, quietBar, realBar, run, sh, shot, sleep, talkOf, wait } from "./kit.mjs";
+import { PKG, faults, go, launch, locale, log, paper, pause, prefs, press, put, quietBar, realBar, run, sh, shot, sleep, talkOf, wait } from "./kit.mjs";
 import { finish, look, question, ready, share, stage, texts } from "./real.mjs";
 
 /* `more` stands beside the first three in the folder: two papers and the first talk, so the folder looks like a matter that has been open for a while. */
@@ -109,13 +109,8 @@ await finish(async () => {
   async function asked(kind) {
     await question(letter, ask, `ask${kind}`);
     await run(`ask-shot${kind}`, [pause(600), shot(`ask${kind}`)], "store");
-    /* Where the page is lit it is shown close; the picture also needs the margin beside it. */
-    const source = [...(await look())].find(([k, v]) => /^source-\d+$/.test(k) && plain(v).includes(quote))?.[0];
-    if (!source) return void faults.push(`the answer does not name the line in the picture${kind}`);
-    const [from, to] = kind ? [300, 1300] : [200, 900];
-    await run(`page-open${kind}`, [press(source), wait("page"), pause(2500)], "store");
-    for (let i = 0; i < 20 && (await look()).has("page-state"); i++) await sleep(1500); // finding the line in a small print takes its time
-    await run(`page${kind}`, [pause(1200), shot(`page${kind}`), act(() => sh(`input swipe ${from} 1200 ${to} 1200 900`)), pause(900), shot(`page-left${kind}`)], "store");
+    const named = [...(await look())].some(([k, v]) => /^source-\d+$/.test(k) && plain(v).includes(quote));
+    if (!named) faults.push(`the answer does not name the line in the picture${kind}`);
   }
   /* Last, because it leaves a recording of an empty room. The phone's own bar, for the airplane in it. */
   async function recording(kind) {
