@@ -640,6 +640,12 @@ describe("questions", () => {
     expect(askPlan("Were there witnesses?", [source], "en")!.messages[0]!.content).toContain("never say that it did not happen");
   });
 
+  it("says a sum in the money the line gives it", () => {
+    const plan = askPlan("When do we meet, and what comes first?", [source], "en")!;
+    const line = { ...plan.refs[0]!, text: "On signing, the Tenant pays a security deposit of $2,500." };
+    expect(readAnswer(`Die Kaution beträgt 2.500 Euro [${line.no}].`, [line])).toMatchObject({ text: "Die Kaution beträgt $2,500.", sources: [line] });
+  });
+
   it("reads two lines cited in one bracket", () => {
     const plan = askPlan("When do we meet, and what comes first?", [source], "en")!;
     const a = readAnswer("You meet on Thursday the 14th at 9:30 after a blood test [6, 7].", plan.refs);

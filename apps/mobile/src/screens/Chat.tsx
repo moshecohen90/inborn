@@ -12,8 +12,11 @@ import {
   type WholeFilePlan,
   groundedCitations,
   inheritedCitations,
+  inWords,
+  askedInWords,
   withoutEchoedLabels,
   withoutEchoedRules,
+  sumsAsWritten,
   systemOf,
   withoutStrayMarkers,
   type RetrievalHit,
@@ -418,7 +421,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
       if (joint === null && reply) joint = continuationSeparator(prefix, reply);
       const text = prefix + (joint ?? "") + reply;
       /* F457: a fresh answer over documents drops the passage header a small model copies onto its first line. */
-      const bare = sources && !prefix ? withoutEchoedLabels(text, { streaming: live, citations: sources }) : text;
+      const bare = sources && !prefix ? sumsAsWritten(withoutEchoedLabels(text, { streaming: live, citations: sources }), ragUsed.map((h) => h.chunk.text)) : text;
       return ruleNet && !prefix ? withoutEchoedRules(bare, { ...ruleNet, streaming: live }) : bare;
     };
     const shown = (): string => withoutCrisisNumbers(echoNetted(), { streaming: live, question: askedNow, region: deviceRegion() });
@@ -583,7 +586,8 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
       const onRetry = (kept: string, hit: LoopHit) => console.log(describeLoopRetry(kept, hit));
       /* F443: the resumed turn opens with the text on screen; the retry above stays the round-111 user turn. */
       const firstOpts = continueFrom ? { ...opts, continueFrom } : opts;
-      const source = run(messages, firstOpts);
+      const source =
+        citations && !continueFrom ? inWords(run(messages, firstOpts), () => run(askedInWords(messages), firstOpts), () => ac.signal.aborted || wasStoppedByGuard()) : run(messages, firstOpts);
       for await (const d of guardLoops(source, stopLoop, { request: asked, retry, onRetry, prefix, instruction: CONTINUE_PROMPT })) {
         /* F431: the guard dropped a comma the seam left dangling ("capitals," + ". These"). */
         if (d.prefix !== undefined) prefix = d.prefix;
