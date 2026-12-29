@@ -54,7 +54,7 @@ export function FolderSheet({ visible, onClose, folders, chosen, onPick }: Props
         <>
           {fills ? <SheetItem testID="folder-new" label={t("folder.new")} trailing={<Icon name="plus" size={20} color={theme.text2} />} onPress={() => setNaming(true)} /> : null}
           {folders.map((f) => (
-            <SheetItem key={f} testID={`pick-folder-${f}`} label={f} trailing={f === chosen ? <Icon name="check" size={20} color={theme.accent} /> : null} onPress={() => pick(f)} />
+            <SheetItem key={f} testID={`pick-folder-${f}`} label={f} trailing={f === chosen ? <Icon name="check" size={20} color={theme.sealed} /> : null} onPress={() => pick(f)} />
           ))}
           {chosen ? <SheetItem testID="folder-none" label={t("folder.none")} onPress={() => pick(null)} /> : null}
           <NotSaved shown={failed} />

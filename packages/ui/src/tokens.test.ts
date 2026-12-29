@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sealMark } from "./sealMark";
 import { bundledWeight, compactChrome, contrastRatio, dark, fontFace, fonts, light, typeScale, withAlpha } from "./tokens";
 
 describe("contrast (QA B11)", () => {
@@ -10,6 +11,12 @@ describe("contrast (QA B11)", () => {
   it("cta text reaches 4.5:1 on the cta fill", () => {
     expect(contrastRatio(dark.ctaText, dark.ctaFill)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(light.ctaText, light.ctaFill)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("what we want pressed is the green of the logo, day and night", () => {
+    expect([dark.ctaFill, light.ctaFill]).toEqual([sealMark.ring, sealMark.ring]);
+  });
+  it("text and the check mark read on the chosen tint", () => {
+    for (const theme of [dark, light]) for (const ink of [theme.text, theme.text2, theme.sealed]) expect(contrastRatio(ink, theme.ctaTint), `${ink} on ${theme.ctaTint}`).toBeGreaterThanOrEqual(4.5);
   });
   /* The three semantic inks were the gap F157 left open: untested, and danger on its own fill was 3.10:1 (QA F109). */
   it("the semantic inks reach 4.5:1 on every surface too, in both schemes", () => {

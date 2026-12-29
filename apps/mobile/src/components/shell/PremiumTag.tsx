@@ -1,5 +1,6 @@
 import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { sealMark } from "@inborn/ui";
 import { shape } from "../chat/styles";
 import { useTheme } from "../../lib/theme";
 import { useType } from "../../services/type";
@@ -10,8 +11,8 @@ export function PremiumTag() {
   const theme = useTheme();
   const { t } = useTranslation();
   return (
-    <View style={[shape.chip, { minHeight: 22, borderColor: theme.accent }]}>
-      <Text style={[type.monoLabel, { color: theme.accent }]}>{t("gate.locked.pro")}</Text>
+    <View style={[shape.chip, { minHeight: 22, borderColor: sealMark.clasp, backgroundColor: sealMark.clasp }]}>
+      <Text style={[type.monoLabel, { color: theme.ctaText }]}>{t("gate.locked.pro")}</Text>
     </View>
   );
 }
