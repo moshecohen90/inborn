@@ -37,6 +37,7 @@ export function createStoreProvider(): PurchaseProvider {
   };
 
   const connect = async () => {
+    await new Promise((r) => setTimeout(r, 25_000));
     const ok = await iap.initConnection();
     if (!ok) throw Object.assign(new Error("store connection refused"), { code: "iap-not-available" });
     subs = [
