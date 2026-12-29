@@ -1,17 +1,14 @@
 // What design/store/walk/real.mjs does on Android, for an iPhone simulator: the models, a file shared in, waiting, questions, times and memory.
-import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, statSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { DEVICE, OUT, PKG, clone, container, faults, get, go, launch, log, name, nodes, pause, pid, prefs, press, put, run, setUp, shot, simctl, sleep, tap, wait } from "./kit.mjs";
+import { existsSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { OUT, clone, faults, get, go, hands, launch, log, name, nodes, pause, pid, prefs, press, put, run, setUp, shot, sleep, tap, wait } from "./kit.mjs";
 
 const MODELS = ["cohere-transcribe-2.0-nano-Q8_0.gguf", "mmproj-cohere-transcribe-2.0-nano-Q8_0.gguf", "Ternary-Bonsai-2-4B-Q2_0.gguf"];
-const GROUP = `group.${PKG}`;
 export const report = [];
 const MIN = 60_000;
 let top = 0;
 const memory = () => {
-  const now = Math.round(Number(spawnSync("ps", ["-o", "rss=", "-p", pid() || "0"], { encoding: "utf8" }).stdout) / 1024);
+  const now = hands.megabytes();
   return { now, peak: (top = Math.max(top, now)) };
 };
 export const look = async () => {
@@ -48,15 +45,6 @@ export async function stage(label, steps, done, maxMinutes) {
 const ID = /^item-([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-z]{8,9}-[0-9a-z]{1,4}-[0-9a-z]{4,8})$/;
 export const items = (seen) => [...seen.keys()].map((k) => ID.exec(k)?.[1]).filter(Boolean);
 
-/** Hands the file over the way the share extension does: a copy in the App Group, its description in the group's defaults, then the app's address. */
-export function handOver(file, type) {
-  const folder = container(GROUP);
-  const at = join(folder, basename(file));
-  copyFileSync(file, at);
-  const about = [{ path: pathToFileURL(at).href, fileName: basename(file), fileSize: statSync(file).size, mimeType: type, type: type.startsWith("image/") ? 0 : 2 }];
-  simctl("spawn", DEVICE, "defaults", "write", GROUP, "inbornShareKey", "-data", Buffer.from(JSON.stringify(about)).toString("hex"));
-  simctl("openurl", DEVICE, `inborn://dataUrl=inbornShareKey#${type.startsWith("image/") ? "media" : "file"}`);
-}
 /** iOS may ask whether the app may be opened. */
 const allowOpening = async () => {
   for (let i = 0; i < 4; i++) {
@@ -68,8 +56,14 @@ const allowOpening = async () => {
 export async function share(file, type, label, minutes) {
   await run("back-home", [go(""), wait("home"), pause(1000)], "live");
   const before = new Set(items(await look()));
-  handOver(file, type);
-  await allowOpening();
+  if (hands.pick) {
+    hands.place(file);
+    await run("open-file", [press("open-file"), pause(1500)], "live");
+    if (!(await hands.pick(file, sleep))) faults.push(`Files does not show ${file}`);
+  } else {
+    hands.handOver(file, type);
+    await allowOpening();
+  }
   const fresh = (seen) => items(seen).find((v) => !before.has(v));
   const arrived = await stage(label, [pause(2000)], (seen) => (seen.has("item") || !!fresh(seen)) && !seen.has("importing"), minutes);
   let mine = fresh(arrived);

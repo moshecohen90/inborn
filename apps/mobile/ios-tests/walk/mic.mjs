@@ -1,7 +1,7 @@
 // A dictation spoken into the iPhone's own microphone: left for another app while it runs, paused, stopped, written down. The sound goes through the runner's loopback device: LOOPBACK=1 says there is one.
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { DEVICE, go, launch, pause, press, run, shot, simctl, sleep, talkOf, wait } from "./kit.mjs";
+import { PKG, go, hands, launch, pause, press, run, shot, sleep, talkOf, wait } from "./kit.mjs";
 import { check, finish, look, ready, stage, texts } from "./real.mjs";
 
 if (!process.env.LOOPBACK) throw new Error("this walk plays speech aloud: only where the sound goes to a loopback device");
@@ -17,9 +17,9 @@ await finish(async () => {
   const ended = new Promise((done) => voice.on("exit", done));
   await sleep(12_000);
   await run("speaking", [shot("speaking")], "live");
-  simctl("launch", DEVICE, "com.apple.Preferences");
+  hands.front("com.apple.Preferences");
   await sleep(20_000);
-  simctl("launch", DEVICE, "com.inbornapp.mobile.qa");
+  hands.front(PKG);
   await sleep(2500);
   const back = await look();
   const passed = (Date.now() - from) / 1000;
