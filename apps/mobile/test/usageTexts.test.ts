@@ -12,6 +12,10 @@ describe("what iOS says when it asks for a permission", () => {
     if (file !== "en.json") for (const [key, text] of Object.entries(texts(file))) expect(text).not.toBe(english[key]);
   });
 
+  it("speaks to a German reader as the app does, with Sie", () => {
+    expect(Object.values(texts("de.json")).join(" ")).not.toMatch(/\b(du|dich|dir|dein\w*)\b/i);
+  });
+
   it("leaves no question to be written in the app's configuration", () => {
     expect(readFileSync(path.resolve(DIR, "../app.config.ts"), "utf8")).not.toMatch(/Permission: "/);
   });
