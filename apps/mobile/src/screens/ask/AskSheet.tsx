@@ -108,7 +108,7 @@ function Answer({ entry, slow, scope, place, from, onSource, onRetry }: AnswerPr
   const { t } = useTranslation();
   const [careSeen, setCareSeen] = useState(false);
   const { state, text, sources, care } = entry;
-  const said = state === "none" ? t(`ask.none.${scope}`) : state === "failed" ? t("ask.failed") : state === "replaced" ? t("chat.familySafe.replaced") : text || t("ask.writing");
+  const said = state === "none" ? t(`ask.none.${scope}`) : state === "thanks" ? t("ask.thanks") : state === "failed" ? t("ask.failed") : state === "replaced" ? t("chat.familySafe.replaced") : text || t("ask.writing");
   return (
     <View testID="ask-answer" style={styles.answer}>
       {care && !careSeen ? <SafetyCard resources={care} onDismiss={() => setCareSeen(true)} /> : null}

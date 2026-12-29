@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { verifyAppleJws } from "../src/licence/apple";
 import { verifyLicenceKey, signLicenceKey, licencePublicKeyFromPrivate } from "../src/licence/licenceKey";
-import { LicenceManager, type CacheStorage, type PurchaseFailure, type PurchaseProvider, type RawPurchase, type StoreProduct } from "../src/licence/manager";
+import { LicenceManager, STORE_UNREACHABLE, type CacheStorage, type PurchaseFailure, type PurchaseProvider, type RawPurchase, type StoreProduct } from "../src/licence/manager";
 import { PRODUCTS, type ProductId, type Store } from "../src/licence/types";
 import { NOW, chain, makeJws, transactionPayload } from "./licence-fixtures";
 
@@ -278,6 +278,19 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     await manager.restore();
     expect(manager.state.restore).toEqual({ kind: "failed", code: "network" });
     expect(manager.tier).toBe("pro");
+  });
+
+  it("restore without a connection: Play answers from its cache with no purchase and no price, which is not 'nothing bought'", async () => {
+    const provider = new FakeProvider("play");
+    provider.listed = [{ id: "inborn.pro", displayPrice: "", currency: "", price: null }];
+    const { manager } = build(provider);
+    await manager.start();
+    await manager.restore();
+    expect(manager.state.storeReachable).toBe(true);
+    expect(manager.state.restore).toEqual({ kind: "failed", code: STORE_UNREACHABLE });
+    provider.listed = [{ id: "inborn.pro", displayPrice: "$19.99", currency: "USD", price: 19.99 }];
+    await manager.restore();
+    expect(manager.state.restore).toEqual({ kind: "done", found: 0 });
   });
 
   it("revocation locks features; a later refund appears through the store answer", async () => {

@@ -858,6 +858,7 @@
   "ask.none.folder": "Rien dans ce dossier ne le dit.",
   "ask.none.all": "Rien de ce que vous avez gardé ne le dit.",
   "ask.failed": "Pas de réponse cette fois.",
+  "ask.thanks": "Je vous en prie.",
   "ask.writing": "Rédaction de la réponse",
   "ask.notSaved": "Les réponses ne sont pas gardées.",
   "ask.notice": "Écrit par une IA {device, select, phone {sur ce téléphone} tablet {sur cette tablette} computer {sur cet ordinateur} other {sur cet appareil}}. À vérifier avec les lignes affichées.",

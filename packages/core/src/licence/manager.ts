@@ -230,7 +230,9 @@ export class LicenceManager {
       await this.opts.provider.restore();
       await this.refresh();
       const found = this._state.storeReachable ? (this.cache?.purchases.filter((x) => x.store === this.store).length ?? 0) : 0;
-      this.set({ restore: this._state.storeReachable ? { kind: "done", found } : { kind: "failed", code: STORE_UNREACHABLE } });
+      /* Without a connection Play answers from its cache: no purchase and no price. A buyer on a new phone must not read that as "nothing here". */
+      const answered = this._state.storeReachable && (found > 0 || Object.keys(this._state.prices).length > 0);
+      this.set({ restore: answered ? { kind: "done", found } : { kind: "failed", code: STORE_UNREACHABLE } });
     } catch (e) {
       this.set({ restore: { kind: "failed", code: errorCode(e) } });
     }

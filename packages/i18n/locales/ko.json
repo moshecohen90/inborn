@@ -858,6 +858,7 @@
   "ask.none.folder": "이 폴더에는 그 내용이 없어요.",
   "ask.none.all": "보관한 자료에는 그 내용이 없어요.",
   "ask.failed": "이번에는 답하지 못했어요.",
+  "ask.thanks": "네, 언제든지 물어보세요.",
   "ask.writing": "답을 쓰는 중",
   "ask.notSaved": "답은 저장되지 않아요.",
   "ask.notice": "{device, select, phone {이 휴대폰} tablet {이 태블릿} computer {이 컴퓨터} other {이 기기}}에서 AI가 썼어요. 표시된 부분과 대조해 보세요.",
