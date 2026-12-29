@@ -1,4 +1,4 @@
-/** FARADAY design tokens (spec §9). The accent is never a button fill; sealed/danger are semantic only. */
+/** FARADAY design tokens (spec §9). What we want pressed is the logo's green (`ctaFill`); amber points at a detail; `sealed` is that green as ink, dark enough to read. */
 export const dark = {
   bg: "#0A0D11",
   surface1: "#12161B",
@@ -11,8 +11,10 @@ export const dark = {
   accent: "#F0B35B",
   sealed: "#3ECF8E",
   danger: "#F25555",
-  ctaFill: "#E6EAEE",
+  ctaFill: "#3ECF8E",
   ctaText: "#0A0D11",
+  /** Behind what is chosen, and behind the Premium column. */
+  ctaTint: "#12261F",
   /** Text and glyphs on a danger fill. It follows the fill, not the scheme: the dark theme's red is a light one, so
    *  white on it was 3.10:1 and failed 1.4.3 (QA F109). */
   onDanger: "#0A0D11",
@@ -30,8 +32,9 @@ export const light = {
   accent: "#8F5309",
   sealed: "#0B7A4C",
   danger: "#BC2F2F",
-  ctaFill: "#12161B",
-  ctaText: "#F3F5F7",
+  ctaFill: "#3ECF8E",
+  ctaText: "#0A0D11",
+  ctaTint: "#E3F6EC",
   onDanger: "#F3F5F7",
 } as const;
 

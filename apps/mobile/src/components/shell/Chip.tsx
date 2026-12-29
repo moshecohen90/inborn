@@ -18,8 +18,8 @@ export function Chip({ label, on = false, maxWidth, onPress, testID }: Props) {
   const type = useType();
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[styles.touch, { maxWidth: maxWidth ?? "100%" }]}>
-      <View style={[styles.chip, { backgroundColor: on ? theme.ctaFill : "transparent", borderColor: on ? theme.ctaFill : theme.border }]}>
-        <Text numberOfLines={1} style={[type.bodySmall, { color: on ? theme.ctaText : theme.text2 }]}>
+      <View style={[styles.chip, { backgroundColor: on ? theme.ctaTint : "transparent", borderColor: on ? theme.sealed : theme.border }]}>
+        <Text numberOfLines={1} style={[type.bodySmall, { color: on ? theme.text : theme.text2 }]}>
           {label}
         </Text>
       </View>

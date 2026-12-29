@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { MIN_TOUCH } from "@inborn/ui";
+import { MIN_TOUCH, sealMark } from "@inborn/ui";
 import { Seal } from "../../components/Seal";
 import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
@@ -13,7 +13,7 @@ export function TopBar({ children }: { children: ReactNode }) {
   return (
     <View style={[styles.bar, { maxWidth: useContentMaxWidth() }]}>
       <View style={styles.brand}>
-        <Seal size={24} state="sealed" label="Inborn" />
+        <Seal size={24} state="sealed" color={sealMark.ring} label="Inborn" />
         <Text style={[type.heading, { color: theme.text }]}>Inborn</Text>
       </View>
       {children}

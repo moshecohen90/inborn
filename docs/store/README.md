@@ -132,16 +132,17 @@ every field, the keyword fields included, because the app does not promise minut
 ### Pictures
 
 Eight pictures per locale and one feature graphic for Play, for a lawyer or a doctor who would have to answer for what
-they put into an app. Each shows one page of the app as it is, on a plain dark ground, with one passage marked the way a
-careful reader marks a page: an amber line that starts in the source (the voice, the photographed letter) and ends as a
-stroke in the margin beside what is written. Everything else on the page is veiled. No phone frame, no icon, no badge.
+they put into an app. Each shows what goes in and what comes out, on a plain dark ground: the voice or the photographed letter
+above, the page of the app or the finished Word file below, and one passage marked the way a careful reader marks a page: an
+amber line that starts in the source and ends as a stroke in the margin beside what is written. The green is the logo's.
+No phone frame, no icon, no badge.
 
 | # | `id` | The page | The marked passage |
 |---|---|---|---|
 | 1 | `dictation` | The attendance note | The sentence the voice above it became |
-| 2 | `cloud` | "Sent to the internet: nothing" | The days on which nothing was sent (`label` names the line) |
+| 2 | `cloud` | "Sent to the internet: nothing" | The ring of the logo closed round a letter and a voice, and the line of the app that says it |
 | 3 | `change` | The note, with "Check this" | The figure after the speaker corrected it |
-| 4 | `forms` | The forms for lawyers | The form that was picked |
+| 4 | `forms` | The Word file the app's own exporter makes from that dictation (`deck/document.mjs`) | Three things that were said, and where each stands in the file |
 | 5 | `hear` | The words as spoken | The sentence that was tapped |
 | 6 | `paper` | The answer, and the photographed letter | The line of the letter it stands on |
 | 7 | `folders` | The folders, and what is in one | The client's folder |

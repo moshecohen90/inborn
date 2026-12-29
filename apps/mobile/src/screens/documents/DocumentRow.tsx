@@ -36,9 +36,9 @@ export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleS
         hitSlop={13}
         accessibilityState={{ checked: selected, disabled: !canSelect }}
         onPress={canSelect ? onToggleSelect : undefined}
-        style={[styles.check, { borderColor: canSelect ? theme.text2 : theme.border, backgroundColor: selected ? theme.accent : "transparent" }]}
+        style={[styles.check, { borderColor: selected ? theme.sealed : canSelect ? theme.text2 : theme.border, backgroundColor: selected ? theme.ctaFill : "transparent" }]}
       >
-        {selected ? <Icon name="check" size={14} color={theme.bg} strokeWidth={3} /> : null}
+        {selected ? <Icon name="check" size={14} color={theme.ctaText} strokeWidth={3} /> : null}
       </Pressable>
       <View style={styles.body}>
         <Text numberOfLines={1} style={[styles.name, { color: theme.text }, nameLine(doc.name)]}>

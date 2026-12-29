@@ -26,14 +26,15 @@ export function PlanTable({ place, reason, writes, owned }: Props) {
   const said = (text: string) => <Text style={[type.bodySmall, { color: theme.text2 }]}>{text}</Text>;
   const sold = (text: string) => <Text style={[type.bodySmall, type.strong, { color: theme.text }]}>{text}</Text>;
   const free = <MonoLabel>{t("paywall.tier.free")}</MonoLabel>;
+  const tint = owned ? null : { backgroundColor: theme.ctaTint };
   const premium = <MonoLabel color={theme.text}>{t("paywall.tier.pro")}</MonoLabel>;
   return (
     <View testID="paywall-values" style={[styles.table, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
       {stacked || owned ? null : (
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.row}>
           <View style={styles.label} />
-          <View style={styles.free}>{free}</View>
-          <View style={styles.premium}>{premium}</View>
+          <View style={[styles.cell, styles.free]}>{free}</View>
+          <View style={[styles.cell, styles.premium, tint]}>{premium}</View>
         </View>
       )}
       {paywallBullets(place, reason, writes).map((feature, i) => {
@@ -52,16 +53,16 @@ export function PlanTable({ place, reason, writes, owned }: Props) {
                     {said(has)}
                   </View>
                 )}
-                <View>
+                <View style={owned ? null : [styles.stackPremium, tint]}>
                   {owned ? null : premium}
                   {sold(gets)}
                 </View>
               </>
             ) : (
               <>
-                <Text style={[type.bodySmall, font("sans", "500"), owned ? styles.ownedLabel : styles.label, { color: theme.text }]}>{row}</Text>
-                {owned ? null : <View style={styles.free}>{said(has)}</View>}
-                <View style={styles.premium}>{sold(gets)}</View>
+                <Text style={[type.bodySmall, font("sans", "500"), styles.cell, owned ? styles.ownedLabel : styles.label, { color: theme.text }]}>{row}</Text>
+                {owned ? null : <View style={[styles.cell, styles.free]}>{said(has)}</View>}
+                <View style={[styles.cell, styles.premium, tint]}>{sold(gets)}</View>
               </>
             )}
           </View>
@@ -69,7 +70,7 @@ export function PlanTable({ place, reason, writes, owned }: Props) {
       })}
       {owned ? null : (
         <View testID="paywall-always-free" style={[styles.always, styles.line, line, { backgroundColor: theme.well }]}>
-          <Icon name="check" size={18} color={theme.text2} />
+          <Icon name="check" size={18} color={theme.sealed} />
           <Text style={[type.bodySmall, styles.flex, { color: theme.text2 }]}>{place === "phone" ? t("paywall.alwaysFree") : t("paywall.alwaysFree.computer")}</Text>
         </View>
       )}
@@ -80,12 +81,14 @@ export function PlanTable({ place, reason, writes, owned }: Props) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   table: { borderWidth: 1, borderRadius: radius.card, overflow: "hidden" },
-  row: { flexDirection: "row", paddingVertical: 9, paddingLeft: 14, paddingRight: 12 },
+  row: { flexDirection: "row", paddingLeft: 14 },
+  cell: { paddingVertical: 9 },
   line: { borderTopWidth: StyleSheet.hairlineWidth },
   label: { width: 94, paddingRight: 8 },
   ownedLabel: { width: 110, paddingRight: 8 },
   free: { flex: 1, paddingRight: 8 },
-  premium: { flex: 1.15 },
+  premium: { flex: 1.25, paddingHorizontal: 10 },
   stack: { paddingVertical: 12, paddingHorizontal: 14, gap: 8 },
+  stackPremium: { marginHorizontal: -6, paddingHorizontal: 6, paddingVertical: 6, borderRadius: radius.control },
   always: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 14 },
 });

@@ -84,9 +84,12 @@ describe("Premium is the second step of the opening", () => {
   it("whoever has nothing to buy goes straight on", () => {
     expect(home).toContain("if (!licence?.store || !licence.offers().length) return updatePrefs({ openingSeen: true })");
   });
-  it("going on without buying is a button as large as the one that buys, and the cross does the same", () => {
-    expect(screen).toContain('<Button testID="paywall-free" variant="secondary" title={t("paywall.free")} onPress={onClose} />');
+  it("going on without buying stands under the button that buys, and the cross does the same", () => {
+    expect(screen).toContain('<Button testID="paywall-free" variant="link" title={intro ? t("paywall.free") : t("paywall.notNow")} onPress={onClose} />');
     expect(screen).toMatch(/testID="close-paywall"[^>]*onPress=\{onClose\}/);
+  });
+  it("the second tap on the step before cannot buy: both buttons stand on one spot", () => {
+    expect(screen).toContain("Date.now() - shownAt.current < SECOND_TAP_MS ? undefined : fresh(");
   });
   it("it says nobody was refused anything", () => {
     expect(screen).toContain("{reason && !intro && !owned ? (");

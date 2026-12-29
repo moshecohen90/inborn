@@ -34,7 +34,7 @@ export function FormsSheet({ visible, onClose, title, lead, without = [], chosen
   const { t } = useTranslation();
   const { can } = useEntitlement();
   const groups: Form["group"][] = lead === "medicine" ? ["medicine", "law"] : ["law", "medicine"];
-  const mark = (id: FormId | "clean") => (chosen === id ? <Icon name="check" size={20} color={theme.accent} /> : null);
+  const mark = (id: FormId | "clean") => (chosen === id ? <Icon name="check" size={20} color={theme.sealed} /> : null);
   return (
     <Sheet visible={visible} onClose={onClose} title={title} testID="forms-sheet">
       {can("documents") ? null : (

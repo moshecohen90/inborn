@@ -125,9 +125,9 @@ export function QuickActionsSheet({ visible, onClose, text, replaceable, run, bu
                 accessibilityState={{ selected, disabled: busy }}
                 disabled={busy}
                 onPress={() => void start(a)}
-                style={[shape.chip, styles.chip, { backgroundColor: selected ? theme.ctaFill : theme.surface2, borderColor: selected ? theme.ctaFill : theme.border, opacity: busy ? 0.5 : 1 }]}
+                style={[shape.chip, styles.chip, { backgroundColor: selected ? theme.ctaTint : theme.surface2, borderColor: selected ? theme.sealed : theme.border, opacity: busy ? 0.5 : 1 }]}
               >
-                <Text style={[type.bodySmall, { color: selected ? theme.ctaText : theme.text }]}>{t(`quick.action.${a}`)}</Text>
+                <Text style={[type.bodySmall, { color: theme.text }]}>{t(`quick.action.${a}`)}</Text>
               </Pressable>
             );
           })}

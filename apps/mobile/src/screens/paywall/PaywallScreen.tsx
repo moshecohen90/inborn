@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
-import { FREE_DOCUMENTS, PRODUCTS, STORE_UNREACHABLE, type PaywallPlace, type PaywallReason, type ProductId, type Store } from "@inborn/core";
+import { Icon, MIN_TOUCH, radius, sealMark } from "@inborn/ui";
+import { PRODUCTS, STORE_UNREACHABLE, type PaywallPlace, type PaywallReason, type ProductId, type Store } from "@inborn/core";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Actions, Button } from "../../components/shell/primitives";
 import { useLargeText, useTheme } from "../../lib/theme";
@@ -23,6 +23,8 @@ import { WebStoreBlock } from "./WebStoreBlock";
 const SHORT_WINDOW = 700;
 /** A store that has not answered by now is treated as out of reach until it does. */
 const STORE_PATIENCE_MS = 5_000;
+/** The step before this one ends in a button on the same spot: its second tap must not open a purchase. */
+const SECOND_TAP_MS = 800;
 
 export interface PaywallScreenProps {
   onClose: () => void;
@@ -53,6 +55,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
   const [late, setLate] = useState(false);
   const writes = useWriter().kind !== "none";
   const autobuyDone = useRef(false);
+  const shownAt = useRef(Date.now());
   const title = useRef<Text>(null);
 
   useEffect(() => () => manager?.acknowledgePurchaseUi(), [manager]);
@@ -179,14 +182,14 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
               <View>
                 <View style={styles.price}>
                   {loading ? <View testID="price-loading" style={[styles.blank, { backgroundColor: theme.border }]} /> : <Text testID={`price-${offer.productId}`} style={[type.title, { color: theme.text }]}>{price.display}</Text>}
-                  {launchEnds && !large ? <Text style={[type.monoLabel, styles.chip, { color: theme.accent, borderColor: theme.accent }]}>{t("paywall.launch")}</Text> : null}
+                  {launchEnds && !large ? <Text style={[type.monoLabel, styles.chip, { color: theme.ctaText, backgroundColor: sealMark.clasp }]}>{t("paywall.launch")}</Text> : null}
                   <Text testID="paywall-once" style={[type.bodySmall, launchEnds ? styles.onceLaunch : styles.once, { color: theme.text2 }]}>{launchEnds && later.fromStore === price.fromStore ? t("paywall.once.launch", { price: later.display, date: when(launchEnds) }) : t("paywall.once")}</Text>
                 </View>
                 {loading || price.fromStore ? null : <Text testID="paywall-price-offline" style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.price.offline")}</Text>}
               </View>
             ) : null}
-            {offer ? <Button testID={`buy-${offer.productId}`} title={t("paywall.buy")} trailing={buying ? <ActivityIndicator color={theme.ctaText} /> : undefined} disabled={waiting || restoring || state.purchase.kind === "pending" || store === "licence-key"} onPress={fresh(() => manager.buy(offer.productId))} /> : null}
-            <Button testID="paywall-free" variant="secondary" title={t("paywall.free")} onPress={onClose} />
+            {offer ? <Button testID={`buy-${offer.productId}`} title={t("paywall.buy")} trailing={buying ? <ActivityIndicator color={theme.ctaText} /> : undefined} disabled={waiting || restoring || state.purchase.kind === "pending" || store === "licence-key"} onPress={() => (Date.now() - shownAt.current < SECOND_TAP_MS ? undefined : fresh(() => manager.buy(offer.productId))())} /> : null}
+            <Button testID="paywall-free" variant="link" title={intro ? t("paywall.free") : t("paywall.notNow")} onPress={onClose} />
           </>
         )}
       </Actions>
@@ -213,7 +216,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
         </View>
         {reason && !intro && !owned ? (
           <Text testID="paywall-why" style={[type.body, styles.why, { color: theme.accent, borderColor: theme.accent }]}>
-            {t(`paywall.why.${reason}`, { limit: FREE_DOCUMENTS })}
+            {t(`paywall.why.${reason}`)}
           </Text>
         ) : null}
 
@@ -222,6 +225,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
         ) : (
           <PlanTable place={place} reason={reason} writes={writes} owned={owned} />
         )}
+        {intro && writes && !owned ? <Text testID="paywall-documents" style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.documents")}</Text> : null}
 
         <View style={styles.links}>
           {large ? recover : null}
@@ -267,5 +271,5 @@ const styles = StyleSheet.create({
   blank: { width: 72, height: 20, marginVertical: 4, borderRadius: 6 },
   once: { flexGrow: 1 },
   onceLaunch: { width: "100%" },
-  chip: { borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: 8, paddingVertical: 2 },
+  chip: { borderRadius: radius.chip, overflow: "hidden", paddingHorizontal: 8, paddingVertical: 2 },
 });

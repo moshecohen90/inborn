@@ -56,7 +56,7 @@ export function Button({
   const { theme } = useTheme();
   const type = useType();
   const bg = variant === "cta" ? theme.ctaFill : variant === "danger" ? theme.danger : variant === "secondary" ? theme.surface2 : "transparent";
-  const fg = variant === "cta" ? theme.ctaText : variant === "danger" ? theme.onDanger : variant === "link" ? theme.text2 : theme.text;
+  const fg = variant === "cta" ? theme.ctaText : variant === "danger" ? theme.onDanger : theme.text;
   return (
     <Pressable
       testID={testID}
@@ -83,8 +83,8 @@ export const TOGGLE_KNOB = 24;
 const TOGGLE_INSET = (TOGGLE_TRACK.height - TOGGLE_KNOB) / 2;
 
 /**
- * §9.9: the sealed green belongs to the seal alone, so on/off is told by fill, not by hue. ON is the filled CTA
- * surface with a ticked knob at the end; OFF is a hollow track outlined in text3 with a muted knob at the start.
+ * §9.9: on/off is told by fill and by the tick, never by hue alone. ON is the filled CTA
+ * surface in a sealed outline (the logo's green alone is under 3:1 on white) with a ticked knob at the end; OFF is a hollow track outlined in text3 with a muted knob at the start.
  * The platform Switch could not say which side was on (QA F102): iOS painted both tracks a near-background grey and
  * gave the knob the surface colour, so in dark mode the whole control disappeared.
  */
@@ -100,7 +100,7 @@ export function Toggle({ value, onChange, disabled, testID, label }: { value: bo
       onPress={() => onChange(!value)}
       style={styles.toggleTarget}
     >
-      <View style={[styles.track, { backgroundColor: value ? theme.ctaFill : theme.well, borderColor: value ? theme.ctaFill : theme.text3, opacity: disabled ? DISABLED_OPACITY : 1 }]}>
+      <View style={[styles.track, { backgroundColor: value ? theme.ctaFill : theme.well, borderColor: value ? theme.sealed : theme.text3, opacity: disabled ? DISABLED_OPACITY : 1 }]}>
         <View style={[styles.knob, value ? styles.knobOn : styles.knobOff, { backgroundColor: value ? theme.ctaText : theme.text3 }]}>{value ? <Icon name="check" size={14} color={theme.ctaFill} strokeWidth={3} /> : null}</View>
       </View>
     </Pressable>
