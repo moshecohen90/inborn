@@ -4,6 +4,7 @@ interface NativeVault {
   totalMemoryBytes(): number;
   sha256File(path: string): Promise<string>;
   excludeFromBackup(path: string): boolean;
+  isExcludedFromBackup?(path: string): boolean;
   socModel?(): string | null;
   usableDiskBytes?(): number;
   dotProduct?(): boolean;
@@ -42,4 +43,9 @@ export function usableDiskBytes(): number | null {
 
 export function excludeFromBackup(path: string): boolean {
   return native?.excludeFromBackup(path) ?? false;
+}
+
+/** What iOS itself says of a path; null where the platform has no such mark. */
+export function isExcludedFromBackup(path: string): boolean | null {
+  return native?.isExcludedFromBackup?.(path) ?? null;
 }

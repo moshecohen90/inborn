@@ -26,6 +26,8 @@ export type Step =
   | { op: "idleTimer"; disabled?: boolean }
   /** The app's own view of the network (round 130): offline without touching the Mac's. */
   | { op: "network"; offline: boolean }
+  /** What iOS answers about each thing in the app's folder: is it kept out of backups. */
+  | { op: "backup" }
   | { op: "cleanup" };
 
 /** expo-file-system's two iOS URLSession configurations: nsurlsessiond out of process, or in the app's own process. */
@@ -63,6 +65,7 @@ export interface Surface {
   probeDownload: (url: string, session: ProbeSession, seconds: number) => Promise<ProbeResult>;
   /** iOS `UIApplication.isIdleTimerDisabled`: true while the screen is kept from auto-locking. */
   idleTimerDisabled: () => Promise<boolean>;
+  backupMarks: () => { name: string; excluded: boolean | null }[];
   /** False when this build refuses the switch. */
   setOffline: (offline: boolean) => boolean;
   sleep: (ms: number) => Promise<void>;
@@ -194,6 +197,12 @@ async function runStep(surface: Surface, step: Step): Promise<Partial<StepResult
       if (!surface.setOffline(step.offline === true)) throw new Error("network: this build cannot simulate a lost connection");
       await surface.sleep(SETTLE);
       return { detail: step.offline ? "offline" : "online" };
+    case "backup": {
+      const [root, ...rest] = surface.backupMarks();
+      if (!root?.excluded) throw new Error(`backup: ${root?.name} is not excluded (${root?.excluded})`);
+      const marks = Object.fromEntries([root, ...rest].map((m) => [m.name, m.excluded]));
+      return { detail: Object.entries(marks).map(([name, v]) => `${name}=${v}`).join(" "), value: { text: "", props: marks } };
+    }
     case "cleanup":
       surface.cleanup();
       return { detail: "qa namespace removed" };

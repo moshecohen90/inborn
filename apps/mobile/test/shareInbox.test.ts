@@ -53,7 +53,7 @@ it("the extension's privacy manifest, as the library writes it, gets the App Gro
 
 it("the app declares the App Group reason too, and the plugin is given the extension the library builds", () => {
   const config = read("app.config.ts");
-  expect(config).toMatch(/privacyManifests:.*UserDefaults.*"1C8F\.1"/);
+  expect(config).toMatch(/privacyManifests:[\s\S]*UserDefaults.*"1C8F\.1"/);
   expect(config).toContain("iosShareExtensionName: SHARE_EXTENSION");
   expect(config).toContain('["./plugins/withAppGroupReason", { extension: SHARE_EXTENSION }]');
   const name = /const SHARE_EXTENSION = "(.+)"/.exec(config)?.[1] ?? "";
