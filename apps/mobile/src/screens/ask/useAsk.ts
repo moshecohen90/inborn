@@ -29,7 +29,7 @@ const ANSWER_TOKENS = 400;
 
 /** Questions about one item or many, answered from their lines; "And how much was it?" goes on from the one before. Nothing is stored. `open`: a question may come any moment. */
 export function useAsk(service: RecordingsService, ids: readonly string[], open: boolean) {
-  const { prefs } = useAppServices();
+  const { prefs, engine } = useAppServices();
   const { state } = useRecordings();
   const [entries, setEntries] = useState<Asked[]>([]);
   const shown = useRef(entries);
@@ -64,6 +64,8 @@ export function useAsk(service: RecordingsService, ids: readonly string[], open:
 
   /* Reading the lines is most of the wait for an answer, so it starts while the question is still being typed. Work already under way is not stopped for it. */
   const idle = !state?.work;
+  /* The writer that has just been downloaded is picked up a moment after it counts as ready. */
+  const file = engine.model.uri;
   useEffect(() => {
     if (!open || !idle || !getEngine().engine.capabilities().readsAhead) return;
     const ac = new AbortController();
@@ -77,7 +79,7 @@ export function useAsk(service: RecordingsService, ids: readonly string[], open:
       })
       .catch((e: unknown) => console.warn("[ask] reading ahead", e));
     return () => ac.abort();
-  }, [service, within, open, idle]);
+  }, [service, within, open, idle, file]);
 
   const answer = useCallback(
     async (key: number, question: string, before: AskedBefore | null, signal: AbortSignal) => {
@@ -96,6 +98,12 @@ export function useAsk(service: RecordingsService, ids: readonly string[], open:
       /* A crisis number or a hard phrase the papers themselves hold may be repeated; one the model made up may not. */
       const known = [question, before?.question ?? "", ...plan.refs.map((l) => l.text)].join("\n");
       const clean = (reply: string, streaming: boolean) => service.asPrinted(withoutCrisisNumbers(readAnswer(reply, plan.refs).text, { streaming, question: known, region }), language);
+      /* Read by themselves first, the lines are not read again for the next question; the engine goes on only from where a reading ended. */
+      const opening = getEngine().engine.capabilities().readsAhead ? askOpening(sources, language) : null;
+      if (opening && opensWith(plan.messages, opening)) {
+        await generate(opening, signal, () => undefined, 0);
+        if (wasStoppedByGuard()) return show({ state: "failed" });
+      }
       const reply = await generate(plan.messages, signal, (text) => show({ text: clean(text, true) }));
       if (reply === null) return show({ state: "failed" });
       const { text, sources: lines } = readAnswer(reply, plan.refs);
