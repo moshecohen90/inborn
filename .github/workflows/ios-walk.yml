@@ -1,10 +1,8 @@
-name: ios-walk
+name: ios-keys-new
 # The newest app of ios.yml, walked on an iPhone simulator with nobody watching: the walks of design/store/walk and the iPhone's own (apps/mobile/ios-tests/walk).
 on:
   push:
-    branches: [relaunch-ios]
-    paths: ["apps/mobile/ios-tests/walk/**", ".github/workflows/ios-walk.yml"]
-  workflow_dispatch:
+    branches: [relaunch-ios-walks]
 permissions: { contents: read, actions: read }
 jobs:
   app:
@@ -15,8 +13,7 @@ jobs:
     steps:
       - id: find
         run: |
-          sleep 20
-          run=$(gh run list -w ios.yml -b relaunch-ios -L 9 --json databaseId,conclusion -q '[.[]|select(.conclusion=="" or .conclusion=="success")][0].databaseId')
+          run=52629291269
           gh run watch "$run" --interval 60 > /dev/null || true
           echo "run=$run" >> "$GITHUB_OUTPUT"
   walk:
@@ -25,24 +22,13 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 5
       matrix:
         include:
-          - { walk: live, name: en-doctor }
-          - { walk: mic, name: en-doctor }
-          - { walk: premium, name: en }
-          - { walk: opening, name: de }
-          - { walk: opening, name: ja }
-          - { walk: live, name: en-lawyer }
-          - { walk: live, name: ja-doctor }
-          - { walk: live, name: de-lawyer }
-          - { walk: opening, name: en }
-          - { walk: device, name: en-doctor, parts: "backup,downloads,opening,voiceover" }
-          - { walk: tour, name: en }
+          - { walk: keys, name: new }
           - { walk: tour, name: en-large }
-          - { walk: tour, name: de }
-          - { walk: tour, name: ja }
-          - { walk: tour, name: en-tablet }
+          - { walk: tour, name: en }
+          - { walk: live, name: en-doctor }
     env:
       GH_TOKEN: ${{ github.token }}
       LOOPBACK: "1"
@@ -74,10 +60,10 @@ jobs:
           sqlite3 "$db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) VALUES ('kTCCServiceMicrophone','com.apple.CoreSimulator.SimulatorTrampoline',0,2,3,1,'UNUSED',0);"
           sqlite3 "$db" "SELECT client,auth_value FROM access WHERE service='kTCCServiceMicrophone';"
           killall tccd || true
-      - if: ${{ matrix.walk != 'tour' && matrix.walk != 'device' }}
+      - if: ${{ matrix.walk != 'tour' && matrix.walk != 'device' && matrix.walk != 'keys' }}
         uses: actions/cache@v4
         with: { path: models, key: ios-live-models-1 }
-      - if: ${{ matrix.walk != 'tour' && matrix.walk != 'device' }}
+      - if: ${{ matrix.walk != 'tour' && matrix.walk != 'device' && matrix.walk != 'keys' }}
         run: |
           mkdir -p models && cd models
           get() { [ -f "$1" ] || curl -fsSL --retry 5 -o "$1" "https://huggingface.co/$2/resolve/main/$1"; }
