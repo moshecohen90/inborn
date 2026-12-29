@@ -82,8 +82,7 @@ describe("Premium is the second step of the opening", () => {
     expect(home).toContain("openPaywall(undefined, { intro: true })");
   });
   it("whoever has nothing to buy goes straight on", () => {
-    expect(home).toContain("if (licence?.store && licence.offers().length)");
-    expect(home).toContain("else updatePrefs({ openingSeen: true })");
+    expect(home).toContain("if (!licence?.store || !licence.offers().length) return updatePrefs({ openingSeen: true })");
   });
   it("going on without buying is a button as large as the one that buys, and the cross does the same", () => {
     expect(screen).toContain('<Button testID="paywall-free" variant="secondary" title={t("paywall.free")} onPress={onClose} />');
