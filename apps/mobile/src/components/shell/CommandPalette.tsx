@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { AppModal } from "./AppModal";
-import { oneLine } from "../chat/styles";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { radius } from "@inborn/ui";
@@ -9,7 +8,7 @@ import type { Chat } from "@inborn/core";
 
 import { useAppServices } from "../../services/AppServices";
 import { useTheme } from "../../services/theme";
-import { useType } from "../../services/type";
+import { oneLine, useType } from "../../services/type";
 import { openChatRoute } from "../../lib/chatPath";
 import { useOpenSheet } from "../../lib/openSheets";
 import { hasPanel } from "../../lib/layout";

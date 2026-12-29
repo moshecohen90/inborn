@@ -33,7 +33,7 @@ await finish(async () => {
   check("paused", still === later && later > 60, `${still} then ${later}`);
   await run("resume", [press("recording-pause"), pause(3000)], "live");
   check("resumed", seconds(await look()) > later);
-  const heard = await stage("heard", [press("recording-stop"), pause(3000), wait("item", 60_000)], (s) => !s.has("item-status") && (s.has("item-text") || s.has("item-document")), 60);
+  const heard = await stage("heard", [press("recording-stop"), pause(3000), wait("item", 60_000)], (s) => /No speech/.test(s.get("item-status") ?? "") || (!s.has("item-status") && (s.has("item-text") || s.has("item-document"))), 30);
   if (heard.has("doc-base")) await run("text", [press("doc-base"), pause(1200), shot("text")], "live");
   const written = texts(await look(), /^line-\d+$/);
   const said = plain(spoken.lines.slice(0, 5).map((l) => l.text).join(" "));

@@ -60,9 +60,13 @@ jobs:
         run: |
           brew tap facebook/fb && brew install facebook/fb/idb-companion ffmpeg imagemagick
           pip install fb-idb
-          SwitchAudioSource -a || true
-          SwitchAudioSource -t output -s "BlackHole 2ch" || true
-          SwitchAudioSource -t input -s "BlackHole 2ch" || true
+      - if: ${{ matrix.walk == 'mic' }}
+        run: |
+          brew install switchaudio-osx blackhole-2ch
+          sudo killall coreaudiod; perl -e 'select(undef,undef,undef,5)'
+          SwitchAudioSource -a
+          SwitchAudioSource -t output -s "BlackHole 2ch"
+          SwitchAudioSource -t input -s "BlackHole 2ch"
       - if: ${{ matrix.walk != 'tour' && matrix.walk != 'device' }}
         uses: actions/cache@v4
         with: { path: models, key: ios-live-models-1 }

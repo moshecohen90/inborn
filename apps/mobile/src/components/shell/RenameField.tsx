@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../../lib/theme";
 import { SheetDrafts } from "../../lib/modalGuard";
 import { useSaving } from "../../lib/saving";
-import { useType } from "../../services/type";
-import { oneLine, shape } from "../chat/styles";
+import { oneLine, useType } from "../../services/type";
+import { shape } from "../chat/styles";
 import { NotSaved } from "./NotSaved";
 import { Button } from "./primitives";
 
