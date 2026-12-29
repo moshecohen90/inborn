@@ -55,6 +55,8 @@ const processes = () => {
   try { return JSON.parse(readFileSync(file, "utf8")).result.runningProcesses; } catch { return []; }
 };
 export const pid = () => String(processes().find((p) => /\/Inborndev\.app\/[^/]+$/.test(p.executable ?? ""))?.processIdentifier ?? "");
+/** The system's own question lies outside the app's tree. */
+export const allow = () => typeof rq("GET", "/alert/text").value === "string" && wda("POST", "/alert/accept", { name: "Allow" });
 export const quit = () => wda("POST", "/wda/apps/terminate", { bundleId: PKG });
 /** Opens the app anew and waits for the bridge. */
 export async function start(sleep) {

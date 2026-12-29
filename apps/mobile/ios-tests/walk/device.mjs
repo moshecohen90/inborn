@@ -154,6 +154,7 @@ const PARTS = {
       await sleep(800);
       const allow = nodes().find((n) => n.id === "permission_allow_button");
       if (allow) tapOn(allow);
+      else hands.allow?.();
     }
     await begin;
     const first = await look();
