@@ -41,7 +41,7 @@ const shareIntentFilters = [
    extension target for builds signed with the wildcard development profile only (the App ID needs the App Groups capability). */
 const iosShareExtension = process.env.INBORN_IOS_SHARE_EXT !== "0";
 const SHARE_EXTENSION = "Ask Inborn";
-/* Usage strings for the microphone, speech recognition, camera and photos (spec §11); one file per UI language, English in Info.plist itself. */
+/* Usage strings for the microphone, speech recognition, camera, Face ID and photos (spec §11); one file per UI language, English in Info.plist itself. */
 /* Under an "ios" key so Expo never copies them into Android string resources (lintVital rejects untranslated extras). */
 const USAGE = (JSON.parse(readFileSync(path.join(__dirname, "locales/en.json"), "utf8")) as { ios: Record<string, string> }).ios;
 const LOCALES = Object.fromEntries(["de", "es", "fr", "ja", "pt-BR", "ko", "zh-Hant"].map((l) => [l, `./locales/${l}.json`]));
@@ -146,7 +146,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     /* Dev builds only: puts storekit/Inborn.storekit into the Xcode project + a UI test target that drives StoreKit Testing (ios-tests/). */
     "./plugins/withStoreKitTesting",
     "expo-localization",
-    ["expo-local-authentication", { faceIDPermission: "Unlocks Inborn and hides your chats in the app switcher." }],
+    ["expo-local-authentication", { faceIDPermission: USAGE.NSFaceIDUsageDescription }],
     /* Dictation (spec §7.4): RECORD_AUDIO + the on-device recogniser's package visibility; the flag that forbids the network is set at start(). */
     ["expo-speech-recognition", { microphonePermission: USAGE.NSMicrophoneUsageDescription, speechRecognitionPermission: USAGE.NSSpeechRecognitionUsageDescription, androidSpeechServicePackages: ["com.google.android.as", "com.google.android.tts"] }],
     /* Image input (spec §7.1): photos are downscaled + EXIF-stripped on the device. (`microphonePermission: false` would strip RECORD_AUDIO from the whole app.) */
