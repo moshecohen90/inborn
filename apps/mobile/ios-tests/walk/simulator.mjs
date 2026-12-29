@@ -24,7 +24,12 @@ export const get = (rel) => {
 };
 export const clone = (from, rel) => { mkdirSync(dirname(doc(rel)), { recursive: true }); cpSync(from, doc(rel), { mode: 2 }); };
 export const picture = (file) => simctl("io", DEVICE, "screenshot", file);
-export const pid = () => /^(\d+)\s/m.exec(simctl("spawn", DEVICE, "launchctl", "list").split("\n").filter((l) => l.includes(`UIKitApplication:${PKG}[`)).join("\n"))?.[1] ?? "";
+export const pid = () => {
+  const running = simctl("spawn", DEVICE, "launchctl", "list");
+  /* A Mac with its hands full says nothing at all; that is no word about the app. */
+  if (!running.trim()) return "unknown";
+  return /^(\d+)\s/m.exec(running.split("\n").filter((l) => l.includes(`UIKitApplication:${PKG}[`)).join("\n"))?.[1] ?? "";
+};
 export const quit = () => simctl("terminate", DEVICE, PKG);
 /** Opens the app anew and waits for the bridge. */
 export async function start(sleep) {
