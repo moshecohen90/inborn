@@ -157,6 +157,19 @@ describe("a question about a long recording", () => {
     const line = { no: 11, startMs: 0, endMs: 0, recordingId: "p", text: "이 결정에 이의가 있으면 2026년 11월 11일까지 서면으로 제출해 주십시오." };
     expect(readAnswer("2026 년 11 월 11 일까지 낼 수 있습니다 [1].", [line]).sources).toEqual([line]);
   });
+  it("finds the lines behind an answer the model wrote without markers", () => {
+    const letter = ["Your deposit, 18 Mill Lane", "I am keeping the deposit of £1,050 for the following:", "Professional cleaning: £720.00", "Replacement blind, bedroom: £330.00", "If you do not agree, please write to me by 30 November 2026."].map((text, i) => ({ no: i + 1, startMs: 0, endMs: 0, recordingId: "p", text }));
+    const behind = (reply: string) => readAnswer(reply, letter).sources.map((l) => l.no);
+    expect(behind("He is keeping the deposit for professional cleaning and replacement blind. The professional cleaning costs £720.00 and the replacement blind costs £330.00.")).toEqual([3, 4]);
+    expect(behind("The document does not say when the deposit was paid.")).toEqual([]);
+    expect(behind("The cleaning cost £900.00.")).toEqual([]);
+  });
+  it("never shows a line that says otherwise behind an answer without markers", () => {
+    const lines = ["Professional cleaning on 3 May: £720.00", "Appointment 14 March at 11:00 is cancelled", "Next appointment 14 March at 9:30"].map((text, i) => ({ no: i + 1, startMs: 0, endMs: 0, recordingId: "p", text }));
+    const behind = (reply: string) => readAnswer(reply, lines).sources.map((l) => l.no);
+    expect(behind("The professional cleaning on 3 May cost £900.")).toEqual([]);
+    expect(behind("The next appointment is on 14 March at 9:30.")).toEqual([3]);
+  });
   it("drops a line number that was cut off", () => {
     const answer = readAnswer("Marta sends the drawings on Friday [1]. The printer needs them. [1", [
       { ...talk[299]!, recordingId: "r" },

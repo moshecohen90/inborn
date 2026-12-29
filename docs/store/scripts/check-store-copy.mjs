@@ -77,12 +77,13 @@ const pictureTexts = (data) => [...strings(data.screenshots ?? [], 'screenshots'
  * A picture is read in a second and quoted alone, so it may not promise what the app does not do or what a store
  * reads as a health or pricing claim: no medical words, no price, no promise that everything is right.
  */
-const PICTURE_NEVER = /\bdoctors?\b|\bphysicians?\b|\bpatients?\b|\bmedical\b|\bclinic(?:al)?\b|\bhospital\b|\bHIPAA\b|\bGDPR\b|\bArzt|\bÄrzt|\bPatient|\bmédec|\bmédic|\bpacient|\bpatient|\bclínic|\bcliniqu|\bhôpital|\bhospita|医師|医者|患者|病院|診療|의사|환자|병원|진료|醫師|醫生|病患|病人|醫院|診所|\bfree\b|\bkostenlos|\bgratuit|\bgrat[iu]s|\bgrátis|無料|무료|免費|[$€¥₩£]\s?\d|\bPremium\b/iu;
+const PICTURE_NEVER = /\bdoctors?\b|\bdoses?\b|\bphysicians?\b|\bpatients?\b|\bmedical\b|\bclinic(?:al)?\b|\bhospital\b|\bHIPAA\b|\bGDPR\b|\bArzt|\bÄrzt|\bPatient|\bmédec|\bmédic|\bpacient|\bpatient|\bclínic|\bcliniqu|\bhôpital|\bhospita|医師|医者|患者|病院|診療|의사|환자|병원|진료|醫師|醫生|病患|病人|醫院|診所|\bfree\b|\bkostenlos|\bgratuit|\bgrat[iu]s|\bgrátis|無料|무료|免費|[$€¥₩£]\s?\d|\bPremium\b/iu;
 
 // Two short rows at one size across the whole set: what fits a phone picture, a full-width character counting as two.
 const HEADLINE_ROWS = 2;
+const FEATURE_ROWS = 3;
 const HEADLINE_ROW_MAX = 22;
-const PICTURES = ['dictation', 'cloud', 'change', 'hear', 'paper', 'folders', 'consent', 'signal'];
+const PICTURES = ['dictation', 'cloud', 'change', 'forms', 'hear', 'paper', 'folders', 'consent'];
 const width = (s) => [...s].reduce((n, c) => n + (/[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/u.test(c) ? 2 : 1), 0);
 
 // Every string in the listing, with its dotted path, so a hit names the field to fix.
@@ -179,10 +180,14 @@ for (const file of readdirSync(STORE_DIR).filter((f) => /^listing\..+\.json$/.te
   for (const [name, card] of [...(data.screenshots || []).map((s, i) => [`screenshots[${i}]`, s]), ['feature_graphic', data.feature_graphic ?? {}]]) {
     const lines = (card.headline || '').split('\n');
     if (!card.headline) errors.push(`${loc}: ${name} has no headline`);
-    if (![card.hand].flat().length || [card.hand].flat().some((h) => !h)) errors.push(`${loc}: ${name} has no handwriting`);
-    if (lines.length > HEADLINE_ROWS) errors.push(`${loc}: ${name}.headline has ${lines.length} rows, at most ${HEADLINE_ROWS}`);
+    const most = name === 'feature_graphic' ? FEATURE_ROWS : HEADLINE_ROWS;
+    if (lines.length > most) errors.push(`${loc}: ${name}.headline has ${lines.length} rows, at most ${most}`);
+    const second = name === 'feature_graphic' ? 'sub' : card.id === 'cloud' ? 'label' : null;
+    if (second && !card[second]) errors.push(`${loc}: ${name} has no ${second}`);
     for (const line of lines) if (width(line) > HEADLINE_ROW_MAX) errors.push(`${loc}: ${name}.headline row "${line}" is ${width(line)} wide, at most ${HEADLINE_ROW_MAX}`);
   }
+  /* What the cover says about access is a promise, so it is the listing's own sentence and no freer version of it. */
+  if (data.feature_graphic?.sub && !get(data, 'google.full_description')?.includes(data.feature_graphic.sub)) errors.push(`${loc}: feature_graphic.sub does not stand in google.full_description`);
   for (const [path, text] of pictureTexts(data)) {
     const hit = text.match(PICTURE_NEVER);
     if (hit) errors.push(`${loc}: ${path} says "${hit[0]}", which no store picture may say`);

@@ -98,6 +98,12 @@ export interface LicenceState {
 
 const FREE: Entitlement = { tier: "free", purchase: null, fromCache: false, graceEndsAt: null };
 
+/** The code of a failure that a connection would cure. */
+export const STORE_UNREACHABLE = "store-unreachable";
+
+/** Ask to Buy and slow payments: the store will answer later, nothing failed. */
+const WAITING = new Set(["deferred-payment", "pending"]);
+
 export class LicenceManager {
   private readonly listeners = new Set<() => void>();
   private key: Uint8Array;
@@ -105,6 +111,7 @@ export class LicenceManager {
   private unsubscribe: Array<() => void> = [];
   private readonly now: () => number;
   private readonly log: (m: string) => void;
+  private started = false;
   private pretend: LicenceTier | null = null;
   private _state: LicenceState = { phase: "idle", entitlement: FREE, storeReachable: null, prices: {}, familyShareable: false, purchase: { kind: "idle" }, restore: { kind: "idle" }, code: { kind: "idle" }, rejected: [] };
 
@@ -144,8 +151,8 @@ export class LicenceManager {
     return () => this.listeners.delete(cb);
   }
 
-  /** Boot: cache first (instant answer offline), then the store. Idempotent. */
-  async start(): Promise<void> {
+  /** What this device remembers: enough to show a page while a slow store is still being asked. */
+  async open(): Promise<void> {
     if (this._state.phase !== "idle") return;
     this.set({ phase: "loading" });
     const sealed = await this.opts.cache.load().catch(() => null);
@@ -157,6 +164,13 @@ export class LicenceManager {
       p.onPurchase((raw) => void this.onPurchase(raw)),
       p.onError((e) => this.onError(e)),
     );
+  }
+
+  /** Boot: cache first (instant answer offline), then the store. Idempotent. */
+  async start(): Promise<void> {
+    if (this.started) return;
+    this.started = true;
+    await this.open();
     await this.refresh();
     this.set({ phase: "ready" });
   }
@@ -192,10 +206,19 @@ export class LicenceManager {
   async buy(productId: ProductId): Promise<void> {
     if (this._state.purchase.kind === "purchasing") return;
     this.set({ purchase: { kind: "purchasing", productId } });
+    /* No price from the store: it was out of reach when it was last asked (Play answers from its cache without a connection). It may be there by now, and may know of a purchase. */
+    if (!this._state.prices[productId]) {
+      const before = this.tier;
+      await this.refresh();
+      if (!this._state.storeReachable) return this.set({ purchase: { kind: "failed", productId, code: STORE_UNREACHABLE } });
+      if (this.tier !== before) return this.set({ purchase: { kind: "idle" } });
+      if (!this._state.prices[productId]) return this.set({ purchase: { kind: "failed", productId, code: STORE_UNREACHABLE } });
+    }
     try {
       await this.opts.provider.purchase(productId);
     } catch (e) {
-      this.set({ purchase: { kind: "failed", productId, code: errorCode(e) } });
+      /* The store may say it here, through onError, or both; backing out is no failure either way. */
+      this.onError({ code: errorCode(e), message: String(e), productId });
     }
   }
 
@@ -203,10 +226,11 @@ export class LicenceManager {
     if (this._state.restore.kind === "running") return;
     this.set({ restore: { kind: "running" } });
     try {
+      await this.opts.provider.connect();
       await this.opts.provider.restore();
       await this.refresh();
       const found = this._state.storeReachable ? (this.cache?.purchases.filter((x) => x.store === this.store).length ?? 0) : 0;
-      this.set({ restore: this._state.storeReachable ? { kind: "done", found } : { kind: "failed", code: "store-unreachable" } });
+      this.set({ restore: this._state.storeReachable ? { kind: "done", found } : { kind: "failed", code: STORE_UNREACHABLE } });
     } catch (e) {
       this.set({ restore: { kind: "failed", code: errorCode(e) } });
     }
@@ -260,7 +284,7 @@ export class LicenceManager {
   async wipe(): Promise<void> {
     this.cache = null;
     await this.opts.cache.clear().catch(() => undefined);
-    this.set({ entitlement: FREE, purchase: { kind: "idle" }, restore: { kind: "idle" }, code: { kind: "idle" }, rejected: [] });
+    this.set({ entitlement: FREE, storeReachable: null, prices: {}, purchase: { kind: "idle" }, restore: { kind: "idle" }, code: { kind: "idle" }, rejected: [] });
   }
 
   acknowledgePurchaseUi(): void {
@@ -291,7 +315,7 @@ export class LicenceManager {
     const current = this._state.purchase;
     const productId = (e.productId as ProductId | undefined) ?? (current.kind === "purchasing" || current.kind === "pending" ? current.productId : undefined);
     if (!productId) return;
-    this.set({ purchase: e.code === "user-cancelled" ? { kind: "idle" } : { kind: "failed", productId, code: e.code } });
+    this.set({ purchase: e.code === "user-cancelled" ? { kind: "idle" } : WAITING.has(e.code) ? { kind: "pending", productId } : { kind: "failed", productId, code: e.code } });
   }
 
   /** Verifies each proof, finishes/acknowledges what verified, records what was refused. */
@@ -327,7 +351,8 @@ export class LicenceManager {
       const prices: Partial<Record<ProductId, Price>> = {};
       let familyShareable = false;
       for (const sp of products) {
-        if (!PRODUCT_IDS.includes(sp.id as ProductId)) continue;
+        /* Play lists a product it cannot sell here too, with an empty price. */
+        if (!PRODUCT_IDS.includes(sp.id as ProductId) || !sp.displayPrice) continue;
         prices[sp.id as ProductId] = { productId: sp.id as ProductId, display: sp.displayPrice, currency: sp.currency, amount: sp.price ?? fallbackPrice(sp.id as ProductId).amount, fromStore: true };
         if (sp.id === "inborn.pro" && sp.familyShareable) familyShareable = true;
       }

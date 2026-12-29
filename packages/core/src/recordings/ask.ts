@@ -4,6 +4,7 @@ import { Bm25Index } from "../rag/bm25";
 import { evidenceTerms, mainScript, sourceShare } from "../rag/citations";
 import { words } from "../rag/text";
 import { estimateTokens } from "../rag/tokens";
+import { numbersOf } from "./facts";
 import { CJK, closeUp } from "./transcript";
 import type { NoteItem, TranscriptLine } from "./types";
 
@@ -142,6 +143,8 @@ export interface Answer {
 /** "[3]", and the "[3, 4]" models write when two lines say it together. */
 const MARKER = /\s*\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
 
+const MARKED = /\[\d/;
+
 const numbersIn = (marker: string): number[] => marker.split(",").map(Number);
 const citedIn = (reply: string, refs: readonly AskedLine[]): AskedLine[] =>
   [...reply.matchAll(MARKER)].flatMap((m) => numbersIn(m[1]!).map((n) => refs[n - 1])).filter((l): l is AskedLine => l !== undefined);
@@ -174,7 +177,12 @@ export function readAnswer(reply: string, refs: readonly AskedLine[]): Answer {
   const printed = closeUp(text, detectLanguage(text));
   const said = [...evidenceTerms(printed)];
   const shares = (l: AskedLine) => sourceShare([...evidenceTerms(l.text)], [printed]) > 0 || sourceShare(said, [l.text]) > 0;
-  const sources = cited.flatMap((l) => {
+  /* The model leaves its markers out now and then: a line whose figures and most of whose words the answer repeats is still the one behind it. One figure that differs may be the very thing the answer got wrong. */
+  const repeated = (l: AskedLine) => {
+    const [line, figures] = [numbersOf(l.text), numbersOf(printed)];
+    return line.length > 0 && line.every((n) => figures.includes(n)) && sourceShare([...evidenceTerms(l.text)], [printed]) >= 0.5;
+  };
+  const sources = (MARKED.test(reply) ? cited : refs.filter(repeated)).flatMap((l) => {
     if (mainScript(l.text) !== mainScript(text) || shares(l)) return [l];
     /* "Not today." answers the line before it: a short reply is shown with the line that gives it its meaning. */
     const at = refs.indexOf(l);

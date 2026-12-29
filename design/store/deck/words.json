@@ -5,7 +5,34 @@
     "answer": "He is keeping the deposit for professional",
     "quote": "Replacement blind, bedroom: £330.00",
     "paper": "I have looked over the flat",
-    "top": "Check-out inventory"
+    "top": "Check-out inventory",
+    "client": "Helen Carter",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        5.45,
+        7.75
+      ],
+      "change": 5,
+      "window": [
+        18.13,
+        21.6
+      ],
+      "words": [
+        [
+          18.43,
+          "1100,"
+        ],
+        [
+          19.27,
+          "no, sorry,"
+        ],
+        [
+          20.45,
+          "1050 pounds"
+        ]
+      ]
+    }
   },
   "ja": {
     "kept": "17万円",
@@ -14,7 +41,34 @@
     "quote": "洋室のクロス交換：66,000円",
     "paper": "退去後に部屋を確認しました",
     "top": "退去時の確認書",
-    "nothing": "インターネットへの送"
+    "nothing": "インターネットへの送",
+    "client": "佐藤美咲",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        6.2,
+        7.62
+      ],
+      "change": 7,
+      "window": [
+        27.45,
+        30.55
+      ],
+      "words": [
+        [
+          27.74,
+          "15万円、"
+        ],
+        [
+          28.7,
+          "失礼しました、"
+        ],
+        [
+          29.4,
+          "17万円です"
+        ]
+      ]
+    }
   },
   "de": {
     "kept": "2.800 Euro",
@@ -23,7 +77,34 @@
     "quote": "Ihnen stehen noch 9 Tage Resturlaub zu.",
     "paper": "Sehr geehrte Frau Krüger",
     "top": "Zwischenzeugnis 2024",
-    "start": "Frau Krüger arbeitet dort seit April"
+    "start": "Frau Krüger arbeitet dort seit April",
+    "client": "Sabine Krüger",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        2.0,
+        7.0
+      ],
+      "change": 6,
+      "window": [
+        21.6,
+        26.2
+      ],
+      "words": [
+        [
+          21.8,
+          "2.700,"
+        ],
+        [
+          23.12,
+          "nein,\nEntschuldigung,"
+        ],
+        [
+          24.8,
+          "2.800 Euro"
+        ]
+      ]
+    }
   },
   "fr": {
     "kept": "680 euros",
@@ -31,7 +112,34 @@
     "answer": "Il retient 410 €",
     "quote": "Peinture de la chambre : 270 €",
     "paper": "Après votre départ",
-    "top": "Quittance de loyer, août"
+    "top": "Quittance de loyer, août",
+    "client": "Claire Lambert",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        5.26,
+        8.45
+      ],
+      "change": 6,
+      "window": [
+        22.7,
+        25.45
+      ],
+      "words": [
+        [
+          23.0,
+          "700,"
+        ],
+        [
+          23.62,
+          "pardon,"
+        ],
+        [
+          24.28,
+          "680 euros"
+        ]
+      ]
+    }
   },
   "es": {
     "kept": "el 5 de noviembre",
@@ -39,23 +147,111 @@
     "answer": "Le ofrecen un finiquito",
     "quote": "La propuesta es válida hasta el 20 de noviembre de 2026.",
     "paper": "Estimada señora Morales",
-    "top": "Contrato de trabajo, marzo de 2019"
+    "top": "Contrato de trabajo, marzo de 2019",
+    "client": "Patricia Morales",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        5.6,
+        7.65
+      ],
+      "change": 5,
+      "window": [
+        19.95,
+        23.5
+      ],
+      "words": [
+        [
+          20.24,
+          "el 3,"
+        ],
+        [
+          20.86,
+          "no, perdón,"
+        ],
+        [
+          22.14,
+          "el 5 de noviembre"
+        ]
+      ]
+    }
   },
   "pt-BR": {
     "kept": "no dia 14 de",
     "said": "dispensada sem justa causa no dia 12, desculpa, no dia 14 de outubro, sem aviso prévio.",
-    "answer": "O valor total é de",
-    "quote": "6.940,00, em 4 parcelas de R$ 1.735,00.",
+    "answer": [
+      "e em 4 parcelas, conforme mencionado no documento",
+      "O valor total é de R$ 6.940,00 e em 4 parcelas"
+    ],
+    "quote": "Propomos pagar as verbas rescisórias no valor total de R$ 6.940,00, em 4 parcelas de R$ 1.735,00.",
     "paper": "Prezada senhora Oliveira",
-    "top": "Carteira de trabalho"
+    "top": "Carteira de trabalho",
+    "client": "Márcia Oliveira",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        5.0,
+        7.06
+      ],
+      "change": 5,
+      "window": [
+        19.62,
+        22.95
+      ],
+      "words": [
+        [
+          19.92,
+          "no dia 12,"
+        ],
+        [
+          20.82,
+          "desculpa,"
+        ],
+        [
+          21.52,
+          "no dia 14 de outubro"
+        ]
+      ]
+    },
+    "title": "Atendimento da Sra. Márcia Oliveira"
   },
   "ko": {
     "kept": "5천만 원",
     "said": "보증금은 3천만 원, 아니 5천만 원이고 월세는 60만 원입니다.",
-    "answer": ["2027년 1월 15일 3천만 원과", "2027년 1월 15일과 2027년"],
+    "answer": [
+      "3천만 원과 2027년 2월 28일 2천만 원입니다",
+      "2027년 1월 15일과 2027년"
+    ],
     "quote": "2027년 2월 28일: 2천만 원",
     "paper": "보증금 반환이 늦어져 죄송합니다",
-    "top": "임대차 계약서"
+    "top": "임대차 계약서",
+    "client": "한지영",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        2.55,
+        6.9
+      ],
+      "change": 6,
+      "window": [
+        23.5,
+        27.2
+      ],
+      "words": [
+        [
+          23.82,
+          "3천만 원,"
+        ],
+        [
+          25.27,
+          "아니"
+        ],
+        [
+          26.05,
+          "5천만 원"
+        ]
+      ]
+    }
   },
   "zh-Hant": {
     "kept": "三萬六千元",
@@ -63,6 +259,33 @@
     "answer": "客廳粉刷費用為",
     "quote": "臥室粉刷：14,000元",
     "paper": "您搬離後，我檢查了房屋",
-    "top": "點交清單"
+    "top": "點交清單",
+    "client": "黃淑芬",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        3.2,
+        4.75
+      ],
+      "change": 7,
+      "window": [
+        25.1,
+        29.2
+      ],
+      "words": [
+        [
+          25.38,
+          "三萬四千元，"
+        ],
+        [
+          27.04,
+          "抱歉，"
+        ],
+        [
+          28.1,
+          "三萬六千元"
+        ]
+      ]
+    }
   }
 }

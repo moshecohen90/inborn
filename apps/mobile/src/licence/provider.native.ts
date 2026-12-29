@@ -1,12 +1,16 @@
 import { Platform } from "react-native";
 import * as iap from "expo-iap";
-import type { ProductId, PurchaseFailure, PurchaseProvider, RawPurchase, StoreProduct } from "@inborn/core";
+import { STORE_UNREACHABLE, type ProductId, type PurchaseFailure, type PurchaseProvider, type RawPurchase, type StoreProduct } from "@inborn/core";
 import { DEV_STORE_OFFLINE, devBuild } from "./devFlags";
 
 /**
  * StoreKit 2 (iOS) and Play Billing (Android) through expo-iap. iOS hands over the signed transaction (JWS), Android
  * the purchase JSON + RSA signature; both are verified in @inborn/core before anything unlocks (spec §12.4).
  */
+
+/** What a connection cures. Everything else is a failure of the purchase itself and keeps its own code. */
+const NO_CONNECTION = new Set<string>(["network-error", "service-error", "service-disconnected", "service-timeout", "connection-closed", "init-connection"]);
+const codeOf = (code: unknown): string => (typeof code !== "string" ? "unknown" : NO_CONNECTION.has(code) ? STORE_UNREACHABLE : code);
 
 const looksLikeJws = (s: string | null | undefined): s is string => typeof s === "string" && s.split(".").length === 3;
 
@@ -25,44 +29,46 @@ function toRaw(p: iap.Purchase): RawPurchase | null {
 export function createStoreProvider(): PurchaseProvider {
   const purchaseCbs = new Set<(p: RawPurchase) => void>();
   const errorCbs = new Set<(e: PurchaseFailure) => void>();
-  let connected = false;
+  let connection: Promise<void> | null = null;
   let subs: Array<{ remove: () => void }> = [];
   const offline = devBuild() && DEV_STORE_OFFLINE;
   const gate = () => {
     if (offline) throw Object.assign(new Error("store offline (EXPO_PUBLIC_STORE_OFFLINE)"), { code: "network-error" });
   };
 
+  const connect = async () => {
+    const ok = await iap.initConnection();
+    if (!ok) throw Object.assign(new Error("store connection refused"), { code: "iap-not-available" });
+    subs = [
+      iap.purchaseUpdatedListener((p) => {
+        const raw = toRaw(p);
+        if (raw) for (const cb of purchaseCbs) cb(raw);
+      }),
+      iap.purchaseErrorListener((e) => {
+        const productId = e.productId ?? e.productIds?.[0];
+        for (const cb of errorCbs) cb({ code: codeOf(e.code), message: e.message, ...(productId ? { productId } : {}) });
+      }),
+    ];
+  };
+
   return {
     store: Platform.OS === "ios" ? "app-store" : "play",
 
+    /* One connection for callers that ask at the same time: a second one would listen twice. */
     async connect() {
       gate();
-      if (connected) return;
-      const ok = await iap.initConnection();
-      if (!ok) throw Object.assign(new Error("store connection refused"), { code: "iap-not-available" });
-      connected = true;
-      subs = [
-        iap.purchaseUpdatedListener((p) => {
-          const raw = toRaw(p);
-          if (raw) for (const cb of purchaseCbs) cb(raw);
-        }),
-        iap.purchaseErrorListener((e) => {
-          /* Ask to Buy / deferred: not an error for the user, a waiting state (§10.7 #52). */
-          if (e.code === "deferred-payment" || e.code === "pending") {
-            const productId = e.productId ?? e.productIds?.[0];
-            if (productId) for (const cb of purchaseCbs) cb({ productId, transactionId: "", state: "pending", proof: null, acknowledged: false });
-            return;
-          }
-          for (const cb of errorCbs) cb({ code: e.code ?? "unknown", message: e.message, ...(e.productId ? { productId: e.productId } : {}) });
-        }),
-      ];
+      connection ??= connect().catch((e: unknown) => {
+        connection = null;
+        throw e;
+      });
+      await connection;
     },
 
     async disconnect() {
       for (const s of subs) s.remove();
       subs = [];
-      if (connected) await iap.endConnection().catch(() => undefined);
-      connected = false;
+      if (connection) await iap.endConnection().catch(() => undefined);
+      connection = null;
     },
 
     async products(ids: readonly ProductId[]): Promise<StoreProduct[]> {
@@ -89,7 +95,12 @@ export function createStoreProvider(): PurchaseProvider {
 
     async purchase(productId: ProductId) {
       gate();
-      await iap.requestPurchase({ type: "in-app", request: { apple: { sku: productId, andDangerouslyFinishTransactionAutomatically: false }, google: { skus: [productId] } } });
+      try {
+        await iap.requestPurchase({ type: "in-app", request: { apple: { sku: productId, andDangerouslyFinishTransactionAutomatically: false }, google: { skus: [productId] } } });
+      } catch (e) {
+        const { code, message } = e as { code?: unknown; message?: string };
+        throw Object.assign(new Error(message), { code: codeOf(code) });
+      }
     },
 
     async restore() {

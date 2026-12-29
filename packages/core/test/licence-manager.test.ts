@@ -9,6 +9,8 @@ import { NOW, chain, makeJws, transactionPayload } from "./licence-fixtures";
 const DAY = 86_400_000;
 const SECRET = "ef".repeat(32);
 
+const ON_SALE: StoreProduct[] = Object.values(PRODUCTS).map((id) => ({ id, displayPrice: "$19.99", currency: "USD", price: 19.99 }));
+
 class FakeProvider implements PurchaseProvider {
   reachable = true;
   owned: RawPurchase[] = [];
@@ -20,7 +22,7 @@ class FakeProvider implements PurchaseProvider {
   private errorCbs = new Set<(e: PurchaseFailure) => void>();
   constructor(readonly store: Store | null = "app-store") {}
   async connect() {
-    if (!this.reachable) throw new Error("no store");
+    if (!this.reachable) throw Object.assign(new Error("no store"), { code: "network" });
   }
   async disconnect() {}
   async products() {
@@ -166,6 +168,7 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
 
   it("purchase flow: purchasing → done on a verified event; the store handle is finished; a refused proof fails", async () => {
     const provider = new FakeProvider();
+    provider.listed = ON_SALE;
     const { manager } = build(provider);
     await manager.start();
     expect(manager.tier).toBe("free");
@@ -174,6 +177,7 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     expect(manager.state.purchase).toEqual({ kind: "purchasing", productId: PRODUCTS.pro });
     await manager.buy(PRODUCTS.work);
     expect(provider.purchaseCalls).toHaveLength(1);
+    provider.owned = [raw()];
     provider.emit(raw());
     await flush();
     expect(manager.state.purchase).toEqual({ kind: "done", productId: PRODUCTS.pro });
@@ -193,6 +197,7 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
 
   it("pending (Ask to Buy), cancellation and store errors map to the paywall states", async () => {
     const provider = new FakeProvider();
+    provider.listed = ON_SALE;
     const { manager } = build(provider);
     await manager.start();
     await manager.buy(PRODUCTS.pro);
@@ -210,6 +215,54 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     provider.owned = [raw()];
     await manager.refresh();
     expect(manager.tier).toBe("pro");
+  });
+
+  it("backing out at the store is no failure, however the store says it", async () => {
+    const provider = new FakeProvider();
+    provider.listed = ON_SALE;
+    const { manager } = build(provider);
+    await manager.start();
+    provider.purchase = async () => {
+      provider.fail({ code: "user-cancelled", message: "cancelled", productId: PRODUCTS.pro });
+      throw Object.assign(new Error("cancelled"), { code: "user-cancelled" });
+    };
+    await manager.buy(PRODUCTS.pro);
+    expect(manager.state.purchase).toEqual({ kind: "idle" });
+    provider.purchase = async () => {
+      throw Object.assign(new Error("declined"), { code: "purchase-error" });
+    };
+    await manager.buy(PRODUCTS.pro);
+    expect(manager.state.purchase).toEqual({ kind: "failed", productId: PRODUCTS.pro, code: "purchase-error" });
+  });
+
+  it("hands over a page to show before a slow store has answered, and takes the answer when it comes", async () => {
+    const provider = new FakeProvider();
+    let answer = () => {};
+    const slow = new Promise<void>((r) => (answer = r));
+    provider.connect = () => slow;
+    provider.owned = [raw()];
+    const { manager } = build(provider);
+    await manager.open();
+    const started = manager.start();
+    expect(manager.offers().map((o) => o.productId)).toEqual([PRODUCTS.pro]);
+    expect(manager.state).toMatchObject({ phase: "loading", storeReachable: null });
+    answer();
+    await started;
+    expect(manager.state.phase).toBe("ready");
+    expect(manager.tier).toBe("pro");
+  });
+
+  it("a payment somebody else approves later is waiting, however the store says it", async () => {
+    const provider = new FakeProvider();
+    provider.listed = ON_SALE;
+    const { manager } = build(provider);
+    await manager.start();
+    provider.purchase = async () => {
+      provider.fail({ code: "deferred-payment", message: "ask to buy", productId: PRODUCTS.pro });
+      throw Object.assign(new Error("ask to buy"), { code: "deferred-payment" });
+    };
+    await manager.buy(PRODUCTS.pro);
+    expect(manager.state.purchase).toEqual({ kind: "pending", productId: PRODUCTS.pro });
   });
 
   it("restore re-reads the store; offline it reports failure and keeps the cached tier", async () => {
@@ -247,6 +300,8 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     await manager.wipe();
     expect(cache.bytes).toBeNull();
     expect(manager.tier).toBe("free");
+    /* Nobody is sold what they own while the store has not been asked again. */
+    expect(manager.state).toMatchObject({ storeReachable: null, prices: {} });
     await manager.restore();
     expect(manager.tier).toBe("pro");
     expect(cache.bytes).not.toBeNull();
@@ -334,6 +389,53 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     provider.listed.push({ id: "inborn.pro.launch", displayPrice: "$14.99", currency: "USD", price: 14.99 });
     const withLaunch = build(provider, new MemoryCache(), () => NOW, NOW - DAY);
     await withLaunch.manager.start();
-    expect(withLaunch.manager.offers()[0]).toEqual({ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch" });
+    expect(withLaunch.manager.offers()[0]).toEqual({ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch", endsAt: NOW + 29 * DAY });
+  });
+
+  it("a product the store lists without a price is not on sale: the next one is offered, or the list price is shown", async () => {
+    const unsold = (id: string) => ({ id, displayPrice: "", currency: "", price: null });
+    const provider = new FakeProvider("play");
+    provider.listed = [unsold("inborn.pro.launch"), { id: "inborn.pro", displayPrice: "19,99 €", currency: "EUR", price: 19.99 }];
+    const { manager } = build(provider, new MemoryCache(), () => NOW, NOW - DAY);
+    await manager.start();
+    expect(manager.offers()[0]?.productId).toBe(PRODUCTS.pro);
+    expect(manager.priceOf(PRODUCTS.pro)).toMatchObject({ display: "19,99 €", fromStore: true });
+
+    provider.listed = [unsold("inborn.pro.launch"), unsold("inborn.pro")];
+    const none = build(provider, new MemoryCache(), () => NOW, NOW - DAY);
+    await none.manager.start();
+    expect(none.manager.offers()[0]?.productId).toBe(PRODUCTS.proLaunch);
+    expect(none.manager.priceOf(PRODUCTS.proLaunch)).toMatchObject({ display: "$14.99", fromStore: false });
+    await none.manager.buy(PRODUCTS.proLaunch);
+    expect(none.manager.state.purchase).toEqual({ kind: "failed", productId: PRODUCTS.proLaunch, code: "store-unreachable" });
+    expect(provider.purchaseCalls).toEqual([]);
+  });
+
+  it("Buy asks the store again when it had no price: out of reach says so, back in reach goes on", async () => {
+    const provider = new FakeProvider("play");
+    provider.reachable = false;
+    const { manager } = build(provider);
+    await manager.start();
+    await manager.buy(PRODUCTS.pro);
+    expect(manager.state.purchase).toEqual({ kind: "failed", productId: PRODUCTS.pro, code: "store-unreachable" });
+    expect(provider.purchaseCalls).toEqual([]);
+    provider.reachable = true;
+    provider.listed = [{ id: "inborn.pro", displayPrice: "19,99 €", currency: "EUR", price: 19.99 }];
+    await manager.buy(PRODUCTS.pro);
+    expect(provider.purchaseCalls).toEqual([PRODUCTS.pro]);
+    expect(manager.priceOf(PRODUCTS.pro)).toMatchObject({ display: "19,99 €", fromStore: true });
+  });
+
+  it("Buy never charges for what the store, asked again, already knows as bought", async () => {
+    const provider = new FakeProvider();
+    provider.reachable = false;
+    const { manager } = build(provider);
+    await manager.start();
+    provider.reachable = true;
+    provider.owned = [raw()];
+    await manager.buy(PRODUCTS.pro);
+    expect(manager.tier).toBe("pro");
+    expect(provider.purchaseCalls).toEqual([]);
+    expect(manager.state.purchase).toEqual({ kind: "idle" });
   });
 });

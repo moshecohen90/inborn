@@ -4,7 +4,7 @@ import { radius, type Theme } from "@inborn/ui";
 import { fallbackPrice, offersFor } from "@inborn/core";
 import { StoreBadges } from "../../web/StoreBadges";
 import { useType } from "../../services/type";
-import { ValueLines } from "./ValueLines";
+import { PlanTable } from "./PlanTable";
 
 /**
  * What a browser reader gets instead of a Buy button: what the app adds, its US list price and the way to the app that
@@ -20,7 +20,7 @@ export function WebStoreBlock({ theme }: { theme: Theme }) {
         {t("paywall.web.title")}
       </Text>
       <Text style={[type.body, { color: theme.text2 }]}>{t("paywall.web.sub")}</Text>
-      <ValueLines place="phone" theme={theme} />
+      <PlanTable place="phone" />
       <View style={styles.prices}>
         {offers.map((offer) => (
           <View key={offer.productId} testID={`web-price-${offer.tier}`} style={[styles.card, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>

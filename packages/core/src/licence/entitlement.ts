@@ -54,13 +54,15 @@ export interface Offer {
   tier: "pro";
   /** "launch" for `inborn.pro.launch`, which the paywall labels. */
   variant: "regular" | "launch";
+  /** Launch only: when it ends. An offer with a set end has to say so wherever it is shown (BGH I ZR 81/09). */
+  endsAt?: number;
 }
 
 /** Which products the paywall shows: Free sees Premium (launch price inside the window); an owner sees nothing to buy. */
 export function offersFor(tier: LicenceTier, now: number, launchAt: number | null | undefined, available: ReadonlySet<ProductId> | null = null): Offer[] {
   const has = (id: ProductId) => available === null || available.has(id);
   if (tier === "pro") return [];
-  return launchPriceActive(now, launchAt) && has(PRODUCTS.proLaunch) ? [{ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch" }] : [{ productId: PRODUCTS.pro, tier: "pro", variant: "regular" }];
+  return typeof launchAt === "number" && launchPriceActive(now, launchAt) && has(PRODUCTS.proLaunch) ? [{ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch", endsAt: launchAt + LAUNCH_WINDOW_DAYS * DAY_MS }] : [{ productId: PRODUCTS.pro, tier: "pro", variant: "regular" }];
 }
 
 export interface Price {

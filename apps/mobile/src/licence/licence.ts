@@ -7,7 +7,7 @@ import { verifyProof } from "./verify";
 let instance: LicenceManager | null = null;
 let starting: Promise<LicenceManager> | null = null;
 
-/** The one licence manager of the process; `start()` runs once, later callers get the same object. */
+/** The one licence manager of the process, handed out as soon as it knows what this device remembers; the store's answer follows through `subscribe`. */
 export function getLicence(): Promise<LicenceManager> {
   if (instance) return Promise.resolve(instance);
   if (!starting) {
@@ -23,9 +23,10 @@ export function getLicence(): Promise<LicenceManager> {
         cache = { load: async () => null, save: async () => undefined, clear: async () => undefined };
       }
       const manager = new LicenceManager({ provider: createStoreProvider(), cache, storageSecretHex: secret, randomNonce, verify: verifyProof, launchAt: LAUNCH_AT, log: (m) => console.info(`[licence] ${m}`) });
-      await manager.start();
       if (DEV_TIER) manager.pretendTier(DEV_TIER);
+      await manager.open();
       instance = manager;
+      void manager.start();
       return manager;
     })();
   }
@@ -52,9 +53,10 @@ export async function wipeLicence(): Promise<void> {
 /* The wipe deleted the database key the cache key is derived from; the boot after it creates the new one. */
 let rekeyPending = false;
 
-/** After the boot that follows Delete everything: the cache is sealed under the new database key, not the deleted one. */
+/** After the boot that follows Delete everything: the cache is sealed under the new database key, and the store says again what was bought. */
 export async function rekeyLicence(): Promise<void> {
   if (!instance || !rekeyPending) return;
   rekeyPending = false;
   instance.rekey(await storageSecretHex());
+  await instance.refresh();
 }

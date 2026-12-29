@@ -1,213 +1,242 @@
-// The eight cards. Each one: a headline, one thing drawn by hand that says it at a glance, and the piece of the real screen it is about.
+// The eight pictures and the feature graphic. Each one: a headline, where a passage came from, and the page where it stands.
+const v = copy.words.voice;
+const spoken = (n) => voice.lines[n - 1];
+/* Japanese and Chinese put no space between sentences. */
+const gap = locale === "ja" || locale === "zh-Hant" ? "" : " ";
+/** Where the two lines of a headline end; the larger signs of one language push what stands below it down. */
+const HEAD = 70 + 2 * type.lead * type.size;
+/** The title of the dictation on its page; the first word alone may be the name of a form as well. */
+const TITLE = [copy.words.title ?? voice.title, voice.title.slice(0, 12)];
 const CARDS = {
-  /* 1. The voice goes in as a line and lands as writing. */
   dictation() {
-    const c = card("green");
-    const t = c.title();
-    const s = c.screen("dictation", { from: above("dictation", copy.words.form, 48), to: tablet ? 2290 : 2150, y: H * 0.545, corners: "top", ...COLUMN });
-    const y = t.b + 44;
-    const h = s.y - y - 56;
-    const m = mic(c, W * 0.54, y, h, 8);
-    const r = ring(s.at(word("dictation", copy.words.form)), { pad: [36, 28], seed: 4, from: -0.75, turns: 1.12 });
-    const [fx, fy] = m.foot;
-    const R = h * 0.17;
-    const [lx, ly] = [W * 0.36, fy - R * 0.72];
-    c.ink(curve([[fx, fy], [fx - 70, fy + 16], [lx + R * 0.95, ly + R * 0.98], ...arc(lx, ly, R * 1.15, R, Math.PI * 0.56, Math.PI * 2.2, 11), [lx + R * 0.5, ly + R * 1.12], [r[0][0] + 92, r[0][1] - 64], ...r.filter((_, i) => i % 6 === 0)]), 13, { seed: 8, ends: [1, 0.35], lead: 0.01 });
-    c.hand(copy.hand[0], { x: M + 24, y: y + 14, w: W * 0.42, h: h * 0.44, max: 210, turn: -5 });
+    const c = card("navy");
+    c.title();
+    const [at, half] = wide ? [492, 92] : [508, 98];
+    const cy = Math.max(at, HEAD + 54 + half);
+    const sheet = cy + (wide ? 284 : 298);
+    const [a, b] = v.noteAt;
+    const { x } = c.trace(0, 52, { cy, half, lit: [a, b] });
+    c.text(`${spoken(v.note - 1)}<br><b>${spoken(v.note)}</b>${gap}${spoken(v.note + 1)}`, M, cy + half + 32, 42, { lead: 1.38, w: SW, cls: "fade" });
+    const line = rows("dictation", spoken(v.note), { from: wide ? 860 : 1000 });
+    const first = seen("dictation", TITLE);
+    const view = { ...COLUMN, from: first[0][1] - 40, y: sheet };
+    const p = c.leaf("dictation", { ...view, y: settle("dictation", view) });
+    const [l0, l1] = span(line).map(p.y);
+    p.veil([[l0, l1]], 0.24);
+    c.tie(x(a) - 5, cy - half, cy + half + 20, [l0, l1]);
   },
-
-  /* 2. The only thing in the cloud is the word "nothing". */
   cloud() {
-    const c = card("night");
-    const t = c.title();
-    const s = c.screen("proof", { from: above("proof", copy.words.nothing, 74), to: tablet ? 1500 : 1300, y: H * 0.6, corners: "top", ...COLUMN });
-    const y = t.b + 60;
-    const h = s.y - y - 130;
-    cloud(c, M, y, W - 2 * M, h);
-    c.hand(copy.hand[0], { x: W * 0.17, y: y + h * 0.4, w: W * 0.66, h: h * 0.46, max: 290, turn: -4, align: "center" });
-    const l = s.at(find("proof", copy.words.nothing).b);
-    c.ink(ring(l, { pad: tablet ? [28, 17] : [34, 26], seed: 6 }), 11, { seed: 3 });
-    c.arrow([[W * 0.6, y + h + 30], [W * 0.63, y + h + 96], [l.r + 86, l.cy - 40], [l.r + 52, l.cy - 4]], 12, { seed: 2, size: 42 });
+    const c = card("green");
+    c.title();
+    const [cy, sheet] = [540, 763];
+    const [nothing] = seen("proof", [copy.words.nothing.replace(/[:：].*/, ""), copy.words.nothing.slice(0, 9)]);
+    const [since] = shots.proof.lines.filter((l) => l.b[1] > nothing[1] + nothing[3] && /\d/.test(l.t));
+    const days = Number(since.t.match(/\d+/g).at(-1));
+    const [up, down] = wide ? [45, 32] : [57, 46];
+    /* The button further down is taller than its words: the edge of the card falls above or below it. */
+    for (const l of shots.proof.lines) if (l.b[1] > since.b[1] + 100 && l.b[0] > shots.proof.w * 0.2 && l.b[2] > 100) l.b = [l.b[0], l.b[1] - 56, l.b[2], l.b[3] + 112];
+    const view = { ...COLUMN, from: nothing[1] - up - 37, y: sheet };
+    const p = c.leaf("proof", { ...view, y: settle("proof", view) });
+    const band = [nothing[1] - up, since.b[1] + since.b[3] + down].map(p.y);
+    p.veil([band]);
+    c.path(Array.from({ length: days + 1 }, (_, i) => `M${M + 1 + (i * (SW - 46)) / days} ${cy + 18}v16`).join(""), 2, "--ink", 0.5);
+    c.text(copy.label, M - 2, cy + 62, 56, { color: "--ink" });
+    c.tie(W, cy, cy, band);
   },
-
-  /* 3. What was said wrong is struck out, what was meant is kept, and it says so. */
   change() {
-    const c = card("pad");
-    const t = c.title();
-    const [wrong, turn, right, note] = copy.hand;
-    const s = c.screen("fixed", { from: above("fixed", copy.words.start ?? copy.words.kept, 44), to: tablet ? 2290 : 2150, y: H * 0.69, corners: "top", ...COLUMN });
-    const y = t.b + 60;
-    const h = s.y - y - 110;
-    const ink = "var(--ink)";
-    const a = c.hand(wrong, { x: M + 30, y, w: W * 0.6, h: h * 0.33, max: 380, turn: -4, color: ink });
-    c.ink(curve([[a.x - 30, a.cy + 40], [a.cx, a.cy + 6], [a.r + 40, a.cy - 40]]), 18, { seed: 3 });
-    c.ink(curve([[a.x - 8, a.cy + 84], [a.cx + 20, a.cy + 44], [a.r + 28, a.cy + 6]]), 15, { seed: 7 });
-    const tx = Math.min(a.r + 60, W * 0.5);
-    c.hand(turn, { x: tx, y: a.b - 6, w: W - M - tx, h: h * (turn.includes("\n") ? 0.22 : 0.12), max: 116, turn: -4, color: ink });
-    const b = c.hand(right, { x: W * 0.14, y: y + h * 0.56, w: W * 0.66, h: h * 0.36, max: 420, turn: -4, color: ink });
-    c.ink(ring(b, { pad: [70, 56], seed: 5 }), 16, { seed: 5 });
-    const w = s.at(word("fixed", copy.words.kept));
-    const tip = Math.min(w.y - 14, s.y + 28); // the number may stand on the second line, and the first is there to be read
-    c.arrow([[b.r + 66, b.cy + 40], [b.r + 116, b.b + 70], [w.cx + 60, tip - 60], [w.cx - 4, tip]], 12, { seed: 4, size: 42 });
-    const k = s.at(find("fixed", copy.words.check).b);
-    c.hand(note, { x: k.r + 50, y: k.y - (tablet ? 4 : 20), w: W - M - k.r - 80, h: k.h + (tablet ? 16 : 40), max: 60, min: tablet ? 30 : 36, turn: -1.5, mid: true });
+    const c = card("oxblood");
+    c.title();
+    const [at, half] = wide ? [560, 142] : [584, 158];
+    const cy = Math.max(at, HEAD + 56 + half);
+    const [t0, t1] = v.window;
+    const last = v.words.at(-1);
+    const from = last[0] - 0.06;
+    const { x } = c.trace(t0, t1, { cy, half, lit: [from, t1] });
+    /* The words stand under their own sound, in one size; one longer than its sound begins earlier, so that the line stays clear of it. */
+    const words = v.words.map(([t, w], i) => [t, i === v.words.length - 1 ? `<b>${w}</b>` : w]);
+    let size = 66;
+    let said = [];
+    for (; size > 40; size -= 2) {
+      said.forEach((e) => e.remove());
+      let next = W - 24;
+      said = words.map(([t, w]) => [t, c.text(w, 0, cy + half + 24, size, { lead: 1.12 })]).reverse().map(([t, e], i) => {
+        const w = e.getBoundingClientRect().width;
+        const left = i ? Math.min(x(t) + 6, next - w) : x(t) + 6;
+        const over = i ? 0 : left + w - next;
+        e.style.left = `${left}px`;
+        next = (i ? left : x(from) - 5) - size * 0.4;
+        e.fits = left >= M - 4 && over <= 0;
+        return e;
+      });
+      if (said.every((e) => e.fits)) break;
+    }
+    const low = Math.max(...said.map((e) => e.getBoundingClientRect().bottom));
+    const sheet = low + (wide ? 92 : 118);
+    const sentence = seen("fixed", [copy.words.kept]);
+    const asSaid = seen("fixed", [spoken(v.change), copy.words.said], { from: sentence[0][1] + 60 });
+    const opening = seen("fixed", [spoken(v.change).slice(0, locale === "ja" || locale === "zh-Hant" || locale === "ko" ? 3 : 14)], { from: sentence[0][1] - 150 });
+    const band = [opening[0][1] - 20, span(asSaid)[1]];
+    /* A little of the page above the passage, from between two paragraphs. */
+    const start = [18, 14, 10].map((air) => clean("fixed", band[0] - (wide ? 170 : 236), 1, air)).find((q) => q < band[0] - 40) ?? band[0];
+    const view = { ...COLUMN, from: start, y: sheet, pad: 14 };
+    const p = c.leaf("fixed", { ...view, y: settle("fixed", view) });
+    const on = band.map(p.y);
+    p.veil([on]);
+    c.tie(x(from) - 5, cy - half, p.top - 44, on);
   },
-
-  /* 4. A question in handwriting, the answer in print, the line on the paper. */
-  paper() {
-    const c = card("mint");
-    const t = c.title();
-    const q = c.hand(copy.hand[0], { x: M + 6, y: t.b + 62, w: W - 2 * M - 10, h: H * 0.17, max: 150, turn: -2.5 });
-    const said = [copy.words.answer].flat(); // the same question can be answered in other words on the tablet
-    const top = above("ask", said.find((q) => shots.ask.lines.some((l) => flat(l.t).includes(flat(q)))) ?? said[0], 50);
-    const lines = rows("ask", copy.words.quote, top, true); // the page behind the answer can hold the same words, and so can the answer
-    const last = lines.at(-1) ?? [0, 1900, 900, 40];
-    const a = c.screen("ask", { from: top, to: last[1] + last[3] + 34, y: q.b + 70, radius: 40, ...BOX });
-    const quote = rows("page", copy.words.quote).at(-1) ?? [0, 900, 900, 60];
-    const p = c.sheet("page-left", "page", { from: above("page", copy.words.paper, 60), to: 1960, x: M + 40, y: a.b + 84, fit: quote });
-    const l = p.at(quote);
-    c.ink(ring(l, { pad: [28, Math.max(14, l.h * 0.36)], seed: 7 }), 12, { seed: 3 });
-    for (const [i, q] of lines.map(a.at).entries()) c.ink(curve([[q.x - 4, q.b + 8], [q.cx, q.b + 4], [q.r + 8, q.b + 7]]), 8, { seed: i + 5 });
-    const f = a.at(shots.ask.lines.find((l) => Math.abs(l.b[1] - last[1]) < 12 && l.b[0] <= last[0])?.b ?? last);
-    c.arrow([[f.x - 34, f.cy], [M - 16, f.cy + 90], [M - 4, l.y - 60], [l.x - 42, l.y + l.h * 0.5]], 12, { seed: 6, size: 44 });
+  forms() {
+    const c = card("navy");
+    c.title();
+    const group = rows("forms", copy.words.law)[0];
+    const second = rows("forms", copy.words.medicine)[0];
+    const first = rows("forms", copy.words.form, { from: group[1] })[0];
+    const lines = inBox("forms");
+    const next = lines.filter((l) => l.b[1] > first[1] + first[3]).map((l) => l.b);
+    const end = next.slice(0, 1 + next.findIndex((q, i) => i === next.length - 1 || next[i + 1][1] - q[1] - q[3] > 34));
+    const head = lines.filter((l) => l.b[1] < group[1] - 30).at(-1).b;
+    const right = Math.min(wide ? 420 : 150, shots.forms.w - Math.max(...[first, ...end].map((b) => b[0] + b[2])) - 48);
+    const k = SW / (shots.forms.w - BOX.left - right);
+    const [from, to] = [head[1] - 22, second[1] - 26];
+    const sheet = H - Math.round((to - from) * k) - 34;
+    const p = c.leaf("forms", { left: BOX.left, right, from, to, y: sheet, pad: 24, page: WHITE });
+    const band = [first[1] - 18, Math.max(...end.map((b) => b[1] + b[3])) + 16].map(p.y);
+    p.veil([band]);
+    const top = HEAD + 74;
+    const row = 68;
+    const n = Math.floor((sheet - 40 - top) / row);
+    const t = c.text(voice.lines.join(gap), M, top, 50, { lead: row / 50, w: W - M - 56, cls: "run" });
+    t.style.height = `${n * row}px`;
+    t.style.overflow = "hidden";
+    /* The last lines step back one by one, each of them whole. */
+    t.style.webkitMask = `linear-gradient(${Array.from({ length: n }, (_, i) => { const o = Math.min(1, (n - i) / 4); return `rgb(0 0 0/${o}) ${i * row}px ${(i + 1) * row}px`; }).join(",")})`;
+    c.tie(SPINE, top + 8, top + 8, band);
   },
-
-  /* 5. The recording is one tap away from every sentence. */
   hear() {
     const c = card("green");
-    const t = c.title();
-    const said = rows("transcript-night", copy.words.said);
-    const first = said[0]?.[1] ?? 1100;
-    const time = shots["transcript-night"].lines.filter((l) => /^\d+:\d\d$/.test(l.t.trim()) && l.b[1] > 300 && l.b[1] < first).at(-1);
-    const s = c.screen("transcript-night", { from: time ? time.b[1] - 44 : clean("transcript-night", first - (tablet ? 210 : 410)), to: tablet ? 2290 : 2120, y: H * (tablet ? 0.57 : 0.5), corners: "top", ...COLUMN });
-    const y = t.b + 56;
-    const h = s.y - y - 80;
-    const R = h * 0.46;
-    const [cx, cy] = [M + R + 10, y + h * 0.5];
-    c.ink(arc(cx, cy, R, R * 0.98, -2.2, -2.2 + TAU * 1.05, 90), 17, { seed: 2 });
-    c.ink(curve([[cx - R * 0.3, cy - R * 0.46], [cx - R * 0.31, cy], [cx - R * 0.28, cy + R * 0.48], [cx + R * 0.1, cy + R * 0.26], [cx + R * 0.54, cy + R * 0.02], [cx + R * 0.1, cy - R * 0.22], [cx - R * 0.32, cy - R * 0.47]]), 16, { seed: 6 });
-    c.ink(curve(wave(cx + R + 40, W - M, cy - h * 0.13, h * 0.36, { seed: 5, pitch: 62 }), 5), 13, { seed: 9 });
-    if (copy.hand[0]) c.hand(copy.hand[0], { x: cx + R + 40, y: cy + h * 0.27, w: W - M - cx - R - 40, h: h * 0.27, max: 92, turn: -3, align: "center" });
-    for (const [i, q] of said.map(s.at).entries()) c.ink(curve([[q.x - 6, q.b + 6], [q.cx, q.b + 3], [q.r + 8, q.b + 5]]), 7, { seed: i + 3 });
+    c.title();
+    const bar = shots.transcript.lines.find((l) => /\d:\d\d\s*\/\s*\d:\d\d/.test(l.t))?.b ?? c.warn("transcript: no player") ?? [0, 369, 0, 0];
+    const [now, all] = shots.transcript.lines.find((l) => /\d:\d\d\s*\/\s*\d:\d\d/.test(l.t)).t.match(/\d:\d\d/g).map((q) => q.split(":").reduce((m, n) => m * 60 + Number(n), 0));
+    const sheet = wide ? 470 : 486;
+    const view = { ...COLUMN, from: bar[1] - (wide ? 104 : 140), y: sheet };
+    const p = c.leaf("transcript", { ...view, y: settle("transcript", view) });
+    /* A scrolled page may show half a line under the bar: it goes, down to the next time. */
+    const tabs = Math.max(...shots.transcript.lines.filter((l) => Math.abs(l.b[1] - bar[1] - 118) < 20).map((l) => l.b[1] + l.b[3]));
+    const half = shots.transcript.lines.find((l) => l.b[1] > tabs && l.b[1] < tabs + 60);
+    const next = shots.transcript.lines.filter((l) => /^\d:\d\d$/.test(l.t.trim()) && l.b[1] > tabs).sort((a, b) => a.b[1] - b.b[1])[0];
+    if (!wide && half) c.el("", "", { position: "absolute", left: 0, top: p.y(half.b[1]) - p.top, width: SW, height: (next.b[1] - 20 - half.b[1]) * p.k, background: "var(--page)" }, p.el);
+    const line = rows("transcript", spoken(v.change));
+    const on = span(line, 14, 14).map(p.y);
+    const player = [bar[1] - (wide ? 104 : 124), bar[1] + bar[3] + (wide ? 26 : 34)].map(p.y);
+    p.veil([[p.top, player[1]], on]);
+    const [w0, w1] = wide ? [288, 1312] : [226, 864];
+    const x = p.x(w0 + ((w1 - w0) * now) / all);
+    c.tie(x, p.y(bar[1] - (wide ? 8 : 12)), p.top - 44, on);
   },
-
-  /* 6. A folder is a folder. */
+  paper() {
+    const c = card("oxblood");
+    c.title();
+    const q = copy.words.quote;
+    const cut = q.slice(0, Math.max(6, Math.ceil(q.length * 0.6)));
+    const sheetOf = letter();
+    const start = seen("letter", [q, cut, q.slice(0, 8)])[0];
+    const inLetter = [start, ...rows("letter", q.slice(-14), { from: start[1] - 10, quiet: true }).filter((b) => b[1] < start[1] + 120)];
+    const quotes = seen("ask", [q, cut, q.slice(0, 8)], { last: true });
+    const question = seen("ask", [copy.words.answer].flat());
+    const lines = inBox("ask");
+    const caps = lines.filter((l) => l.b[1] < question[0][1] - 10).at(-1).b;
+    const up = lines.filter((l) => l.b[1] < question[0][1] - 10 && l.b[1] > caps[1] - 60)[0].b;
+    const foot = lines.filter((l) => l.b[1] > quotes[0][1] + 40 && l.b[1] < 2300).at(-1)?.b ?? quotes[0];
+    const from = up[1] - 34;
+    const to = Math.min(foot[1] + foot[3] + (wide ? 18 : 30), 2310);
+    const k = SW / (shots.ask.w - BOX.left - BOX.right);
+    const sheet = Math.max(H - Math.round((to - from) * k), wide ? 860 : 940);
+    const top = HEAD + 56;
+    const side = sheetOf.edge - (wide ? 84 : 56);
+    const kp = SW / (sheetOf.w - side);
+    const mid = (inLetter[0][1] + inLetter.at(-1)[1] + inLetter.at(-1)[3]) / 2;
+    const high = sheet - 60 - top;
+    /* A line that runs past the edge of the card above the passage goes, with its paragraph. */
+    const past = sheetOf.lines.filter((l) => l.b[0] + l.b[2] > sheetOf.w - 6 && l.b[1] + l.b[3] < inLetter[0][1]).map((l) => l.b[1] + l.b[3]);
+    const above = clean("letter", mid - (high * 0.6) / kp);
+    const from1 = Math.max(...past) > above ? clean("letter", Math.max(...past), 1, 24) : above;
+    const to1 = clean("letter", from1 + high / kp, -1);
+    const tall = (to1 - from1) * kp;
+    const at = top + (high - tall) / 2;
+    const l = c.leaf("letter", { left: side, from: from1, y: at, bottom: at + tall });
+    l.veil([span(inLetter, 8, 8).map(l.y)], 0.3);
+    const p = c.leaf("ask", { ...BOX, from, to, y: sheet, page: WHITE });
+    const on = span(quotes, 12, 12).map(p.y);
+    p.veil([on], 0.3);
+    c.path(`M${l.x(inLetter[0][0]) - 12} ${l.y(mid)}H${SPINE}V${on[0]}`, 4);
+    c.path(`M${SPINE} ${on[0]}V${on[1]}`, 16);
+  },
   folders() {
-    const c = card("night");
-    const t = c.title();
-    const from = above("folder-list", copy.words.top, 56);
-    const long = Math.max(...shots["folder-list"].lines.filter((l) => l.b[1] > from && l.b[1] < 2200 && l.t.length > 3).map((l) => l.b[0] + l.b[2]));
-    const s = c.screen("folder-list", { from, to: tablet ? 2360 : 2190, x: M + 34, w: W - 2 * M - 68, y: H * 0.55, radius: 34, corners: "top", ...(tablet ? { left: 118, right: 1600 - Math.min(1482, long + 60) } : {}) });
-    folder(c, M, t.b + 74, W - 2 * M, s);
+    const c = card("navy");
+    c.title();
+    const chip = seen("folder-list", [copy.words.client], { last: false });
+    const at = shots["folder-list"].lines.filter((l) => flat(l.t).includes(flat(copy.words.client)));
+    const row = at.map((l) => l.b).filter((b) => b[1] > (wide ? 1000 : 600))[0] ?? chip[0];
+    const top = HEAD + 70;
+    const high = 210;
+    const turn = top + high + 58;
+    const sheet = turn + 50;
+    const view = { ...COLUMN, from: row[1] - (wide ? 56 : 72), y: sheet };
+    const p = c.leaf("folder-list", { ...view, y: settle("folder-list", view, 24) });
+    const on = [row[1] - (wide ? 22 : 30), row[1] + row[3] + (wide ? 22 : 30)].map(p.y);
+    p.veil([on], 0.24);
+    const mid = M + 485;
+    const [w, tall] = [214, high + 46];
+    c.trace(8, 24, { cy: top + high / 2, half: high * 0.42, from: M, to: mid - w / 2 - 40 });
+    c.trace(40, 60, { cy: top + high / 2, half: high * 0.42, from: mid + w / 2 + 40, to: W });
+    /* The letter as it was photographed, without the table under it. */
+    const y = top + high / 2 - tall / 2;
+    c.leaf("photo", { from: 124, x: mid - w / 2, w, left: 126, right: 110, y, bottom: y + tall });
+    c.path([M + 140, mid, mid + 337].map((x) => `M${x} ${turn - 22}V${turn}`).join(""), 4);
+    c.path(`M${mid + 339} ${turn}H${SPINE}V${on[0]}`, 4);
+    c.path(`M${SPINE} ${on[0]}V${on[1]}`, 16);
   },
-
-  /* 7. The question comes before the recording. */
   consent() {
-    const c = card("pad");
-    const t = c.title();
-    const asked = find("consent", copy.words.asked)?.b[1] ?? 1090;
-    const s = c.screen("consent", tablet ? { from: asked - 36, to: below("consent", copy.words.cancel, 46), y: H * 0.69, radius: 40, ...BOX } : { from: above("consent", copy.words.asked, 50), to: 2290, y: H * 0.665, radius: 40 });
-    const y = t.b + 60;
-    const h = s.y - y - 70;
-    const say = (text, x, top, w, high, tail, turn) => { bubble(c, x, top, w, high, tail); c.hand(text, { x: x + 44, y: top + 34, w: w - 88, h: high - 68, max: 190, turn, align: "center", color: "var(--ink)" }); };
-    say(copy.hand[0], M + 6, y, W * 0.72, h * 0.46, 0.16, -3);
-    say(copy.hand[1], W * 0.26, y + h * 0.58, W * 0.27, h * 0.3, 0.76, -4);
-    say(copy.hand[2], W * 0.61, y + h * 0.53, W * 0.33, h * 0.36, 0.76, 3);
-    c.ink(ring(s.at(find("consent", copy.words.agreed).b), { pad: [60, 38], seed: 3 }), 12, { seed: 3 });
+    const c = card("green");
+    c.title();
+    const title = seen("consent", [copy.words.asked, copy.words.asked.slice(0, 8)])[0];
+    const go = seen("consent", [copy.words.agreed, copy.words.agreed.slice(0, 8)], { from: title[1] })[0];
+    const cancel = seen("consent", [copy.words.cancel], { from: go[1] })[0];
+    const [from, to] = [title[1] - 20, cancel[1] + cancel[3] + (wide ? 22 : 50)];
+    const k = SW / (shots.consent.w - BOX.left - BOX.right);
+    const sheet = H - Math.round((to - from) * k) - (wide ? 40 : 60);
+    const p = c.leaf("consent", { ...BOX, from, to, y: sheet, pad: 28, page: WHITE });
+    const on = [go[1] - (wide ? 28 : 40), go[1] + go[3] + (wide ? 28 : 40)].map(p.y);
+    p.veil([on]);
+    const cy = (HEAD + sheet) / 2 - 6;
+    const x = M + SW * 0.4;
+    c.path(`M${M} ${cy}H${x - 10}`, 2.4, "--ink", 0.62);
+    c.trace(9, 24, { cy, half: 220, from: x + 10, to: W, lit: [0, 99] });
+    c.tie(x, cy - 220, sheet - 44, on);
   },
-
-  /* 8. No bars, and the button is still there. */
-  signal() {
-    const c = card("mint"); // on a tablet the picture stops above the medical example: no store picture speaks of patients
-    const t = c.title();
-    const air = find("fresh", copy.words.air)?.b[1] ?? 1182;
-    const s = c.screen("fresh", tablet ? { from: air - 384, to: air + 545, y: H * 0.62, corners: "top", ...COLUMN } : { from: air - 492, to: air + 458, y: H * 0.56, corners: "top" });
-    const y = t.b + 64;
-    const h = s.y - y - 80;
-    const bw = W * 0.09;
-    for (let i = 0; i < 4; i++) {
-      const bh = h * [0.3, 0.52, 0.76, 1][i];
-      c.ink(curve(box(M + 14 + i * bw * 1.38, y + h - bh, bw, bh, 18, { seed: i + 2, sway: 4 }), 6), 14, { seed: i + 1 });
-    }
-    const r = M + 14 + bw * 5.14;
-    c.ink(curve([[M + 6, y + h * 0.1], [M + (r - M) * 0.5, y + h * 0.5], [r + 26, y + h * 0.99]]), 21, { seed: 5, color: "var(--red)" });
-    c.ink(curve([[r + 4, y + h * 0.08], [M + (r - M) * 0.52, y + h * 0.52], [M - 6, y + h * 0.95]]), 21, { seed: 9, color: "var(--red)" });
-    c.hand(copy.hand[0], { x: r + 66, y: y + 6, w: W - M - r - 60, h: h * 0.94, max: 118, turn: -3 });
-    c.ink(ring(s.at(find("fresh", copy.words.air).b), { pad: [34, 26], seed: 4 }), 12, { seed: 3 });
+  feature() {
+    const c = card("navy");
+    const lines = copy.headline.split("\n");
+    const left = 52;
+    const page = 604;
+    const t = c.title(copy.headline, 60, left - 2, 52);
+    const fit = page - 60 - left;
+    const size = Math.min(60 * (type.size / 137) * 1.1, (60 * fit) / t.getBoundingClientRect().width);
+    t.style.fontSize = `${size}px`;
+    const under = 52 + lines.length * type.lead * size + 18;
+    c.text(copy.sub, left, under, 25, { lead: 1.36, w: fit - 10, cls: "run even", color: "--ink" });
+    const [a, b] = v.noteAt;
+    const [cy, half] = [392, 54];
+    const { x } = c.trace(0, 26, { cy, half, from: left, to: page - 40, lit: [a, b], pitch: 4 });
+    const line = rows("dictation", spoken(v.note), { from: wide ? 860 : 1000 });
+    const first = seen("dictation", TITLE);
+    const w = W - page;
+    const k = w / 1080;
+    const view = { from: first[0][1] - 40, x: page, w, y: 56 };
+    const p = c.leaf("dictation", { ...view, y: settle("dictation", view) });
+    const on = span(line).map(p.y);
+    p.veil([on], 0.24);
+    const spine = page - 20;
+    c.path(`M${x(a) - 3} ${cy + half}V${cy + half + 18}H${spine}V${on[0]}`, 2.5);
+    c.path(`M${spine} ${on[0]}V${on[1]}`, 9);
   },
 };
-
-/* The feature graphic: a real name in a real note, and the pen that ties the promise to it. */
-CARDS.feature = () => {
-  const c = card("night");
-  const lines = copy.headline.split("\n");
-  const t = c.el("title", lines.join("<br>"), { left: 52, top: 60, fontSize: 40 });
-  let size = 40;
-  while (size < 76 && c.place(t).w < 536) t.style.fontSize = `${(size += 1)}px`;
-  const b = c.place(t);
-  const named = rows("dictation", copy.client)[0]?.[1] ?? 700; // the title may break in the middle of the name
-  const from = clean("dictation", named - 14, -1) - 22;
-  const s = c.screen("dictation", { from, to: from + 1300, x: 640, y: 74, w: 610, radius: 32, corners: "top" });
-  /* The name stands in the title too; the folder's line is the short one. */
-  const folder = shots.dictation.lines.filter((l) => flat(l.t).includes(flat(copy.client))).sort((a, b) => a.t.length - b.t.length)[0];
-  const n = s.at(part(folder, flat(folder.t).indexOf(flat(copy.client)), flat(copy.client).length));
-  const wide = [...copy.hand].reduce((n, q) => n + (q.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
-  const h = c.hand(copy.hand, { x: 70, y: b.b + 62, w: 450, h: wide > 17 ? 160 : 112, max: 118, turn: -5 });
-  c.ink(ring({ ...n, x: n.x - 30, w: n.w + 30 }, { pad: [22, 17], seed: 4 }), 8, { seed: 3 });
-  c.arrow([[h.r + 22, h.cy + 8], [h.r + 70, h.cy + 24], [n.x - 120, n.cy + 44], [n.x - 62, n.cy + 8]], 9, { seed: 4, size: 28 });
-};
-
-/** A desk microphone drawn large. Returns where the cable leaves it. */
-function mic(c, x, y, h, tilt = 0) {
-  const u = h / 100;
-  const [ox, oy] = [x + 30 * u, y + 50 * u];
-  const a = (tilt * Math.PI) / 180;
-  const at = ([px, py]) => { const [dx, dy] = [(px - 30) * u, (py - 50) * u]; return [ox + dx * Math.cos(a) - dy * Math.sin(a), oy + dx * Math.sin(a) + dy * Math.cos(a)]; };
-  const go = (pts, w, seed, soft = true, ends) => c.ink(soft ? curve(pts.map(at), 6) : line(pts.map(at), 6), w, { seed, ...(ends ? { ends } : {}) });
-  const w = Math.max(13, u * 2.7);
-  const cap = [...arc(30, 20, 15.5, 16, Math.PI, TAU, 14), ...arc(30, 44, 15.5, 16, 0, Math.PI, 14), [14.6, 32], [14.6, 20], [15.4, 15]];
-  go(cap, w, 2);
-  go([[15, 25], [30, 26], [45, 24.6]], w * 0.62, 4);
-  go([[15, 33], [30, 34.2], [45, 33]], w * 0.62, 5);
-  go([[15.4, 41], [30, 42.4], [44.8, 41]], w * 0.62, 6);
-  go([[6, 34], [6, 46], [10.5, 59.5], [21, 68], [30, 69.4], [40, 67.6], [49.4, 59.5], [54, 46], [54, 33]], w, 3);
-  go([[30, 69.6], [30.4, 80], [30, 92]], w, 7, true, [0.9, 0.9]);
-  go([[13, 93.4], [30, 92], [47.4, 93]], w, 8);
-  return { foot: at([13, 93.4]), r: at([56, 30])[0], b: at([30, 94])[1] };
-}
-
-function cloud(c, x, y, w, h) {
-  const p = [[0.17, 0.97], [0.05, 0.9], [0.0, 0.73], [0.05, 0.55], [0.17, 0.48], [0.165, 0.3], [0.25, 0.13], [0.37, 0.12], [0.44, 0.2], [0.5, 0.06], [0.63, 0.0], [0.76, 0.07], [0.82, 0.25], [0.815, 0.4], [0.93, 0.43], [1.0, 0.6], [0.98, 0.8], [0.88, 0.95], [0.7, 0.98], [0.45, 0.965], [0.13, 0.985]];
-  c.ink(curve(p.map(([a, b]) => [x + a * w, y + b * h]), 6), 18, { seed: 4 });
-}
-
-function folder(c, x, y, w, s) {
-  const names = copy.hand;
-  const tab = 136;
-  // The folders behind show their tabs; the open one, in front, holds the list.
-  names.forEach((name, i) => {
-    const k = i + 3 - names.length;
-    const front = k === 2;
-    const inset = (2 - k) * 22;
-    const [l, r] = [x + inset, x + w - inset];
-    const ty = y + (k * (s.y - y - tab - 44)) / 2;
-    const tw = w * 0.56;
-    const tx = [r - tw - 46, l + w * 0.2, l][k];
-    const p = [[l, H + 40], [l, tx > l ? ty + tab + 26 : ty + 40], ...(tx > l ? [[l + 26, ty + tab], [tx - 12, ty + tab], [tx + 18, ty + 24]] : [[l + 12, ty + 12]]), [tx + 46, ty], [tx + tw - 46, ty], [tx + tw - 18, ty + 24], [tx + tw + 12, ty + tab], [r - 26, ty + tab], [r, ty + tab + 26], [r, H + 40]];
-    const on = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    on.setAttribute("class", "fill");
-    const fill = c.el("fill", "", { background: ["#15332a", "#1b4535", "#225a44"][k], clipPath: `polygon(${p.map((q) => `${q[0]}px ${q[1]}px`).join(",")})` });
-    c.root.insertBefore(fill, s.el);
-    c.root.insertBefore(on, s.el);
-    c.ink(line(p, 8), front ? 14 : 11, { seed: i + 2, ends: [1, 1], on });
-    const e = c.hand(name, { x: tx + 50, y: ty + 28, w: tw - 100, h: tab - 44, max: front ? 112 : 96, min: 44, turn: -1.5, mid: true, color: front ? "var(--pen)" : "var(--ink)" });
-    c.root.insertBefore(e.el, s.el);
-  });
-}
-
-function bubble(c, x, y, w, h, tail) {
-  const r = Math.min(h * 0.42, 90);
-  const tx = x + w * tail;
-  const p = [[tx + 30, y + h], ...arc(x + w - r, y + h - r, r, r, Math.PI / 2, 0, 8), ...arc(x + w - r, y + r, r, r, 0, -Math.PI / 2, 8), ...arc(x + r, y + r, r, r, -Math.PI / 2, -Math.PI, 8), ...arc(x + r, y + h - r, r, r, Math.PI, Math.PI / 2, 8), [tx - 24, y + h + 2], [tx - 34 + (tail > 0.5 ? 60 : -20), y + h + 62], [tx + 32, y + h - 4]];
-  c.ink(line(p, 8), 13, { seed: Math.round(x) });
-}

@@ -21,7 +21,7 @@ import { afterSheetClose } from "../../lib/sheetHandover";
 import { useLargeText, useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import { useUndo } from "../../lib/useUndo";
-import { useEntitlement } from "../../licence";
+import { openPaywall, useLicenceState } from "../../licence";
 import { useRecordings } from "../../recordings";
 import { folderNamed, foldersOf } from "../../recordings/folders";
 import { useLevel } from "../../recordings/useLevel";
@@ -59,7 +59,7 @@ export function Home() {
   const { service, state } = useRecordings();
   const { meter, prefs, updatePrefs, arrivals, arrivalsTaken } = useAppServices();
   /* Bought on another screen: what the free documents say here goes at once. */
-  useEntitlement();
+  const { manager: licence } = useLicenceState();
   const large = useLargeText();
   const all = state?.recordings;
   const folders = useMemo(() => foldersOf(all ?? []), [all]);
@@ -128,15 +128,12 @@ export function Home() {
         samples={samples}
         leads={prefs.leads}
         onLeads={(leads) => updatePrefs({ leads })}
-        onDictate={() => {
-          updatePrefs({ openingSeen: true });
-          flow.begin("dictation");
+        onNext={() => {
+          if (!front.current) return;
+          if (!licence?.store || !licence.offers().length) return updatePrefs({ openingSeen: true });
+          front.current = false;
+          openPaywall(undefined, { intro: true });
         }}
-        onExample={(id) => {
-          updatePrefs({ openingSeen: true });
-          openRow(id);
-        }}
-        onSkip={() => updatePrefs({ openingSeen: true })}
       />
     );
   const listed = state.recordings.filter((r) => r.id !== pending && !leaving.includes(r.id) && r.id !== live?.id && (folder ? r.folder === folder : r.origin !== "sample" || own < EXAMPLE_UNTIL));

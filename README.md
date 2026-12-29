@@ -990,15 +990,15 @@ Android emulator through the in-app bridge (`apps/mobile/src/qa`), with the scri
 `names` limits a run to some walks, `apk_run` reuses the builds of an earlier run. Then, on a computer:
 ```
 # the captures go to design/store/raw/<android|android-tablet|ios|ipad>/<locale>/<screen>.png
-# the night captures as <screen>-night.png; the words on them are read with the Mac's own text reader
+# the words on them are read with the Mac's own text reader
 PLAYWRIGHT_CORE_DIR=<node_modules with playwright-core> node design/store/compose.mjs [--locale=en] [--set=play-phone] [--card=cloud]
 node design/store/upload-asc.mjs --dry-run
 INBORN_PLAY_SA_KEYCHAIN=store-reviews:play-service-account node design/store/upload-play.mjs --dry-run
 ```
-- The cards are drawn by `design/store/deck/` (`cards.js`: one function per card; `kit.js`: the headline, the handwriting, a piece of a
-  screen and where its words are; `pen.js`: the pen). Copy comes from `docs/store/listing.<locale>.json` (`screenshots[]`, `feature_graphic`).
-- Fonts in `design/store/fonts/` (gitignored, all OFL): IBM Plex Sans Bold and Plex Sans JP / KR / TC Bold (IBM/plex), and the hands: Kalam Bold,
-  Klee One SemiBold (ja), Nanum Pen Script (ko) from google/fonts, LXGW WenKai TC Bold (zh-Hant) from google/fonts.
+- The cards are drawn by `design/store/deck/` (`cards.js`: one function per card; `kit.js`: the headline, a page of the app and where its
+  words are, the line in the margin; `wav.mjs`: the volume of the recording, for the drawn trace). Copy comes from
+  `docs/store/listing.<locale>.json` (`screenshots[]`, `feature_graphic`).
+- Fonts in `design/store/fonts/` (gitignored, all OFL, from google/fonts): Source Serif 4, and Noto Serif JP / KR / TC, each the variable file.
 - The people, letters and talks in the pictures are invented: `design/store/walk/papers/`, `apps/mobile/assets/examples/`.
 - The iPhone simulator app is built with `node design/store/build.mjs`; `apps/mobile/ios-tests/ScreenshotDriverUITests.swift` taps in it.
 - Sets: Apple 6.9" 1320×2868, iPad 13" 2064×2752; Play phone 1080×1920, 7" 1200×1920 and 10" 1600×2560, feature

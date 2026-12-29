@@ -27,8 +27,8 @@ export const can = (tier: LicenceTier, feature: Feature): boolean => tierAtLeast
 export type PaywallPlace = "phone" | "computer";
 
 /**
- * What the paywall lists, in order: only what works on the device it is read on. Each has two strings,
- * `paywall.pro.<feature>` (what Premium does) and `paywall.pro.<feature>.sub` (what Free already does).
+ * What the paywall lists, in order: only what works on the device it is read on. Each is a row of three strings,
+ * `paywall.row.<feature>` with what Free gives (`.free`) and what Premium gives (`.pro`).
  */
 export const PAYWALL_BULLETS: Record<PaywallPlace, readonly Feature[]> = {
   phone: ["documents", "exportFiles", "fullRecordings", "askEverything"],

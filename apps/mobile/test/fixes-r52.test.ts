@@ -52,7 +52,7 @@ describe("F243 · §9.4's 44 pt touch target holds in the primitives every scree
   it("the controls the review measured under 44 press through a target that is not", () => {
     for (const [file, names] of [
       ["components/chat/Composer.tsx", ["lineAction"]],
-      ["screens/paywall/PaywallScreen.tsx", ["headerBtn", "legalLink"]],
+      ["screens/paywall/PaywallScreen.tsx", ["close", "recover", "link"]],
       /* detailsBtn arrived with the browser strip (F239, fix-mosheai) at 28; the strip is 44 tall anyway. */
       ["web/WebShell.tsx", ["getApp", "detailsBtn"]],
       ["components/chat/EmptyModel.web.tsx", ["cta"]],
@@ -139,9 +139,9 @@ describe("F245, F252, F253, F254 · the rest of the review", () => {
   });
 
   it("the web paywall and the native card draw their lines from one component", () => {
-    expect(source("screens/paywall/WebStoreBlock.tsx")).toContain("<ValueLines");
-    expect(source("screens/paywall/PaywallScreen.tsx")).toContain("<ValueLines");
-    expect(source("screens/paywall/ValueLines.tsx")).toMatch(/<Icon name="check"/);
+    expect(source("screens/paywall/WebStoreBlock.tsx")).toContain("<PlanTable");
+    expect(source("screens/paywall/PaywallScreen.tsx")).toContain("<PlanTable");
+    expect(source("screens/paywall/PlanTable.tsx")).toMatch(/<Icon name="check"/);
   });
 
   it("the proof screen draws its mark instead of a character no shipped face has", () => {

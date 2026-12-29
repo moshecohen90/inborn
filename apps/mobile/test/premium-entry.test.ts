@@ -63,12 +63,33 @@ describe("F147 · Pro has a visible front door", () => {
 /** The paywall once priced a tier without saying what it adds to the free app. */
 describe("the paywall says what Premium does beside what Free does", () => {
   it("on the phone, on the computer and in the browser, from the one list the gates use", () => {
-    const lines = read("screens/paywall/ValueLines.tsx");
-    expect(lines).toContain("paywallBullets(place, reason, writes).map");
-    expect(lines).toContain("t(`paywall.pro.${feature}`, ");
-    expect(lines).toContain("t(`paywall.pro.${feature}.sub`, ");
-    expect(read("screens/paywall/PaywallScreen.tsx")).toContain("<ValueLines place={place} theme={theme} reason={reason} writes={writes} />");
-    expect(read("screens/paywall/WebStoreBlock.tsx")).toContain('<ValueLines place="phone" theme={theme} />');
+    const table = read("screens/paywall/PlanTable.tsx");
+    expect(table).toContain("paywallBullets(place, reason, writes).map");
+    expect(table).toContain("t(`paywall.row.${feature}.free`, ");
+    expect(table).toContain("t(`paywall.row.${feature}.pro`)");
+    expect(read("screens/paywall/PaywallScreen.tsx")).toContain("<PlanTable place={place} reason={reason} writes={writes} owned={owned} />");
+    expect(read("screens/paywall/WebStoreBlock.tsx")).toContain('<PlanTable place="phone" />');
+  });
+});
+
+/** Moshe 28.12.2026: Premium is a step of the opening, and it can be skipped. */
+describe("Premium is the second step of the opening", () => {
+  const home = read("screens/home/Home.tsx");
+  const opening = read("screens/home/Opening.tsx");
+  const screen = read("screens/paywall/PaywallScreen.tsx");
+  it("both ways out of the first step lead to it", () => {
+    expect(opening.match(/onPress=\{next\}/g)).toHaveLength(2);
+    expect(home).toContain("openPaywall(undefined, { intro: true })");
+  });
+  it("whoever has nothing to buy goes straight on", () => {
+    expect(home).toContain("if (!licence?.store || !licence.offers().length) return updatePrefs({ openingSeen: true })");
+  });
+  it("going on without buying is a button as large as the one that buys, and the cross does the same", () => {
+    expect(screen).toContain('<Button testID="paywall-free" variant="secondary" title={t("paywall.free")} onPress={onClose} />');
+    expect(screen).toMatch(/testID="close-paywall"[^>]*onPress=\{onClose\}/);
+  });
+  it("it says nobody was refused anything", () => {
+    expect(screen).toContain("{reason && !intro && !owned ? (");
   });
 });
 

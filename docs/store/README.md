@@ -131,24 +131,27 @@ every field, the keyword fields included, because the app does not promise minut
 
 ### Pictures
 
-Eight pictures per locale and one feature graphic for Play. In every one, what is said is written by hand and what the
-app writes is in print, and a pen line ties the drawing to its place on a real screen of the app.
+Eight pictures per locale and one feature graphic for Play, for a lawyer or a doctor who would have to answer for what
+they put into an app. Each shows one page of the app as it is, on a plain dark ground, with one passage marked the way a
+careful reader marks a page: an amber line that starts in the source (the voice, the photographed letter) and ends as a
+stroke in the margin beside what is written. Everything else on the page is veiled. No phone frame, no icon, no badge.
 
-| # | `id` | Drawn by hand | The real screen |
+| # | `id` | The page | The marked passage |
 |---|---|---|---|
-| 1 | `dictation` | A microphone, its cable running into the note | The attendance note |
-| 2 | `cloud` | A cloud with one word in it: nothing | "Sent to the internet: nothing" |
-| 3 | `change` | The slip struck out, the correction ringed | The sentence as written, with "Check this" |
-| 4 | `hear` | Play, and a wave | The words as spoken, the sentence that was tapped |
-| 5 | `paper` | The question | The answer, and the line on the photographed letter |
-| 6 | `folders` | Three folders, three names | What is in one of them |
-| 7 | `consent` | A question and two answers | "Has everyone agreed?" |
-| 8 | `signal` | Four bars crossed out | The home screen of a phone in airplane mode |
+| 1 | `dictation` | The attendance note | The sentence the voice above it became |
+| 2 | `cloud` | "Sent to the internet: nothing" | The days on which nothing was sent (`label` names the line) |
+| 3 | `change` | The note, with "Check this" | The figure after the speaker corrected it |
+| 4 | `forms` | The forms for lawyers | The form that was picked |
+| 5 | `hear` | The words as spoken | The sentence that was tapped |
+| 6 | `paper` | The answer, and the photographed letter | The line of the letter it stands on |
+| 7 | `folders` | The folders, and what is in one | The client's folder |
+| 8 | `consent` | "Has everyone agreed?" | The question before the recording starts |
 
-`headline` is two short rows (`\n` between them), set at one size across the set: a row is at most 22 wide, a full-width
-character counting as two. `hand` holds the handwriting, in the order the card uses it. Each language tells the client and
-the slip of its own example dictation, so the lines are written per language and not translated from the English. Both
-stores use one set, so the words name no platform; nor do they speak of patients, prices or Premium. The checker holds all of this.
+`headline` is two short rows (`\n` between them; the feature graphic may have three), set at one size across the set: a row
+is at most 22 wide, a full-width character counting as two. `feature_graphic.sub` is the sentence of the full description
+about access, word for word, because a cover that promises more than the listing is a new promise. The words are written
+per language and not translated from the English. Both stores use one set, so the words name no platform; nor do they speak
+of doctors, patients, prices or Premium. The checker holds all of this.
 
 The captures come from the `store` walk (README.md, "Store pictures and walks in an emulator") and `design/store/compose.mjs`
 draws the cards round them. The few words of a capture that a card points at are in `design/store/deck/words.json`.

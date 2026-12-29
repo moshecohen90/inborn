@@ -1,4 +1,4 @@
-// The first screen of a new install and what each way out of it leads to, then the free documents of a month from the first one to the wall.
+// The two screens of a new install and what each way out of them leads to, then the free documents of a month from the first one to the wall.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -30,27 +30,40 @@ async function ledBy(label, who) {
   const seen = await look();
   const [first] = items(seen).slice(-1);
   const top = seen.get(`item-${first}`) ?? "";
-  check(label, seen.has("home") && !seen.has("opening") && top.includes(titleOf(who)), top);
+  check(label, seen.has("home") && !seen.has("opening") && !seen.has("paywall") && top.includes(titleOf(who)), top);
 }
+const FIRST_PRICE = /^(paywall-(title|once|price-offline|free|continue|why)|price-|buy-|owned)/;
+/** The second screen: what Premium is and costs, with a way on that costs nothing. */
+async function offered(label) {
+  const seen = await look();
+  const has = (re) => [...seen.keys()].some((k) => re.test(k));
+  check(label, seen.has("paywall-values") && has(/^price-(?!loading)/) && has(/^buy-/) && seen.get("paywall-free") === words["paywall.free"] && !seen.has("paywall-why"), texts(seen, FIRST_PRICE));
+}
+/* No store answers in an emulator: the price stands there once the screen stops waiting for one. */
+const onward = (label, by = "opening-continue") => [press(by), wait("paywall-title"), wait("paywall-price-offline"), pause(700), shot(label)];
+const gone = (testID) => ({ ...wait(testID), gone: true });
+/* Home stands behind the second screen all along. */
+const arrive = (label) => [gone("paywall"), wait("home"), pause(1200), shot(label)];
 const PLAY = { op: "value", testID: "opening-play" };
 const said = (r) => r?.steps.filter((s) => s.op === "value").at(-1)?.value?.props.accessibilityLabel;
 
-async function choice(chosen, who, theme) {
+async function choice(chosen, who, theme, leave) {
   await fresh(chosen, theme);
   const playing = said(await run(`${chosen}-chosen`, [press(`opening-${chosen}`), pause(1500), shot(`${chosen}-chosen`), press("opening-play"), pause(900), PLAY, shot(`${chosen}-playing`)], theme));
-  const sentence = (await look()).get("opening-written");
   let after = playing;
   for (let i = 0; i < 30 && after === playing; i++) {
     await sleep(1000);
     after = said(await run("play", [PLAY], "live"));
   }
   check(`${chosen}-plays`, playing === words["recorder.pause"] && after === words["item.player.play"], `${playing} -> ${after}`);
-  await run(`${chosen}-example`, [press("opening-example"), wait("item"), pause(1500), shot(`${chosen}-example`)], theme);
-  const seen = await look();
-  check(`${chosen}-example`, seen.get("item-heading")?.includes(titleOf(who)) && sentence && seen.get("item-document")?.includes(sentence), `${seen.get("item-heading")} | ${sentence}`);
-  touch.back();
-  await run(`${chosen}-home`, [wait("home"), pause(1200), shot(`${chosen}-home`)], theme);
+  await run(`${chosen}-premium`, onward(`${chosen}-premium`), theme);
+  await offered(`${chosen}-premium`);
+  if (typeof leave === "function") leave();
+  await run(`${chosen}-home`, [...(typeof leave === "string" ? [press(leave)] : []), ...arrive(`${chosen}-home`)], theme);
   await ledBy(`${chosen}-home`, who);
+  await launch();
+  await run(`${chosen}-later`, [wait("home", 60_000), pause(1500)], theme);
+  await ledBy(`${chosen}-later`, who);
 }
 /** Does the steps while a finger answers what the system asks in front of the app, with the button whose id fits. */
 async function answering(label, steps, theme, button) {
@@ -85,32 +98,66 @@ async function shown(label, steps, theme, right) {
 
 await setUp();
 await finish(async () => {
-  await choice("law", "lawyer", "light");
-  await choice("medicine", "doctor", "dark");
-  await choice("other", "lawyer", "light");
+  await choice("law", "lawyer", "light", "close-paywall");
+  await choice("medicine", "doctor", "dark", touch.back);
+  await choice("other", "lawyer", "light", "paywall-free");
 
   await fresh("dictate", "light");
-  const asked = await answering("dictate", [press("opening-dictate"), wait("recording", 60_000), pause(3000), shot("dictate-recorder")], "light", /^permission_allow(_foreground_only)?_button$/);
+  await run("dictate-premium", [...onward("dictate-premium", "opening-skip"), press("paywall-free"), ...arrive("dictate-first")], "light");
+  const asked = await answering("dictate", [press("record"), wait("recording", 60_000), pause(3000), shot("dictate-recorder")], "light", /^permission_allow(_foreground_only)?_button$/);
   const recorder = await look();
   check("dictate", asked.length && recorder.has("recording"), `${asked.join(", ")} | ${recorder.get("recording-time")}`);
   await run("dictate-stop", [press("recording-stop"), pause(4000), ...home], "light");
   check("dictate-home", (await look()).has("home"));
 
   await fresh("refused", "dark");
-  await answering("refused", [press("opening-dictate"), wait("record-sheet", 60_000), pause(800), shot("refused-sheet"), press("record-sheet-close"), pause(800)], "dark", /^permission_deny(_and_dont_ask_again)?_button$/);
+  await run("refused-first", [...onward("refused-premium"), press("close-paywall"), ...arrive("refused-first")], "dark");
+  await answering("refused", [press("record"), wait("record-sheet", 60_000), pause(800), shot("refused-sheet"), press("record-sheet-close"), pause(800)], "dark", /^permission_deny(_and_dont_ask_again)?_button$/);
   check("refused", (await look()).has("home"));
 
+  /* Left before the second screen, the first one stands there again. */
   await fresh("back", "light");
   await run("back-chosen", [press("opening-medicine"), pause(1500)], "light");
+  touch.back();
+  await sleep(2500);
+  const front = sh("dumpsys activity activities | grep -m1 topResumedActivity");
+  check("back-leaves", !front.includes(PKG), front.trim());
   await launch();
   await run("back-again", [wait("opening", 60_000), pause(2500), shot("back-again")], "light");
   check("back-again", (await look()).has("opening"));
+
+  /* A document and back, two quick taps, then the app is gone while the second screen stands: none of it asks twice. */
+  await run("terms", [press("opening-continue"), wait("paywall-title"), pause(900), press("paywall-terms"), wait("legal-terms"), pause(1500), shot("terms")], "light");
   touch.back();
-  await run("back-home", [wait("home"), pause(1200), shot("back-home")], "light");
-  await ledBy("back-home", "doctor");
+  await run("terms-back", [gone("legal-terms"), wait("paywall-price-offline"), pause(900), shot("terms-back")], "light");
+  await offered("terms-back");
   await launch();
-  await run("back-later", [wait("home", 60_000), pause(1500)], "light");
-  await ledBy("back-later", "doctor");
+  await run("killed", [wait("home", 60_000), pause(1500), shot("killed-home")], "light");
+  await ledBy("killed", "doctor");
+
+  await fresh("twice", "light");
+  const button = nodes().find((n) => n.id === "opening-continue").b;
+  const [x, y] = [(button[0] + button[2]) >> 1, (button[1] + button[3]) >> 1];
+  sh(`input tap ${x} ${y} & input tap ${x} ${y} & wait`);
+  await run("twice", [wait("paywall-price-offline"), pause(700), press("close-paywall"), ...arrive("twice-home")], "light");
+  await ledBy("twice", "lawyer");
+
+  await fresh("owner", "light");
+  await run("owner", [{ op: "setTier", tier: "pro" }, pause(800), press("opening-continue"), ...arrive("owner-home")], "light");
+  check("owner", !(await look()).has("paywall-title"));
+
+  await fresh("bought", "dark");
+  await run("bought", [...onward("bought-before"), { op: "setTier", tier: "pro" }, pause(1500), shot("bought")], "dark");
+  const has = await look();
+  check("bought", has.has("owned") && has.has("paywall-continue") && !has.has("paywall-free"), texts(has, FIRST_PRICE));
+  await run("bought-home", [press("paywall-continue"), ...arrive("bought-home")], "dark");
+
+  sh("settings put system font_scale 2.0");
+  await fresh("large", "light");
+  await run("large", [...onward("large-premium"), act(touch.swipeUp), pause(900), shot("large-premium-2")], "light");
+  await offered("large");
+  await run("large-home", [press("paywall-free"), ...arrive("large-home")], "light");
+  sh("settings put system font_scale 1.0");
 
   sh(`pm clear ${PKG}`);
   night("light");
