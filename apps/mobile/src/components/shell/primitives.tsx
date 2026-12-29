@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 import { useTranslation } from "react-i18next";
-import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
+import { Icon, MIN_TOUCH, radius, type Theme } from "@inborn/ui";
 import { useActionMaxWidth } from "../../lib/useLayout";
 import { useTheme } from "../../services/theme";
 import { font, useType } from "../../services/type";
@@ -36,6 +36,9 @@ export function Mono({ children, color, style, testID }: { children: ReactNode; 
 
 type ButtonVariant = "cta" | "secondary" | "link" | "danger";
 
+/** The green of the action we want; one that cannot be pressed yet loses the green instead of fading, so its words stay readable. */
+export const ctaColors = (theme: Theme, off = false) => (off ? { fill: theme.well, edge: theme.border, ink: theme.text3 } : { fill: theme.ctaFill, edge: "transparent", ink: theme.ctaText });
+
 export function Button({
   title,
   onPress,
@@ -55,8 +58,10 @@ export function Button({
 }) {
   const { theme } = useTheme();
   const type = useType();
-  const bg = variant === "cta" ? theme.ctaFill : variant === "danger" ? theme.danger : variant === "secondary" ? theme.surface2 : "transparent";
-  const fg = variant === "cta" ? theme.ctaText : variant === "danger" ? theme.onDanger : variant === "link" ? theme.text2 : theme.text;
+  const off = !!disabled && variant === "cta";
+  const cta = ctaColors(theme, off);
+  const bg = variant === "cta" ? cta.fill : variant === "danger" ? theme.danger : variant === "secondary" ? theme.surface2 : "transparent";
+  const fg = variant === "cta" ? cta.ink : variant === "danger" ? theme.onDanger : theme.text;
   return (
     <Pressable
       testID={testID}
@@ -68,7 +73,7 @@ export function Button({
         styles.button,
         variant === "link" ? styles.link : null,
         trailing ? styles.withTrailing : null,
-        { backgroundColor: bg, borderColor: variant === "secondary" ? theme.border : "transparent", opacity: disabled ? DISABLED_OPACITY : pressed ? 0.85 : 1 },
+        { backgroundColor: bg, borderColor: variant === "secondary" ? theme.border : cta.edge, opacity: disabled && !off ? DISABLED_OPACITY : pressed ? 0.85 : 1 },
         style,
       ]}
     >
@@ -83,8 +88,8 @@ export const TOGGLE_KNOB = 24;
 const TOGGLE_INSET = (TOGGLE_TRACK.height - TOGGLE_KNOB) / 2;
 
 /**
- * §9.9: the sealed green belongs to the seal alone, so on/off is told by fill, not by hue. ON is the filled CTA
- * surface with a ticked knob at the end; OFF is a hollow track outlined in text3 with a muted knob at the start.
+ * §9.9: on/off is told by fill and by the tick, never by hue alone. ON is the filled CTA
+ * surface in a sealed outline (the logo's green alone is under 3:1 on white) with a ticked knob at the end; OFF is a hollow track outlined in text3 with a muted knob at the start.
  * The platform Switch could not say which side was on (QA F102): iOS painted both tracks a near-background grey and
  * gave the knob the surface colour, so in dark mode the whole control disappeared.
  */
@@ -100,7 +105,7 @@ export function Toggle({ value, onChange, disabled, testID, label }: { value: bo
       onPress={() => onChange(!value)}
       style={styles.toggleTarget}
     >
-      <View style={[styles.track, { backgroundColor: value ? theme.ctaFill : theme.well, borderColor: value ? theme.ctaFill : theme.text3, opacity: disabled ? DISABLED_OPACITY : 1 }]}>
+      <View style={[styles.track, { backgroundColor: value ? theme.ctaFill : theme.well, borderColor: value ? theme.sealed : theme.text3, opacity: disabled ? DISABLED_OPACITY : 1 }]}>
         <View style={[styles.knob, value ? styles.knobOn : styles.knobOff, { backgroundColor: value ? theme.ctaText : theme.text3 }]}>{value ? <Icon name="check" size={14} color={theme.ctaFill} strokeWidth={3} /> : null}</View>
       </View>
     </Pressable>
@@ -195,7 +200,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, { backgroundColor: on ? theme.surface2 : "transparent", borderColor: on ? theme.text2 : theme.border }]}
+            style={[styles.segment, { backgroundColor: on ? theme.ctaTint : "transparent", borderColor: on ? theme.sealed : theme.border }]}
           >
             <Text style={[type.mono, { color: on ? theme.text : theme.text2 }]}>{o.label}</Text>
           </Pressable>

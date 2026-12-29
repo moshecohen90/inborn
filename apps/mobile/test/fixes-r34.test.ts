@@ -79,7 +79,7 @@ describe("F102 · the toggle says which side is on, on every platform", () => {
 
   it("both states now clear 3:1, so on and off are told apart by fill alone", () => {
     for (const [name, t] of [["dark", dark], ["light", light]] as const) {
-      expect(contrastRatio(t.ctaFill, t.bg), `${name}: ON track`).toBeGreaterThanOrEqual(MIN);
+      expect(contrastRatio(t.sealed, t.bg), `${name}: ON outline`).toBeGreaterThanOrEqual(MIN);
       expect(contrastRatio(t.ctaText, t.ctaFill), `${name}: ON knob on its track`).toBeGreaterThanOrEqual(MIN);
       expect(contrastRatio(t.text3, t.bg), `${name}: OFF outline`).toBeGreaterThanOrEqual(MIN);
       expect(contrastRatio(t.text3, t.well), `${name}: OFF knob on its track`).toBeGreaterThanOrEqual(MIN);
@@ -90,7 +90,7 @@ describe("F102 · the toggle says which side is on, on every platform", () => {
   it("the control paints the tokens the arithmetic checked", () => {
     const p = source("components/shell/primitives.tsx");
     expect(p).toContain("backgroundColor: value ? theme.ctaFill : theme.well");
-    expect(p).toContain("borderColor: value ? theme.ctaFill : theme.text3");
+    expect(p).toContain("borderColor: value ? theme.sealed : theme.text3");
     expect(p).toContain("backgroundColor: value ? theme.ctaText : theme.text3");
   });
 

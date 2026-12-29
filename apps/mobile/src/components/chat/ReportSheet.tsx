@@ -43,8 +43,8 @@ export function ReportSheet({ message, onClose, onSave, onEmail }: Props) {
       <View style={styles.body}>
         <View style={styles.reasons}>
           {REASONS.map((r) => (
-            <Pressable key={r} testID={`report-reason-${r}`} accessibilityRole="radio" accessibilityState={{ selected: reason === r }} onPress={() => setReason(r)} style={[shape.chip, styles.chip, { borderColor: reason === r ? theme.accent : theme.border, backgroundColor: theme.surface2 }]}>
-              <Text style={[type.bodySmall, { color: reason === r ? theme.accent : theme.text }]}>{t(`report.reason.${r}`)}</Text>
+            <Pressable key={r} testID={`report-reason-${r}`} accessibilityRole="radio" accessibilityState={{ selected: reason === r }} onPress={() => setReason(r)} style={[shape.chip, styles.chip, { borderColor: reason === r ? theme.sealed : theme.border, backgroundColor: reason === r ? theme.ctaTint : theme.surface2 }]}>
+              <Text style={[type.bodySmall, { color: theme.text }]}>{t(`report.reason.${r}`)}</Text>
             </Pressable>
           ))}
         </View>

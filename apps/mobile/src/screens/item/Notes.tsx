@@ -150,7 +150,7 @@ function Note({ item, lines, player, place, onLine, onTick, onHold }: NoteProps)
     <View style={styles.note}>
       {item.kind === "task" && id ? (
         <Pressable testID={`tick-${id}`} accessibilityRole="checkbox" accessibilityLabel={item.text} accessibilityState={{ checked: !!done }} onPress={() => onTick(id, !done)} hitSlop={13} style={styles.tick}>
-          <View style={[styles.box, { borderColor: done ? theme.ctaFill : theme.text3, backgroundColor: done ? theme.ctaFill : "transparent" }]}>{done ? <Icon name="check" size={14} color={theme.ctaText} /> : null}</View>
+          <View style={[styles.box, { borderColor: done ? theme.sealed : theme.text3, backgroundColor: done ? theme.ctaFill : "transparent" }]}>{done ? <Icon name="check" size={14} color={theme.ctaText} /> : null}</View>
         </Pressable>
       ) : null}
       <View style={styles.said}>

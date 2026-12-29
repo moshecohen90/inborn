@@ -6,7 +6,7 @@ import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
 import { SafetyCard } from "../../components/chat/SafetyCard";
 import { Sheet, SheetItem } from "../../components/chat/Sheet";
 import { shape } from "../../components/chat/styles";
-import { Button, MonoLabel } from "../../components/shell/primitives";
+import { Button, ctaColors, MonoLabel } from "../../components/shell/primitives";
 import { useTheme } from "../../lib/theme";
 import type { RecordingsService } from "../../recordings/service";
 import { useWriter } from "../../recordings/useWriter";
@@ -136,10 +136,10 @@ function Answer({ entry, slow, scope, place, from, onSource, onRetry }: AnswerPr
 }
 
 function Round({ icon, label, onPress, disabled, testID }: { icon: "stop" | "arrowUp"; label: string; onPress: () => void; disabled?: boolean; testID: string }) {
-  const theme = useTheme();
+  const cta = ctaColors(useTheme(), disabled);
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4} style={[styles.round, { backgroundColor: theme.ctaFill, opacity: disabled ? 0.4 : 1 }]}>
-      <Icon name={icon} size={18} color={theme.ctaText} />
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4} style={[styles.round, { backgroundColor: cta.fill, borderColor: cta.edge }]}>
+      <Icon name={icon} size={18} color={cta.ink} />
     </Pressable>
   );
 }
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 12, gap: 20, paddingBottom: 8 },
   field: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   input: { flex: 1, minHeight: 36, maxHeight: 120, paddingVertical: 6 },
-  round: { width: MIN_TOUCH - 8, height: MIN_TOUCH - 8, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  round: { width: MIN_TOUCH - 8, height: MIN_TOUCH - 8, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   examples: { marginHorizontal: -12 },
   answer: { gap: 10 },
 });

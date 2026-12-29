@@ -137,3 +137,10 @@ describe("VaultStore across a lost connection (round 130)", () => {
     expect(calls).toBe(1);
   });
 });
+
+describe("a download that was parked when the app was closed", () => {
+  it("stands where it stopped, though the iPhone keeps its bytes outside the vault", async () => {
+    record.downloads[embed.id] = { url: "https://models.inbornapp.com/x", fileUri: `${PATH}.part`, isDirectory: false, resumeData: "r", bytes: 1234 };
+    expect((await vault()).state(embed.id)).toMatchObject({ kind: "delivering", paused: true, bytes: 1234 });
+  });
+});

@@ -6,6 +6,12 @@ public class ShareInboxModule: Module {
     Name("ShareInbox")
 
     OnCreate {
+      // A shared recording waits here until it is taken in, and a backup made meanwhile would carry it off the phone.
+      if var folder = Self.inbox()?.folder {
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+      }
       // What a day has passed over was never taken in: the app was closed in the middle, or never opened.
       DispatchQueue.global(qos: .utility).async { try? Self.inbox()?.clear(before: Date(timeIntervalSinceNow: -86_400)) }
     }

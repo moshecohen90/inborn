@@ -8,7 +8,7 @@ import { BUNDLED_MANIFEST, type CatalogModel } from "@inborn/core";
  */
 
 type Opts = { sessionType?: string; onProgress?: (p: { bytesWritten: number }) => void };
-type Leg = { url: string; kind: "fresh" | "resume"; sessionType?: string; resumeData?: string; finish: () => void; paused: boolean };
+type Leg = { url: string; kind: "fresh" | "resume"; sessionType?: string; resumeData?: string; got: (bytes: number) => void; finish: () => void; paused: boolean };
 
 const disk = new Map<string, number>();
 const legs: Leg[] = [];
@@ -51,6 +51,7 @@ function fakeTask(url: string, file: FakeFile, kind: "fresh" | "resume", opts: O
           sessionType: opts.sessionType,
           resumeData,
           paused: false,
+          got: (bytes) => opts.onProgress?.({ bytesWritten: bytes }),
           finish: () => {
             disk.set(file.uri, TOTAL);
             opts.onProgress?.({ bytesWritten: TOTAL });
@@ -168,6 +169,20 @@ describe("iOS model downloads run in the app's own URLSession (F370)", () => {
     legs[1]?.finish();
     expect(await done).toBe(FINAL);
     expect(saved.size).toBe(0);
+  });
+
+  it("remembers how much had arrived, also when it is parked again before the next byte", async () => {
+    const { d, saved } = delivery();
+    void d.deliver(model, () => undefined).catch(() => undefined);
+    await settle();
+    legs[0]?.got(300);
+    for (let i = 0; i < 2; i++) {
+      goTo("background");
+      await settle();
+      expect((saved.get(model.id) as { bytes?: number } | undefined)?.bytes).toBe(300);
+      goTo("active");
+      await settle();
+    }
   });
 
   it("a Pause pressed while parked ends as a pause and keeps the resume data", async () => {

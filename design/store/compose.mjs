@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { findChromium, loadPlaywright } from "./chromium.mjs";
+import { documentOf } from "./deck/document.mjs";
 import { envelope } from "./deck/wav.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -56,20 +57,22 @@ function captures(src, locale) {
   if (!existsSync(dir)) return null;
   const files = readdirSync(dir).filter((f) => f.endsWith(".png")).sort();
   const list = join(dir, "words.jsonl");
+  const photo = join(HERE, "walk/papers", `${locale}.jpg`);
   if (!existsSync(list) || files.some((f) => statSync(join(dir, f)).mtimeMs > statSync(list).mtimeMs)) {
-    writeFileSync(list, execFileSync("swift", [join(DECK, "words.swift"), locale, ...files.map((f) => join(dir, f))], { maxBuffer: 1 << 28 }));
+    writeFileSync(list, execFileSync("swift", [join(DECK, "words.swift"), locale, ...files.map((f) => join(dir, f)), photo], { maxBuffer: 1 << 28 }));
   }
   const lines = Object.fromEntries(readFileSync(list, "utf8").trim().split("\n").map((l) => JSON.parse(l)).map((d) => [d.f.split("/").pop(), d.lines]));
-  return Object.fromEntries(files.map((f) => [f.slice(0, -4), { src: url(join(dir, f)), ...size(join(dir, f)), lines: lines[f] ?? [] }]));
+  return { ...Object.fromEntries(files.map((f) => [f.slice(0, -4), { src: url(join(dir, f)), ...size(join(dir, f)), lines: lines[f] ?? [] }])), photo: { src: url(photo), w: 1500, h: 2000, lines: lines[`${locale}.jpg`] } };
 }
 
-/** The recording behind the pictures: the example the app itself plays, as strokes and as its sentences. */
+/** The recording behind the pictures: the example the app itself plays, as strokes, as its sentences and as the document made from it. */
 const heard = new Map();
-function recording(locale) {
+function recording(locale, app) {
   if (!heard.has(locale)) {
     const f = join(ROOT, "apps/mobile/assets/examples", `example-${locale}-lawyer`);
-    const { title, lines } = json(`${f}.json`);
-    heard.set(locale, { title, lines: lines.map((l) => l.text), ...envelope(`${f}.m4a`) });
+    const example = json(`${f}.json`);
+    const { title, lines } = example;
+    heard.set(locale, { title, lines: lines.map((l) => l.text), times: lines.map((l) => [l.startMs / 1000, l.endMs / 1000]), document: documentOf(example, app), ...envelope(`${f}.m4a`) });
   }
   return heard.get(locale);
 }
@@ -95,9 +98,8 @@ for (const name of ONLY) {
     const app = json(join(ROOT, "packages/i18n/locales", `${locale}.json`));
     const shots = captures(set.src, locale);
     if (!shots) { warnings.push(`${locale}/${name}: no captures in ${relative(ROOT, join(RAW, set.src, locale))}`); continue; }
-    shots.photo = { src: url(join(HERE, "walk/papers", `${locale}.jpg`)), w: 1500, h: 2000, lines: [] };
-    const words = { form: app["form.attendance"], law: app["form.group.law"], medicine: app["form.group.medicine"], nothing: app["home.sentNothing"], check: app["item.form.check"], asked: app["record.consent.title"], agreed: app["record.consent.go"], cancel: app["chats.cancel"], ...places[locale] };
-    const voice = recording(locale);
+    const words = { form: app["form.attendance"], update: app["form.client"], clean: app["form.clean"], law: app["form.group.law"], medicine: app["form.group.medicine"], nothing: app["home.sentNothing"], check: app["item.form.check"], asked: app["record.consent.title"], agreed: app["record.consent.go"], cancel: app["chats.cancel"], ...places[locale] };
+    const voice = recording(locale, app);
     const face = FACES[locale] ?? LATIN;
     const css = styles(face);
     /* One headline size for the whole set: the largest at which the widest line of all the cards still fits. */

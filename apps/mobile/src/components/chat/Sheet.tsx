@@ -70,8 +70,9 @@ export function Sheet({ visible, onClose, title, children, testID, scroll = true
   );
 }
 
-const RETRY_MS = 600;
-const RETRY_MAX = 8;
+/* onShow comes only when the slide has ended (about half a second, longer on a busy phone); a shorter wait tears down a sheet that is still rising. */
+const RETRY_MS = 1500;
+const RETRY_MAX = 4;
 
 /* iOS drops a Modal presented while another one is still on screen (a sheet of the screen a share just popped, say) and never retries; remounting it after that one is gone does. */
 function usePresentedOrRetry(visible: boolean): { key: number; onShow: () => void } {

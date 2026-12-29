@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { PAYWALL_REASONS } from "@inborn/core";
 import { PaywallScreen } from "../screens/paywall";
@@ -10,6 +10,8 @@ export default function PaywallRoute() {
   const { reason, intro: step } = useLocalSearchParams<{ reason?: string; intro?: string }>();
   const intro = step === "1";
   const navigation = useNavigation();
+  /* Opened by a link with nothing under it, iOS shows it as a full page: the clock would lie on its buttons. */
+  const [sheet] = useState(() => !intro && router.canGoBack());
   const { updatePrefs } = useAppServices();
   useEffect(() => {
     if (!intro) return;
@@ -22,5 +24,5 @@ export default function PaywallRoute() {
       left();
     };
   }, [intro, navigation, updatePrefs]);
-  return <PaywallScreen intro={intro} modal={!intro} reason={readReason(reason, PAYWALL_REASONS)} onClose={() => (router.canGoBack() ? router.back() : router.replace("/"))} onOpenDoc={(doc) => router.push(`/legal/${doc}`)} />;
+  return <PaywallScreen intro={intro} modal={sheet} reason={readReason(reason, PAYWALL_REASONS)} onClose={() => (router.canGoBack() ? router.back() : router.replace("/"))} onOpenDoc={(doc) => router.push(`/legal/${doc}`)} />;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { actionOf, currentRoot, dump, fiberOf, findAll, hostOf, isDisabled, pressTarget, routeOf, scrollerOf, subtree, textOf, typeTarget, type QaFiber } from "./tree";
+import { actionOf, currentRoot, dump, fiberOf, findAll, hostOf, isDisabled, pressTarget, routeOf, scrollerOf, subtree, textOf, typeTarget, valueOf, type QaFiber } from "./tree";
 
 /** A fiber as React builds it: first child, then siblings, every node pointing back at its parent. */
 function fiber(props: Record<string, unknown> | string, children: QaFiber[] = [], extra: Partial<QaFiber> = {}): QaFiber {
@@ -223,5 +223,17 @@ describe("hostOf under Fabric", () => {
   it("ignores an internal instance that carries no measureLayout anywhere", () => {
     const tree = fiber({}, [fiber({ testID: "x" }, [fiber({}, [], { stateNode: { canonical: {} } })])]);
     expect(hostOf(tree, "x")).toBeNull();
+  });
+});
+
+describe("valueOf", () => {
+  it("reads what was typed when the field shares its testID with the component around it", () => {
+    const field = fiber({ testID: "line-text", value: "losartan pill", onChangeText: vi.fn() });
+    const tree = fiber({}, [fiber({ testID: "line-text", value: "losartan bill" }, [field])]);
+    expect(valueOf(tree, "line-text")?.props.value).toBe("losartan pill");
+  });
+
+  it("keeps the value of a row that is no field", () => {
+    expect(valueOf(fiber({}, [fiber({ testID: "row", value: "On" })]), "row")?.props.value).toBe("On");
   });
 });

@@ -3,6 +3,7 @@
     "NSMicrophoneUsageDescription": "Inborn utilise le micro lorsque vous enregistrez, par exemple une réunion que vous voulez par écrit, et lorsque vous dictez. L’audio est traité sur cet appareil.",
     "NSSpeechRecognitionUsageDescription": "Inborn transforme votre voix en texte uniquement avec la reconnaissance sur l’appareil. Rien n’est envoyé à Apple ni à personne.",
     "NSCameraUsageDescription": "Inborn utilise l’appareil photo lorsque vous photographiez une page, pour lire le texte qu’elle contient. La photo reste sur cet appareil.",
+    "NSFaceIDUsageDescription": "Inborn utilise Face ID lorsque vous ouvrez l’app avec le verrouillage activé.",
     "NSPhotoLibraryUsageDescription": "Inborn vous laisse choisir la photo d’une page pour lire le texte qu’elle contient. La photo reste sur cet appareil et n’est jamais envoyée."
   }
 }

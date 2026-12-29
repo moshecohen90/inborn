@@ -41,7 +41,7 @@ const shareIntentFilters = [
    extension target for builds signed with the wildcard development profile only (the App ID needs the App Groups capability). */
 const iosShareExtension = process.env.INBORN_IOS_SHARE_EXT !== "0";
 const SHARE_EXTENSION = "Ask Inborn";
-/* Usage strings for the microphone, speech recognition, camera and photos (spec §11); one file per UI language, English in Info.plist itself. */
+/* Usage strings for the microphone, speech recognition, camera, Face ID and photos (spec §11); one file per UI language, English in Info.plist itself. */
 /* Under an "ios" key so Expo never copies them into Android string resources (lintVital rejects untranslated extras). */
 const USAGE = (JSON.parse(readFileSync(path.join(__dirname, "locales/en.json"), "utf8")) as { ios: Record<string, string> }).ios;
 const LOCALES = Object.fromEntries(["de", "es", "fr", "ja", "pt-BR", "ko", "zh-Hant"].map((l) => [l, `./locales/${l}.json`]));
@@ -68,14 +68,23 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     deploymentTarget: "17.0",
     /* Icon Composer bundle: Xcode 26 renders Liquid Glass + the iOS 18 light/dark/tinted fallbacks from its layers. */
     icon: "../../design/icon/Inborn.icon",
-    /* The share extension hands an item over in the App Group's UserDefaults; the reasons the libraries declare are added at pod install. */
-    privacyManifests: { NSPrivacyAccessedAPITypes: [{ NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["1C8F.1"] }] },
+    /* The share extension hands an item over in the App Group's UserDefaults; a recording needs room on the disk; a picked file is asked for its size.
+       Pod install adds the reasons of the libraries it builds. A prebuilt one (expo-file-system) brings none, and Apple refuses an upload that uses such a call undeclared. */
+    privacyManifests: {
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["1C8F.1"] },
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace", NSPrivacyAccessedAPITypeReasons: ["E174.1"] },
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp", NSPrivacyAccessedAPITypeReasons: ["3B52.1"] },
+      ],
+    },
     infoPlist: {
       /* Only HTTPS via the OS for the model download: exempt, so TestFlight never blocks on export compliance. */
       ITSAppUsesNonExemptEncryption: false,
       ...USAGE,
       /* A recording goes on with the phone locked. */
       UIBackgroundModes: ["audio"],
+      /* A test build shows its folder in Files, so a test can put a file there and pick it the way a person does. */
+      ...(dev ? { UIFileSharingEnabled: true, LSSupportsOpeningDocumentsInPlace: true } : {}),
       CFBundleLocalizations: ["en", "de", "es", "fr", "ja", "pt-BR", "ko", "zh-Hant"],
     },
   },
@@ -137,7 +146,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     /* Dev builds only: puts storekit/Inborn.storekit into the Xcode project + a UI test target that drives StoreKit Testing (ios-tests/). */
     "./plugins/withStoreKitTesting",
     "expo-localization",
-    ["expo-local-authentication", { faceIDPermission: "Unlocks Inborn and hides your chats in the app switcher." }],
+    ["expo-local-authentication", { faceIDPermission: USAGE.NSFaceIDUsageDescription }],
     /* Dictation (spec §7.4): RECORD_AUDIO + the on-device recogniser's package visibility; the flag that forbids the network is set at start(). */
     ["expo-speech-recognition", { microphonePermission: USAGE.NSMicrophoneUsageDescription, speechRecognitionPermission: USAGE.NSSpeechRecognitionUsageDescription, androidSpeechServicePackages: ["com.google.android.as", "com.google.android.tts"] }],
     /* Image input (spec §7.1): photos are downscaled + EXIF-stripped on the device. (`microphonePermission: false` would strip RECORD_AUDIO from the whole app.) */

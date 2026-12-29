@@ -23,6 +23,7 @@ describe("F366 · SOURCES only under an answer that took something from a passag
 
   it("Ask documents shows chips only for grounded passages", () => {
     expect(src("../screens/documents/AskDocuments.tsx")).toContain("library.citationsFor(reply, groundedCitations(reply, text, prompt.used, prompt.citations, { overview: !!overview }))");
+    expect(src("../screens/documents/AskDocuments.tsx")).toContain("reply = withoutStrayMarkers(reply, shown.cited ? shown.shown : []);");
   });
 });
 

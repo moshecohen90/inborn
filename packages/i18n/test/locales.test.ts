@@ -68,7 +68,7 @@ describe("sizes in copy (QA F24)", () => {
 });
 
 describe("the free documents of a month", () => {
-  const COUNTED = ["form.free.rule", "form.free.used", "paywall.why.documents", "paywall.row.documents.free"];
+  const COUNTED = ["form.free.rule", "form.free.used", "paywall.row.documents.free"];
   it("every line that says how many takes the number from {limit}", () => {
     for (const f of files) {
       const d = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, string>;

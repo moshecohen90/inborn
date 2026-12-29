@@ -23,5 +23,8 @@ function textStyle(step: TypeStep): TextStyle {
 const steps = Object.fromEntries((Object.keys(typeScale) as TypeName[]).map((k) => [k, textStyle(typeScale[k])])) as Record<TypeName, TextStyle>;
 const sheet: TypeStyles = StyleSheet.create({ ...steps, headline: steps.display, mono: steps.monoReadout, strong: font("sans", "600") });
 
+/** Last in the style of a one-line `TextInput` that takes a step of the scale: iPhone draws the typed text at the bottom of the step's line height and cuts its g and p. */
+export const oneLine: TextStyle = Platform.OS === "ios" ? { lineHeight: undefined } : {};
+
 /** The §9.3 text styles: `const type = useType()` then `style={[type.body, …]}`. The phone's own text size is applied by the system on top. */
 export const useType = (): TypeStyles => sheet;

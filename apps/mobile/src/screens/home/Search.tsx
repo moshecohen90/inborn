@@ -13,7 +13,7 @@ import { useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import { useRecordings } from "../../recordings";
 import type { RecordingsService, RecordingsState } from "../../recordings/service";
-import { useType } from "../../services/type";
+import { oneLine, useType } from "../../services/type";
 import { AskRow } from "../ask/AskRow";
 import { AskSheet } from "../ask/AskSheet";
 import { Quote } from "../item/Quote";
@@ -63,7 +63,7 @@ function Search({ service, state }: { service: RecordingsService; state: Recordi
           accessibilityLabel={t("search.placeholder")}
           clearButtonMode="while-editing"
           autoCorrect={false}
-          style={[shape.field, type.body, { backgroundColor: theme.well, borderColor: theme.border, color: theme.text }]}
+          style={[shape.field, type.body, oneLine, { backgroundColor: theme.well, borderColor: theme.border, color: theme.text }]}
         />
         <AskRow testID="ask-all" label={t("search.ask")} onAsk={() => setAsking(true)} />
       </View>

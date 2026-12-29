@@ -1,0 +1,7 @@
+#!/bin/sh
+# Two walks take the system's own screens with adb; on an iPhone simulator the same words give the same picture.
+[ "$1 $2" = "exec-out screencap" ] || exit 0
+at=$(mktemp -d)
+xcrun simctl io "$DEVICE" screenshot --type=png "$at/screen.png" >/dev/null 2>&1
+cat "$at/screen.png"
+rm -r "$at"

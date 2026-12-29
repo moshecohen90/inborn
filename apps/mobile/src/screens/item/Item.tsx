@@ -264,7 +264,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       <Header
         end={
           <>
-            <HeaderButton testID="open-share" icon="share" label={t("share.title")} onPress={() => setSheet("share")} />
+            <HeaderButton testID="open-share" icon="share" cta label={t("share.title")} onPress={() => setSheet("share")} />
             <HeaderButton testID="open-menu" icon="more" label={t("chats.more")} onPress={() => setSheet("menu")} />
           </>
         }
@@ -274,7 +274,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
         <View style={[styles.fixed, { maxWidth }]}>
           {row.audio ? <PlayerBar player={player} peaks={row.peaks} /> : null}
           {tabbed ? <ViewChips views={views} shown={shown} onShow={setView} onMore={forms.length && missing.length ? chooseForm : undefined} /> : null}
-          {tabbed && !forms.length && missing.length && !walled ? <Button testID="make-form" variant="secondary" title={t("form.make")} trailing={mayMake ? undefined : <PremiumTag />} onPress={chooseForm} /> : null}
+          {tabbed && !forms.length && missing.length && !walled ? <Button testID="make-form" title={t("form.make")} trailing={mayMake ? undefined : <PremiumTag />} onPress={chooseForm} /> : null}
         </View>
       </View>
       <View style={styles.flex}>
