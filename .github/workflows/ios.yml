@@ -2,7 +2,7 @@ name: ios-app
 on:
   push:
     branches: [relaunch-ios]
-    paths: ["apps/**", "packages/**", "pnpm-lock.yaml", ".github/workflows/ios.yml"]
+    paths: ["apps/**", "!apps/mobile/ios-tests/**", "packages/**", "pnpm-lock.yaml", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,6 +10,19 @@ concurrency:
   group: ios-app-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["pnpm typecheck", "pnpm lint", "pnpm --filter @inborn/mobile test --shard=1/2", "pnpm --filter @inborn/mobile test --shard=2/2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.part }}
   app:
     runs-on: macos-26
     timeout-minutes: 120
