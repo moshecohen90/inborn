@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DOC, OUT, PKG, adb, get, go, launch, log, name, pause, prefs, press, put, run, setUp, sh, shot, sleep, wait } from "./kit.mjs";
+import { DOC, OUT, PKG, adb, faults, get, go, launch, log, name, pause, prefs, press, put, run, setUp, sh, shot, sleep, wait } from "./kit.mjs";
 
 const MODELS = ["cohere-transcribe-2.0-nano-Q8_0.gguf", "mmproj-cohere-transcribe-2.0-nano-Q8_0.gguf", "Ternary-Bonsai-2-4B-Q2_0.gguf"];
 export const report = [];
@@ -122,6 +122,7 @@ export async function finish(work) {
     writeFileSync(join(OUT, `${name}-live.log`), adb("logcat", "-d", "-t", "20000"));
     writeFileSync(join(OUT, `${name}-crash.log`), adb("logcat", "-b", "crash", "-d"));
     for (const r of report) log(r.label.padEnd(12), r.ok ? "ok " : "NO ", String(r.seconds).padStart(5), "s  peak", r.memory.peak, "MB");
-    if (!report.length || report.some((r) => !r.ok)) process.exitCode = 1;
+    for (const f of faults) log("FAULT", f);
+    if (!report.length || report.some((r) => !r.ok) || faults.length) process.exitCode = 1;
   }
 }

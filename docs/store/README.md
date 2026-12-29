@@ -27,9 +27,10 @@ and with a one-off script on 26.12.2026.
 - **Never:** a compliance claim (HIPAA, GDPR), secrecy or privilege promised, "approved for",
   an accuracy claim, a speed claim, "unlimited", "completely offline" without its limit,
   meeting minutes, "who said what", a rival's name, "encrypted", a price.
-- **Premium is one payment, no subscription, and adds exactly three things on a phone:**
-  whole recordings written up however long (Free writes up the first 30 minutes of each),
-  questions across a folder or everything kept, and Word, web page and subtitle files.
+- **Premium is one payment, no subscription, and adds exactly four things on a phone:**
+  documents without the monthly limit (Free makes 20 a month), whole recordings written up
+  however long (Free writes up the first 30 minutes of each), questions across a folder or
+  all recordings and papers, and Word, web page and subtitle files.
   Recording, dictating and scanning are free. `packages/core/src/licence/gates.ts` is the
   authority (`PAYWALL_BULLETS.phone`).
 - **Apple texts do not say that nothing leaves the phone**, and the shared screenshot lines do

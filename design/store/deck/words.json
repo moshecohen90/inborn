@@ -249,10 +249,8 @@
   "pt-BR": {
     "kept": "no dia 14 de",
     "said": "dispensada sem justa causa no dia 12, desculpa, no dia 14 de outubro, sem aviso prévio.",
-    "answer": [
-      "e em 4 parcelas, conforme mencionado no documento",
-      "O valor total é de R$ 6.940,00 e em 4 parcelas"
-    ],
+    "question": "Qual é o valor total e em quantas parcelas",
+    "answer": "O valor total é de",
     "quote": "Propomos pagar as verbas rescisórias no valor total de R$ 6.940,00, em 4 parcelas de R$ 1.735,00.",
     "paper": "Prezada senhora Oliveira",
     "top": "Carteira de trabalho",

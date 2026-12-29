@@ -168,7 +168,9 @@ const CARDS = {
     const q = copy.words.quote;
     const cut = q.slice(0, Math.max(6, Math.ceil(q.length * 0.6)));
     const quotes = seen("ask", [q, cut, q.slice(0, 8)], { last: true });
-    const question = seen("ask", [copy.words.answer].flat());
+    /* `question`: only where the page behind the sheet says the answer's own words too. */
+    const under = copy.words.question ? seen("ask", [copy.words.question])[0][1] + 10 : 0;
+    const question = seen("ask", [copy.words.answer].flat(), { from: under });
     const lines = inBox("ask");
     const caps = lines.filter((l) => l.b[1] < question[0][1] - 10).at(-1).b;
     const up = lines.filter((l) => l.b[1] < question[0][1] - 10 && l.b[1] > caps[1] - 60)[0].b;
