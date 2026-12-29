@@ -102,6 +102,9 @@ const JA_UNBROKEN = 25;
 const withStops = (text: string): string =>
   /[ぁ-ヿ]/u.test(text) ? text.replace(/[^。！？]+/gu, (run) => (run.length > JA_UNBROKEN ? run.replace(JA_END, (end) => `${end.replace("、", "")}。`) : run)) : text;
 
+/* A slice ends at a pause, so one of these at its end closed the sentence even when the listener wrote no stop. */
+const JA_CLOSED = /(?<!失礼し|失礼いたし|間違え|間違い)(?:です|ます|でした|ました|ません(?:でした)?|でしょう|ましょう|ください)(?:よね|か|ね|よ)?$/u;
+
 /** Sentence ends, then clause ends for a speaker who never stops. Abbreviations and decimals stay whole. */
 export function sentences(text: string): string[] {
   const parts: string[] = [];
@@ -158,7 +161,7 @@ export function linesFromSlice(segments: readonly HeardSegment[], sliceStartMs: 
   const lines: HeardLine[] = [];
   for (const segment of segments) {
     const text = withStops(wideMarks(unloop(cleanTranscript(segment.text.replace(/\uFFFD/gu, "")).replace(/\s*\n\s*/g, " "))));
-    const parts = sentences(text).filter((p) => /[\p{L}\p{N}]/u.test(p));
+    const parts = sentences(text.replace(JA_CLOSED, "$&。")).filter((p) => /[\p{L}\p{N}]/u.test(p));
     /* A made-up credit beside real speech stays: better a line too many than one lost. */
     if (parts.every(isPhantom)) continue;
     const total = parts.reduce((n, p) => n + p.length, 0);
