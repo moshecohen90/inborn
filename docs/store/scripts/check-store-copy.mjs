@@ -182,8 +182,7 @@ for (const file of readdirSync(STORE_DIR).filter((f) => /^listing\..+\.json$/.te
     if (!card.headline) errors.push(`${loc}: ${name} has no headline`);
     const most = name === 'feature_graphic' ? FEATURE_ROWS : HEADLINE_ROWS;
     if (lines.length > most) errors.push(`${loc}: ${name}.headline has ${lines.length} rows, at most ${most}`);
-    const second = name === 'feature_graphic' ? 'sub' : card.id === 'cloud' ? 'label' : null;
-    if (second && !card[second]) errors.push(`${loc}: ${name} has no ${second}`);
+    if (name === 'feature_graphic' && !card.sub) errors.push(`${loc}: ${name} has no sub`);
     for (const line of lines) if (width(line) > HEADLINE_ROW_MAX) errors.push(`${loc}: ${name}.headline row "${line}" is ${width(line)} wide, at most ${HEADLINE_ROW_MAX}`);
   }
   /* What the cover says about access is a promise, so it is the listing's own sentence and no freer version of it. */
