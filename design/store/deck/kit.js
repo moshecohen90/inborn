@@ -55,7 +55,7 @@ function card(cloth) {
       const s = shots[name];
       const k = w / (s.w - left - right);
       const e = el("leaf", "", { left: x, top: y, width: w, height: bottom - y, background: page });
-      const box = el("", (s.parts ?? [[s.src, 0, s.w]]).map(([src, dx, sw]) => `<img src="${src}" style="width:${sw * k}px;left:${(dx - left) * k}px;top:${-from * k}px">`).join(""), { position: "absolute", left: 0, top: pad, width: w, height: Math.min((to - from) * k, bottom - y - pad), overflow: "hidden" }, e);
+      const box = el("", `<img src="${s.src}" style="width:${s.w * k}px;left:${-left * k}px;top:${-from * k}px">`, { position: "absolute", left: 0, top: pad, width: w, height: Math.min((to - from) * k, bottom - y - pad), overflow: "hidden" }, e);
       const at = { y: (v) => y + pad + (v - from) * k, x: (v) => x + (v - left) * k };
       return {
         ...at, k, el: e, box, top: y,
@@ -78,6 +78,15 @@ function card(cloth) {
       for (const [stroke, width] of [["--line", w], ["--glint", (30 / 92) * w]]) path(arc(cx, cy, r, 316, 344), width, stroke, 1, "round");
       return { inner: r - w / 2, outer: r + w / 2 };
     },
+    /** One line of a page, pulled out of it: as large as it goes in one line, or in two when it is a long one. */
+    strip(text, x, mid, w) {
+      const e = el("strip", text.replace(/'/g, "’"), { left: x, width: w, paddingRight: `${W - M < x + w ? 72 : 34}px` });
+      let size = 66;
+      const fits = (lines) => { Object.assign(e.style, { fontSize: `${size}px`, whiteSpace: lines > 1 ? "normal" : "nowrap", width: lines > 1 ? `${w}px` : "max-content" }); return e.offsetWidth <= w && e.offsetHeight <= (lines + 0.4) * 1.2 * size + 44; };
+      while (size > 46 && !fits(1)) size -= 1;
+      if (!fits(1)) for (size = 54; size > 36 && !fits(2); ) size -= 1;
+      Object.assign(e.style, { width: `${w}px`, top: `${mid - e.offsetHeight / 2}px` });
+    },
     /** The app's play button. */
     play(cx, cy, r) {
       el("play", `<svg viewBox="-1 -1 2 2"><circle r="1"/><path d="M-.3 -.46L.52 0L-.3 .46Z"/></svg>`, { left: cx - r, top: cy - r, width: 2 * r, height: 2 * r });
@@ -88,11 +97,10 @@ function card(cloth) {
       const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
       const nodes = [];
       while (walk.nextNode()) nodes.push(walk.currentNode);
-      const marks = [];
       return {
         bottom: e.getBoundingClientRect().bottom,
-        remove: () => [e, ...marks].forEach((m) => m.remove()),
-        /** Marks `phrase` and returns [top, bottom] of the lines it takes. */
+        remove: () => e.remove(),
+        /** Marks `phrase`, sets the rest of the text back and returns [top, bottom] of the lines it takes. */
         mark(phrase) {
           const node = nodes.find((n) => n.data.includes(phrase));
           if (!node) return window.__warn.push(`document: "${phrase}" is not in it`), [y, y];
@@ -100,8 +108,11 @@ function card(cloth) {
           const at = node.data.indexOf(phrase);
           range.setStart(node, at);
           range.setEnd(node, at + phrase.length);
-          const boxes = [...range.getClientRects()];
-          for (const b of boxes) marks.push(el("mark", "", { left: b.left - 0.25 * b.height, top: b.top - 0.08 * b.height, width: b.width + 0.5 * b.height, height: b.height * 1.16 }));
+          const hit = document.createElement("mark");
+          range.surroundContents(hit);
+          nodes.push(hit.nextSibling);
+          e.classList.add("dim");
+          const boxes = [...hit.getClientRects()];
           return [Math.min(...boxes.map((b) => b.top)), Math.max(...boxes.map((b) => b.bottom))];
         },
       };
@@ -153,14 +164,3 @@ const span = (boxes, up = 20, down = 17) => [Math.min(...boxes.map((b) => b[1]))
 const clean = (name, y, dir = 1, air = 10) => { const { lines } = shots[name]; for (let q = y; Math.abs(q - y) < 800; q += dir * 2) if (!lines.some((l) => q > l.b[1] - air && q < l.b[1] + l.b[3] + air)) return q; return y; };
 /** How far down a page starting at `y` moves, so that the edge of the card falls between two lines of it. */
 const settle = (name, { from, y, w = SW, left = 0, right = 0, pad = 0 }, air = 10) => { const k = w / (shots[name].w - left - right); const edge = from + (H - y - pad) / k; return y + (edge - clean(name, edge, -1, air)) * k; };
-/** The letter with its left margin: two captures of the same page, one scrolled to each side, laid over each other. */
-function letter() {
-  if (shots.letter) return shots.letter;
-  const [l, r] = [shots["page-left"], shots.page];
-  const text = (s) => s.lines.filter((q) => q.b[1] > 230 && q.b[1] < 0.82 * s.h);
-  const steps = text(r).filter((q) => q.b[0] > 20).flatMap((q) => text(l).filter((o) => Math.abs(o.b[1] - q.b[1]) < 14).map((o) => o.b[0] - q.b[0])).sort((a, b) => a - b);
-  const step = steps[steps.length >> 1] ?? 0;
-  if (!step) window.__warn.push("page-left and page have no line in common");
-  const lines = [...text(l), ...text(r).map((q) => ({ ...q, b: [q.b[0] + step, ...q.b.slice(1)] }))];
-  return (shots.letter = { parts: [[r.src, step, r.w], [l.src, 0, l.w]], w: r.w + step, h: r.h, lines, edge: Math.min(...text(l).map((q) => q.b[0])) });
-}
