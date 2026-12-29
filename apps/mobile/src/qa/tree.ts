@@ -3,6 +3,7 @@
  * module, an accessibility grant or Apple's UI-Automation passcode sheet. Only the fiber fields React has kept
  * stable since 16 are read (`tag`, `child`, `sibling`, `return`, `stateNode`, `memoizedProps`).
  */
+import type { NodeValue } from "./steps";
 
 export interface QaFiber {
   tag: number;
@@ -235,4 +236,23 @@ export function scrollerOf(root: QaFiber, testID: string): Scrollable | null {
     if (node && typeof node.scrollTo === "function") return node;
   }
   return null;
+}
+
+/* `source` is a Markdown answer's raw text: the rendered text loses its line breaks, which a loop check needs. */
+const DATA_PROPS = ["value", "source", "toggle", "label", "title", "sub", "accessibilityLabel", "accessibilityRole", "accessibilityState", "placeholder", "disabled", "editable", "selected"] as const;
+
+export function valueOf(root: QaFiber, testID: string): NodeValue | null {
+  const matches = findAll(root, testID);
+  const outermost = matches[0];
+  if (!outermost) return null;
+  const props: Record<string, unknown> = {};
+  for (const fiber of matches) {
+    const p = propsOf(fiber);
+    for (const key of DATA_PROPS) if (key in p && typeof p[key] !== "function" && props[key] === undefined) props[key] = p[key];
+  }
+  /* A field and the component around it can share a testID; what is typed is in the field. */
+  const field = matches.map(propsOf).filter((p) => typeof p.onChangeText === "function" && typeof p.value === "string").pop();
+  if (field) props.value = field.value;
+  props.disabled = matches.every(isDisabled);
+  return { text: textOf(outermost), props };
 }

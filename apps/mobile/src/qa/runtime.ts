@@ -14,8 +14,8 @@ import { getLicence } from "../licence/licence";
 import { getRecordings } from "../recordings";
 import { backupMarks } from "../storage/backup";
 import { ackExists, cleanup, writeDevPrompt, writeProgress } from "./io";
-import { sweepWhenAcked, type NodeValue, type ProbeResult, type ProbeSession, type Step, type Surface, type Tier } from "./steps";
-import { currentRoot, dump, fiberOf, findAll, hostOf, isDisabled, pressTarget, propsOf, routeOf, scrollerOf, textOf, typeTarget, type QaFiber } from "./tree";
+import { sweepWhenAcked, type ProbeResult, type ProbeSession, type Step, type Surface, type Tier } from "./steps";
+import { currentRoot, dump, fiberOf, findAll, hostOf, pressTarget, routeOf, scrollerOf, textOf, typeTarget, valueOf, type QaFiber } from "./tree";
 
 /** Greppable in a built `main.jsbundle`: `scripts/check-qa-bridge.sh` fails a release artifact that contains it. */
 export const QA_BRIDGE_SENTINEL = "INBORN_QA_BRIDGE_V1";
@@ -27,22 +27,6 @@ const SWEEP_TIMEOUT = 120000;
 const MEASURE_TIMEOUT = 3000;
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-
-/* `source` is a Markdown answer's raw text: the rendered text loses its line breaks, which a loop check needs. */
-const DATA_PROPS = ["value", "source", "toggle", "label", "title", "sub", "accessibilityLabel", "accessibilityRole", "accessibilityState", "placeholder", "disabled", "editable", "selected"] as const;
-
-function valueOf(root: QaFiber, testID: string): NodeValue | null {
-  const matches = findAll(root, testID);
-  const outermost = matches[0];
-  if (!outermost) return null;
-  const props: Record<string, unknown> = {};
-  for (const fiber of matches) {
-    const p = propsOf(fiber);
-    for (const key of DATA_PROPS) if (key in p && typeof p[key] !== "function" && props[key] === undefined) props[key] = p[key];
-  }
-  props.disabled = matches.every(isDisabled);
-  return { text: textOf(outermost), props };
-}
 
 function measureY(host: unknown, relativeTo: unknown, testID: string): Promise<number> {
   return new Promise((resolve, reject) => {

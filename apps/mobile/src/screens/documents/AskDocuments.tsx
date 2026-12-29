@@ -5,7 +5,7 @@ import { AppModal } from "../../components/shell/AppModal";
 import { useTranslation } from "react-i18next";
 import { joinList } from "@inborn/i18n";
 import { radius, type Theme } from "@inborn/ui";
-import { isNotFoundReply, fileAsk, groundedCitations, directionOf, planAnswerLength, systemOf, withoutEchoedInstructions, withoutEchoedLabels, type Citation, type DocumentRecord, type Session, type WholeFilePlan } from "@inborn/core";
+import { isNotFoundReply, fileAsk, groundedCitations, directionOf, planAnswerLength, systemOf, withoutEchoedInstructions, withoutEchoedLabels, withoutStrayMarkers, type Citation, type DocumentRecord, type Session, type WholeFilePlan } from "@inborn/core";
 import { getEngine, loadSession } from "../../engine";
 import { NULL_MODEL_ID, chipLabel } from "../../lib/models";
 import { Citations } from "../../documents/Citations";
@@ -159,6 +159,7 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult }: A
       reply = withoutEchoedLabels(withoutEchoedInstructions(reply, instructions));
       const isNotFound = !scope && isNotFoundReply(reply);
       const shown = isNotFound ? { shown: [], cited: false } : library.citationsFor(reply, groundedCitations(reply, text, prompt.used, prompt.citations, { overview: !!overview }));
+      reply = withoutStrayMarkers(reply, shown.cited ? shown.shown : []);
       if (scope && reply.trim()) reply = `${reply.trimEnd()}\n\n*${summaryScope(t, scope)}*`;
       setNotFound(isNotFound ? t("documents.notFound") : null);
       setAnswer(isNotFound ? "" : reply);
