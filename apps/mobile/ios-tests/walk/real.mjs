@@ -53,6 +53,7 @@ const allowOpening = async () => {
     await sleep(700);
   }
 };
+let shares = 0;
 export async function share(file, type, label, minutes) {
   await run("back-home", [go(""), wait("home"), pause(1000)], "live");
   const before = new Set(items(await look()));
@@ -61,6 +62,11 @@ export async function share(file, type, label, minutes) {
     await run("open-file", [press("open-file"), pause(1500)], "live");
     if (!(await hands.pick(file, sleep))) faults.push(`Files does not show ${file}`);
   } else {
+    /* From another app, as a user shares; every second time with this one in front, as side by side on an iPad. */
+    if (shares++ % 2 === 0) {
+      hands.front("com.apple.Preferences");
+      await sleep(3000);
+    }
     hands.handOver(file, type);
     await allowOpening();
   }
