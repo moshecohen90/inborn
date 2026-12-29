@@ -858,6 +858,7 @@
   "ask.none.folder": "Das kommt in diesem Ordner nicht vor.",
   "ask.none.all": "Das kommt in nichts vor, was Sie behalten haben.",
   "ask.failed": "Diesmal keine Antwort.",
+  "ask.thanks": "Gern geschehen.",
   "ask.writing": "Antwort wird geschrieben",
   "ask.notSaved": "Antworten werden nicht gespeichert.",
   "ask.notice": "Von KI {device, select, phone {auf diesem Telefon} tablet {auf diesem Tablet} computer {auf diesem Computer} other {auf diesem Gerät}} geschrieben. Prüfen Sie es anhand der gezeigten Stellen.",

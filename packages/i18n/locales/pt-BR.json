@@ -858,6 +858,7 @@
   "ask.none.folder": "Nada nesta pasta diz isso.",
   "ask.none.all": "Nada do que você guardou diz isso.",
   "ask.failed": "Desta vez não houve resposta.",
+  "ask.thanks": "De nada.",
   "ask.writing": "Escrevendo a resposta",
   "ask.notSaved": "As respostas não ficam guardadas.",
   "ask.notice": "Escrito por IA {device, select, phone {neste celular} tablet {neste tablet} computer {neste computador} other {neste dispositivo}}. Confira com as linhas mostradas.",

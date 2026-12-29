@@ -858,6 +858,7 @@
   "ask.none.folder": "Nothing in this folder says that.",
   "ask.none.all": "Nothing you kept says that.",
   "ask.failed": "No answer this time.",
+  "ask.thanks": "You're welcome.",
   "ask.writing": "Writing the answer",
   "ask.notSaved": "Answers are not saved.",
   "ask.notice": "Written by AI on this {device}. Check it against the lines shown.",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocales } from "expo-localization";
-import { askOpening, askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, opensWith, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
+import { askOpening, askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, isAcknowledgement, opensWith, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
 import { i18next } from "@inborn/i18n";
 import { getEngine, loadSession, wasStoppedByGuard } from "../../engine";
 import { useRecordings } from "../../recordings";
@@ -20,8 +20,8 @@ export interface Asked {
   basis: AskedLine[];
   /** One of its lines comes from a conversation. */
   talk: boolean;
-  /** `none`: no line has anything to do with the question. */
-  state: "writing" | "done" | "none" | "replaced" | "failed";
+  /** `none`: no line has anything to do with the question. `thanks`: it was no question. */
+  state: "writing" | "done" | "none" | "thanks" | "replaced" | "failed";
   care: CrisisResource[] | null;
 }
 
@@ -111,7 +111,9 @@ export function useAsk(service: RecordingsService, ids: readonly string[], open:
       const mine = (run.current = new AbortController());
       const key = next.current++;
       const last = shown.current.find((e) => e.state === "done");
-      setEntries((all) => [{ key, question, text: "", reply: "", sources: [], basis: [], talk: false, state: "writing", care: null }, ...all.filter((e) => e.state !== "writing")]);
+      const thanks = shown.current.length > 0 && isAcknowledgement(question);
+      setEntries((all) => [{ key, question, text: "", reply: "", sources: [], basis: [], talk: false, state: thanks ? "thanks" : "writing", care: null }, ...all.filter((e) => e.state !== "writing")]);
+      if (thanks) return;
       void answer(key, question, last ? { question: last.question, reply: last.reply, refs: last.basis } : null, mine.signal).catch((e: unknown) => {
         console.warn("[ask]", e);
         if (!mine.signal.aborted) setEntries((all) => all.map((x) => (x.key === key ? { ...x, state: "failed" } : x)));
