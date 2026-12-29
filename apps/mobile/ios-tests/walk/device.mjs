@@ -196,7 +196,8 @@ const PARTS = {
   async voiceover() {
     const said = [];
     const bare = (label) => {
-      for (const n of nodes()) if (/Button|Switch|TextField|TextView|Link/.test(n.type) && !n.text.trim() && !n.desc.trim()) said.push(`${label}: ${n.type} ${n.id} ${n.b}`);
+      // The keyboard's own space key carries no words; it is the system's, not ours.
+      for (const n of nodes()) if (n.id !== "space" && /Button|Switch|TextField|TextView|Link/.test(n.type) && !n.text.trim() && !n.desc.trim()) said.push(`${label}: ${n.type} ${n.id} ${n.b}`);
     };
     const [id] = items(await look());
     for (const [label, steps] of Object.entries({
