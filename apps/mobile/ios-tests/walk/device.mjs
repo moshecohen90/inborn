@@ -1,4 +1,4 @@
-// What only a real iPhone answers, one part at a time: PHONE=1 DEVICE=<udid> [APP=<signed .app>] PARTS=update,models,… node run.mjs device en-doctor
+// What the walks written for Android do not ask, one part at a time. On a real iPhone: PHONE=1 DEVICE=<udid> [APP=<signed .app>] PARTS=update,downloads,… node run.mjs device en-doctor
 // Makes no sound: nothing is played, and the microphone part keeps no word of the room it stood in.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
@@ -40,7 +40,76 @@ async function imported(file, label, then) {
   return items(await look()).find((v) => !before.has(v));
 }
 const heard = [wait("item-text", 20 * MIN)];
+const bytesOf = (status = "") => {
+  const m = /([\d.,]+)\s*(KB|MB|GB)/.exec(status);
+  return m ? Number(m[1].replace(",", ".")) * { KB: 1 / 1000, MB: 1, GB: 1000 }[m[2]] : 0;
+};
+/** Where a download stands, in MB and in the app's words. */
+async function standing(id) {
+  const seen = await look();
+  const said = seen.get(`model-status-${id}`) ?? "";
+  return { mb: bytesOf(said), said, seen, ready: seen.has(`remove-${id}`), paused: seen.has(`resume-${id}`) };
+}
+async function until(id, done, minutes = 20) {
+  const from = Date.now();
+  let now = await standing(id);
+  let line = "";
+  while (!now.ready && !done(now) && Date.now() - from < minutes * MIN) {
+    if (now.said !== line) log(id, Math.round((Date.now() - from) / 1000), "s", (line = now.said));
+    await sleep(1500);
+    now = await standing(id);
+  }
+  return { ...now, seconds: (Date.now() - from) / 1000 };
+}
 const PARTS = {
+  /** Installed over an older version, started as its owner would: what it opens on, and what became of the old files. */
+  async update() {
+    await run("update", [pause(4000), shot("after-update"), { op: "dump" }], "live");
+    log(texts(await look(), /./).slice(0, 1500));
+    for (const f of hands.list().filter((v) => v.resources?.isDirectory !== true)) log("file", f.relativePath ?? f.name, f.metadata?.size ?? f.size ?? "");
+  },
+  /** Both models come from our own address: left for another app on the way, closed and opened again, and with the network gone. */
+  async downloads() {
+    const storage = [go("settings/storage"), pause(1500)];
+    const begin = (id) => [...storage, { op: "scrollTo", testID: `install-${id}` }, press(`install-${id}`), wait("confirm-download"), pause(500), shot(`confirm-${id}`), press("confirm-download"), pause(1000)];
+    await run("speech-begin", begin("speech-cohere"), "live");
+    const first = await until("speech-cohere", (n) => n.mb > 90);
+    log("speed", (first.mb / first.seconds).toFixed(1), "MB/s");
+    await run("speech-going", [shot("downloading")], "live");
+    const left = await standing("speech-cohere");
+    hands.front("com.apple.Preferences");
+    await sleep(20_000);
+    hands.front(PKG);
+    await sleep(1500);
+    const back = await standing("speech-cohere");
+    check("download-left-and-back", back.ready || back.mb >= left.mb - 5, `${left.said} -> ${back.said}`);
+    if (!back.ready) {
+      const next = await until("speech-cohere", (n) => n.mb > back.mb + 40);
+      hands.front("com.apple.Preferences");
+      await sleep(4000);
+      hands.quit();
+      await sleep(1000);
+      await launch();
+      await run("speech-again", [...storage, shot("download-after-close")], "live");
+      const again = await standing("speech-cohere");
+      if (again.paused) await run("speech-resume", [press("resume-speech-cohere"), pause(1500)], "live");
+      const now = await standing("speech-cohere");
+      check("download-closed-and-opened", now.ready || now.mb >= next.mb - 5, `${next.said} -> ${again.said}${again.paused ? " (Resume)" : ""} -> ${now.said}`);
+    }
+    const speech = await until("speech-cohere", () => false);
+    check("speech-ready", speech.ready, speech.said);
+    await run("writer-begin", begin("writer"), "live");
+    const some = await until("writer", (n) => n.mb > 150);
+    log("speed", (some.mb / some.seconds).toFixed(1), "MB/s");
+    await run("writer-offline", [{ op: "network", offline: true }, pause(3000), shot("download-offline")], "live");
+    const off = await standing("writer");
+    await run("writer-online", [{ op: "network", offline: false }, pause(8000)], "live");
+    const on = await standing("writer");
+    check("download-offline-and-on", on.ready || (on.mb >= off.mb && on.mb >= some.mb), `${some.said} -> ${off.said} -> ${on.said}`);
+    const writer = await until("writer", () => false);
+    check("writer-ready", writer.ready, writer.said);
+    await run("models-after", [...storage, shot("models-after")], "live");
+  },
   async models() {
     await run("storage", [go("settings/storage"), pause(1500), shot("models-before"), { op: "dump" }], "live");
     log(texts(await look(), /./));
@@ -143,6 +212,11 @@ const PARTS = {
 };
 
 await setUp();
+/* An update is met with the prefs its owner left; every other part starts at home. */
+if (!parts.includes("update")) {
+  hands.quit();
+  put("prefs.json", JSON.stringify({ ...JSON.parse(prefs("light")), ...JSON.parse(hands.get("prefs.json") ?? "{}"), openingSeen: true }));
+}
 await launch();
 log("pid", pid());
 await finish(async () => {

@@ -37,9 +37,14 @@ jobs:
           - { walk: mic, name: en-doctor }
           - { walk: live, name: en-doctor }
           - { walk: live, name: en-lawyer }
+          - { walk: premium, name: en }
+          - { walk: live, name: de-lawyer }
+          - { walk: live, name: ja-doctor }
+          - { walk: device, name: en-doctor, parts: "backup,downloads,opening,voiceover" }
     env:
       GH_TOKEN: ${{ github.token }}
       LOOPBACK: "1"
+      PARTS: ${{ matrix.parts }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -58,10 +63,10 @@ jobs:
           SwitchAudioSource -a || true
           SwitchAudioSource -t output -s "BlackHole 2ch" || true
           SwitchAudioSource -t input -s "BlackHole 2ch" || true
-      - if: ${{ matrix.walk != 'tour' }}
+      - if: ${{ matrix.walk != 'tour' && matrix.walk != 'device' }}
         uses: actions/cache@v4
         with: { path: models, key: ios-live-models-1 }
-      - if: ${{ matrix.walk != 'tour' }}
+      - if: ${{ matrix.walk != 'tour' && matrix.walk != 'device' }}
         run: |
           mkdir -p models && cd models
           get() { [ -f "$1" ] || curl -fsSL --retry 5 -o "$1" "https://huggingface.co/$2/resolve/main/$1"; }

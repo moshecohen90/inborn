@@ -33,10 +33,12 @@ export const touch = {
     const [l, t, r, b] = x.b;
     tap(l + ((r - l) * (i + 0.5)) / n, (t + b) / 2);
   },
-  hold: (re, nth = 0) => {
-    const x = nodes().filter((v) => re.test(v.id))[nth];
+  hold: async (re, nth = 0) => {
+    const find = () => nodes().filter((v) => re.test(v.id))[nth];
+    let x = find();
+    for (let i = 0; !x && i < 10; i++) { await sleep(1000); x = find(); }
     if (!x) { faults.push(`no node ${re}`); return log("  no node", String(re)); }
-    tap(...middle(x), 0.9);
+    tap(...middle(x), 1.5);
   },
   /** iOS has no back key: a finger from the left edge. */
   back: () => { const [w, h] = size(); swipe(1, h / 2, w * 0.8, h / 2, 0.3); },
