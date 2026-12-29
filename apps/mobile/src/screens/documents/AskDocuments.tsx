@@ -142,8 +142,8 @@ export function AskDocuments({ docs, theme, onClose, autoQuestion, onResult }: A
       let reply = "";
       let tps = 0;
       const instructions = systemOf(prompt.messages);
-      const asWritten = (text: string) => sumsAsWritten(text, prompt.used.map((h) => h.chunk.text));
       const run = (messages: Message[]) => engine.generate(s, messages, { reasoning: false, maxTokens: length.maxTokens }, ac.signal);
+      const asWritten = (text: string) => sumsAsWritten(text, prompt.used.map((h) => h.chunk.text));
       for await (const d of inWords(run(prompt.messages), () => run(askedInWords(prompt.messages)), () => ac.signal.aborted || wasStoppedByGuard())) {
         if (d.text) {
           reply += d.text;
