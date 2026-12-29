@@ -68,14 +68,23 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     deploymentTarget: "17.0",
     /* Icon Composer bundle: Xcode 26 renders Liquid Glass + the iOS 18 light/dark/tinted fallbacks from its layers. */
     icon: "../../design/icon/Inborn.icon",
-    /* The share extension hands an item over in the App Group's UserDefaults; the reasons the libraries declare are added at pod install. */
-    privacyManifests: { NSPrivacyAccessedAPITypes: [{ NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["1C8F.1"] }] },
+    /* The share extension hands an item over in the App Group's UserDefaults; a recording needs room on the disk; a picked file is asked for its size.
+       Pod install adds the reasons of the libraries it builds. A prebuilt one (expo-file-system) brings none, and Apple refuses an upload that uses such a call undeclared. */
+    privacyManifests: {
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults", NSPrivacyAccessedAPITypeReasons: ["1C8F.1"] },
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace", NSPrivacyAccessedAPITypeReasons: ["E174.1"] },
+        { NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp", NSPrivacyAccessedAPITypeReasons: ["3B52.1"] },
+      ],
+    },
     infoPlist: {
       /* Only HTTPS via the OS for the model download: exempt, so TestFlight never blocks on export compliance. */
       ITSAppUsesNonExemptEncryption: false,
       ...USAGE,
       /* A recording goes on with the phone locked. */
       UIBackgroundModes: ["audio"],
+      /* A test build shows its folder in Files, so a test can put a file there and pick it the way a person does. */
+      ...(dev ? { UIFileSharingEnabled: true, LSSupportsOpeningDocumentsInPlace: true } : {}),
       CFBundleLocalizations: ["en", "de", "es", "fr", "ja", "pt-BR", "ko", "zh-Hant"],
     },
   },
