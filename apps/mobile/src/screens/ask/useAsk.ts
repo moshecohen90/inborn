@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocales } from "expo-localization";
-import { askOpening, askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, isAcknowledgement, opensWith, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
+import { askedInWords, askOpening, askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, inWords, isAcknowledgement, opensWith, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
 import { i18next } from "@inborn/i18n";
 import { getEngine, loadSession, wasStoppedByGuard } from "../../engine";
 import { useRecordings } from "../../recordings";
@@ -134,7 +134,8 @@ async function generate(messages: Message[], signal: AbortSignal, onText: (soFar
   const session = await loadSession();
   let text = "";
   let done = false;
-  for await (const d of getEngine().engine.generate(session, messages, { maxTokens, temperature: 0.2, repeatPenalty: 1, reasoning: false }, signal)) {
+  const run = (asked: Message[]) => getEngine().engine.generate(session, asked, { maxTokens, temperature: 0.2, repeatPenalty: 1, reasoning: false }, signal);
+  for await (const d of inWords(run(messages), () => run(askedInWords(messages)), () => signal.aborted || wasStoppedByGuard())) {
     if (d.text) onText((text += d.text));
     if (d.done) done = true;
   }

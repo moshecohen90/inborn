@@ -2,6 +2,7 @@ import { detectLanguage, languageNameOf } from "../chat/detectLanguage";
 import type { Message } from "../llm/types";
 import { Bm25Index } from "../rag/bm25";
 import { evidenceTerms, mainScript, sourceShare } from "../rag/citations";
+import { sumsAsWritten } from "../rag/sums";
 import { words } from "../rag/text";
 import { estimateTokens } from "../rag/tokens";
 import { numbersOf } from "./facts";
@@ -165,7 +166,7 @@ const renumbered = (reply: string, was: readonly AskedLine[], now: readonly Aske
 /** The answer without its markers, and the lines it stands on: the ones it cites and those whose words it uses. */
 export function readAnswer(reply: string, refs: readonly AskedLine[]): Answer {
   const cited = citedIn(reply, refs);
-  const text = reply
+  const bare = reply
     .replace(MARKER, "")
     .replace(/\s+([.,!?])/g, "$1")
     /* "[6], [99]." leaves its comma behind. */
@@ -173,6 +174,7 @@ export function readAnswer(reply: string, refs: readonly AskedLine[]): Answer {
     /* Cut off or still being written: "docking stations. [8". */
     .replace(/\s*\[[\d,\s]*$/, "")
     .trim();
+  const text = sumsAsWritten(bare, refs.map((l) => l.text));
   /* "2026 년 11 월 11 일" is the date the line prints as "2026년 11월 11일". */
   const printed = closeUp(text, detectLanguage(text));
   const said = [...evidenceTerms(printed)];

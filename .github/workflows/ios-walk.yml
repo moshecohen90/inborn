@@ -29,17 +29,19 @@ jobs:
       matrix:
         include:
           - { walk: live, name: en-doctor }
-          - { walk: device, name: en-doctor, parts: "backup,downloads,opening,voiceover" }
+          - { walk: mic, name: en-doctor }
           - { walk: premium, name: en }
+          - { walk: opening, name: de }
+          - { walk: opening, name: ja }
           - { walk: live, name: en-lawyer }
           - { walk: live, name: ja-doctor }
           - { walk: live, name: de-lawyer }
           - { walk: opening, name: en }
-          - { walk: mic, name: en-doctor }
+          - { walk: device, name: en-doctor, parts: "backup,downloads,opening,voiceover" }
           - { walk: tour, name: en }
+          - { walk: tour, name: en-large }
           - { walk: tour, name: de }
           - { walk: tour, name: ja }
-          - { walk: tour, name: en-large }
           - { walk: tour, name: en-tablet }
     env:
       GH_TOKEN: ${{ github.token }}
@@ -89,6 +91,12 @@ jobs:
           id=$(xcrun simctl create walk "$kind")
           echo "DEVICE=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" | tail -1
+          # A new install speaks the phone's language.
+          if [ "${{ matrix.walk }}" = opening ] && [ "${{ matrix.name }}" != en ]; then
+            xcrun simctl spawn "$id" defaults write -g AppleLanguages -array "${{ matrix.name }}"
+            xcrun simctl shutdown "$id"
+            xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" | tail -1
+          fi
       - name: walk
         run: |
           export APP="$(ls -d "$PWD"/app/*.app)" MODELS_DIR="$PWD/models"

@@ -18,7 +18,7 @@ describe("F369 · the chat answers through the loop guard", () => {
     /* F423: `prefix` is what Continue carries on, so the guard drops a phrase restarted at the seam. */
     /* F443: a resumed Continue's first generation carries continueFrom; the retry's `opts` never does. */
     expect(chat).toContain("const firstOpts = continueFrom ? { ...opts, continueFrom } : opts;");
-    expect(chat).toContain("const source = run(messages, firstOpts);");
+    expect(chat).toMatch(/const source =\s+citations && !continueFrom \? inWords\(run\(messages, firstOpts\), .+\) : run\(messages, firstOpts\);/);
     expect(chat).toMatch(/for await \(const d of guardLoops\(source, stopLoop, \{ request: asked, retry, onRetry, prefix, instruction: CONTINUE_PROMPT \}\)\)/);
     expect(chat).toMatch(/return engine\.generate\(s, wireMessages, o, attempt\.signal\);/);
   });

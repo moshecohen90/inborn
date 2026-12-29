@@ -11,6 +11,8 @@ export { withoutEchoedInstructions, systemOf } from "./echo";
 export { buildRagPrompt, trimHistory, isRelevant, NOT_FOUND_TOKEN, isNotFoundReply, openingRule, DEFAULT_ANSWER_RESERVE, DEFAULT_HISTORY_SHARE, DEFAULT_MIN_COSINE, DEFAULT_MIN_COSINE_ALONE, DEFAULT_MIN_BM25, DEFAULT_EMBEDDER_ID, RELEVANCE_DOORS, UNMEASURED_DOORS, relevanceDoors, type RelevanceDoors, type PromptOptions } from "./prompt";
 export { indexDocument, chunkId, isSearchable, IndexCancelled, type IndexOptions } from "./indexer";
 export { isAboutAttachment, openingHits, lexicalEmbedder, LEXICAL_INDEX_ID } from "./overview";
+export { askedInWords, inWords, isOnlyMarks } from "./inWords";
+export { sumsAsWritten } from "./sums";
 export { fileAsk, filePages, planWholeFile, readWholeFile, sectionNoteMessages, wholeFileHits, wholeFilePrompt, wholeFitTokens, SECTION_TOKENS, WHOLE_FILE_TOKENS, NOTE_TOKENS, SUMMARY_RESERVE, type FileAsk, type FilePage, type FileSection, type WholeFilePlan, type PlanOptions, type ReadOptions, type SummaryPromptOptions } from "./wholeFile";
 export { Retriever, DEFAULT_K, DEFAULT_CANDIDATES, type RetrieveOptions } from "./retriever";
 export { hashEmbedder, hashVector, forDocuments, forQuery, indexModelOf, usesNomicPrefixes, NOMIC_DOC_PREFIX, NOMIC_QUERY_PREFIX, E5_QUERY_PREFIX } from "./embedder";

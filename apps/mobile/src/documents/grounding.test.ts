@@ -27,6 +27,12 @@ describe("F366 · SOURCES only under an answer that took something from a passag
   });
 });
 
+describe("an answer that is only its source mark is asked for again in words", () => {
+  it.each(["../screens/Chat.tsx", "../screens/documents/AskDocuments.tsx", "../screens/ask/useAsk.ts"])("%s", (p) => {
+    expect(src(p)).toMatch(/inWords\(run\([\w., ]+\), \(\) => run\(askedInWords\([\w.]+\)[\w, ]*\), \(\) => [\w.]+\.aborted \|\| wasStoppedByGuard\(\)\)/);
+  });
+});
+
 /* Round 134K: the sheet answers only from passages. */
 describe("F416 · Documents → Ask with no passage shows the opener, not a general answer", () => {
   const ask = src("../screens/documents/AskDocuments.tsx");

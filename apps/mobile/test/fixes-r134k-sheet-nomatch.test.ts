@@ -46,8 +46,9 @@ describe("round 134K · with no passage the Ask sheet shows the opener without a
   });
 
   it("passages kept → the model answers as before; a model not-found reply keeps its line", () => {
-    expect(ask).toMatch(/for await \(const d of engine\.generate\(s, prompt\.messages, \{ reasoning: false, maxTokens: length\.maxTokens \}, ac\.signal\)\)/);
-    expect(ask).toContain('setNotFound(isNotFound ? t("documents.notFound") : null);');
+    expect(ask).toContain("engine.generate(s, messages, { reasoning: false, maxTokens: length.maxTokens }, ac.signal);");
+    expect(ask).toMatch(/for await \(const d of inWords\(run\(prompt\.messages\), /);
+    expect(ask).toContain('setNotFound(isNotFound ? t("documents.notFound") : reply.trim() || ac.signal.aborted ? null : t("ask.failed"));');
     expect(ask).toContain("library.citationsFor(reply, groundedCitations(reply, text, prompt.used, prompt.citations, { overview: !!overview }))");
   });
 
