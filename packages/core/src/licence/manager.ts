@@ -349,7 +349,8 @@ export class LicenceManager {
       const prices: Partial<Record<ProductId, Price>> = {};
       let familyShareable = false;
       for (const sp of products) {
-        if (!PRODUCT_IDS.includes(sp.id as ProductId)) continue;
+        /* Play lists a product it cannot sell here too, with an empty price. */
+        if (!PRODUCT_IDS.includes(sp.id as ProductId) || !sp.displayPrice) continue;
         prices[sp.id as ProductId] = { productId: sp.id as ProductId, display: sp.displayPrice, currency: sp.currency, amount: sp.price ?? fallbackPrice(sp.id as ProductId).amount, fromStore: true };
         if (sp.id === "inborn.pro" && sp.familyShareable) familyShareable = true;
       }

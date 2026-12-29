@@ -386,6 +386,22 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     expect(withLaunch.manager.offers()[0]).toEqual({ productId: PRODUCTS.proLaunch, tier: "pro", variant: "launch", endsAt: NOW + 29 * DAY });
   });
 
+  it("a product the store lists without a price is not on sale: the next one is offered, or the list price is shown", async () => {
+    const unsold = (id: string) => ({ id, displayPrice: "", currency: "", price: null });
+    const provider = new FakeProvider("play");
+    provider.listed = [unsold("inborn.pro.launch"), { id: "inborn.pro", displayPrice: "19,99 €", currency: "EUR", price: 19.99 }];
+    const { manager } = build(provider, new MemoryCache(), () => NOW, NOW - DAY);
+    await manager.start();
+    expect(manager.offers()[0]?.productId).toBe(PRODUCTS.pro);
+    expect(manager.priceOf(PRODUCTS.pro)).toMatchObject({ display: "19,99 €", fromStore: true });
+
+    provider.listed = [unsold("inborn.pro.launch"), unsold("inborn.pro")];
+    const none = build(provider, new MemoryCache(), () => NOW, NOW - DAY);
+    await none.manager.start();
+    expect(none.manager.offers()[0]?.productId).toBe(PRODUCTS.proLaunch);
+    expect(none.manager.priceOf(PRODUCTS.proLaunch)).toMatchObject({ display: "$14.99", fromStore: false });
+  });
+
   it("Buy asks the store again when it had no price: out of reach says so, back in reach goes on", async () => {
     const provider = new FakeProvider("play");
     provider.reachable = false;
