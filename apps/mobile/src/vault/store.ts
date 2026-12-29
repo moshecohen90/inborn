@@ -187,7 +187,7 @@ export class VaultStore {
         continue;
       }
       if (this.record.downloads[model.id]) {
-        this.states.set(model.id, { kind: "delivering", via: this.record.hf[model.id] ? "hf" : "https", bytes: fileSize(modelFile(`${model.file}.part`)), total: model.bytes, paused: true, waitingForWifi: false, needsConfirmation: false });
+        this.states.set(model.id, { kind: "delivering", via: this.record.hf[model.id] ? "hf" : "https", bytes: fileSize(modelFile(`${model.file}.part`)) || (this.record.downloads[model.id]?.bytes ?? 0), total: model.bytes, paused: true, waitingForWifi: false, needsConfirmation: false });
         continue;
       }
       /* Play unbinds every on-demand pack from the app on a version update while the bytes stay on the phone;

@@ -66,10 +66,11 @@ export const realBar = () => simctl("status_bar", DEVICE, "clear");
 export const megabytes = () => Math.round(Number(call("ps", ["-o", "rss=", "-p", pid() || "0"])) / 1024);
 /** Hands the file over the way the share extension does: a copy in the App Group, its description in the group's defaults, then the app's address. */
 export function handOver(file, type) {
-  const at = join(container(GROUP), basename(file));
+  const group = container(GROUP);
+  const at = join(group, basename(file));
   copyFileSync(file, at);
   const about = [{ path: pathToFileURL(at).href, fileName: basename(file), fileSize: statSync(file).size, mimeType: type, type: type.startsWith("image/") ? 0 : 2 }];
-  simctl("spawn", DEVICE, "defaults", "write", GROUP, "inbornShareKey", "-data", Buffer.from(JSON.stringify(about)).toString("hex"));
+  simctl("spawn", DEVICE, "defaults", "write", join(group, "Library/Preferences", GROUP), "inbornShareKey", "-data", Buffer.from(JSON.stringify(about)).toString("hex"));
   simctl("openurl", DEVICE, `inborn://dataUrl=inbornShareKey#${type.startsWith("image/") ? "media" : "file"}`);
 }
 /** What "Save to Files" left on this phone, the newest first: in the phone's own folder or in the app's. */

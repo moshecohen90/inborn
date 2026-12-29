@@ -13,7 +13,7 @@ export const allowedHosts = (): readonly string[] => [...ALLOWED_MODEL_HOSTS, ..
 
 const hostOf = (url: string): string => new URL(url).hostname;
 
-type SavedDownload = DownloadPauseState & { etag?: string };
+type SavedDownload = DownloadPauseState & { etag?: string; bytes?: number };
 
 export class NoSpaceError extends Error {
   constructor() {
@@ -128,7 +128,9 @@ export class HttpsDelivery implements ModelDelivery {
           drop.stop();
         }
         if (result) break;
-        const state: SavedDownload = { ...(this.ctx.savedDownload(model.id) as SavedDownload | undefined), ...task.savable() };
+        const last = this.ctx.savedDownload(model.id) as SavedDownload | undefined;
+        /* iOS keeps the bytes in its own file until the end, so the count is the only trace of them after a restart. */
+        const state: SavedDownload = { ...last, ...task.savable(), bytes: written || last?.bytes };
         this.ctx.saveDownload(model.id, state);
         const why = park.reason();
         if (!why) throw new PausedError();

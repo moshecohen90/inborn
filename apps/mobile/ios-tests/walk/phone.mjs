@@ -29,14 +29,26 @@ const rq = (method, path, body) => {
   try { return JSON.parse(spawnSync("curl", args, { input: body ? JSON.stringify(body) : undefined, encoding: "utf8", maxBuffer: 64 << 20 }).stdout); } catch { return {}; }
 };
 let session = "";
-const wda = (method, path, body) => {
+const wda = (method, path, body, again = false) => {
   if (!session) {
     session = rq("GET", "/status").sessionId ?? rq("POST", "/session", { capabilities: { alwaysMatch: { defaultAlertAction: "", shouldWaitForQuiescence: false } } }).sessionId;
     rq("POST", `/session/${session}/appium/settings`, { settings: { defaultAlertAction: "", respectSystemAlerts: true } });
   }
-  return rq(method, `/session/${session}${path}`, body);
+  const said = rq(method, `/session/${session}${path}`, body);
+  if (said.value !== undefined && !said.value?.error) return said;
+  /* The finger was started anew under the walk: its old session is gone with it. */
+  session = "";
+  return again ? said : wda(method, path, body, true);
 };
-export const picture = (file) => writeFileSync(file, Buffer.from(rq("GET", "/screenshot").value ?? "", "base64"));
+/** What needs no session; the finger may be starting anew. */
+const see = (path) => {
+  for (let i = 0; i < 20; i++) {
+    const { value } = rq("GET", path);
+    if (value && !value.error) return value;
+    spawnSync("perl", ["-e", "select(undef,undef,undef,2)"]);
+  }
+};
+export const picture = (file) => writeFileSync(file, Buffer.from(see("/screenshot") ?? "", "base64"));
 const processes = () => {
   const file = join(temp, "processes.json");
   device("info", "processes", "--json-output", file);
@@ -47,7 +59,7 @@ export const quit = () => wda("POST", "/wda/apps/terminate", { bundleId: PKG });
 /** Opens the app anew and waits for the bridge. */
 export async function start(sleep) {
   const before = get("qa/boot.json");
-  device("process", "launch", "--terminate-existing", PKG);
+  call("xcrun", ["devicectl", "device", "process", "launch", "--device", DEVICE, "--terminate-existing", PKG]);
   for (let i = 0; i < 60; i++) {
     const now = get("qa/boot.json");
     if (now && now !== before) return true;
@@ -67,7 +79,7 @@ export function reinstall() {
   device("install", "app", APP);
 }
 export function nodes() {
-  let tree = rq("GET", "/source?format=json").value;
+  let tree = see("/source?format=json");
   if (typeof tree === "string") tree = JSON.parse(tree);
   const all = [];
   const visit = (n) => {
@@ -106,7 +118,7 @@ export const place = (file) => send(file, basename(file));
 export async function pick(file, sleep) {
   const title = basename(file).replace(/\.[^.]+$/, "");
   const press = async (re) => {
-    const n = nodes().find((v) => re.test(v.text) || re.test(v.id));
+    const n = nodes().find((v) => v.type !== "Application" && (re.test(v.text) || re.test(v.id)));
     if (!n) return false;
     tap((n.b[0] + n.b[2]) / 2, (n.b[1] + n.b[3]) / 2);
     await sleep(1500);

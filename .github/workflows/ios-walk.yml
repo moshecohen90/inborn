@@ -28,19 +28,19 @@ jobs:
       max-parallel: 4
       matrix:
         include:
+          - { walk: live, name: en-doctor }
+          - { walk: device, name: en-doctor, parts: "backup,downloads,opening,voiceover" }
+          - { walk: premium, name: en }
+          - { walk: live, name: en-lawyer }
+          - { walk: live, name: ja-doctor }
+          - { walk: live, name: de-lawyer }
+          - { walk: opening, name: en }
+          - { walk: mic, name: en-doctor }
           - { walk: tour, name: en }
           - { walk: tour, name: de }
           - { walk: tour, name: ja }
           - { walk: tour, name: en-large }
           - { walk: tour, name: en-tablet }
-          - { walk: opening, name: en }
-          - { walk: mic, name: en-doctor }
-          - { walk: live, name: en-doctor }
-          - { walk: live, name: en-lawyer }
-          - { walk: premium, name: en }
-          - { walk: live, name: de-lawyer }
-          - { walk: live, name: ja-doctor }
-          - { walk: device, name: en-doctor, parts: "backup,downloads,opening,voiceover" }
     env:
       GH_TOKEN: ${{ github.token }}
       LOOPBACK: "1"
