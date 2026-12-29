@@ -16,7 +16,12 @@ export function useKeyboardLift(): number {
       if (Platform.OS === "ios" && e.duration) LayoutAnimation.configureNext({ duration: e.duration, update: { type: LayoutAnimation.Types.keyboard } });
       setHeight(next);
     };
-    const subs = [Keyboard.addListener(SHOW, (e) => onChange(e, e.endCoordinates.height)), Keyboard.addListener(HIDE, (e) => onChange(e, 0))];
+    const subs = [
+      Keyboard.addListener(SHOW, (e) => onChange(e, e.endCoordinates.height)),
+      Keyboard.addListener(HIDE, (e) => onChange(e, 0)),
+      /* A sheet that mounts while the keyboard is on its way out has already missed "will hide". */
+      Keyboard.addListener("keyboardDidHide", () => setHeight(0)),
+    ];
     return () => subs.forEach((s) => s.remove());
   }, []);
   return keyboardLift(height, insets.bottom, Platform.OS);
