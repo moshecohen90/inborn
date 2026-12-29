@@ -144,6 +144,9 @@ export interface Answer {
 /** "[3]", and the "[3, 4]" models write when two lines say it together. */
 const MARKER = /\s*\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
 
+/** "she takes [6], [7], and [8].": marks in a row go together with what joins them, or ",, and." stays behind. */
+const MARKS = /(?:\s*\[\d{1,3}(?:\s*,\s*\d{1,3})*\](?:\s*[,、，]?\s*(?:(?:and|und|et|y|e)\s|と|및|和|與)?(?=\s*\[\d))?)+/g;
+
 const MARKED = /\[\d/;
 
 const numbersIn = (marker: string): number[] => marker.split(",").map(Number);
@@ -167,7 +170,7 @@ const renumbered = (reply: string, was: readonly AskedLine[], now: readonly Aske
 export function readAnswer(reply: string, refs: readonly AskedLine[]): Answer {
   const cited = citedIn(reply, refs);
   const bare = reply
-    .replace(MARKER, "")
+    .replace(MARKS, "")
     .replace(/\s+([.,!?])/g, "$1")
     /* "[6], [99]." leaves its comma behind. */
     .replace(/,+(?=[.!?]|\s*$)/g, "")

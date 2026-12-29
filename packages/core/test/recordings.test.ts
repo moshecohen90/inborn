@@ -653,6 +653,18 @@ describe("questions", () => {
     expect(a.sources.map((l) => l.no)).toEqual([6, 7]);
   });
 
+  it("takes out marks in a row together with the commas and the word that join them", () => {
+    const { refs } = askPlan("What should she bring?", [source], "en")!;
+    const said = (reply: string) => readAnswer(reply, refs).text;
+    expect(said("She brings her splint and a list of the tablets she takes [5], [6], and [7].")).toBe("She brings her splint and a list of the tablets she takes.");
+    expect(said("Her splint [5] and [6], the diary [7], and a list [8].")).toBe("Her splint, the diary, and a list.");
+    expect(said("Sie bringt die Schiene mit [5] und [6].")).toBe("Sie bringt die Schiene mit.");
+    expect(said("Elle apporte son attelle [5], [6] et [7].")).toBe("Elle apporte son attelle.");
+    expect(said("装具と日誌を持ってきます[5]、[6]と[7]。")).toBe("装具と日誌を持ってきます。");
+    expect(said("She takes it [5], [6], and [7")).toBe("She takes it");
+    expect(readAnswer("Thursday at 9:30, after a blood test [6], and [7].", refs).sources.map((l) => l.no)).toEqual([6, 7]);
+  });
+
   it("keeps a cited reply that says nothing by itself, with the line it replies to", () => {
     const party = talk(["The flour costs more again.", "Did we decide about the Christmas party?", "Not today.", "Okay, let's open."]);
     const plan = askPlan("What was decided about the Christmas party?", [{ ...source, lines: party }], "en")!;
