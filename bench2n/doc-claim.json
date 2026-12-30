@@ -1,0 +1,208 @@
+{
+ "id": "claim",
+ "title": "Home Water Damage Claim Decision",
+ "text": "TERNWICK & LOAM MUTUAL\nHousehold Claims Office | Property section\nDecision on your escape of water claim\n\nIssued 9 April 2032\nClaim TLW-32-04681 | Policy Hearth 7 / 85146-Q\nPolicy period 1 December 2031 to 30 November 2032\nTo the policyholder at 18 Spindlefen Walk, Lower Quillmere, QMF 8ZT\nInsured premises as above | Date of loss 6 April 2032\n\nDear Policyholder,\n\nWe have accepted your claim for water damage to the kitchen and hall. We will issue £5,950 on 12 April 2032. A further £1,100 is available if you reinstate the damaged floor and cupboards on the terms below. Your temporary accommodation allowance is separate.\n\n1. What we found\n\n1.1 The plumber's report of 6 April records a split in the supply pipe behind the sink. Water ran under the kitchen units and through the doorway into the hall. Our surveyor attended on 7 April while the floor covering was lifted. The readings at the bottom of the hall wall support drying and local plaster repairs.\n\n1.2 Under section W4 of your policy we pay for finding the leak, opening up the wall and making good the damage caused by escaping water. The cost of renewing the failed pipe itself falls to you. We have separated that charge from the plumber's attendance on the same bill.\n\n2. Assessment of your estimate\n\nAll figures are in pounds sterling and include applicable tax. Allowed is the cost we accept before wear and excess. Reduced by is the part of your estimate we have declined.\n\nRef | Work | Claimed | Allowed | Reduced by\nA | Trace and access | 680 | 680 | 0\nB | Supply pipe renewal | 260 | 0 | 260\nC | Drying and moisture tests | 960 | 960 | 0\nD | Kitchen and hall flooring | 3,200 | 3,000 | 200\nE | Kitchen base units | 2,650 | 2,500 | 150\nF | Plaster and paint | 810 | 610 | 200\nTotal | All work | 8,560 | 7,750 | 810\n\n2.1 The flooring estimate includes a thicker board than the one lifted. Our rate allows for the original grade across both rooms, including the threshold strip. The cabinet quotation includes two soft-close drawer kits missing from the original units. We have removed the upgrade charges on D and E.\n\n2.2 The decorator allowed for painting the stairwell as well as the hall. We found a sound, dry surface above the picture rail and have taken out the stairwell charge. The hall allowance includes repainting to the rail on all four walls.\n\n2.3 Keep the drying contractor's final moisture readings with your repair records. The allowance on C covers the return visit to take those readings and collect the equipment. If the contractor bills you separately for collection, check the original hire invoice before paying for the same visit twice.\n\n3. How we worked out the transfer\n\n3.1 We hold back wear on two lines, using the age and condition recorded in the survey. The right-hand column is the Base Amount for each line, before the policy excess.\n\nRef | Wear rate | Wear held | Base Amount\nD | 20% | £600 | £2,400\nE | 20% | £500 | £2,000\n\n3.2 There is no wear deduction on A, C or F. We have deducted the £700 escape of water excess once for this incident. The £250 general excess shown on your schedule does not apply.\n\nAllowed £7,750 less wear £1,100 less excess £700 = £5,950\n\n3.3 You may keep the first payment if you decide against doing the work. Accepting it leaves your right to object intact.\n\n4. Second payment\n\n4.1 We assess D and E separately. For each completed line we pay the amount by which your Eligible Spend exceeds that line's Base Amount, up to the wear held on that line. If you spend the Base Amount or less, nothing further is payable for that line. We do not deduct another excess or move unused wear between lines.\n\n4.2 Eligible Spend means the price you actually pay for the work allowed in section 2, after discounts and refunds. Deduct any separately priced improvements before comparing your bill with the Base Amount. You may use a different contractor without asking us first.\n\n4.3 To qualify, finish the whole line at the insured premises by 30 September 2032 and pay the contractor in full. Send an itemised final invoice marked paid, showing the premises, work, completion date and amount paid, together with a photograph of the finished work. A deposit slip or an order confirmation will not suffice.\n\n4.4 If one firm carries out both jobs, ask for a separate total and completion date for each on the invoice. You can submit the flooring paperwork as soon as the floor is finished and paid for. Waiting for the cupboards can put the flooring payment at risk.\n\n5. Sending receipts\n\n5.1 For each line, upload the evidence in clause 4.3 within 14 calendar days after completion and in any event by 10 October 2032. Count the day after completion as day one. Late evidence forfeits the wear held for that line, subject to clause 5.3.\n\n5.2 Use the claim number above to open your file in the policyholder portal. Choose Repair receipts for building work and Stay receipts for accommodation. For all deadlines in this letter we use the portal confirmation time at the insured premises, up to and including 23:59 on the due date. Weekends and holidays count.\n\n5.3 If our portal is unavailable for the entire last hour of a deadline day, we accept submissions until 12 noon the following day. This applies to uploads and objections only. It does not extend the time to finish repairs.\n\n6. Temporary accommodation\n\n6.1 The drying equipment blocks the only safe route to the bathroom. We have approved a room for your household from the night of 6 April through the night of 15 April 2032 inclusive, subject to clause 6.2.\n\n6.2 Approval ends early on the date our surveyor certifies safe access in writing. The night of certification and all later nights are excluded, even if you prepaid. No further consent is needed for a stay within the approved period.\n\n6.3 We reimburse the lower of the room charge and £125 per night, up to £1,150 for the household over the whole stay. Breakfast, parking and pet charges are excluded. No excess applies to accommodation.\n\n6.4 Upload a paid bill showing the dates and separate nightly room charges within 10 calendar days after checkout. The day after checkout is day one. We decline late bills unless clause 5.3 applies.\n\n7. If you disagree\n\n7.1 To request a review, select Object to decision in the portal for this claim by 30 April 2032. Identify each disputed item or decision, explain why you disagree and state the change you want. You may attach a contractor's breakdown or photographs. We will acknowledge the objection in your file.\n\n7.2 A review leaves the repair and receipt deadlines in force.\n\n7.3 If your contractor finds more damage when removing the units, photograph it and contact us through the claim file before covering it up. We will assess any additional work separately. If a loose panel or exposed fitting presents an immediate danger, have it made safe first. Keep the damaged part if it is safe to do so and ask the contractor to list the emergency work separately on the bill.\n\nYours faithfully,\n\nProperty Decisions Team\nTernwick & Loam Mutual",
+ "questions": [
+  {
+   "type": "lookup",
+   "q": "When are they sending the first payment?",
+   "answer": "They will issue it on 12 April 2032.",
+   "must": [
+    "12 April 2032"
+   ],
+   "quotes": [
+    "We will issue £5,950 on 12 April 2032."
+   ]
+  },
+  {
+   "type": "lookup",
+   "q": "How much did they agree to for plastering and painting?",
+   "answer": "They allowed £610 for plaster and paint.",
+   "must": [
+    "£610 allowed"
+   ],
+   "quotes": [
+    "Ref | Work | Claimed | Allowed | Reduced by",
+    "F | Plaster and paint | 810 | 610 | 200"
+   ]
+  },
+  {
+   "type": "lookup",
+   "q": "Which excess have they taken off my claim?",
+   "answer": "They deducted the £700 escape of water excess once.",
+   "must": [
+    "£700 escape of water excess"
+   ],
+   "quotes": [
+    "We have deducted the £700 escape of water excess once for this incident."
+   ]
+  },
+  {
+   "type": "terms",
+   "q": "What proof do I need to send once the new floor is in, and where do I send it?",
+   "answer": "Upload an itemised final invoice marked paid, showing the property, work, completion date and amount paid, along with a photograph of the finished floor. If the same firm does the cupboards, the invoice should give separate totals and completion dates for the two jobs. Open the claim in the policyholder portal and use Repair receipts.",
+   "must": [
+    "Itemised final invoice marked paid",
+    "Invoice shows premises, work, completion date and amount paid",
+    "Photograph of the finished floor",
+    "Separate totals and completion dates if one firm does both jobs",
+    "Upload under Repair receipts in the claim portal"
+   ],
+   "quotes": [
+    "Send an itemised final invoice marked paid, showing the premises, work, completion date and amount paid, together with a photograph of the finished work.",
+    "If one firm carries out both jobs, ask for a separate total and completion date for each on the invoice.",
+    "Use the claim number above to open your file in the policyholder portal.",
+    "Choose Repair receipts for building work and Stay receipts for accommodation."
+   ]
+  },
+  {
+   "type": "terms",
+   "q": "How do I challenge their figures and what's the cutoff?",
+   "answer": "Select Object to decision in the claim portal and get confirmation by 23:59 on 30 April 2032, local time at the property. List each disputed item, explain your reasons and say what you want changed. Supporting photographs or a contractor's breakdown are optional. If the portal is down for the entire final hour, the deadline moves to noon the next day.",
+   "must": [
+    "Use Object to decision in the claim portal",
+    "Confirmation by 23:59 local time on 30 April 2032",
+    "Identify disputed items, give reasons and specify the requested change",
+    "Supporting evidence is optional",
+    "Entire final hour of portal outage extends deadline to noon the next day"
+   ],
+   "quotes": [
+    "To request a review, select Object to decision in the portal for this claim by 30 April 2032.",
+    "Identify each disputed item or decision, explain why you disagree and state the change you want.",
+    "You may attach a contractor's breakdown or photographs.",
+    "For all deadlines in this letter we use the portal confirmation time at the insured premises, up to and including 23:59 on the due date.",
+    "If our portal is unavailable for the entire last hour of a deadline day, we accept submissions until 12 noon the following day.",
+    "This applies to uploads and objections only."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "I paid £2,975 for the finished floor including £175 for a better board, listed separately. If all my paperwork is in on time, how much extra do I get for the floor?",
+   "answer": "You get £400 extra. Removing the £175 upgrade leaves £2,800 of eligible spending, which is £400 above the £2,400 flooring base. That is below the £600 limit, and there is no further excess.",
+   "must": [
+    "Exclude the £175 upgrade",
+    "£2,800 eligible spending",
+    "Subtract the £2,400 flooring base",
+    "£400 extra, within the £600 limit",
+    "No second excess"
+   ],
+   "quotes": [
+    "D | Kitchen and hall flooring | 3,200 | 3,000 | 200",
+    "Ref | Wear rate | Wear held | Base Amount",
+    "D | 20% | £600 | £2,400",
+    "Deduct any separately priced improvements before comparing your bill with the Base Amount.",
+    "For each completed line we pay the amount by which your Eligible Spend exceeds that line's Base Amount, up to the wear held on that line.",
+    "We do not deduct another excess or move unused wear between lines."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "The cupboards were finished and paid for on 29 September. The portal was down from 11pm to midnight on 10 October and confirmed my upload at 11:45am on 11 October. Am I too late?",
+   "answer": "No. The 14-day period would normally run to 13 October, but the final cutoff brings the deadline forward to 10 October. The full last-hour outage extends it to noon on 11 October, so confirmation at 11:45am is in time.",
+   "must": [
+    "Ordinary 14-day deadline would be 13 October 2032",
+    "Final cutoff makes 10 October the applicable deadline",
+    "Full last-hour outage extends it to noon on 11 October",
+    "11:45am confirmation is timely"
+   ],
+   "quotes": [
+    "To qualify, finish the whole line at the insured premises by 30 September 2032 and pay the contractor in full.",
+    "For each line, upload the evidence in clause 4.3 within 14 calendar days after completion and in any event by 10 October 2032.",
+    "Count the day after completion as day one.",
+    "For all deadlines in this letter we use the portal confirmation time at the insured premises, up to and including 23:59 on the due date.",
+    "If our portal is unavailable for the entire last hour of a deadline day, we accept submissions until 12 noon the following day."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "I objected in April and I'm still waiting. The floor was finished on 8 September but I didn't upload the receipts until 24 September. The portal was working. Can I still get the £600 back?",
+   "answer": "No. The flooring evidence was due on 22 September 2032, counting 9 September as day one. The pending review does not pause that deadline, and the October cutoff does not give you extra time. With no qualifying outage, the late upload forfeits the £600 held for flooring.",
+   "must": [
+    "14-day deadline was 22 September 2032",
+    "24 September upload was late despite the October cutoff",
+    "Pending objection does not suspend deadlines",
+    "No outage exception applies",
+    "£600 flooring wear payment forfeited"
+   ],
+   "quotes": [
+    "D | Kitchen and hall flooring | 3,200 | 3,000 | 200",
+    "Ref | Wear rate | Wear held | Base Amount",
+    "D | 20% | £600 | £2,400",
+    "For each line, upload the evidence in clause 4.3 within 14 calendar days after completion and in any event by 10 October 2032.",
+    "Count the day after completion as day one.",
+    "Late evidence forfeits the wear held for that line, subject to clause 5.3.",
+    "If our portal is unavailable for the entire last hour of a deadline day, we accept submissions until 12 noon the following day.",
+    "A review leaves the repair and receipt deadlines in force."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "We prepaid for 6 to 10 April, checking out on the 10th. The four nights cost £115, £135, £145 and £120 in order, plus £40 parking. The surveyor signed off safe access on 9 April. How much can we claim and when's the bill due?",
+   "answer": "You can claim £365, made up of £115, £125 and £125 for the nights of 6, 7 and 8 April. The prepaid night of 9 April and the parking are excluded, and there is no excess. Upload the paid bill showing dates and separate nightly charges by 23:59 on 20 April 2032, unless the full last-hour portal outage exception applies.",
+   "must": [
+    "Only nights of 6, 7 and 8 April qualify",
+    "£115 plus £125 plus £125 equals £365",
+    "9 April excluded despite prepayment",
+    "Parking excluded and no excess deducted",
+    "Paid bill with dates and nightly charges due 20 April 2032 by 23:59, subject to outage exception"
+   ],
+   "quotes": [
+    "We have approved a room for your household from the night of 6 April through the night of 15 April 2032 inclusive, subject to clause 6.2.",
+    "Approval ends early on the date our surveyor certifies safe access in writing.",
+    "The night of certification and all later nights are excluded, even if you prepaid.",
+    "We reimburse the lower of the room charge and £125 per night, up to £1,150 for the household over the whole stay.",
+    "Breakfast, parking and pet charges are excluded.",
+    "No excess applies to accommodation.",
+    "Upload a paid bill showing the dates and separate nightly room charges within 10 calendar days after checkout.",
+    "The day after checkout is day one.",
+    "For all deadlines in this letter we use the portal confirmation time at the insured premises, up to and including 23:59 on the due date.",
+    "If our portal is unavailable for the entire last hour of a deadline day, we accept submissions until 12 noon the following day."
+   ]
+  },
+  {
+   "type": "overview",
+   "q": "What should I watch out for so I don't miss out on any money or lose my chance to challenge this?",
+   "answer": "They reduced the estimate by £810 and will pay £5,950 after a £700 excess and £1,100 held for wear, which you can recover only to the extent that qualifying spending exceeds each item's base. Finish the relevant work by 30 September, pay in full and upload the paid invoice and photo within 14 days of each completion, no later than 10 October 2032, subject to the portal outage exception. Object through the portal by 30 April 2032 if you disagree, and keep meeting the repair and receipt deadlines during the review. Accommodation has nightly and overall limits, ends early if safe access is certified and requires a paid bill within 10 days after checkout.",
+   "must": [
+    "£810 reduction, £700 excess and £1,100 wear deduction leave £5,950 initially",
+    "Wear recovery depends on qualifying spending above each separate base",
+    "Finish by 30 September and submit paid invoices and photos within 14 days of each completion, capped at 10 October 2032, subject to outage exception",
+    "Object through the portal by 30 April 2032 without pausing other deadlines",
+    "Accommodation limits, early termination on safe access certification and 10-day bill deadline"
+   ],
+   "quotes": [
+    "Total | All work | 8,560 | 7,750 | 810",
+    "Allowed £7,750 less wear £1,100 less excess £700 = £5,950",
+    "We assess D and E separately.",
+    "For each completed line we pay the amount by which your Eligible Spend exceeds that line's Base Amount, up to the wear held on that line.",
+    "To qualify, finish the whole line at the insured premises by 30 September 2032 and pay the contractor in full.",
+    "Send an itemised final invoice marked paid, showing the premises, work, completion date and amount paid, together with a photograph of the finished work.",
+    "For each line, upload the evidence in clause 4.3 within 14 calendar days after completion and in any event by 10 October 2032.",
+    "If our portal is unavailable for the entire last hour of a deadline day, we accept submissions until 12 noon the following day.",
+    "To request a review, select Object to decision in the portal for this claim by 30 April 2032.",
+    "A review leaves the repair and receipt deadlines in force.",
+    "We reimburse the lower of the room charge and £125 per night, up to £1,150 for the household over the whole stay.",
+    "Approval ends early on the date our surveyor certifies safe access in writing.",
+    "Upload a paid bill showing the dates and separate nightly room charges within 10 calendar days after checkout."
+   ]
+  },
+  {
+   "type": "absent",
+   "q": "Will this claim put up my premium when I renew?",
+   "answer": "The document does not say.",
+   "must": [
+    "says the document does not settle this"
+   ],
+   "quotes": []
+  },
+  {
+   "type": "absent",
+   "q": "How long will they take to give me a decision if I object?",
+   "answer": "The document does not say.",
+   "must": [
+    "says the document does not settle this"
+   ],
+   "quotes": []
+  }
+ ]
+}

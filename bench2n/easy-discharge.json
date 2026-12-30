@@ -1,0 +1,79 @@
+[
+ {
+  "type": "cost",
+  "q": "How much do paper copies of my results cost?",
+  "answer": "The first copy of each report is free. Each extra copy costs £4.",
+  "must": [
+   "First copy of each report free",
+   "£4 per extra copy"
+  ],
+  "quotes": [
+   "The first copy of each report is free. Each additional copy costs £4."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "What do I need to take when I see the surgeon?",
+  "answer": "Bring your medicine card and any tablets you have left.",
+  "must": [
+   "Medicine card",
+   "Any remaining tablets"
+  ],
+  "quotes": [
+   "Bring the card and any tablets you have left to the surgical review."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if my bandage gets wet before they check it?",
+  "answer": "Replace it with a spare. Wash and dry your hands first, lift the old pad off by its edges and avoid touching the inside of the new one. Leave the paper strips underneath in place and keep creams and powders off the wound.",
+  "must": [
+   "Replace the wet dressing after washing and drying hands",
+   "Remove by the edges and avoid touching the new pad's inside",
+   "Leave paper strips in place and avoid creams and powders"
+  ],
+  "quotes": [
+   "Leave the dressing in place until the check on 12 March unless it gets wet, dirty or loose.",
+   "If you need to replace the dressing, wash and dry your hands first. Lift off the old pad by its edges and apply a spare without touching the inside. Leave the narrow paper strips underneath in place. Keep creams and powders off the wound."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What happens to my money if the hospital cancels my appointment?",
+  "answer": "You get your full £32 deposit back and owe nothing more.",
+  "must": [
+   "Full £32 deposit refunded",
+   "No remaining balance due"
+  ],
+  "quotes": [
+   "Receipt R-822 | Review fee £80 | Deposit paid £32 | Balance due on attendance £48",
+   "If we cancel, or you are admitted to hospital unexpectedly on the visit date and provide an admission slip within five working days afterwards, we refund the full deposit.",
+   "No balance is due for a cancelled or missed visit."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Does leaving a message on the ward phone cancel my appointment?",
+  "answer": "No. Call Bookings on 01632 960 184 between 08:30 and 16:30 on a working day. Give your booking reference and keep the cancellation code. Your notice counts when they issue the code.",
+  "must": [
+   "Ward messages do not count",
+   "Call Bookings on 01632 960 184 during working-day hours of 08:30 to 16:30",
+   "Give the reference and keep the code, which determines when notice counts"
+  ],
+  "quotes": [
+   "Call Bookings on 01632 960 184 between 08:30 and 16:30 on a working day. Give the booking reference and keep the cancellation code. Notice counts when Bookings issues the code. Messages left on a ward phone do not count."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can I use my power drill at home while my wrist heals?",
+  "answer": "No. You must wait until the surgeon clears you at your review. The restriction applies both at home and at work.",
+  "must": [
+   "No powered tools until the surgeon gives clearance at review",
+   "Applies at home and at work"
+  ],
+  "quotes": [
+   "No lifting over 2 kg with the left hand or operating powered tools until the surgeon clears you at review. These limits apply at home and at work."
+  ]
+ }
+]

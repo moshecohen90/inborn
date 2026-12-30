@@ -1,0 +1,81 @@
+[
+ {
+  "type": "cost",
+  "q": "How much is the whole job including tax?",
+  "answer": "The fixed fee is US$9,000, including any tax the designer charges. Hosting, domain registration and payment processing are paid separately by the client. Approved expenses are reimbursed at cost against a receipt.",
+  "must": [
+   "US$9,000 including the designer's tax",
+   "Hosting, domain registration and payment processing are separate",
+   "Expenses need prior approval of the item and spending limit, plus a receipt"
+  ],
+  "quotes": [
+   "3.1 The fixed fee is $9,000. All amounts are in US dollars and include any tax charged by the Designer. The following dates are targets for submission for review.",
+   "3.3 The Client contracts and pays directly for hosting, domain registration and transaction processing. The Designer may incur a reimbursable expense only after the Client approves the item and its maximum cost in the register. Reimbursement is at cost against a receipt."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "What do we need to give the designer and by when?",
+  "answer": "By 7 April 2031, provide the final text, photographs, product spreadsheet and delivery rates. By 7 May 2031, give the designer access to your hosting and payment testing facilities.",
+  "must": [
+   "Final text, photographs, product spreadsheet and delivery rates by 7 April 2031",
+   "Hosting and payment testing access by 7 May 2031"
+  ],
+  "quotes": [
+   "By 7 April 2031 the Client shall supply final copy, photographs, a product spreadsheet and delivery rates. The Client shall provide access to its hosting and payment test facilities by 7 May 2031."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What happens if we're late sending the photos and product list?",
+  "answer": "Each day you're late pushes the affected delivery targets back by one day. Days when both items are late count only once.",
+  "must": [
+   "Affected delivery targets move back one day per day of delay",
+   "Overlapping delays count only once"
+  ],
+  "quotes": [
+   "Each day of delay in a required input moves affected delivery targets by one day. Overlapping delays count once."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if we lose access while we're checking the work?",
+  "answer": "You get a fresh five calendar days to check the work from when restored access is recorded.",
+  "must": [
+   "A fresh five-day review period",
+   "Starts from recorded restoration of access"
+  ],
+  "quotes": [
+   "All days are calendar days.",
+   "If access fails during review, a fresh five-day period runs from recorded restoration of access."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if we spot a small fault while checking the work?",
+  "answer": "A minor fault doesn't delay acceptance. If you report it during the review, the designer must fix it free of charge within five calendar days after your report.",
+  "must": [
+   "A minor fault doesn't delay acceptance",
+   "Report it during review for a free fix",
+   "Fix due within five calendar days after the report"
+  ],
+  "quotes": [
+   "All days are calendar days.",
+   "A minor Defect does not delay acceptance. The Designer shall correct minor Defects reported during review within five days after the report at no charge."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If the designer quits for no reason, do we pay for unfinished work?",
+  "answer": "No. The stage underway is free, and nothing is due for stages that haven't started. You still owe fees for accepted stages, accrued interest and approved expenses already incurred, less payments you've already made.",
+  "must": [
+   "No charge for the current or unstarted stages",
+   "Accepted stages, accrued interest and approved expenses already incurred remain payable",
+   "Previous payments are deducted once"
+  ],
+  "quotes": [
+   "10.2 On any cancellation the account includes the fees for accepted milestones, accrued interest and approved expenses already incurred. Deduct payments already made once from the total calculated under clauses 10.2 to 10.4. No fee is due for an unstarted milestone.",
+   "If the Designer cancels without cause or the Client cancels for Designer breach, the active milestone is free of charge."
+  ]
+ }
+]

@@ -1,0 +1,78 @@
+[
+ {
+  "type": "cost",
+  "q": "How much does the buyer pay upfront and how much stays back?",
+  "answer": "The buyer pays the sellers £657,000 at completion and holds back £73,000 without interest.",
+  "must": [
+   "£657,000 paid at completion",
+   "£73,000 held back without interest"
+  ],
+  "quotes": [
+   "2.3 At Completion the Buyer shall pay £657,000 to the Sellers and retain £73,000 of the base price (the Retention). The Buyer holds the Retention in its own funds without interest until payable under clause 5."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "What paperwork do we need to bring as sellers?",
+  "answer": "Bring signed share transfers, share certificates, the company's statutory books and signed board minutes approving registration of the transfers. Hand them over against payment.",
+  "must": [
+   "Signed transfers and share certificates",
+   "Statutory books",
+   "Signed board minutes approving registration of the transfers"
+  ],
+  "quotes": [
+   "The Sellers shall deliver signed transfers, share certificates, the statutory books and signed board minutes approving registration of the transfers against payment."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if a payment falls on a day the banks are closed?",
+  "answer": "The deadline stays the same. The money must clear by 5 pm local time on the due date, or earlier if clause 3 requires it.",
+  "must": [
+   "No extension for bank closures",
+   "Cleared funds by 5 pm local time unless clause 3 sets an earlier time"
+  ],
+  "quotes": [
+   "All times are local to Nimbrel Quay. Deadlines stand even on days when banks are closed.",
+   "Payment is due in cleared funds by 5 pm on the due date unless clause 3 sets an earlier time."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can I hire a lab technician who answers my public job ad?",
+  "answer": "Yes, if they respond independently. From completion through 19 March 2029, neither seller may persuade a technician employed by the company at completion to leave.",
+  "must": [
+   "Independent responses to public job ads are allowed",
+   "No persuading existing technicians to leave from completion through 19 March 2029"
+  ],
+  "quotes": [
+   "9.3 From Completion through 19 March 2029 neither Seller may induce a technician employed by the Company at Completion to leave. Hiring someone who responds independently to a public vacancy is permitted."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if we all want to change the deal later?",
+  "answer": "The buyer and both sellers must sign the change.",
+  "must": [
+   "Buyer's signature",
+   "Both sellers' signatures"
+  ],
+  "quotes": [
+   "A variation requires the signatures of the Buyer and both Sellers."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if a customer’s invoice is over 90 days late?",
+  "answer": "Leave it out of the working capital calculation if it is more than 90 days overdue at the cut-off, which is midnight at the end of the day before completion.",
+  "must": [
+   "Exclude invoices more than 90 days overdue",
+   "Assess at midnight at the end of the day before completion"
+  ],
+  "quotes": [
+   "The Cut-Off is midnight at the end of the day immediately before Completion.",
+   "Working Capital is the sum of trade debtors, usable stock and work in progress at the Cut-Off less trade creditors, accrued wages and customer deposits at that time.",
+   "Count debtors net of credit notes and exclude invoices more than 90 days overdue."
+  ]
+ }
+]

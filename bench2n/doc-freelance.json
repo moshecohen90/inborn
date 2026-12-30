@@ -1,0 +1,213 @@
+{
+ "id": "freelance",
+ "title": "Fennelquill Web Shop Services Agreement",
+ "text": "FREELANCE SERVICES AGREEMENT\nWeb shop for the Fennelquill paper goods collection\nProject reference FQ-37B\nEffective date 3 April 2031\n\nClient    Fennelquill Paper Rooms Ltd\nDesigner  Orvi Tesselnoon, trading as Pleatwhistle Works\n\n1. Appointment and communications\n1.1 The Client appoints the Designer as an independent contractor to design, build and hand over a web shop for the Client's stationery business. The Designer supplies the equipment and decides how to carry out the work, subject to the specifications and dates below.\n\n1.2 The parties shall use the shared project register for deliveries, approvals, invoices and notices. An entry is received when the register records it, using UTC. An approval must identify the version approved and be entered by the party giving it. Conversations outside the register do not amend this agreement.\n\n1.3 All days are calendar days. In counting a period after an event, exclude the event date and include the last day, which ends at 23:59 UTC. A deadline falling on a weekend or holiday stands.\n\n2. Scope of work\n2.1 The Plan consists of a site map, a catalogue field list and a diagram of the route from product selection to order confirmation. The Design consists of editable layouts for the home, collection, product, basket and checkout pages at widths of 390 and 1440 pixels.\n\n2.2 The Build is a working test shop based on the accepted Plan and Design. It includes one catalogue of up to 60 products, filtering by paper size and colour, guest checkout, one payment connection in test mode and two delivery rates. The basket must retain quantities when a shopper returns from checkout. A successful test order must reduce available stock once and generate one confirmation message.\n\n2.3 Handover includes a production installation with ordering disabled, an export of the catalogue, a release archive and a recorded walkthrough of product and price updates. The archive must contain the editable Design, source files, installation instructions and a list of licensed components. The Client alone enables live ordering.\n\n2.4 By 7 April 2031 the Client shall supply final copy, photographs, a product spreadsheet and delivery rates. The Client shall provide access to its hosting and payment test facilities by 7 May 2031. Each day of delay in a required input moves affected delivery targets by one day. Overlapping delays count once.\n\n3. Fees and delivery targets\n3.1 The fixed fee is $9,000. All amounts are in US dollars and include any tax charged by the Designer. The following dates are targets for submission for review.\n\nMilestone | Target date | Share | Fee\nPlan | 14 April 2031 | 20% | $1,800\nDesign | 29 April 2031 | 26 2/3% | $2,400\nBuild | 28 May 2031 | 40% | $3,600\nHandover | 8 June 2031 | 13 1/3% | $1,200\nTotal | | 100% | $9,000\n\n3.2 Work proceeds in table order. The Designer may start the next milestone only after acceptance of its predecessor. A milestone becomes active on the Designer's first recorded work entry for it and remains active until acceptance or cancellation.\n\n3.3 The Client contracts and pays directly for hosting, domain registration and transaction processing. The Designer may incur a reimbursable expense only after the Client approves the item and its maximum cost in the register. Reimbursement is at cost against a receipt.\n\n4. Revisions\n4.1 The fee includes one revision round for the Plan and two for the Design. Each round consists of one consolidated list of adjustments to the current submission within its agreed scope. Unused rounds expire on acceptance and cannot be transferred.\n\n4.2 A qualifying list under clause 4.1 stops the review clock if received during review while a round remains available. The Designer shall resubmit within four days after receipt. A fresh review period begins on resubmission. Correction of a Defect never consumes a round.\n\n4.3 A request to alter an accepted choice, even where a round went unused, requires a Change Order under clause 5. This rule also applies to extra rounds and new features. The Build and Handover carry no discretionary revision rounds.\n\n5. Changes\n5.1 Either party may propose a change. The Designer shall enter a proposed Change Order identifying the work, the fixed price adjustment, the affected milestone, any replacement targets and the tests for completion. A Change Order takes effect only when both parties approve the same version in the register.\n\n5.2 Pending approval, the Designer shall continue with the existing scope and dates. A proposal alone does not extend a review period or reopen an acceptance. An approved Change Order overrides only the provisions it expressly changes. Its price adjustment is applied to the milestone named in it.\n\n6. Review and acceptance\n6.1 To submit a milestone the Designer shall enter a delivery notice with access to all items due for that milestone. The Client has five days after a complete submission to review it. If access fails during review, a fresh five-day period runs from recorded restoration of access.\n\n6.2 A Defect is a reproducible failure to meet an express requirement of clause 2, an accepted specification or an approved Change Order. A preference about appearance alone is not a Defect. A Defect is material if it prevents completion of a required task or makes a required file unusable.\n\n6.3 To reject a submission the Client must report a material Defect in the register within the review period, identifying the affected item, the requirement and the steps to reproduce the failure. A valid rejection requires correction at no charge and resubmission within five days after the report. Resubmission starts a fresh review period.\n\n6.4 Acceptance occurs on express approval. Otherwise acceptance occurs at the end of the review period unless the Client has validly rejected the submission or stopped review under clause 4.2. A minor Defect does not delay acceptance. The Designer shall correct minor Defects reported during review within five days after the report at no charge.\n\n7. Invoicing and late payment\n7.1 The Designer may invoice each milestone on acceptance. Payment is due within ten days after receipt of the invoice, subject to clause 7.2. Payment is made when funds clear.\n\n7.2 The Client may dispute an item by recording the amount and reasons before the payment deadline. The undisputed balance remains due on time. Any disputed amount agreed to be payable is due within five days after the parties record their settlement. No interest runs on that amount before its revised due date.\n\n7.3 The first three days after the applicable due date are interest free. From the fourth day after that date through the day before funds clear, simple interest accrues at 0.04% per day on unpaid principal. Round the total interest once to the nearest cent.\n\n7.4 If principal remains unpaid ten days after its due date, the Designer may suspend work by notice in the register. Work resumes when the overdue principal clears. Affected targets move by the duration of the suspension. Suspension does not extend the reporting period in clause 8.1.\n\n8. Support after acceptance\n8.1 The Client may report a Build Defect in the register within 30 days after Build acceptance, using the details required by clause 6.3. The Designer shall correct a covered Defect at no charge within five days after the report, even if that deadline falls outside the reporting period.\n\n8.2 Coverage excludes failures caused by changes made by anyone other than the Designer, incorrect Client data or an outage of an external service. For excluded or late reports the Designer may quote separately under clause 5. Handover and launch do not restart the reporting period.\n\n9. Rights in the work\n9.1 On acceptance of a milestone and clearance of all principal due for that milestone, the Designer assigns to the Client copyright in the original work created specifically for it. Until both conditions are met the Client may use that work solely for internal review. Delivery of source files alone transfers no rights.\n\n9.2 The Designer retains pre-existing tools and reusable libraries. When the assignment takes effect the Client receives a perpetual, worldwide, royalty-free licence to use and modify embedded tools and libraries as part of the shop. Third-party components remain subject to their own licences. The Client retains its supplied materials throughout.\n\n10. Cancellation\n10.1 Either party may cancel without cause by notice in the register, effective on receipt. Work stops immediately. Each party may also cancel for a material breach left uncorrected for seven days after written notice specifying the breach, by entering a second notice electing cancellation for breach.\n\n10.2 On any cancellation the account includes the fees for accepted milestones, accrued interest and approved expenses already incurred. Deduct payments already made once from the total calculated under clauses 10.2 to 10.4. No fee is due for an unstarted milestone.\n\n10.3 If the Client cancels without cause or the Designer cancels for Client breach, the Client also owes recorded work on the active milestone at $75 per hour, capped at its fee. Only Client cancellation without cause attracts a further charge of 15% of the active milestone fee left after deducting that work charge. If no milestone is active the further charge is zero.\n\n10.4 If the Designer cancels without cause or the Client cancels for Designer breach, the active milestone is free of charge. The Designer shall issue a closing statement within three days after cancellation. Clause 7 governs payment of any balance as an invoice. Any credit must be refunded within ten days after the statement.\n\n10.5 Within three days after cancellation the Designer shall deliver all accepted work. Paid work in progress shall also be delivered within three days after payment of its work charge and is treated as accepted solely for clause 9 on that payment. Clauses 7 to 9 and 11 survive cancellation.\n\n11. Liability\n11.1 Each party's total liability in damages under this agreement is limited to $9,000 across all claims. Neither party is liable for lost profits, lost sales or indirect loss.\n\n11.2 Neither the cap nor the exclusions apply to fraud, deliberate misconduct or unauthorised disclosure of confidential material. Each party shall keep unpublished business and technical information received from the other confidential and use it only for this project. The cap does not reduce payment or refund obligations.\n\nExecution recorded in the project register\nClient approval of agreement    3 April 2031\nDesigner approval of agreement  3 April 2031",
+ "questions": [
+  {
+   "type": "lookup",
+   "q": "What's the freelancer's full name?",
+   "answer": "Orvi Tesselnoon.",
+   "must": [
+    "Orvi Tesselnoon"
+   ],
+   "quotes": [
+    "Designer  Orvi Tesselnoon, trading as Pleatwhistle Works"
+   ]
+  },
+  {
+   "type": "lookup",
+   "q": "How much is the actual shop build on its own?",
+   "answer": "The Build costs $3,600.",
+   "must": [
+    "$3,600"
+   ],
+   "quotes": [
+    "Build | 28 May 2031 | 40% | $3,600"
+   ]
+  },
+  {
+   "type": "lookup",
+   "q": "What date is handover pencilled in for?",
+   "answer": "The target date for submitting Handover for review is 8 June 2031.",
+   "must": [
+    "8 June 2031",
+    "target date"
+   ],
+   "quotes": [
+    "The following dates are targets for submission for review.",
+    "Handover | 8 June 2031 | 13 1/3% | $1,200"
+   ]
+  },
+  {
+   "type": "terms",
+   "q": "How many tweaks can we ask for in the price and what counts as a round?",
+   "answer": "The Plan includes one round and the Design includes two, with none for the Build or Handover. Each round is one consolidated list of in-scope adjustments to the current submission, sent during review. Unused rounds expire on acceptance and cannot be transferred. Fixing a Defect never uses up a round.",
+   "must": [
+    "one Plan round and two Design rounds",
+    "no discretionary Build or Handover rounds",
+    "one consolidated list of in-scope adjustments during review",
+    "unused rounds expire on acceptance and cannot be transferred",
+    "defect corrections do not count"
+   ],
+   "quotes": [
+    "The fee includes one revision round for the Plan and two for the Design.",
+    "Each round consists of one consolidated list of adjustments to the current submission within its agreed scope.",
+    "Unused rounds expire on acceptance and cannot be transferred.",
+    "A qualifying list under clause 4.1 stops the review clock if received during review while a round remains available.",
+    "Correction of a Defect never consumes a round.",
+    "The Build and Handover carry no discretionary revision rounds."
+   ]
+  },
+  {
+   "type": "terms",
+   "q": "When do we own the work and are there bits the freelancer keeps?",
+   "answer": "Copyright in the original work made specifically for each milestone transfers when that milestone is accepted and all its principal has cleared. Until then, use is limited to internal review, even if the source files have been delivered. The Designer keeps pre-existing tools and reusable libraries, with a perpetual, worldwide, royalty-free licence for the Client to use and modify embedded ones as part of the shop once ownership transfers. Third-party components retain their own licence terms, and the Client keeps its supplied materials throughout.",
+   "must": [
+    "milestone acceptance and cleared payment of all its principal",
+    "only internal review before transfer, even with source files",
+    "Designer retains pre-existing tools and reusable libraries",
+    "perpetual worldwide royalty-free licence to use and modify embedded tools and libraries within the shop on transfer",
+    "third-party licences remain and Client retains supplied materials"
+   ],
+   "quotes": [
+    "On acceptance of a milestone and clearance of all principal due for that milestone, the Designer assigns to the Client copyright in the original work created specifically for it.",
+    "Until both conditions are met the Client may use that work solely for internal review.",
+    "Delivery of source files alone transfers no rights.",
+    "The Designer retains pre-existing tools and reusable libraries.",
+    "When the assignment takes effect the Client receives a perpetual, worldwide, royalty-free licence to use and modify embedded tools and libraries as part of the shop.",
+    "Third-party components remain subject to their own licences.",
+    "The Client retains its supplied materials throughout."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "We got the $2,400 design invoice on 2 May 2031 and didn't dispute it. If the $2,400 clears on 20 May, how much interest is left to pay and could they have stopped work?",
+   "answer": "Payment was due on 12 May, with 13–15 May interest free. Interest runs for four days, 16–19 May inclusive, so $2,400 × 0.04% × 4 leaves $3.84 to pay. The Designer could not suspend work for this delay because the principal cleared before the ten-day suspension threshold on 22 May.",
+   "must": [
+    "due 12 May",
+    "13–15 May interest free",
+    "four interest days from 16 through 19 May",
+    "$3.84 interest",
+    "no right to suspend before payment cleared"
+   ],
+   "quotes": [
+    "All days are calendar days.",
+    "In counting a period after an event, exclude the event date and include the last day, which ends at 23:59 UTC.",
+    "Payment is due within ten days after receipt of the invoice, subject to clause 7.2.",
+    "Payment is made when funds clear.",
+    "The first three days after the applicable due date are interest free.",
+    "From the fourth day after that date through the day before funds clear, simple interest accrues at 0.04% per day on unpaid principal.",
+    "Round the total interest once to the nearest cent.",
+    "If principal remains unpaid ten days after its due date, the Designer may suspend work by notice in the register."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "We've paid the $1,800 plan and want to walk away for no particular reason. They've logged 12 hours on the unfinished design. No expenses, interest or other payments. How much more do we owe?",
+   "answer": "The additional amount is $1,125. The 12 hours cost $900, leaving $1,500 of the $2,400 Design fee, on which the 15% cancellation charge is $225. The paid Plan is credited and the unstarted Build and Handover cost nothing. Total spending after settlement will be $2,925.",
+   "must": [
+    "12 hours at $75 equals $900",
+    "$1,500 remaining Design fee",
+    "15% of $1,500 equals $225",
+    "$1,125 additional payment",
+    "paid Plan credited and no charge for unstarted milestones"
+   ],
+   "quotes": [
+    "Plan | 14 April 2031 | 20% | $1,800",
+    "Design | 29 April 2031 | 26 2/3% | $2,400",
+    "The Designer may start the next milestone only after acceptance of its predecessor.",
+    "On any cancellation the account includes the fees for accepted milestones, accrued interest and approved expenses already incurred.",
+    "Deduct payments already made once from the total calculated under clauses 10.2 to 10.4.",
+    "No fee is due for an unstarted milestone.",
+    "If the Client cancels without cause or the Designer cancels for Client breach, the Client also owes recorded work on the active milestone at $75 per hour, capped at its fee.",
+    "Only Client cancellation without cause attracts a further charge of 15% of the active milestone fee left after deducting that work charge."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "We accepted the build on 28 May 2031. On 27 June we logged a full report showing the freelancer's code resets basket quantities when you come back from checkout. Is it too late for a free fix and when is it due?",
+   "answer": "The report is timely because 27 June is day 30 after Build acceptance. The reproducible loss of basket quantities breaks an express requirement and the stated cause falls outside the exclusions. The Designer must fix it free of charge by 23:59 UTC on 2 July 2031, even though the reporting period has ended.",
+   "must": [
+    "27 June is the last eligible reporting day",
+    "basket quantity reset breaches an express requirement",
+    "covered free correction",
+    "deadline 2 July 2031 at 23:59 UTC despite reporting period ending"
+   ],
+   "quotes": [
+    "All days are calendar days.",
+    "In counting a period after an event, exclude the event date and include the last day, which ends at 23:59 UTC.",
+    "The basket must retain quantities when a shopper returns from checkout.",
+    "A Defect is a reproducible failure to meet an express requirement of clause 2, an accepted specification or an approved Change Order.",
+    "The Client may report a Build Defect in the register within 30 days after Build acceptance, using the details required by clause 6.3.",
+    "The Designer shall correct a covered Defect at no charge within five days after the report, even if that deadline falls outside the reporting period.",
+    "Coverage excludes failures caused by changes made by anyone other than the Designer, incorrect Client data or an outage of an external service."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "We approved the design after just one round. Now we've changed our minds about the colours. Can we use the spare round and put the build on hold while we decide?",
+   "answer": "No. The remaining round expired on approval, and a colour preference alone is not a Defect. Changing the approved colours requires both parties to approve the same Change Order in the register. Until then the Designer must continue with the existing scope and dates, and the proposal does not reopen acceptance.",
+   "must": [
+    "unused round expired on approval",
+    "colour preference alone is not a defect",
+    "both parties must approve the same Change Order in the register",
+    "existing scope and dates continue pending approval",
+    "proposal does not reopen acceptance"
+   ],
+   "quotes": [
+    "The fee includes one revision round for the Plan and two for the Design.",
+    "Unused rounds expire on acceptance and cannot be transferred.",
+    "Acceptance occurs on express approval.",
+    "A preference about appearance alone is not a Defect.",
+    "A request to alter an accepted choice, even where a round went unused, requires a Change Order under clause 5.",
+    "A Change Order takes effect only when both parties approve the same version in the register.",
+    "Pending approval, the Designer shall continue with the existing scope and dates.",
+    "A proposal alone does not extend a review period or reopen an acceptance."
+   ]
+  },
+  {
+   "type": "overview",
+   "q": "I'm the client. What should I watch out for before signing this?",
+   "answer": "A complete submission can be accepted automatically after five calendar days unless you properly reject it or stop review with an eligible revision request. Invoices normally fall due in ten days, with daily interest of 0.04% after three grace days, and copyright in custom work depends on acceptance and cleared principal for each milestone. Walking away without cause can cost $75 per recorded hour up to the active milestone fee plus 15% of its remaining balance. Damages are generally capped at $9,000 across all claims and lost profits, lost sales and indirect losses are excluded, with exceptions for fraud, deliberate misconduct and unauthorised disclosure of confidential material.",
+   "must": [
+    "five-calendar-day review and automatic acceptance risk unless validly rejected or paused for revisions",
+    "normal ten-day payment deadline and 0.04% daily interest after three grace days",
+    "custom copyright transfers only after acceptance and cleared milestone principal",
+    "Client cancellation without cause costs capped $75 hourly work plus 15% of the remaining active milestone fee",
+    "$9,000 aggregate damages cap and excluded loss categories, subject to fraud, deliberate misconduct and confidentiality exceptions"
+   ],
+   "quotes": [
+    "All days are calendar days.",
+    "The Client has five days after a complete submission to review it.",
+    "Otherwise acceptance occurs at the end of the review period unless the Client has validly rejected the submission or stopped review under clause 4.2.",
+    "Payment is due within ten days after receipt of the invoice, subject to clause 7.2.",
+    "The first three days after the applicable due date are interest free.",
+    "From the fourth day after that date through the day before funds clear, simple interest accrues at 0.04% per day on unpaid principal.",
+    "On acceptance of a milestone and clearance of all principal due for that milestone, the Designer assigns to the Client copyright in the original work created specifically for it.",
+    "If the Client cancels without cause or the Designer cancels for Client breach, the Client also owes recorded work on the active milestone at $75 per hour, capped at its fee.",
+    "Only Client cancellation without cause attracts a further charge of 15% of the active milestone fee left after deducting that work charge.",
+    "Each party's total liability in damages under this agreement is limited to $9,000 across all claims.",
+    "Neither party is liable for lost profits, lost sales or indirect loss.",
+    "Neither the cap nor the exclusions apply to fraud, deliberate misconduct or unauthorised disclosure of confidential material."
+   ]
+  },
+  {
+   "type": "absent",
+   "q": "Which country's laws apply if we end up in a dispute?",
+   "answer": "The document does not say.",
+   "must": [
+    "says the document does not settle this"
+   ],
+   "quotes": []
+  },
+  {
+   "type": "absent",
+   "q": "How often will the live shop be backed up?",
+   "answer": "The document does not say.",
+   "must": [
+    "says the document does not settle this"
+   ],
+   "quotes": []
+  }
+ ]
+}

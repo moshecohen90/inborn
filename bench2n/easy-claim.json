@@ -1,0 +1,76 @@
+[
+ {
+  "type": "cost",
+  "q": "How much do I have to pay for the new pipe?",
+  "answer": "You pay the full £260 for replacing the pipe.",
+  "must": [
+   "£260",
+   "You pay the whole cost"
+  ],
+  "quotes": [
+   "The cost of renewing the failed pipe itself falls to you.",
+   "B | Supply pipe renewal | 260 | 0 | 260"
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "Which nights can we stay in a hotel on their money?",
+  "answer": "The nights of 6 to 15 April 2032 inclusive are approved without further permission. If their surveyor confirms safe access in writing earlier, cover stops before that night's stay, even if you've already paid.",
+  "must": [
+   "6 to 15 April 2032 inclusive",
+   "No further permission needed",
+   "The night safe access is confirmed in writing and later nights are excluded, even if prepaid"
+  ],
+  "quotes": [
+   "We have approved a room for your household from the night of 6 April through the night of 15 April 2032 inclusive, subject to clause 6.2.",
+   "Approval ends early on the date our surveyor certifies safe access in writing. The night of certification and all later nights are excluded, even if you prepaid. No further consent is needed for a stay within the approved period."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can I keep the first payment if I skip the repairs?",
+  "answer": "Yes, you can keep the first payment even if you decide against doing the repairs.",
+  "must": [
+   "You can keep the first payment without doing the repairs"
+  ],
+  "quotes": [
+   "You may keep the first payment if you decide against doing the work."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Do I need their permission if I switch builders?",
+  "answer": "No, you can switch builders without asking them first.",
+  "must": [
+   "No advance permission needed"
+  ],
+  "quotes": [
+   "You may use a different contractor without asking us first."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if the drying company charges me extra to collect the machines?",
+  "answer": "The return visit to take the final readings and collect the machines is already covered. Check the original hire bill before paying so you don't pay twice for the same visit.",
+  "must": [
+   "The collection visit is already covered",
+   "Check the original hire bill before paying again"
+  ],
+  "quotes": [
+   "The allowance on C covers the return visit to take those readings and collect the equipment. If the contractor bills you separately for collection, check the original hire invoice before paying for the same visit twice."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if the same builder does both the floor and the cupboards?",
+  "answer": "Ask the builder to show a separate total and finish date for each job on the bill. You can send the floor paperwork as soon as the floor is finished and paid for. Waiting for the cupboards could cost you the extra floor payment.",
+  "must": [
+   "Separate total and finish date for each job",
+   "Floor paperwork can go in once the floor is finished and paid for",
+   "Waiting could put the floor payment at risk"
+  ],
+  "quotes": [
+   "If one firm carries out both jobs, ask for a separate total and completion date for each on the invoice. You can submit the flooring paperwork as soon as the floor is finished and paid for. Waiting for the cupboards can put the flooring payment at risk."
+  ]
+ }
+]

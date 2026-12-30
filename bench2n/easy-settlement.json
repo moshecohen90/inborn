@@ -1,0 +1,77 @@
+[
+ {
+  "type": "cost",
+  "q": "How much will I have to pay in bank transfer fees?",
+  "answer": "Nothing. The company pays all transfer fees and must pay both instalments in full.",
+  "must": [
+   "The company pays all transfer fees.",
+   "Both instalments must be paid in full."
+  ],
+  "quotes": [
+   "The Company shall bear all transfer charges and credit the instalments in full."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "How do we make changes to the deal once we've signed?",
+  "answer": "Both sides must sign any change. Electronic signatures count as originals.",
+  "must": [
+   "Both sides must sign the change.",
+   "Electronic signatures are accepted."
+  ],
+  "quotes": [
+   "Any amendment must be signed by both parties.",
+   "Each party accepts an electronic signature as an original."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if the tablet looks a bit worn from normal use?",
+  "answer": "That's fine. Wear from normal use is acceptable.",
+  "must": [
+   "Normal wear is acceptable."
+  ],
+  "quotes": [
+   "Wear from ordinary use is acceptable."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What happens if a new employer phones for a reference?",
+  "answer": "The personnel office will only explain how to request a reference in writing. The employer must include your signed permission with the written request.",
+  "must": [
+   "No reference is given over the phone.",
+   "The office explains the written request process.",
+   "The written request must include your signed permission."
+  ],
+  "quotes": [
+   "Within three Working Days after receiving a written request from a prospective employer or recruiter accompanied by the Employee's signed authority, the personnel office shall issue Schedule A in full on Company stationery.",
+   "For telephone enquiries it shall explain the written request procedure only."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If the bank sends the money back, what happens next?",
+  "answer": "The company must tell you promptly and arrange another transfer. Sending it again doesn't restart the clock for late-payment interest.",
+  "must": [
+   "The company must tell you promptly.",
+   "The company must arrange another transfer.",
+   "The interest calculation doesn't restart."
+  ],
+  "quotes": [
+   "If a transfer is returned, the Company shall notify the Employee promptly and arrange a replacement transfer. Sending a replacement does not restart the period for calculating interest."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can I tell my tax adviser about the deal if I need help?",
+  "answer": "Yes, provided your tax adviser has a professional duty to keep it confidential. You can share only what's reasonably necessary.",
+  "must": [
+   "The adviser must have a professional duty of confidentiality.",
+   "Only reasonably necessary information may be shared."
+  ],
+  "quotes": [
+   "Either party may disclose what is reasonably necessary to a legal or tax adviser bound by professional confidence."
+  ]
+ }
+]
