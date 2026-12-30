@@ -902,7 +902,7 @@
   "item.status.form": "{form} · {percent} %",
   "item.writer.formArriving": "Es wird geschrieben, sobald die Datei da ist.",
   "item.clean.check": "Prüfen Sie die unterstrichenen Zeilen anhand der Aufnahme.",
-  "item.clean.hint": "Tippen Sie auf einen Satz, um ihn zu hören. Halten Sie ihn gedrückt, um ihn zu korrigieren.",
+  "item.clean.hint": "Prüfen Sie Namen, Daten und Zahlen anhand der Aufnahme. Tippen Sie auf einen Satz, um ihn zu hören. Halten Sie ihn gedrückt, um ihn zu korrigieren.",
   "item.takeOut": "Herausnehmen",
   "item.form.review": "Das ist ein Entwurf. Prüfen Sie jeden Namen, jedes Datum, jede Zahl und jede Anweisung anhand Ihres Diktats, bevor Sie ihn ablegen.",
   "item.form.hint": "Tippen Sie auf einen Satz, um ihn zu hören. Halten Sie ihn gedrückt, um ihn zu korrigieren oder zu verschieben.",
