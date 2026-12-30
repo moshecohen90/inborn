@@ -784,7 +784,7 @@
   "item.file.now": "今すぐダウンロード",
   "item.file.noPlay": "このInbornはGoogle Playから入れたものではないため、ファイルが届きません。ほかの機能はすべて使えます。",
   "item.speech.title": "文字起こしをもっと正確に",
-  "item.speech.offer": "ダウンロードは一度だけ。次の録音から文字起こしがよくなり、この録音もやり直せます。",
+  "item.speech.offer": "文字起こしで、数字の間違いや文の抜けが少なくなります。ダウンロードは一度だけ。この録音も、もう一度文字にできます。",
   "item.speech.arriving": "ファイルが届くと、文字起こしがよくなります。",
   "item.speech.here": "ファイルが届きました。この録音をもう一度文字にしますか？",
   "item.speech.again": "もう一度文字にする",

@@ -217,7 +217,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
           <Button testID="item-kind-talk" variant="secondary" title={t("item.menu.conversation")} onPress={() => void retake("mic")} />
         </Card>
       ) : null}
-      {status ? <StatusCard status={status} onRetry={() => (row.stage === "recording" ? service.look() : void service.first(id))} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
+      {status ? <StatusCard status={status} stopping={state.stopped.has(id)} onRetry={() => (row.stage === "recording" ? service.look() : void service.first(id))} onWrite={() => void service.writeNow(id)} onStop={() => service.stopWriting()} /> : null}
       {walled ? (
         <Card testID="item-walled" title={t("form.free.used", { limit: FREE_DOCUMENTS })} lines={[t("form.free.used.body", { date: freeAgain(i18n.language) })]}>
           <Button testID="item-walled-go" title={t("item.lockedGo")} onPress={() => openPaywall("documents")} />

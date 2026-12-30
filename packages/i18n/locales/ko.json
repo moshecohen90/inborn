@@ -784,7 +784,7 @@
   "item.file.now": "지금 내려받기",
   "item.file.noPlay": "이 Inborn은 Google Play에서 받은 것이 아니라서 파일이 도착할 수 없어요. 나머지는 모두 돼요.",
   "item.speech.title": "더 정확한 받아쓰기",
-  "item.speech.offer": "한 번만 내려받으면 돼요. 다음 녹음부터 더 정확하게 옮기고, 이 녹음도 다시 옮길 수 있어요.",
+  "item.speech.offer": "받아쓴 글에서 틀린 숫자와 빠진 문장이 줄어요. 한 번만 내려받으면 이 녹음도 다시 글로 옮길 수 있어요.",
   "item.speech.arriving": "파일이 도착하면 녹음을 더 정확하게 옮겨요.",
   "item.speech.here": "파일이 도착했어요. 이 녹음을 다시 글로 옮길까요?",
   "item.speech.again": "다시 글로 옮기기",
