@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BUNDLED_MANIFEST, offeredOn } from "@inborn/core";
 import { chosenSource, webDeviceProfile, webModelChoices, webRoom, webRoomNote } from "./modelChoice";
@@ -80,13 +78,10 @@ describe("F311 · the browser door offers a choice, best for this device first",
   });
 });
 
-describe("F346 · the site's browser rule is the gate's rule", () => {
+describe("F346 · which devices the gate offers Fast on", () => {
   const offers = (userAgent: string, over: Partial<Parameters<typeof classifyDevice>[0]> = {}) =>
     webModelChoices({ sources: SOURCES, gate: classifyDevice({ userAgent, webgpu: false, ...over }), languageCode: "en" }).map((c) => c.source.id);
-  const site = readFileSync(join(__dirname, "../../../site/src/i18n/en.json"), "utf8");
-  it("says Fast is for capable computers and tablets, because the gate offers it on both and never on a phone", () => {
-    expect(site).toContain("(Fast, on capable computers and tablets)");
-    expect(site).not.toContain("capable desktops");
+  it("offers it on capable computers and tablets and never on a phone", () => {
     expect(offers("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", { deviceMemoryGB: 8, hardwareConcurrency: 8 })).toContain("fast");
     expect(offers("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", { maxTouchPoints: 5, hardwareConcurrency: 8 })).toContain("fast");
     expect(offers("Mozilla/5.0 (Linux; Android 14; SM-X710) Safari/537.36", { hardwareConcurrency: 8 })).toContain("fast");

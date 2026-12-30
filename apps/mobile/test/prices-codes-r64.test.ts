@@ -65,19 +65,20 @@ describe("F305 · one US price per SKU, the store does the rest", () => {
 describe("F307 · the written promise is one the stores can keep", () => {
   const terms = read("docs/legal/terms.md");
   const siteDir = join(repo, "apps/site/src/i18n");
-  const supportIn = (f: string) => (JSON.parse(readFileSync(join(siteDir, f), "utf8")) as Record<string, string>)["support.settings-restore-purchases-signed-in"];
-  const support = supportIn("en.json");
+  const supportIn = (f: string) =>
+    Object.entries(JSON.parse(readFileSync(join(siteDir, f), "utf8")) as Record<string, string>).filter(([k]) => k.startsWith("support.")).map(([, v]) => v).join("\n");
   it("neither the terms nor the site promises a cross-store discount code any more", () => {
-    for (const [name, text] of [["terms.md", terms], ["support (en)", support]] as const) {
-      expect(text, name).not.toMatch(/receipt for a discount code/);
-      expect(text, name).toContain("no particular discount is promised");
-      expect(text, name).toContain("$49.99");
-    }
+    for (const [name, text] of [["terms.md", terms], ["support (en)", supportIn("en.json")]] as const) expect(text, name).not.toMatch(/receipt for a discount code/);
+    expect(terms).toContain("no particular discount is promised");
+    expect(terms).toContain("$49.99");
   });
-  it("every language of the support page names the same-store upgrade price", () => {
-    for (const f of readdirSync(siteDir).filter((x) => x.endsWith(".json"))) {
-      expect(supportIn(f), f).toMatch(/49\.99/);
-      expect(supportIn(f), f).toMatch(/69\.99/);
+  /* One purchase opens everything now, so a second price on the help page would describe something nobody can buy. */
+  it("no language of the support page names an upgrade price", () => {
+    const files = readdirSync(siteDir).filter((x) => x.endsWith(".json"));
+    expect(files.length).toBe(8);
+    for (const f of files) {
+      expect(supportIn(f), f).toContain("support@inbornapp.com");
+      expect(supportIn(f), f).not.toMatch(/49\.99|69\.99/);
     }
   });
   it("the codes a human has to create in each console are written down", () => {

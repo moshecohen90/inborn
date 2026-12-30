@@ -1,0 +1,13 @@
+# Strings that are still English in the seven other language files. Translate a key in all seven, then delete its line.
+# A line starting with # is a note. check.mjs lets the listed keys be English and holds every other one to its language.
+#
+# home.h1: keep the <span> round the second sentence. ui.og-alt describes the share picture, which is in English.
+# papers.*, facts.opens.v: the photo reader reads printed pages in all eight languages (Chinese: traditional only), not handwriting.
+# lang.*: the rows of the languages table. Each page puts its own language first.
+# example.kind.*: the headings of a lawyer's file memo and of a doctor's visit note. Use the words the profession uses in that country,
+#   and the same ones as the app. example.lawyer, example.doctor: the two halves of a switch, so keep them short.
+# lawyers.*, doctors.*: two draft pages that are not published (PROFESSIONS in build.mjs). Translate them after the English is approved.
+# computer.*: hidden until there is a computer version to download.
+# ai-mark.*, mark.*: DigitalSourceType and trainedAlgorithmicMedia stay as they are; use the menu names Word shows in that language.
+# Words in {{BRACES}} are numbers the build fills in. Keep them as they are.
+
