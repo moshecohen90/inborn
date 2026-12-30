@@ -13,25 +13,15 @@ export interface DictationCallbacks {
   onError: (code: DictationErrorCode, message: string) => void;
 }
 
-export interface SystemDictationStatus {
-  available: boolean;
-  onDevice: boolean;
-  installedLocales: string[];
-  canInstallOffline: boolean;
-}
-
 export const systemDictationSupported = (): boolean => false;
-export async function systemDictationStatus(_locale: string): Promise<SystemDictationStatus> {
-  return { available: false, onDevice: false, installedLocales: [], canInstallOffline: false };
+export async function systemDictationOnDevice(_locale: string): Promise<boolean> {
+  return false;
 }
 export async function requestMicPermission(): Promise<boolean> {
   return false;
 }
 export async function requestDictationPermission(): Promise<boolean> {
   return false;
-}
-export async function installOfflineDictation(_locale: string): Promise<"opened" | "done" | "scheduled" | "unsupported"> {
-  return "unsupported";
 }
 export function startSystemDictation(_locale: string, cb: DictationCallbacks): DictationHandle {
   setTimeout(() => cb.onError("unsupported", "unsupported"), 0);

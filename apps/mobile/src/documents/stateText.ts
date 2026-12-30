@@ -13,7 +13,7 @@ export interface DocumentState {
  * "Not indexed yet", so a scan with no text layer looked like a file still being read, stayed attached, and the model
  * answered about it from nothing (QA F160).
  */
-export function documentState(doc: DocumentRecord, t: Translate, device: string, progress?: IndexProgress): DocumentState {
+export function documentState(doc: DocumentRecord, t: Translate, progress?: IndexProgress): DocumentState {
   switch (doc.status) {
     case "indexing": {
       const pages = Math.max(1, progress?.pages ?? doc.pages);
@@ -28,7 +28,7 @@ export function documentState(doc: DocumentRecord, t: Translate, device: string,
         ? { text: t("documents.state.indexed", { count: doc.chunkCount }), tone: "ready" }
         : { text: t("documents.state.noText"), tone: "attention" };
     case "needs-ocr":
-      return { text: t("documents.state.needsOcr", { device }), tone: "attention" };
+      return { text: t("documents.state.noText"), tone: "attention" };
     case "cancelled":
       return { text: t("documents.state.cancelled", { page: doc.indexedPages, pages: doc.pages }), tone: "paused" };
     case "empty":

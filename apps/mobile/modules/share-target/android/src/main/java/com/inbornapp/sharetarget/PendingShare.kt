@@ -15,10 +15,6 @@ object PendingShare {
 
   @Synchronized fun take(): Map<String, Any?>? = payload.also { payload = null }
 
-  @Synchronized fun attach(activity: ProcessTextActivity) {
-    processText = activity
-  }
-
   @Synchronized fun detach(activity: ProcessTextActivity) {
     if (processText === activity) processText = null
   }
@@ -30,8 +26,6 @@ object PendingShare {
     if (text == null) a.cancel() else a.replaceWith(text)
     return true
   }
-
-  fun hasProcessText(): Boolean = processText != null
 
   fun replaceResult(text: String): Intent = Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, text)
 }

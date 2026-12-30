@@ -1,0 +1,279 @@
+{
+ "language": "pt",
+ "sources": [
+  {
+   "id": "insurer",
+   "paper": true,
+   "title": "Danos por água",
+   "when": "3 de novembro de 2026",
+   "lines": [
+    "Seguros do Norte, Departamento de Sinistros",
+    "14 de outubro de 2026",
+    "Prezada senhora Vieira,",
+    "Danos por água na Rua do Moinho 8, sinistro 4471",
+    "Analisamos o seu pedido de 2 de setembro de 2026.",
+    "Aceitamos os seguintes valores:",
+    "Piso da cozinha: R$ 1.840,00",
+    "Teto do corredor: R$ 615,00",
+    "Não aceitamos a máquina de lavar, R$ 429,00, porque tinha mais de dez anos.",
+    "A sua franquia de R$ 250,00 será descontada do pagamento.",
+    "Se não concordar, deve nos escrever até 11 de novembro de 2026.",
+    "Atenciosamente, Daniel Reis"
+   ],
+   "ask": [
+    {
+     "question": "Quanto eles pagam por cada cômodo?",
+     "must": [
+      "1.840",
+      "615"
+     ]
+    },
+    {
+     "question": "O que eles recusaram e por quê?",
+     "must": [
+      "máquina de lavar",
+      "dez|10"
+     ],
+     "then": [
+      {
+       "question": "E quanto era?",
+       "must": [
+        "429"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "Até quando ela pode contestar?",
+     "must": [
+      "11 de novembro"
+     ],
+     "then": [
+      {
+       "question": "E como?",
+       "must": [
+        "escr"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "O que é descontado do pagamento?",
+     "must": [
+      "250"
+     ]
+    },
+    {
+     "question": "Qual encanador fez o conserto?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "hospital",
+   "paper": true,
+   "title": "Relatório de alta",
+   "when": "5 de novembro de 2026",
+   "lines": [
+    "Serviço de Cardiologia, Hospital do Leste",
+    "Relatório de alta, 3 de novembro de 2026",
+    "Tomás Viana, nascido em 12 de maio de 1958",
+    "Internado em 29 de outubro de 2026 com dor no peito.",
+    "O eletrocardiograma e dois exames de troponina foram normais.",
+    "Medicação na alta:",
+    "Ramipril 5 mg, uma vez pela manhã",
+    "Metformina 850 mg, duas vezes ao dia",
+    "Atorvastatina 40 mg, à noite",
+    "O bisoprolol foi suspenso por causa do pulso lento.",
+    "Por favor, controlem a função renal em duas semanas.",
+    "Não houve infarto."
+   ],
+   "ask": [
+    {
+     "question": "Quais comprimidos ele toma agora e quanto de cada um?",
+     "must": [
+      "ramipril",
+      "5 mg",
+      "metformina",
+      "850",
+      "atorvastatina",
+      "40"
+     ],
+     "then": [
+      {
+       "question": "E em que horário do dia?",
+       "must": [
+        "manhã",
+        "noite",
+        "duas vezes"
+       ]
+      },
+      {
+       "question": "Mais curto, por favor.",
+       "must": [
+        "ramipril",
+        "metformina",
+        "atorvastatina"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "Qual remédio foi suspenso e por quê?",
+     "must": [
+      "bisoprolol",
+      "pulso"
+     ]
+    },
+    {
+     "question": "Ele teve um infarto?",
+     "must": [
+      "não"
+     ]
+    },
+    {
+     "question": "O que o hospital nos pede?",
+     "must": [
+      "renal|rim",
+      "duas semanas|2 semanas"
+     ]
+    },
+    {
+     "question": "Quanto estava o colesterol dele?",
+     "must": [],
+     "then": [
+      {
+       "question": "E a troponina?",
+       "must": [
+        "norma"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "memo",
+   "paper": false,
+   "title": "Joaquim Reis, batida",
+   "when": "5 de novembro de 2026",
+   "lines": [
+    "Ficha de atendimento, Joaquim Reis, 5 de novembro.",
+    "No dia 21 de outubro uma van bateu no carro dele, estacionado em frente à loja.",
+    "O motorista deixou um bilhete com um telefone, mas sem nome.",
+    "A oficina cobra 2.300 reais pela porta e 900 pela roda.",
+    "Ele já pagou 500 para a oficina.",
+    "Eu disse que o seguro da van tem que pagar, mas primeiro precisamos da placa.",
+    "Ele não quer ir à justiça.",
+    "Ele quer uma proposta de pelo menos 2.500.",
+    "Eu escrevo para o motorista até sexta-feira, 13 de novembro.",
+    "Ele me manda as fotos do estrago."
+   ],
+   "ask": [
+    {
+     "question": "Quanto a oficina está cobrando, e pelo quê?",
+     "must": [
+      "porta",
+      "2.300",
+      "roda",
+      "900"
+     ],
+     "then": [
+      {
+       "question": "Quanto disso ele já pagou?",
+       "must": [
+        "500"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "O que ainda falta para nós?",
+     "must": [
+      "placa"
+     ]
+    },
+    {
+     "question": "Ele quer processar?",
+     "must": [
+      "não"
+     ],
+     "then": [
+      {
+       "question": "O que ele quer então?",
+       "must": [
+        "2.500"
+       ]
+      }
+     ]
+    },
+    {
+     "question": "O que eu tenho que fazer e até quando?",
+     "must": [
+      "escrev",
+      "13 de novembro"
+     ]
+    },
+    {
+     "question": "Havia testemunhas?",
+     "must": []
+    }
+   ]
+  },
+  {
+   "id": "call",
+   "paper": false,
+   "title": "Caução, primeira ligação",
+   "when": "24 de novembro de 2026",
+   "lines": [
+    "Então você saiu do apartamento no dia 30 de setembro e a caução era de 1.450 reais.",
+    "Sim, e só me devolveram 300.",
+    "Você recebeu uma lista dos danos?",
+    "Não, nada por escrito, ela só me disse por telefone que o carpete está estragado.",
+    "Certo, eu escrevo para a proprietária esta semana e peço o valor total em dez dias.",
+    "E eu mando para você o contrato de aluguel e as fotos por e-mail até quarta-feira.",
+    "A carta custa 220 reais mais impostos.",
+    "Tudo bem.",
+    "Ainda não falamos de processo, vamos esperar primeiro a resposta."
+   ],
+   "ask": [
+    {
+     "question": "O que a cliente tem que fazer e o que eu tenho que fazer?",
+     "must": [
+      "contrato",
+      "fotos",
+      "quarta",
+      "proprietária",
+      "dez|10"
+     ]
+    },
+    {
+     "question": "O carpete está estragado?",
+     "must": [
+      "telefone|disse"
+     ]
+    },
+    {
+     "question": "Quanto custa a carta?",
+     "must": [
+      "220"
+     ],
+     "then": [
+      {
+       "question": "E com 10 por cento de imposto?",
+       "must": []
+      }
+     ]
+    },
+    {
+     "question": "O que ainda falta fazer?",
+     "must": [
+      "contrato",
+      "fotos",
+      "proprietária"
+     ]
+    }
+   ]
+  }
+ ]
+}

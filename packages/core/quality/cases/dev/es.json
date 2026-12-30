@@ -1,0 +1,472 @@
+{
+ "language": "es",
+ "dictations": [
+  {
+   "id": "es-attendance-1",
+   "form": "attendance",
+   "lines": [
+    [
+     "Reunión por videollamada con Ana Ríos por el convenio de separación.",
+     "matter"
+    ],
+    [
+     "Estuvo también su abogada anterior los primeros minutos para el traspaso del asunto.",
+     "matter"
+    ],
+    [
+     "Desde septiembre el padre recoge a las niñas los jueves a la salida del colegio.",
+     "facts"
+    ],
+    [
+     "Las lleva a casa de la abuela y allí cenan los cuatro.",
+     "facts"
+    ],
+    [
+     "El problema viene cuando a él le toca el turno de tarde.",
+     "facts"
+    ],
+    [
+     "Avisa el mismo jueves y Ana tiene que salir antes del trabajo.",
+     "facts"
+    ],
+    [
+     "Le aconsejé dejar por escrito con cuánta antelación se avisan los cambios.",
+     "advice"
+    ],
+    [
+     "Le expliqué también la diferencia entre un cambio puntual y revisar todo el régimen de visitas.",
+     "advice"
+    ],
+    [
+     "Ella prefiere mantener los jueves aunque cambie la hora de recogida.",
+     "instructions"
+    ],
+    [
+     "Me enseñó en pantalla el cuadrante de turnos, se lo dan por meses.",
+     "facts"
+    ],
+    [
+     "Quiere que propongamos un calendario mensual y que no toquemos las vacaciones.",
+     "instructions"
+    ],
+    [
+     "Quedé en pasarle una propuesta el lunes por la mañana.",
+     "actions"
+    ],
+    [
+     "Antes de enviarla al otro despacho tengo que confirmar con ella lo de los días festivos.",
+     "actions"
+    ],
+    [
+     "Anotar cuarenta minutos de reunión.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "es-client-1",
+   "form": "client",
+   "lines": [
+    [
+     "Estimada señora Vega,",
+     "other",
+     "background"
+    ],
+    [
+     "le escribo por el trámite de residencia de su hijo.",
+     "background"
+    ],
+    [
+     "Al presentar la solicitud nos faltaba la copia completa del pasaporte anterior.",
+     "background"
+    ],
+    [
+     "En su momento aportamos la constancia de que se había solicitado un duplicado.",
+     "background"
+    ],
+    [
+     "Hoy recibimos una notificación de la oficina de extranjería.",
+     "progress"
+    ],
+    [
+     "Ya incorporaron al expediente la copia que nos llegó del consulado.",
+     "progress"
+    ],
+    [
+     "Nos piden ahora que acreditemos la fecha de entrada al país.",
+     "progress"
+    ],
+    [
+     "En el pasaporte que me dejó apenas se distingue la tinta del sello.",
+     "background"
+    ],
+    [
+     "Próximos pasos.",
+     "other",
+     "next"
+    ],
+    [
+     "Busque por favor la tarjeta de embarque del vuelo de regreso de abril.",
+     "next"
+    ],
+    [
+     "Si la tiene en el celular puede enviarme una captura donde se vea la fecha.",
+     "next"
+    ],
+    [
+     "Necesito recibirla antes del viernes para contestar a tiempo.",
+     "next"
+    ],
+    [
+     "Yo me encargo de presentar el escrito y mandarle el comprobante.",
+     "next"
+    ],
+    [
+     "Un saludo cordial.",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "es-visit-1",
+   "form": "visit",
+   "lines": [
+    [
+     "Primera consulta por unos granitos que le salen alrededor de la boca.",
+     "subjective"
+    ],
+    [
+     "Empezaron junto a la nariz hace cosa de un mes.",
+     "subjective"
+    ],
+    [
+     "Le arden sobre todo al lavarse la cara, picor muy poco.",
+     "subjective"
+    ],
+    [
+     "Se ha puesto una crema con corticoide que tenía en casa para las manos.",
+     "subjective"
+    ],
+    [
+     "Dice que se le quitan y a los dos días de dejarla le salen más.",
+     "subjective"
+    ],
+    [
+     "A la exploración se ven pápulas pequeñas sobre una base roja en ambos surcos nasales y mentón.",
+     "objective"
+    ],
+    [
+     "Queda una franja de piel sana junto al borde del labio.",
+     "objective"
+    ],
+    [
+     "No veo comedones ni costras.",
+     "objective"
+    ],
+    [
+     "Me parece una dermatitis perioral, probablemente agravada por el corticoide.",
+     "assessment"
+    ],
+    [
+     "Le indiqué suspender esa crema en la cara.",
+     "plan"
+    ],
+    [
+     "Por cierto, empezó a usar una base de maquillaje nueva justo antes del brote.",
+     "subjective"
+    ],
+    [
+     "De momento dejar también el maquillaje y usar un limpiador suave.",
+     "plan"
+    ],
+    [
+     "Inicio metronidazol en gel y la vuelvo a ver en un mes.",
+     "plan"
+    ],
+    [
+     "Eso es todo.",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "es-referral-1",
+   "form": "referral",
+   "lines": [
+    [
+     "Para la consulta de salud mental, paciente de 29 años con crisis de angustia que le impiden ir a trabajar.",
+     "reason"
+    ],
+    [
+     "La primera le ocurrió en el metro al quedarse el tren parado entre estaciones.",
+     "history"
+    ],
+    [
+     "Desde entonces ha tenido otras cuatro, dos de ellas ya en casa.",
+     "history"
+    ],
+    [
+     "Nota que le falta el aire y se le duermen las manos.",
+     "history"
+    ],
+    [
+     "Ha intentado volver a la oficina en taxi pero se baja a mitad de camino.",
+     "history"
+    ],
+    [
+     "Vive con una amiga que la acompaña a casi todas partes.",
+     "history"
+    ],
+    [
+     "Sin tratamiento psiquiátrico previo, toma solo melatonina por su cuenta.",
+     "history"
+    ],
+    [
+     "En urgencias le hicieron un electro que se informó como normal.",
+     "findings"
+    ],
+    [
+     "En la entrevista de hoy está orientada, con discurso coherente y llanto fácil.",
+     "findings"
+    ],
+    [
+     "Niega ideas de hacerse daño.",
+     "history",
+     "findings"
+    ],
+    [
+     "Dejó de tomar café hace tres semanas sin notar cambios.",
+     "history"
+    ],
+    [
+     "Agradecería una valoración preferente por la repercusión que está teniendo en su vida diaria.",
+     "request"
+    ],
+    [
+     "Les pido que valoren la posibilidad de iniciar psicoterapia y si precisa apoyo farmacológico.",
+     "request"
+    ]
+   ]
+  },
+  {
+   "id": "es-phone-1",
+   "form": "phone",
+   "lines": [
+    [
+     "Llamó el papá de Mateo por dolor al morder desde que le ajustaron los brackets ayer.",
+     "concern"
+    ],
+    [
+     "Dice que hoy ni siquiera quiso desayunar pan.",
+     "concern"
+    ],
+    [
+     "Le preocupa que se haya soltado uno de los alambres.",
+     "concern"
+    ],
+    [
+     "El chico no nota que le pinche nada en la mejilla.",
+     "concern"
+    ],
+    [
+     "Le expliqué que puede quedar sensibilidad los primeros días tras el ajuste.",
+     "advice"
+    ],
+    [
+     "Mejor ofrecerle hoy alimentos blandos y evitar que muerda con los dientes de adelante.",
+     "advice"
+    ],
+    [
+     "Que no intente enderezar el alambre en casa.",
+     "advice"
+    ],
+    [
+     "El papá acaba de ver una pieza que se mueve al cepillarse.",
+     "concern"
+    ],
+    [
+     "Seguimiento.",
+     "other",
+     "followup"
+    ],
+    [
+     "Lo vamos a ver al terminar la consulta de esta tarde.",
+     "followup"
+    ],
+    [
+     "La auxiliar les confirma por teléfono la hora en cuanto salga el último paciente de la mañana.",
+     "followup"
+    ],
+    [
+     "Si se desprende alguna pieza antes de venir, que nos avisen en ese momento.",
+     "followup"
+    ]
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "id": "es-fix-1",
+   "lines": [
+    "El golpe fue en la ceja derecha, perdón, izquierda."
+   ],
+   "want": [
+    "El golpe fue en la ceja izquierda."
+   ],
+   "must": [
+    "ceja izquierda"
+   ],
+   "never": [
+    "derecha",
+    "perdón"
+   ]
+  },
+  {
+   "id": "es-fix-2",
+   "lines": [
+    "La audiencia quedó para el martes a las nueve.",
+    "Rectifico, el jueves a las nueve."
+   ],
+   "want": [
+    "La audiencia quedó para el jueves a las nueve.",
+    ""
+   ],
+   "must": [
+    "el jueves a las nueve"
+   ],
+   "never": [
+    "martes",
+    "Rectifico"
+   ]
+  },
+  {
+   "id": "es-fix-3",
+   "lines": [
+    "La puerta del fondo, mejor dicho, de la entrada, estaba forzada."
+   ],
+   "want": [
+    "La puerta de la entrada estaba forzada."
+   ],
+   "must": [
+    "puerta de la entrada"
+   ],
+   "never": [
+    "del fondo",
+    "mejor dicho"
+   ]
+  },
+  {
+   "id": "es-fix-4",
+   "lines": [
+    "Le pidió perdón por no haber ido a buscarla."
+   ],
+   "want": [
+    "Le pidió perdón por no haber ido a buscarla."
+   ],
+   "must": [
+    "pidió perdón",
+    "no haber"
+   ],
+   "never": []
+  },
+  {
+   "id": "es-fix-5",
+   "lines": [
+    "El anticipo fue de seis mil, digo, seiscientos euros."
+   ],
+   "want": [
+    "El anticipo fue de seiscientos euros."
+   ],
+   "must": [
+    "seiscientos euros"
+   ],
+   "never": [
+    "seis mil",
+    "digo"
+   ]
+  },
+  {
+   "id": "es-fix-6",
+   "lines": [
+    "Vino con su hermana.",
+    "Ya firmó el consentimiento.",
+    "No, borra eso último, se llevó el consentimiento para leerlo."
+   ],
+   "want": [
+    "Vino con su hermana.",
+    "Se llevó el consentimiento para leerlo.",
+    ""
+   ],
+   "must": [
+    "su hermana",
+    "Se llevó el consentimiento"
+   ],
+   "never": [
+    "firmó",
+    "borra"
+   ]
+  },
+  {
+   "id": "es-fix-7",
+   "lines": [
+    "Antecedentes dos puntos asma en la infancia."
+   ],
+   "want": [
+    "Antecedentes: asma en la infancia."
+   ],
+   "must": [
+    "Antecedentes: asma"
+   ],
+   "never": [
+    "dos puntos"
+   ]
+  },
+  {
+   "id": "es-fix-8",
+   "lines": [
+    "Por favor coma envíeme el recibo original."
+   ],
+   "want": [
+    "Por favor, envíeme el recibo original."
+   ],
+   "must": [
+    "favor, envíeme"
+   ],
+   "never": [
+    "coma"
+   ]
+  },
+  {
+   "id": "es-fix-9",
+   "lines": [
+    "Queda un punto por aclarar en el acuerdo."
+   ],
+   "want": [
+    "Queda un punto por aclarar en el acuerdo."
+   ],
+   "must": [
+    "un punto por aclarar"
+   ],
+   "never": []
+  },
+  {
+   "id": "es-fix-10",
+   "lines": [
+    "Tomaba 20 miligramos por la noche.",
+    "Me equivoqué, eran 10 miligramos."
+   ],
+   "want": [
+    "Tomaba 10 miligramos por la noche.",
+    ""
+   ],
+   "must": [
+    "10 miligramos por la noche"
+   ],
+   "never": [
+    "20",
+    "equivoqué"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,447 @@
+{
+ "language": "fr",
+ "dictations": [
+  {
+   "id": "fr-attendance-1",
+   "form": "attendance",
+   "lines": [
+    [
+     "Entretien au cabinet avec madame Jorval, dossier de l'enseigne peinte de la librairie.",
+     "matter"
+    ],
+    [
+     "Son associé était en visio, il s'est connecté après les premières photos.",
+     "matter"
+    ],
+    [
+     "La mairie a demandé une vue de la façade entière, elle avait envoyé seulement le bandeau.",
+     "facts"
+    ],
+    [
+     "Depuis la rue, le lettrage ancien se voit encore sous la peinture neuve quand le soleil donne dessus.",
+     "facts"
+    ],
+    [
+     "Elle m'a laissé le devis du peintre et le courriel du service urbanisme.",
+     "facts"
+    ],
+    [
+     "Je leur ai dit de reprendre le courriel point par point avant de commander une nouvelle intervention.",
+     "advice"
+    ],
+    [
+     "Ils tiennent à garder le nom peint à la main, même s'il faut reprendre le fond.",
+     "instructions"
+    ],
+    [
+     "Madame Jorval me demande de prendre contact avec l'urbanisme en son nom.",
+     "instructions"
+    ],
+    [
+     "J'oubliais, le peintre a gardé une photographie de l'enseigne avant le nettoyage.",
+     "facts"
+    ],
+    [
+     "J'ai précisé qu'une réponse orale du service serait difficile à reprendre dans le dossier.",
+     "advice"
+    ],
+    [
+     "Ils préfèrent que je joigne une photo récente au courriel, avec celle du peintre si on la retrouve.",
+     "instructions"
+    ],
+    [
+     "Suites.",
+     "other",
+     "actions"
+    ],
+    [
+     "Relancer le peintre demain matin pour obtenir son fichier d'origine.",
+     "actions"
+    ],
+    [
+     "Préparer le courriel vendredi et le faire relire à madame Jorval avant l'envoi.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "fr-client-1",
+   "form": "client",
+   "lines": [
+    [
+     "Je reviens vers vous au sujet de l'expertise sur les vibrations de la salle de danse.",
+     "background"
+    ],
+    [
+     "Lors de la première réunion, l'expert avait entendu le bruit dans le couloir mais pas dans la salle du dessous.",
+     "background"
+    ],
+    [
+     "Nous lui avions ensuite adressé vos relevés des soirs où les deux salles étaient utilisées.",
+     "background"
+    ],
+    [
+     "Il a retenu le créneau du cours de claquettes pour venir faire les mesures.",
+     "progress"
+    ],
+    [
+     "Il a également demandé au syndic de lui ouvrir le local situé au-dessous du parquet.",
+     "progress"
+    ],
+    [
+     "Votre carnet de septembre signalait déjà que le bruit était plus net près de ce local.",
+     "background"
+    ],
+    [
+     "Le syndic vient de confirmer qu'il aura la clé le jour du rendez-vous.",
+     "progress"
+    ],
+    [
+     "Pouvez-vous vérifier auprès de la professeure que le cours aura bien lieu à l'heure habituelle ?",
+     "next"
+    ],
+    [
+     "Si le cours est déplacé, prévenez-moi dès que vous l'apprenez pour que je voie avec l'expert comment procéder.",
+     "next"
+    ],
+    [
+     "Apportez aussi le carnet original, je vous rendrai la copie que j'ai au cabinet.",
+     "next"
+    ],
+    [
+     "On se retrouve à l'entrée de la salle dix minutes avant les mesures.",
+     "next"
+    ],
+    [
+     "Bien cordialement.",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "fr-visit-1",
+   "form": "visit",
+   "lines": [
+    [
+     "Venue pour son gros orteil droit, douleur sur le dessus depuis la reprise des répétitions.",
+     "subjective"
+    ],
+    [
+     "Surtout en demi-pointe, au bout de deux ou trois passages.",
+     "subjective"
+    ],
+    [
+     "En baskets pour venir au cabinet ça va, dit-elle, même dans les escaliers du métro.",
+     "subjective"
+    ],
+    [
+     "Elle a desserré les lacets de ses chaussures de danse sans effet.",
+     "subjective"
+    ],
+    [
+     "Petite saillie dorsale à la première métatarso phalangienne, peau intacte.",
+     "objective"
+    ],
+    [
+     "Extension de l'orteil moins ample à droite, douloureuse en fin de course.",
+     "objective"
+    ],
+    [
+     "Appui demi-pointe interrompu par la douleur au même endroit.",
+     "objective"
+    ],
+    [
+     "À la marche en chaussures, le pas reste symétrique dans le couloir.",
+     "objective"
+    ],
+    [
+     "On va modifier les appuis pendant les répétitions et éviter provisoirement la demi-pointe prolongée.",
+     "plan"
+    ],
+    [
+     "Ah, elle avait déjà mal dans des bottines rigides avant de reprendre la danse.",
+     "subjective"
+    ],
+    [
+     "Je demande des radiographies du pied droit en charge.",
+     "plan"
+    ],
+    [
+     "Elle revient avec les clichés et les chaussures qu'elle porte pour répéter.",
+     "plan"
+    ]
+   ]
+  },
+  {
+   "id": "fr-referral-1",
+   "form": "referral",
+   "lines": [
+    [
+     "Merci de recevoir en néphrologie pédiatrique Malo Vercel pour une protéinurie retrouvée sur plusieurs prélèvements en journée.",
+     "reason"
+    ],
+    [
+     "Le premier contrôle a été fait lors d'une visite de suivi, il n'avait pas de plainte particulière.",
+     "history"
+    ],
+    [
+     "Depuis, il a repris ses entraînements habituels, les parents n'ont pas remarqué de changement de forme.",
+     "history"
+    ],
+    [
+     "Pas de traitement régulier signalé, la mère précise qu'il ne prend plus les compléments du club.",
+     "history"
+    ],
+    [
+     "Résultats : rapport protéine sur créatinine élevé l'après-midi, dans les valeurs du laboratoire sur les premières urines du matin.",
+     "findings"
+    ],
+    [
+     "Pression artérielle mesurée à 112 sur 68 au repos.",
+     "findings"
+    ],
+    [
+     "Pas d'œdème au visage ni aux chevilles à l'examen.",
+     "findings"
+    ],
+    [
+     "La créatinine sanguine figure sur le bilan ci-joint, dans l'intervalle de référence du laboratoire.",
+     "findings"
+    ],
+    [
+     "La mère m'a rappelé que son frère aîné avait eu des bandelettes à surveiller au collège, elle ne sait plus pourquoi.",
+     "history"
+    ],
+    [
+     "Je vous laisse apprécier l'hypothèse d'une protéinurie orthostatique.",
+     "request"
+    ],
+    [
+     "Pouvez-vous nous préciser quel suivi vous souhaitez et sur quel type d'échantillon ?",
+     "request"
+    ],
+    [
+     "Merci de me transmettre votre compte rendu, que je puisse reprendre les consignes avec la famille.",
+     "request"
+    ]
+   ]
+  },
+  {
+   "id": "fr-phone-1",
+   "form": "phone",
+   "lines": [
+    [
+     "Appel de madame Sernal pour le tire-lait de location, elle l'a depuis sa sortie.",
+     "concern"
+    ],
+    [
+     "Elle entend le moteur qui tourne mais d'un côté la téterelle n'aspire presque plus.",
+     "concern"
+    ],
+    [
+     "Elle a interverti les deux téterelles, elle me dit que le souci reste du côté du même tuyau.",
+     "concern"
+    ],
+    [
+     "Quand elle tire à gauche seulement, elle sent que ça fonctionne comme avant.",
+     "concern"
+    ],
+    [
+     "Je lui ai proposé de vérifier le branchement de ce tuyau et la position de la membrane avec la notice devant elle.",
+     "advice"
+    ],
+    [
+     "Elle l'a démonté hier soir pour le laver, c'est en remontant le tout que le bruit a changé.",
+     "concern"
+    ],
+    [
+     "Je lui ai dit de garder le réglage habituel pendant l'essai.",
+     "advice"
+    ],
+    [
+     "Elle doit rappeler la pharmacie de location à l'ouverture si le problème continue.",
+     "followup"
+    ],
+    [
+     "Je passe l'information à la sage-femme qui la voit demain.",
+     "followup"
+    ],
+    [
+     "Madame apportera les deux kits au rendez-vous pour qu'on compare le montage.",
+     "followup"
+    ],
+    [
+     "Qu'elle m'appelle dans la journée si elle a une douleur ou si le tirage ne se fait plus du tout.",
+     "followup"
+    ],
+    [
+     "Voilà, terminé.",
+     "other"
+    ]
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "id": "fr-fix-1",
+   "lines": [
+    "L'expert est passé le 6 mars, non attendez, le 16 mars en fin de matinée."
+   ],
+   "want": [
+    "L'expert est passé le 16 mars en fin de matinée."
+   ],
+   "must": [
+    "le 16 mars"
+   ],
+   "never": [
+    "le 6 mars",
+    "non attendez"
+   ]
+  },
+  {
+   "id": "fr-fix-2",
+   "lines": [
+    "Douleur sur le versant externe.",
+    "Pardon, sur le versant interne."
+   ],
+   "want": [
+    "Douleur sur le versant interne.",
+    ""
+   ],
+   "must": [
+    "versant interne"
+   ],
+   "never": [
+    "externe",
+    "Pardon"
+   ]
+  },
+  {
+   "id": "fr-fix-3",
+   "lines": [
+    "Elle lui a demandé pardon pour la remise des clés en retard."
+   ],
+   "want": [
+    "Elle lui a demandé pardon pour la remise des clés en retard."
+   ],
+   "must": [
+    "demandé pardon"
+   ],
+   "never": []
+  },
+  {
+   "id": "fr-fix-4",
+   "lines": [
+    "En couture elle fait un point arrière pour renforcer la boucle."
+   ],
+   "want": [
+    "En couture elle fait un point arrière pour renforcer la boucle."
+   ],
+   "must": [
+    "un point arrière"
+   ],
+   "never": []
+  },
+  {
+   "id": "fr-fix-5",
+   "lines": [
+    "Au retour de vacances virgule elle a repris les séances le jeudi."
+   ],
+   "want": [
+    "Au retour de vacances, elle a repris les séances le jeudi."
+   ],
+   "must": [
+    "vacances, elle"
+   ],
+   "never": [
+    "virgule"
+   ]
+  },
+  {
+   "id": "fr-fix-6",
+   "lines": [
+    "Pièce jointe deux-points copie du constat de sortie."
+   ],
+   "want": [
+    "Pièce jointe : copie du constat de sortie."
+   ],
+   "must": [
+    "jointe : copie"
+   ],
+   "never": [
+    "deux-points"
+   ]
+  },
+  {
+   "id": "fr-fix-7",
+   "lines": [
+    "La bande mesure 18 centimètres.",
+    "Il reste à passer la sangle.",
+    "Pour la bande il faut lire 28 centimètres."
+   ],
+   "want": [
+    "La bande mesure 28 centimètres.",
+    "Il reste à passer la sangle.",
+    ""
+   ],
+   "must": [
+    "28 centimètres"
+   ],
+   "never": [
+    "18 centimètres",
+    "il faut lire"
+   ]
+  },
+  {
+   "id": "fr-fix-8",
+   "lines": [
+    "Adressez le compte rendu au docteur Rivel, ou plutôt au docteur Rivet à la maison de santé."
+   ],
+   "want": [
+    "Adressez le compte rendu au docteur Rivet à la maison de santé."
+   ],
+   "must": [
+    "docteur Rivet"
+   ],
+   "never": [
+    "Rivel",
+    "ou plutôt"
+   ]
+  },
+  {
+   "id": "fr-fix-9",
+   "lines": [
+    "Le gardien disposait du double.",
+    "Je reprends, le double était dans le coffre du syndic."
+   ],
+   "want": [
+    "Le double était dans le coffre du syndic.",
+    ""
+   ],
+   "must": [
+    "coffre du syndic"
+   ],
+   "never": [
+    "gardien",
+    "Je reprends"
+   ]
+  },
+  {
+   "id": "fr-fix-10",
+   "lines": [
+    "Elle suit les séances tous les lundis, enfin tous les quinze jours depuis la rentrée."
+   ],
+   "want": [
+    "Elle suit les séances tous les quinze jours depuis la rentrée."
+   ],
+   "must": [
+    "tous les quinze jours"
+   ],
+   "never": [
+    "lundis",
+    "enfin"
+   ]
+  }
+ ]
+}

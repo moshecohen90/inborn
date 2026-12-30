@@ -1,5 +1,5 @@
-import { Directory, File, Paths } from "expo-file-system";
-import { resolveStoredPath, toStoredPath } from "@inborn/core";
+import { Directory, File, FileMode, Paths } from "expo-file-system";
+import { MAX_DOCUMENT_BYTES, newId, resolveStoredPath, toStoredPath } from "@inborn/core";
 import { fileSha256 } from "../vault/hash";
 
 const DOCUMENTS_DIR = "documents";
@@ -33,14 +33,26 @@ export const resolveDocUri = (stored: string): string => resolveStoredPath(store
 export const storedDocPath = (uri: string): string => toStoredPath(uri, root());
 const fileOf = (uri: string): File => new File(resolveDocUri(uri));
 
-export function readHead(uri: string, n = 16): Uint8Array {
-  const f = fileOf(uri);
+function headOf(f: File, n: number): Uint8Array {
+  const handle = f.open(FileMode.ReadOnly);
   try {
-    const handle = f.open();
+    return handle.readBytes(n);
+  } finally {
+    handle.close();
+  }
+}
+
+export function readHead(uri: string, n = 16): Uint8Array {
+  try {
+    const f = fileOf(uri);
+    if (!uri.startsWith("content:")) return headOf(f, n);
+    if ((f.size ?? 0) > MAX_DOCUMENT_BYTES) return new Uint8Array();
+    /* expo-file-system refuses a handle on an address another app shared, and can only copy it. */
+    const copy = new File(tempCopy(uri, ""));
     try {
-      return handle.readBytes(n);
+      return headOf(copy, n);
     } finally {
-      handle.close();
+      copy.delete();
     }
   } catch {
     return new Uint8Array();
@@ -70,37 +82,21 @@ export function missingSource(uri: string): boolean {
   }
 }
 
-/** Incognito attachments (spec §5.7): a cache directory the OS may reclaim, outside the document library and outside any backup. */
-export function incognitoDir(): Directory {
-  const dir = new Directory(Paths.cache, "incognito");
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  return dir;
-}
-
-/**
- * Copies the picked file as `<id>.<ext>` and returns where it went: the stored (root-relative) location in the
- * library, or, for an incognito import, the absolute cache path, which `endSession` deletes and `sweepIncognitoFiles`
- * clears if the app died first.
- */
-export function copyIntoLibrary(sourceUri: string, id: string, name: string, opts: { incognito?: boolean } = {}): string {
+/** Copies the picked file into the library as `<id>.<ext>` and returns its stored (root-relative) location. */
+export function copyIntoLibrary(sourceUri: string, id: string, name: string): string {
   const ext = name.includes(".") ? name.slice(name.lastIndexOf(".")).toLowerCase() : "";
-  const dest = new File(opts.incognito ? incognitoDir() : documentsDir(), `${id}${ext}`);
+  const dest = new File(documentsDir(), `${id}${ext}`);
   if (dest.exists) dest.delete();
-  fileOf(sourceUri).copy(dest);
-  return opts.incognito ? dest.uri : storedDocPath(dest.uri);
+  fileOf(sourceUri).copySync(dest);
+  return storedDocPath(dest.uri);
 }
 
-/** A crash inside an incognito session leaves its copy behind; the next launch deletes it before the library opens. */
-export function sweepIncognitoFiles(): number {
-  try {
-    const dir = incognitoDir();
-    const orphans = dir.list();
-    for (const entry of orphans) entry.delete();
-    return orphans.length;
-  } catch (e: unknown) {
-    console.warn("[documents] incognito sweep", e);
-    return 0;
-  }
+/** A picked file under a name of our own, for readers that cannot open another app's address. The caller deletes it. */
+export function tempCopy(uri: string, name: string): string {
+  const ext = /\.[a-z0-9]{2,5}$/i.exec(name)?.[0].toLowerCase() ?? "";
+  const dest = new File(Paths.cache, `${newId()}${ext}`);
+  fileOf(uri).copySync(dest);
+  return dest.uri;
 }
 
 export const sha256Of = (uri: string): Promise<string> => fileSha256(fileOf(uri));
@@ -122,6 +118,16 @@ export const devFileUri = (name: string): string => new File(Paths.document, nam
 export const whenStored = (_uri: string): Promise<boolean> => Promise.resolve(true);
 
 /** The documents directory is the record of what is held; only the browser has to learn it at start. */
-export const restoreFiles = (_keep: ReadonlySet<string>): Promise<void> => Promise.resolve();
+export async function restoreFiles(_keep: ReadonlySet<string>): Promise<void> {
+  /* 1.0.0 left copies here: of incognito chats after a crash, and of every file another app shared in. */
+  for (const name of ["incognito", "shared"]) {
+    try {
+      const dir = new Directory(Paths.cache, name);
+      if (dir.exists) dir.delete();
+    } catch (e: unknown) {
+      console.warn("[documents] old copies", name, e);
+    }
+  }
+}
 
 export const forgetFiles = (): void => undefined;

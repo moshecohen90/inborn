@@ -1,4 +1,4 @@
-/** In-memory EmbeddingStore: the web tier (snapshotted into IndexedDB by the app), incognito attachments and tests. */
+/** In-memory EmbeddingStore: the web tier (snapshotted into IndexedDB by the app), the fallback when the database cannot open, and tests. */
 import type { Chunk, DocumentRecord, EmbeddingStore, StoredVector } from "./types";
 import { quantize } from "./vector";
 
@@ -75,13 +75,6 @@ export class MemoryEmbeddingStore implements EmbeddingStore {
         this.vectors.delete(cid);
       }
     }
-  }
-
-  /** Drops everything at once; the incognito session's whole index goes this way when the session ends (§5.7). */
-  clear(): void {
-    this.docs.clear();
-    this.chunks.clear();
-    this.vectors.clear();
   }
 
   snapshot(): StoreSnapshot {

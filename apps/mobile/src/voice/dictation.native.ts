@@ -3,13 +3,11 @@ import { ExpoSpeechRecognitionModule, type ExpoSpeechRecognitionErrorCode } from
 import { normalizeLocale } from "@inborn/core";
 
 /**
- * System dictation (spec §7.4 free tier, §5.6): the OS recogniser with the on-device flag forced on.
- * - iOS: `requiresOnDeviceRecognition` makes SFSpeechRecognizer refuse to use the server (iOS 13+); the locale must be
- *   in `supportsOnDeviceRecognition` for that recogniser or start() errors out.
- * - Android 13+: `createOnDeviceSpeechRecognizer` + `EXTRA_PREFER_OFFLINE`, service `com.google.android.as`; the
- *   locale's offline pack must be installed (`installedLocales`), otherwise Google's service would try the network,
- *   so the app refuses to start and offers the system's own pack download instead.
- * - Android 12 and below, and the web (browsers stream audio to a server): unavailable; Pro whisper covers them.
+ * System dictation (spec §7.4, §5.6): the OS recogniser with the on-device flag forced on.
+ * - iOS: `requiresOnDeviceRecognition` makes SFSpeechRecognizer refuse to use the server (iOS 13+).
+ * - Android 13+: the on-device service, and only for a locale whose offline pack is on the phone; without the pack
+ *   Google's service would try the network.
+ * Everywhere else the speech model inside the app takes over (whisper.native.ts).
  */
 /* Android also reports "client" (the on-device service has no pack for the locale), "speech-timeout", "too-many-requests", "unknown". */
 export type DictationErrorCode = ExpoSpeechRecognitionErrorCode | "client" | "speech-timeout" | "too-many-requests" | "unknown" | "offline-model-missing" | "unsupported";
@@ -28,37 +26,24 @@ export interface DictationCallbacks {
   onError: (code: DictationErrorCode, message: string) => void;
 }
 
-export interface SystemDictationStatus {
-  available: boolean;
-  onDevice: boolean;
-  installedLocales: string[];
-  /** Android: the pack for this locale can be fetched by the system (Android 13+). */
-  canInstallOffline: boolean;
-}
-
 const ANDROID_ON_DEVICE_SERVICE = "com.google.android.as";
 const androidSupported = Platform.OS === "android" && (Platform.Version as number) >= 33;
 
 export const systemDictationSupported = (): boolean => Platform.OS === "ios" || androidSupported;
 
-export async function systemDictationStatus(locale: string): Promise<SystemDictationStatus> {
-  const none: SystemDictationStatus = { available: false, onDevice: false, installedLocales: [], canInstallOffline: false };
-  if (!systemDictationSupported()) return none;
+/** Whether the OS can write down this locale without the network. */
+export async function systemDictationOnDevice(locale: string): Promise<boolean> {
+  if (!systemDictationSupported()) return false;
   try {
-    const available = ExpoSpeechRecognitionModule.isRecognitionAvailable();
-    const onDeviceEngine = ExpoSpeechRecognitionModule.supportsOnDeviceRecognition();
-    if (!available || !onDeviceEngine) return { ...none, available, canInstallOffline: androidSupported };
-    const want = normalizeLocale(locale).toLowerCase();
-    const wantLang = want.split("-")[0]!;
+    if (!ExpoSpeechRecognitionModule.isRecognitionAvailable() || !ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) return false;
+    const wanted = normalizeLocale(locale).toLowerCase().split("-")[0]!;
     const { installedLocales, locales } = await ExpoSpeechRecognitionModule.getSupportedLocales(Platform.OS === "android" ? { androidRecognitionServicePackage: ANDROID_ON_DEVICE_SERVICE } : {});
-    const norm = (l: string) => l.replace("_", "-").toLowerCase();
     /* iOS lists on-device locales as installed for the recogniser it can run locally; Android lists downloaded packs. */
-    const pool = Platform.OS === "ios" ? (installedLocales.length ? installedLocales : locales) : installedLocales;
-    const onDevice = pool.some((l) => norm(l) === want) || pool.some((l) => norm(l).split("-")[0] === wantLang);
-    return { available, onDevice, installedLocales: pool, canInstallOffline: androidSupported && locales.some((l) => norm(l).split("-")[0] === wantLang) };
+    const pool = Platform.OS === "ios" && !installedLocales.length ? locales : installedLocales;
+    return pool.some((l) => l.replace("_", "-").toLowerCase().split("-")[0] === wanted);
   } catch (e: unknown) {
     console.warn("[voice] dictation status", e);
-    return { ...none, canInstallOffline: androidSupported };
+    return false;
   }
 }
 
@@ -70,13 +55,6 @@ export async function requestMicPermission(): Promise<boolean> {
 export async function requestDictationPermission(): Promise<boolean> {
   const r = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
   return r.granted;
-}
-
-/** Android 13+: opens the system's offline-pack download (Google's download, like a Play asset; the app opens no socket). */
-export async function installOfflineDictation(locale: string): Promise<"opened" | "done" | "scheduled" | "unsupported"> {
-  if (!androidSupported) return "unsupported";
-  const r = await ExpoSpeechRecognitionModule.androidTriggerOfflineModelDownload({ locale: normalizeLocale(locale) });
-  return r.status === "download_success" ? "done" : r.status === "download_scheduled" ? "scheduled" : "opened";
 }
 
 export function startSystemDictation(locale: string, cb: DictationCallbacks): DictationHandle {

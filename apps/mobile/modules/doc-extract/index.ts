@@ -1,10 +1,15 @@
 import { requireOptionalNativeModule } from "expo";
+import type { TextPiece } from "@inborn/core";
 
 /** Page text from the native PDF stack: PDFKit on iOS, pdfbox-android on Android. */
 export interface NativePageText {
   text: string;
-  /** No text layer on the page (a scan); the caller may render + OCR it. */
+  /** No text layer on the page at all; `isScan` also finds a scan that has one. */
   needsOcr: boolean;
+  /** How much of the page its pictures cover, 0 to 1. */
+  imageShare: number;
+  /** Its printed lines with their places, where `text` may be out of order (iOS). */
+  pieces?: TextPiece[];
 }
 
 export interface NativeOpened {
@@ -15,23 +20,38 @@ export interface NativeOpened {
 export interface NativeOcrResult {
   text: string;
   confidence: number;
+  /** What read this picture, where one phone has two readers (iOS). */
+  engine?: string;
+  /** What was found where; absent when only plain text came back (Hebrew on iOS). */
+  pieces?: TextPiece[];
 }
 
 interface NativeDocExtract {
-  /** Opens a PDF; rejects with code ERR_ENCRYPTED / ERR_CORRUPT. */
+  /** Opens a PDF; rejects with ERR_ENCRYPTED when it asks for a password to open (not when it only restricts copying or printing), else ERR_CORRUPT. */
   openPdf(path: string): Promise<NativeOpened>;
   pageText(id: string, index: number): Promise<NativePageText>;
   /** Renders one page to a PNG in the cache directory at `scale` × 72 dpi and returns its file URI. */
   renderPage(id: string, index: number, scale: number): Promise<string>;
-  /** Share (0–1) of a small render of the page that is darker than paper: pictures score high, short text low. */
-  pageInk(id: string, index: number): Promise<number>;
   closePdf(id: string): Promise<void>;
-  /** BCP-47 tags the on-device OCR can read (iOS Vision) or Tesseract language codes bundled with the app (Android). */
+  /** BCP-47 tags of the languages this phone can read a picture in. */
   ocrLanguages(): Promise<string[]>;
   /** Text recognition on an image file, fully on the device. */
   recognizeText(imageUri: string, languages: string[]): Promise<NativeOcrResult>;
   /** "vision" | "tesseract"; tells the details screen what read the scan. */
   ocrEngine(): string;
+}
+
+/* A page number, a fax line, a court stamp or a disclaimer stays under this; a printed page holds a few thousand. */
+const SCAN_TEXT_AT_MOST = 500;
+const SCAN_SHARE_AT_LEAST = 0.5;
+
+/**
+ * A page whose words are in a picture: no text at all, or a picture over most of the page with a few printed words on it
+ * (a scan with a selectable page number). Read it with OCR, and keep the printed text when OCR found no more than that.
+ */
+export function isScan(page: Pick<NativePageText, "text" | "needsOcr" | "imageShare">): boolean {
+  if (page.needsOcr) return true;
+  return page.imageShare >= SCAN_SHARE_AT_LEAST && (page.text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) <= SCAN_TEXT_AT_MOST;
 }
 
 const native = requireOptionalNativeModule<NativeDocExtract>("DocExtract");
@@ -46,7 +66,6 @@ function must(): NativeDocExtract {
 export const openPdf = (path: string): Promise<NativeOpened> => must().openPdf(path);
 export const pageText = (id: string, index: number): Promise<NativePageText> => must().pageText(id, index);
 export const renderPage = (id: string, index: number, scale = 2): Promise<string> => must().renderPage(id, index, scale);
-export const pageInk = (id: string, index: number): Promise<number> => must().pageInk(id, index);
 export const closePdf = (id: string): Promise<void> => must().closePdf(id);
 export const ocrLanguages = (): Promise<string[]> => (native ? native.ocrLanguages() : Promise.resolve([]));
 export const recognizeText = (imageUri: string, languages: string[]): Promise<NativeOcrResult> => must().recognizeText(imageUri, languages);

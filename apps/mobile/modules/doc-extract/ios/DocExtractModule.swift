@@ -28,8 +28,13 @@ public class DocExtractModule: Module {
     return tag.lowercased().split(separator: "-").first.map(String.init) ?? tag.lowercased()
   }
 
-  private func visionRead(_ cg: CGImage, languages: [String]) throws -> (text: String, confidence: Double) {
-    var out: (String, Double) = ("", 0)
+  /* A piece of text and its box as shares of the page from the top left; both PDFKit and Vision measure from the bottom. */
+  private func piece(_ text: String, _ box: CGRect) -> [String: Any] {
+    return ["text": text, "x": Double(box.minX), "y": Double(1 - box.maxY), "width": Double(box.width), "height": Double(box.height)]
+  }
+
+  private func visionRead(_ cg: CGImage, languages: [String]) throws -> (text: String, confidence: Double, pieces: [[String: Any]]) {
+    var out: (String, Double, [[String: Any]]) = ("", 0, [])
     var failure: Error?
     let request = VNRecognizeTextRequest { req, error in
       if let error = error {
@@ -38,15 +43,17 @@ public class DocExtractModule: Module {
       }
       let observations = (req.results as? [VNRecognizedTextObservation]) ?? []
       var lines: [String] = []
+      var pieces: [[String: Any]] = []
       var confidence: Float = 0
       for o in observations {
         if let top = o.topCandidates(1).first {
           lines.append(top.string)
+          pieces.append(self.piece(top.string, o.boundingBox))
           confidence += top.confidence
         }
       }
       let mean = observations.isEmpty ? 0 : confidence / Float(observations.count)
-      out = (lines.joined(separator: "\n"), Double(mean))
+      out = (lines.joined(separator: "\n"), Double(mean), pieces)
     }
     request.recognitionLevel = .accurate
     request.usesLanguageCorrection = true
@@ -56,21 +63,15 @@ public class DocExtractModule: Module {
     return out
   }
 
-  /* A 128 px render and a cut at 96 below white: text pages measured ≤ 0.02, picture pages ≥ 0.27 (docs/qa/r130-pdf-page-vision). */
-  private static func ink(_ page: PDFPage) -> Double {
-    let bounds = page.bounds(for: .mediaBox)
-    let s = 128 / max(bounds.width, bounds.height, 1)
-    let w = max(1, Int((bounds.width * s).rounded())), h = max(1, Int((bounds.height * s).rounded()))
-    guard let cg = page.thumbnail(of: CGSize(width: w, height: h), for: .mediaBox).cgImage,
-          let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
-          let data = ctx.data else { return 0 }
-    ctx.setFillColor(UIColor.white.cgColor)
-    ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
-    ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
-    let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
-    var inked = 0
-    for i in 0..<(w * h) where 255 - Int(min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])) > 96 { inked += 1 }
-    return Double(inked) / Double(w * h)
+  /* `page.string` follows the order the file was written in, and some programs write a table column by column. */
+  private func printedLines(_ page: PDFPage) -> [[String: Any]] {
+    let sheet = page.bounds(for: .mediaBox)
+    guard page.rotation == 0, sheet.width > 0, sheet.height > 0, let all = page.selection(for: sheet) else { return [] }
+    return all.selectionsByLine().compactMap { line -> [String: Any]? in
+      guard let text = line.string?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+      let box = line.bounds(for: page)
+      return self.piece(text, CGRect(x: (box.minX - sheet.minX) / sheet.width, y: (box.minY - sheet.minY) / sheet.height, width: box.width / sheet.width, height: box.height / sheet.height))
+    }
   }
 
   public func definition() -> ModuleDefinition {
@@ -90,7 +91,7 @@ public class DocExtractModule: Module {
           promise.reject("ERR_CORRUPT", "cannot parse PDF")
           return
         }
-        if doc.isLocked || doc.isEncrypted {
+        if doc.isLocked {
           promise.reject("ERR_ENCRYPTED", "password-protected PDF")
           return
         }
@@ -112,7 +113,7 @@ public class DocExtractModule: Module {
         }
         let text = page.string ?? ""
         let blank = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        promise.resolve(["text": text, "needsOcr": blank])
+        promise.resolve(["text": text, "needsOcr": blank, "imageShare": page.pageRef.map(PageImages.share) ?? 0, "pieces": blank ? [] : self.printedLines(page)])
       }
     }
 
@@ -129,23 +130,13 @@ public class DocExtractModule: Module {
           promise.reject("ERR_RENDER", "cannot encode page")
           return
         }
-        let out = FileManager.default.temporaryDirectory.appendingPathComponent("doc-extract-\(id.prefix(8))-\(index).png")
+        let out = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("doc-extract-\(id.prefix(8))-\(index).png")
         do {
           try png.write(to: out)
           promise.resolve(out.absoluteString)
         } catch {
           promise.reject("ERR_RENDER", error.localizedDescription)
         }
-      }
-    }
-
-    AsyncFunction("pageInk") { (id: String, index: Int, promise: Promise) in
-      self.queue.async {
-        guard let doc = self.opened[id], let page = doc.page(at: index) else {
-          promise.reject("ERR_CLOSED", "document not open")
-          return
-        }
-        promise.resolve(Self.ink(page))
       }
     }
 
@@ -176,14 +167,14 @@ public class DocExtractModule: Module {
         let forVision = supported.filter { s in languages.contains { self.base($0) == self.base(s) } }
         let bundled = TessOcr.bundledLanguages()
         let forTess = languages.map { TessOcr.tessCode($0) }.filter { code in bundled.contains(code) && !supported.contains { self.base($0) == TessOcr.bcp47(code) } }
-        var vision: (text: String, confidence: Double) = ("", 0)
+        var vision: (text: String, confidence: Double, pieces: [[String: Any]]) = ("", 0, [])
         var visionError: Error?
         do {
           vision = try self.visionRead(cg, languages: forVision)
         } catch {
           visionError = error
         }
-        var best: (text: String, confidence: Double, engine: String) = (vision.text, vision.confidence, "vision")
+        var best: (text: String, confidence: Double, engine: String, pieces: [[String: Any]]) = (vision.text, vision.confidence, "vision", vision.pieces)
         if !forTess.isEmpty {
           /* English rides along so a mixed page keeps its Latin words in the same pass. */
           let langs = (forTess + (bundled.contains("eng") ? ["eng"] : [])).joined(separator: "+")
@@ -191,7 +182,7 @@ public class DocExtractModule: Module {
             let script = TessOcr.scriptShare(tess.text, languages: forTess)
             let visionEmpty = vision.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             if visionEmpty || (tess.confidence >= 0.5 && script >= 0.3) || tess.confidence > vision.confidence {
-              best = (tess.text, tess.confidence, "tesseract")
+              best = (tess.text, tess.confidence, "tesseract", [])
             }
           }
         }
@@ -199,7 +190,7 @@ public class DocExtractModule: Module {
           promise.reject("ERR_OCR", visionError.localizedDescription)
           return
         }
-        promise.resolve(["text": best.text, "confidence": best.confidence, "engine": best.engine])
+        promise.resolve(["text": best.text, "confidence": best.confidence, "engine": best.engine, "pieces": best.pieces])
       }
     }
   }

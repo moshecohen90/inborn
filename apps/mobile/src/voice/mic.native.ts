@@ -1,7 +1,7 @@
 import LiveAudioStream from "@fugood/react-native-audio-pcm-stream";
 import { Paths } from "expo-file-system";
 import { Platform } from "react-native";
-import { DEFAULT_VAD, EnergyVad, micShouldStart, micShouldStop, nextMicState, rmsDb, serialQueue, type MicSessionState, type VadConfig, type VadEvent } from "@inborn/core";
+import { micShouldStart, micShouldStop, nextMicState, rmsDb, serialQueue, type MicSessionState } from "@inborn/core";
 
 /** whisper.cpp wants 16 kHz mono; Android's VOICE_RECOGNITION source (6) skips the OS's music-oriented processing. */
 export const SAMPLE_RATE = 16_000;
@@ -150,81 +150,3 @@ function onData(b64: string): void {
 }
 
 export const micAvailable = (): boolean => true;
-
-/**
- * Microphone + energy VAD for hands-free listening (S44): resolves with the utterance's audio when the speaker stops,
- * null when the listener was cancelled. `maxWaitMs` ends a listen that never heard speech.
- */
-export class UtteranceListener {
-  private recorder: MicRecorder;
-  private vad: EnergyVad;
-  private resolve: ((r: { samples: Float32Array; ms: number } | null) => void) | null = null;
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  private speaking = false;
-
-  constructor(
-    private readonly hooks: { onLevel?: (db: number, speaking: boolean) => void; onError?: (m: string) => void } = {},
-    config: VadConfig = DEFAULT_VAD,
-  ) {
-    this.vad = new EnergyVad(config);
-    this.recorder = new MicRecorder({
-      onFrame: (frame, level) => this.onFrame(frame.at, level),
-      onError: (m) => this.hooks.onError?.(m),
-    });
-  }
-
-  private onFrame(at: number, level: number): void {
-    const events = this.vad.update(level, at);
-    this.hooks.onLevel?.(level, this.vad.state !== "idle");
-    for (const e of events) this.onVad(e);
-  }
-
-  private onVad(e: VadEvent): void {
-    if (e.type === "speech-start") {
-      this.speaking = true;
-      if (this.timer) clearTimeout(this.timer);
-      this.timer = null;
-    } else if (e.type === "speech-end") {
-      const audio = this.recorder.take(e.startedAt);
-      this.recorder.drop(e.at);
-      this.finish(audio);
-    } else if (e.type === "discard") {
-      this.speaking = false;
-    }
-  }
-
-  async listen(maxWaitMs = 12_000): Promise<{ samples: Float32Array; ms: number } | null> {
-    this.vad.reset();
-    this.speaking = false;
-    await this.recorder.start();
-    return new Promise((resolve) => {
-      this.resolve = resolve;
-      this.timer = setTimeout(() => {
-        if (!this.speaking) this.finish(null);
-      }, maxWaitMs);
-    });
-  }
-
-  /** Ends the utterance now (a tap while listening). */
-  async flush(): Promise<void> {
-    for (const e of this.vad.flush(Date.now())) this.onVad(e);
-    if (this.resolve) this.finish(null);
-  }
-
-  async cancel(): Promise<void> {
-    await this.finish(null);
-  }
-
-  private async finish(result: { samples: Float32Array; ms: number } | null): Promise<void> {
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = null;
-    const r = this.resolve;
-    this.resolve = null;
-    await this.recorder.stop();
-    r?.(result);
-  }
-
-  release(): void {
-    this.recorder.release();
-  }
-}

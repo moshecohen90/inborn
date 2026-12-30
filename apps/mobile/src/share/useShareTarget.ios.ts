@@ -17,4 +17,3 @@ export function useShareTarget(onSharePayload: (payload: SharePayload) => void):
 
 /* iOS has no PROCESS_TEXT: the extension cannot write back into another app. */
 export const finishProcessText = (_text: string | null): boolean => false;
-export const canReplaceProcessText = (): boolean => false;

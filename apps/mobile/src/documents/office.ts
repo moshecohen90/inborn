@@ -1,15 +1,21 @@
-import { WORK_DOC_KINDS, isWorkKind, kindOf, pickedFileName, type DocKind, type LicenceTier, can } from "@inborn/core";
+import { kindOf, pickedFileName, type DocKind } from "@inborn/core";
 import { contentMeta } from "../../modules/share-target";
 import { readHead } from "./files";
+import { PICK_TYPES } from "./pickTypes";
 
-/** Office intake (spec §7.3 row 8, §7.9): Excel and HTML are Work; a Word file stays the Free single attachment of row 1. */
-export const WORK_KINDS = WORK_DOC_KINDS;
+export { PICK_TYPES };
 
-export { isWorkKind };
+/** Everything that can become an item: a recording, a film with speech, a photo, a document. */
+export const ITEM_TYPES = ["audio/*", "video/*", "image/*", ...PICK_TYPES];
 
-export { PICK_TYPES } from "./pickTypes";
+const SOUND = /\.(m4a|mp3|wav|aac|ogg|oga|opus|flac|amr|3gpp?|wma|aiff?|caf|mp4|m4v|mov|mkv|webm)$/i;
 
-/** Kind of a picked file before it is copied in, so a locked kind never enters the library. */
+/** Sound to listen to rather than a page to read, by its name or by what the app it comes from says it is. */
+export function isSound(uri: string, name: string, mimeType = contentMeta(uri)?.mimeType): boolean {
+  return SOUND.test(name) || /^(audio|video)\/|^application\/ogg$/.test(mimeType ?? "");
+}
+
+/** Kind of a picked file before it is copied in. */
 export function sniffPicked(uri: string, name: string): DocKind {
   return kindOf(name, readHead(uri, 64));
 }
@@ -25,14 +31,8 @@ export function pickedName(uri: string, uriName: string | undefined): string {
 
 /**
  * The name of a file another app shared in (§7.7). The sender supplies the name and the MIME type instead of a content
- * provider; without an extension `.xlsx` and `.docx` are the same zip header and the Work gate would read the file as
- * unknown (QA F72).
+ * provider; without an extension `.xlsx` and `.docx` are the same zip header and the file would read as unknown (QA F72).
  */
 export function sharedName(uri: string, name: string, mimeType?: string | null): string {
   return pickedFileName({ uriName: name, displayName: name, mimeType, head: readHead(uri, 64) });
-}
-
-/** The value moment: a Free or Pro user picked an Excel or HTML file. */
-export function officeLocked(tier: LicenceTier, kind: DocKind): boolean {
-  return isWorkKind(kind) && !can(tier, "officeIngest");
 }

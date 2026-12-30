@@ -1,1 +1,1 @@
-export { useShareTarget, finishProcessText, canReplaceProcessText } from "./useShareTarget";
+export { useShareTarget, finishProcessText } from "./useShareTarget";
