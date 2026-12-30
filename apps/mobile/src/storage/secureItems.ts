@@ -4,11 +4,9 @@ export const SECURE_ITEMS = {
   dbKey: "inborn.db.key",
   /** Salted passcode hash of the app lock. */
   passcode: "inborn.lock.passcode",
-  /** Client vault records: folder id, salt, code hash, audit head (Pro for Work). */
+  /* The next three are written by earlier versions only; they stay listed so a wipe still removes them. */
   workVaults: "inborn.work.vaults",
-  /** Ed25519 seed that signs exported records (Pro for Work); created at the first signed export. */
   workSigning: "inborn.work.signing",
-  /** Hugging Face access token for gated repositories (§7.2); sent only to huggingface.co when the user downloads. */
   hfToken: "inborn.hf.token",
 } as const;
 

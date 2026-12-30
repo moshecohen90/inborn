@@ -57,7 +57,7 @@ vi.mock("./paths", () => ({
   vaultDir: () => ({ list: () => [] }),
 }));
 vi.mock("./device", () => ({ readDevice: () => ({ os: "android", chip: "mid" }), freeDiskBytes: () => 64 * 1024 ** 3 }));
-vi.mock("./hash", () => ({ fileGgufHeader: async () => null, fileSha256: async () => embed.sha256 }));
+vi.mock("./hash", () => ({ fileSha256: async () => embed.sha256 }));
 vi.mock("./devFlags", () => ({ DEV_MODELS_BASE_URL: undefined, devBuild: () => false }));
 vi.mock("./network", () => ({
   networkKind: async () => net.kind,
@@ -135,5 +135,12 @@ describe("VaultStore across a lost connection (round 130)", () => {
     legs = ["size mismatch: host says 1 bytes, catalog 2"];
     expect(await v.install("embed-e5", userTap(1))).toMatchObject({ kind: "failed" });
     expect(calls).toBe(1);
+  });
+});
+
+describe("a download that was parked when the app was closed", () => {
+  it("stands where it stopped, though the iPhone keeps its bytes outside the vault", async () => {
+    record.downloads[embed.id] = { url: "https://models.inbornapp.com/x", fileUri: `${PATH}.part`, isDirectory: false, resumeData: "r", bytes: 1234 };
+    expect((await vault()).state(embed.id)).toMatchObject({ kind: "delivering", paused: true, bytes: 1234 });
   });
 });

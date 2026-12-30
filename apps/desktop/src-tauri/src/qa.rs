@@ -29,7 +29,7 @@ const DEFAULT_TIMEOUT_MS: u64 = 20_000;
 ///
 /// macOS calls a window nobody can see "occluded" — and a QA window is occluded the moment anything else is
 /// in front of it. WebKit then stops delivering animation frames, so an animation never ends and the
-/// completion callbacks that enable buttons (the seal on onboarding S04, for one) never fire: the app looks
+/// completion callbacks that enable buttons (the seal, for one) never fire: the app looks
 /// frozen to a driver while being perfectly healthy for a human. Timers keep firing, so QA runs the app's own
 /// animation code off a timer instead. Replaced here rather than in the app: the shipped bundle keeps real
 /// animation frames.

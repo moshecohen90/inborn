@@ -1,3 +1,5 @@
+import { localSize } from "./sizes";
+
 /** Resume logic for HTTPS deliveries (spec §5.4, §10.1 #2/#4/#5). Pure; the platform downloader applies the plan. */
 export interface PartialFile {
   url: string;
@@ -63,11 +65,11 @@ export const backoffMs = (attempt: number): number => Math.min(60_000, 2_000 * 2
 
 /** "533 MB", "1.28 GB": decimal throughout, one place every screen shares (the catalog itself quotes decimal, spec §6.1) — a binary (1024-based) reading here is what made the download door and the model card print two different sizes for one file (F281), and a screen that called this while another rolled its own rounding printed a third (F376). Two decimals under 10 GB so "1.28" and "1.3" are never both on screen for the same file. */
 export function formatModelBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(bytes >= 10e9 ? 0 : 2)} GB`;
-  if (bytes >= 1e6) return `${Math.round(bytes / 1e6)} MB`;
-  if (bytes >= 1e3) return `${Math.round(bytes / 1e3)} kB`;
-  return `${Math.round(bytes)} B`;
+  if (!Number.isFinite(bytes) || bytes <= 0) return localSize("0 B");
+  if (bytes >= 1e9) return localSize(`${(bytes / 1e9).toFixed(bytes >= 10e9 ? 0 : 2)} GB`);
+  if (bytes >= 1e6) return localSize(`${Math.round(bytes / 1e6)} MB`);
+  if (bytes >= 1e3) return localSize(`${Math.round(bytes / 1e3)} kB`);
+  return localSize(`${Math.round(bytes)} B`);
 }
 
 /**

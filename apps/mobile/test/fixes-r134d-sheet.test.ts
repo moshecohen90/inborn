@@ -20,7 +20,7 @@ describe("round 134D · a thanks or a follow-up in the Ask sheet gets one plain 
   it("a thanks gets the welcome line; a follow-up gets the one-question line", () => {
     expect(sheetPlainLine(t, "thank you")).toBe("You're welcome. Ask another question about these documents.");
     expect(sheetPlainLine(t, "Thanks!")).toBe("You're welcome. Ask another question about these documents.");
-    expect(sheetPlainLine(t, "And now")).toBe('This sheet answers one question at a time: ask the full question (for example, "Summarize it in three lines").');
+    expect(sheetPlainLine(t, "And now")).toBe('This sheet answers one question at a time: ask the full question (for example, "What is the notice period?").');
     expect(sheetPlainLine(t, "shorter")).toBe(sheetPlainLine(t, "And now"));
   });
 
@@ -30,7 +30,7 @@ describe("round 134D · a thanks or a follow-up in the Ask sheet gets one plain 
     expect(sheetPlainLine(t, "Who can veto a bill?")).toBeNull();
     expect(sheetPlainLine(t, "Who wrote this report?")).toBeNull();
     expect(ask).toMatch(/const whole = summary \? await readWhole\(s, text, docIds, length\.instruction, ac\.signal\) : null;/);
-    expect(ask).toMatch(/: await library\.ask\(text, \{ docIds, strict: strict && !strictLocked/);
+    expect(ask).toMatch(/: await library\.ask\(text, \{ docIds, nCtx: s\.nCtx/);
   });
 
   it("the plain branch returns before the model loads, before readWhole and before library.ask", () => {
@@ -47,7 +47,7 @@ describe("round 134D · a thanks or a follow-up in the Ask sheet gets one plain 
     expect(sheet).toMatch(/\{plainLine \? \(\s*<Text testID="ask-plain"/);
   });
 
-  it("both lines exist in every locale, and each locale's example is a summary ask", () => {
+  it("both lines exist in every locale, and each locale's example is a full question about the file", () => {
     for (const l of locales) {
       const strings = JSON.parse(read(`../../../packages/i18n/locales/${l}.json`)) as Record<string, string>;
       expect(strings["documents.ask.thanks"], l).toBeTruthy();
@@ -55,7 +55,7 @@ describe("round 134D · a thanks or a follow-up in the Ask sheet gets one plain 
       if (l === "pseudo") continue;
       const example = strings["documents.ask.oneQuestion"]?.match(/["“«「„]\s*([^"”»」“]+?)\s*["”»」“]/u)?.[1];
       expect(example, l).toBeTruthy();
-      expect(fileAsk(example!), `${l}: ${example}`).toBe("summary");
+      expect(fileAsk(example!), `${l}: ${example}`).toBeNull();
       expect(plainChatKind(example!), l).toBeNull();
     }
   });

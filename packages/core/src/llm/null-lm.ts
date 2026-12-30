@@ -1,4 +1,3 @@
-import { hashVector } from "../rag/embedder";
 import type { Capabilities, Delta, GenOpts, LoadOptions, LocalLM, Message, ModelRef, Session, Stats } from "./types";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -12,7 +11,7 @@ export class NullLM implements LocalLM {
   constructor(private readonly reply = "Nothing leaves this phone.", private readonly delayMs = 0) {}
 
   capabilities(): Capabilities {
-    return { vision: false, tools: false, embeddings: true, maxContext: 4096 };
+    return { tools: false, maxContext: 4096 };
   }
 
   async load(model: ModelRef, opts: LoadOptions): Promise<Session> {
@@ -43,11 +42,6 @@ export class NullLM implements LocalLM {
     const promptTokens = messages.reduce((n, m) => n + m.content.split(/\s+/).length, 0);
     this.last = { tokPerSec: (emitted * 1000) / elapsed, ttftMs: ttft, ctxUsed: promptTokens + emitted, memMB: 0 };
     yield { done: { promptTokens, completionTokens: emitted, ttftMs: ttft, tokPerSec: this.last.tokPerSec } };
-  }
-
-  /** Deterministic bag-of-words hash vectors: the same text always embeds the same way, related text scores high. */
-  async embed(texts: string[]): Promise<Float32Array[]> {
-    return texts.map((t) => hashVector(t, 64));
   }
 
   stats(): Stats {

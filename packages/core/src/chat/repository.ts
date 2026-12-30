@@ -1,31 +1,15 @@
-import type {
-  Chat,
-  ChatMessage,
-  ChatPatch,
-  Folder,
-  MemoryFact,
-  MemoryFactInput,
-  MemoryFactPatch,
-  MessagePatch,
-  NewChat,
-  NewMessage,
-  Persona,
-  PersonaInput,
-  Report,
-  ReportInput,
-  SearchHit,
-} from "./types";
+import type { Chat, ChatMessage, ChatPatch, MessagePatch, NewChat, NewMessage, Report, ReportInput, SavedNotes, SearchHit } from "./types";
 
 /** Storage contract for conversations. Implementations must never touch the network. */
 export interface ChatRepository {
-  /** Pinned first, then most recently updated. Archived chats are included; callers filter. */
+  /** Most recently updated first. */
   listChats(): Promise<Chat[]>;
   /** Releases the underlying connection (a wipe deletes the file next; an open handle would keep writing to the unlinked one). */
   close?(): Promise<void> | void;
   getChat(id: string): Promise<Chat | undefined>;
   createChat(input: NewChat): Promise<Chat>;
   renameChat(id: string, title: string): Promise<void>;
-  /** Pin, archive, move, system prompt, summary… `null` clears an optional field. Unknown id is a no-op. */
+  /** `null` clears an optional field. Unknown id is a no-op. */
   updateChat(id: string, patch: ChatPatch): Promise<void>;
   /** Removes the chat and all of its messages; a missing id is a no-op. */
   deleteChat(id: string): Promise<void>;
@@ -36,41 +20,13 @@ export interface ChatRepository {
   updateMessage(chatId: string, messageId: string, patch: MessagePatch): Promise<void>;
   /** Deletes `messageId` and every message after it (edit-and-resend, regenerate). Returns how many went. */
   deleteMessagesFrom(chatId: string, messageId: string): Promise<number>;
-  /** Titles and message text; every whitespace-separated term must match a word prefix (FTS5-like). Chats in `hiddenFolderIds` (locked vaults, §7.8) never surface: no title, no snippet. */
-  search(query: string, options?: SearchOptions): Promise<SearchHit[]>;
+  /** Titles and message text; every whitespace-separated term must match a word prefix (FTS5-like). */
+  search(query: string): Promise<SearchHit[]>;
 }
 
-export interface SearchOptions {
-  /** Folders whose chats are out of scope for this query (a client vault that is not open). */
-  hiddenFolderIds?: Iterable<string>;
-}
-
-/** Ids of the chats a query must not touch: every chat filed in one of the hidden folders. */
-export function searchExclusions(chats: readonly Pick<Chat, "id" | "folderId">[], hiddenFolderIds: Iterable<string> | undefined): Set<string> {
-  const hidden = new Set(hiddenFolderIds ?? []);
-  const out = new Set<string>();
-  if (!hidden.size) return out;
-  for (const c of chats) if (c.folderId && hidden.has(c.folderId)) out.add(c.id);
-  return out;
-}
-
-/** Folders, personas, memory and reports (§5.3 row 1). Persistent only: incognito never writes here. */
+/** Reports, settings and what older versions saved beside the chats (§5.3 row 1). */
 export interface LibraryRepository {
-  listFolders(): Promise<Folder[]>;
-  createFolder(name: string): Promise<Folder>;
-  renameFolder(id: string, name: string): Promise<void>;
-  /** Chats in the folder move back to the root. */
-  deleteFolder(id: string): Promise<void>;
-  /** Custom personas only; built-ins live in code (`BUILT_IN_PERSONAS`). */
-  listPersonas(): Promise<Persona[]>;
-  /** Upsert: an existing id updates, otherwise a new persona is created. */
-  savePersona(input: PersonaInput): Promise<Persona>;
-  deletePersona(id: string): Promise<void>;
-  listMemory(): Promise<MemoryFact[]>;
-  addMemory(input: MemoryFactInput): Promise<MemoryFact>;
-  updateMemory(id: string, patch: MemoryFactPatch): Promise<void>;
-  deleteMemory(id: string): Promise<void>;
-  clearMemory(): Promise<void>;
+  savedNotes(): Promise<SavedNotes>;
   getSetting(key: string): Promise<string | undefined>;
   setSetting(key: string, value: string): Promise<void>;
   saveReport(input: ReportInput): Promise<Report>;
@@ -79,13 +35,13 @@ export interface LibraryRepository {
 }
 
 export const isLibraryRepository = (r: unknown): r is LibraryRepository =>
-  typeof r === "object" && r !== null && typeof (r as LibraryRepository).listFolders === "function" && typeof (r as LibraryRepository).listPersonas === "function";
+  typeof r === "object" && r !== null && typeof (r as LibraryRepository).listReports === "function" && typeof (r as LibraryRepository).savedNotes === "function";
 
 export const SEARCH_LIMIT = 50;
 const TITLE_MAX_CHARS = 60;
 
 export function sortChats(chats: Chat[]): Chat[] {
-  return [...chats].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt);
+  return [...chats].sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 /** Auto title: the first six words of the first message, whitespace-normalised, capped for the list. */
@@ -134,12 +90,10 @@ const cloneMessage = (m: ChatMessage): ChatMessage => ({ ...m, ...(m.usage ? { u
 /** Applies a ChatPatch to a chat object in place; shared by the RAM store and tests. */
 export function applyChatPatch(chat: Chat, patch: ChatPatch): void {
   if (patch.title !== undefined) chat.title = patch.title.trim();
-  if (patch.pinned !== undefined) chat.pinned = patch.pinned || undefined;
-  if (patch.archived !== undefined) chat.archived = patch.archived || undefined;
+  if (patch.pinned) chat.pinned = true;
+  else if (patch.pinned === false) delete chat.pinned;
   if (patch.modelId !== undefined) chat.modelId = patch.modelId;
-  if (patch.thinking !== undefined) chat.thinking = patch.thinking;
-  const optional = ["folderId", "personaId", "systemPrompt", "summary", "summaryUpTo"] as const;
-  for (const key of optional) {
+  for (const key of ["summary", "summaryUpTo"] as const) {
     const v = patch[key];
     if (v === undefined) continue;
     if (v === null) delete chat[key];
@@ -149,16 +103,12 @@ export function applyChatPatch(chat: Chat, patch: ChatPatch): void {
     if (patch.adviceSnoozed?.length) chat.adviceSnoozed = [...patch.adviceSnoozed];
     else delete chat.adviceSnoozed;
   }
-  for (const key of ["pinned", "archived"] as const) if (!chat[key]) delete chat[key];
 }
 
-/** RAM-only repository: unit tests, the web fallback, and every incognito chat (spec §5.7). */
+/** RAM-only repository: unit tests and the fallback when no storage opens. */
 export class InMemoryChatRepository implements ChatRepository, LibraryRepository {
   private readonly chats = new Map<string, Chat>();
   private readonly messages = new Map<string, ChatMessage[]>();
-  private readonly folders = new Map<string, Folder>();
-  private readonly personas = new Map<string, Persona>();
-  private readonly memory = new Map<string, MemoryFact>();
   private readonly settings = new Map<string, string>();
   private readonly reports = new Map<string, Report>();
   private readonly now: () => number;
@@ -186,12 +136,7 @@ export class InMemoryChatRepository implements ChatRepository, LibraryRepository
       createdAt: t,
       updatedAt: t,
       modelId: input.modelId,
-      incognito: !!input.incognito,
-      ...(input.personaId ? { personaId: input.personaId } : {}),
       ...(input.pinned ? { pinned: true } : {}),
-      ...(input.folderId ? { folderId: input.folderId } : {}),
-      ...(input.systemPrompt ? { systemPrompt: input.systemPrompt } : {}),
-      ...(input.thinking !== undefined ? { thinking: input.thinking } : {}),
     };
     this.chats.set(chat.id, chat);
     this.messages.set(chat.id, []);
@@ -280,14 +225,12 @@ export class InMemoryChatRepository implements ChatRepository, LibraryRepository
     return removed;
   }
 
-  async search(query: string, options?: SearchOptions): Promise<SearchHit[]> {
+  async search(query: string): Promise<SearchHit[]> {
     const terms = searchTerms(query);
     if (!terms.length) return [];
     const hits: SearchHit[] = [];
     const chats = await this.listChats();
-    const excluded = searchExclusions(chats, options?.hiddenFolderIds);
     for (const chat of chats) {
-      if (excluded.has(chat.id)) continue;
       if (matchesTerms(chat.title, terms)) hits.push({ chatId: chat.id, title: chat.title, snippet: chat.title });
       for (const m of this.messages.get(chat.id) ?? []) {
         if (matchesTerms(m.content, terms)) hits.push({ chatId: chat.id, title: chat.title, messageId: m.id, snippet: snippetAround(m.content, terms) });
@@ -299,89 +242,8 @@ export class InMemoryChatRepository implements ChatRepository, LibraryRepository
 
   // Library
 
-  async listFolders(): Promise<Folder[]> {
-    return [...this.folders.values()].sort((a, b) => a.name.localeCompare(b.name)).map((f) => ({ ...f }));
-  }
-
-  async createFolder(name: string): Promise<Folder> {
-    const folder: Folder = { id: this.id(), name: name.trim(), createdAt: this.now() };
-    this.folders.set(folder.id, folder);
-    return { ...folder };
-  }
-
-  async renameFolder(id: string, name: string): Promise<void> {
-    const folder = this.folders.get(id);
-    if (folder) folder.name = name.trim();
-  }
-
-  async deleteFolder(id: string): Promise<void> {
-    this.folders.delete(id);
-    for (const chat of this.chats.values()) if (chat.folderId === id) delete chat.folderId;
-  }
-
-  async listPersonas(): Promise<Persona[]> {
-    return [...this.personas.values()].sort((a, b) => a.createdAt - b.createdAt).map((p) => ({ ...p }));
-  }
-
-  async savePersona(input: PersonaInput): Promise<Persona> {
-    const t = this.now();
-    const existing = input.id ? this.personas.get(input.id) : undefined;
-    const persona: Persona = {
-      id: existing?.id ?? input.id ?? this.id(),
-      name: input.name.trim(),
-      icon: input.icon,
-      systemPrompt: input.systemPrompt,
-      builtIn: false,
-      createdAt: existing?.createdAt ?? t,
-      updatedAt: t,
-      ...(input.defaultModelId ? { defaultModelId: input.defaultModelId } : {}),
-      ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
-      ...(input.disclaimer ? { disclaimer: input.disclaimer } : {}),
-    };
-    this.personas.set(persona.id, persona);
-    return { ...persona };
-  }
-
-  async deletePersona(id: string): Promise<void> {
-    this.personas.delete(id);
-    for (const chat of this.chats.values()) if (chat.personaId === id) delete chat.personaId;
-    for (const fact of this.memory.values()) if (fact.personaId === id) delete fact.personaId;
-  }
-
-  async listMemory(): Promise<MemoryFact[]> {
-    return [...this.memory.values()].sort((a, b) => a.createdAt - b.createdAt).map((f) => ({ ...f }));
-  }
-
-  async addMemory(input: MemoryFactInput): Promise<MemoryFact> {
-    const fact: MemoryFact = {
-      id: this.id(),
-      content: input.content.trim(),
-      enabled: input.enabled ?? true,
-      createdAt: this.now(),
-      ...(input.sourceChatId ? { sourceChatId: input.sourceChatId } : {}),
-      ...(input.personaId ? { personaId: input.personaId } : {}),
-    };
-    this.memory.set(fact.id, fact);
-    return { ...fact };
-  }
-
-  async updateMemory(id: string, patch: MemoryFactPatch): Promise<void> {
-    const fact = this.memory.get(id);
-    if (!fact) return;
-    if (patch.content !== undefined) fact.content = patch.content.trim();
-    if (patch.enabled !== undefined) fact.enabled = patch.enabled;
-    if (patch.personaId !== undefined) {
-      if (patch.personaId) fact.personaId = patch.personaId;
-      else delete fact.personaId;
-    }
-  }
-
-  async deleteMemory(id: string): Promise<void> {
-    this.memory.delete(id);
-  }
-
-  async clearMemory(): Promise<void> {
-    this.memory.clear();
+  async savedNotes(): Promise<SavedNotes> {
+    return { facts: [], personas: [] };
   }
 
   async getSetting(key: string): Promise<string | undefined> {
@@ -404,12 +266,6 @@ export class InMemoryChatRepository implements ChatRepository, LibraryRepository
 
   async deleteReport(id: string): Promise<void> {
     this.reports.delete(id);
-  }
-
-  /** Forgets everything. The ChatStore calls this to end an incognito session. */
-  clear(): void {
-    this.chats.clear();
-    this.messages.clear();
   }
 
   private require(id: string): Chat {

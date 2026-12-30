@@ -1,7 +1,12 @@
 import { directionOf } from "../chat/language";
 
-/* whisper.cpp writes what it hears when nobody speaks ([BLANK_AUDIO], [Ambient], (music)…); none of it belongs in a message. */
-const MARKERS = /\[[A-Za-z _]{1,30}\]|\([a-z _]{1,30}\)|♪+|\*[^*]{0,40}\*/g;
+const NOISES =
+  "music|applause|laugh(?:s|ter|ing)|chuckl(?:es|ing)|silence|inaudible|unintelligible|indistinct|blank audio|ambient|noises?|coughs|coughing|sighs|sighing|clears throat|beep(?:s|ing)?|static|crosstalk|chatter(?:ing)?|speak(?:s|ing)(?: in)? \\p{L}+(?: \\p{L}+)?|foreign language";
+/* What whisper.cpp writes when nobody speaks: [BLANK_AUDIO], (upbeat music), *coughs*. "(no cough)" and "2*5 mg" were said. */
+const MARKERS = new RegExp(
+  `\\[[A-Za-z _]{1,30}\\]|\\((?:(?:soft|upbeat|gentle|dramatic|loud|background|light|tense|crowd|audience|wind) )*(?:${NOISES})(?: (?:playing|continues|fades|stops|noise))?\\)|♪+|\\*\\p{L}[^*\\d]{0,39}\\*`,
+  "giu",
+);
 
 /** Whisper / system output → text a person would have typed: markers gone, whitespace collapsed, ends trimmed. */
 export function cleanTranscript(raw: string): string {

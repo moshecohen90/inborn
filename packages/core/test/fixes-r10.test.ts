@@ -1,25 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { guardVaultAction, type VaultAction } from "../src/work/vault";
-import { DevicePolicy, defaultOverride, type DeviceSignals } from "../src/device";
+import { DevicePolicy, type DeviceSignals } from "../src/device";
 import { NOT_INSTALLED, isNoSpaceError, requiredFreeBytes, transition, type InstallEvent, type InstallState } from "../src/index";
-
-const ACTIONS: VaultAction[] = ["open", "move-in", "move-out", "rename", "delete", "unvault", "change-code"];
-
-describe("guardVaultAction (QA F17, §7.8)", () => {
-  it("a plain folder allows everything", () => {
-    for (const a of ACTIONS) expect(guardVaultAction({ isVault: false, isOpen: false }, a)).toBe("allow");
-  });
-  it("an open vault allows everything", () => {
-    for (const a of ACTIONS) expect(guardVaultAction({ isVault: true, isOpen: true }, a)).toBe("allow");
-  });
-  it("a locked vault asks for the code before any read or change, including Unvault", () => {
-    for (const a of ACTIONS.filter((x) => x !== "move-in")) expect(guardVaultAction({ isVault: true, isOpen: false }, a)).toBe("verify");
-  });
-  it("a locked vault refuses a move in outright", () => {
-    expect(guardVaultAction({ isVault: true, isOpen: false }, "move-in")).toBe("deny");
-  });
-});
-
 
 describe("isNoSpaceError (QA R4-F13/F14)", () => {
   it("matches the platform's full-disk texts at any depth of the cause chain", () => {
@@ -65,17 +46,15 @@ describe("policy: the row's Continue clears the paused strip (QA R4-F17)", () =>
   });
   it("a generation started in the foreground ends the paused status without the strip's button", () => {
     const p = new DevicePolicy();
-    const o = defaultOverride("phone");
-    expect(p.update(signals({ generating: true, backgroundedForMs: 15_000 }), o, 1).status).toBe("paused");
-    expect(p.update(signals({ generating: false }), o, 2).status).toBe("paused");
-    expect(p.update(signals({ generating: true }), o, 3).status).toBe("normal");
-    expect(p.update(signals({ generating: false }), o, 4).status).toBe("normal");
+    expect(p.update(signals({ generating: true, backgroundedForMs: 15_000 }), 1).status).toBe("paused");
+    expect(p.update(signals({ generating: false }), 2).status).toBe("paused");
+    expect(p.update(signals({ generating: true }), 3).status).toBe("normal");
+    expect(p.update(signals({ generating: false }), 4).status).toBe("normal");
   });
   it("still pauses when the run is the one being cut in the background", () => {
     const p = new DevicePolicy();
-    const o = defaultOverride("phone");
-    expect(p.update(signals({ generating: true, backgroundedForMs: 16_000 }), o, 1).status).toBe("paused");
-    expect(p.update(signals({ generating: true, backgroundedForMs: 17_000 }), o, 2).status).toBe("paused");
+    expect(p.update(signals({ generating: true, backgroundedForMs: 16_000 }), 1).status).toBe("paused");
+    expect(p.update(signals({ generating: true, backgroundedForMs: 17_000 }), 2).status).toBe("paused");
   });
 });
 

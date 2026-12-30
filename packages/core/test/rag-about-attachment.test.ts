@@ -79,17 +79,17 @@ describe("round 93 · a question about the attached file itself", () => {
   it("the relevance door alone drops the passage (the bug), the overview keeps it and cites it", () => {
     const docs = new Map([["g", doc]]);
     const question = ABOUT[0]![1];
-    const dropped = buildRagPrompt({ question, hits: measured, docs, strict: false, nCtx: 4096, embedderId: "embed-e5" });
+    const dropped = buildRagPrompt({ question, hits: measured, docs, nCtx: 4096, embedderId: "embed-e5" });
     expect(dropped.used).toHaveLength(0);
-    const kept = buildRagPrompt({ question, hits: openingHits([[passage]]), docs, strict: false, nCtx: 4096, embedderId: "embed-e5", overview: true });
+    const kept = buildRagPrompt({ question, hits: openingHits([[passage]]), docs, nCtx: 4096, embedderId: "embed-e5", overview: true });
     expect(kept.used.map((h) => h.chunk.id)).toEqual([passage.id]);
     expect(kept.citations.map((c) => c.docName)).toEqual(["greenhouse-notes.txt"]);
     expect(kept.messages.at(-1)!.content).toContain("Lindqvist greenhouse");
   });
 
-  it("strict mode reads the opening too, instead of saying not found", () => {
+  it("a second way of asking reads the opening too, instead of saying not found", () => {
     const docs = new Map([["g", doc]]);
-    const kept = buildRagPrompt({ question: ABOUT[1]![1], hits: openingHits([[passage]]), docs, strict: true, nCtx: 4096, overview: true });
+    const kept = buildRagPrompt({ question: ABOUT[1]![1], hits: openingHits([[passage]]), docs, nCtx: 4096, overview: true });
     expect(kept.noAnswer).toBe(false);
     expect(kept.used).toHaveLength(1);
   });

@@ -48,9 +48,9 @@ describe("StoreKit 2 JWS verification (spec §12.4, §10.7 #48–#49)", () => {
     expect(decodeAppleJws(jws)?.payload.productId).toBe("inborn.pro");
   });
 
-  it("maps Work products, Family Sharing and revocation (features lock, nothing else changes)", () => {
+  it("maps Work products to Premium, Family Sharing and revocation (features lock, nothing else changes)", () => {
     const work = verifyAppleJws(makeJws({ payload: transactionPayload({ productId: "inborn.work.upgrade" }) }), opts);
-    expect(work.ok && work.purchase.tier).toBe("work");
+    expect(work.ok && work.purchase.tier).toBe("pro");
     const family = verifyAppleJws(makeJws({ payload: transactionPayload({ inAppOwnershipType: "FAMILY_SHARED" }) }), opts);
     expect(family.ok && family.purchase.familyShared).toBe(true);
     const revoked = verifyAppleJws(makeJws({ payload: transactionPayload({ revocationDate: NOW - 1000, revocationReason: 0 }) }), opts);

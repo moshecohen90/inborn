@@ -1,0 +1,66 @@
+diff --git a/android/src/main/RNLlamaJSI.cpp b/android/src/main/RNLlamaJSI.cpp
+index 312c87faea438eb8e8385ba92bf0ecbffa3fabd6..4070e855323859c4cacad74172eff0b8c2a75222 100644
+--- a/android/src/main/RNLlamaJSI.cpp
++++ b/android/src/main/RNLlamaJSI.cpp
+@@ -4,9 +4,29 @@
+ #include "llama.h"
+ #include "llama-impl.h"
+ #include <android/log.h>
++#include <dlfcn.h>
++#include <cstring>
+ #include <string>
+ #include <cstdint>
+ 
++/* Inborn: the engine logs every prompt as token ids, which decode back to the user's text. Android 11 and later only: older liblog has no hook. */
++using LogFn = void (*)(const __android_log_message *);
++static LogFn systemLog = nullptr;
++
++static void logWithoutPrompts(const __android_log_message *line) {
++    const bool engine = line->tag && line->message && std::strcmp(line->tag, "RNLlama") == 0;
++    if (engine && (std::strstr(line->message, "prompt_tokens = ") || std::strstr(line->message, "embd: "))) return;
++    systemLog(line);
++}
++
++static void keepPromptsOutOfTheLog() {
++    void *liblog = dlopen("liblog.so", RTLD_NOW);
++    if (!liblog) return;
++    auto setLogger = reinterpret_cast<void (*)(LogFn)>(dlsym(liblog, "__android_log_set_logger"));
++    systemLog = reinterpret_cast<LogFn>(dlsym(liblog, "__android_log_logd_logger"));
++    if (setLogger && systemLog) setLogger(logWithoutPrompts);
++}
++
+ extern "C" JNIEXPORT void JNICALL
+ 
+ Java_com_rnllama_RNLlamaModule_installJSIBindings(
+@@ -37,6 +57,7 @@ Java_com_rnllama_RNLlamaModule_installJSIBindings(
+ 
+ extern "C" JNIEXPORT void JNICALL
+ Java_com_rnllama_RNLlama_nativeSetLoadedLibrary(JNIEnv *env, jclass /*clazz*/, jstring name) {
++    keepPromptsOutOfTheLog();
+     const char *chars = name ? env->GetStringUTFChars(name, nullptr) : nullptr;
+     std::string libName = chars ? std::string(chars) : std::string();
+     rnllama_jsi::setAndroidLoadedLibrary(libName);
+diff --git a/android/src/main/java/com/rnllama/RNLlama.java b/android/src/main/java/com/rnllama/RNLlama.java
+index 060305f7e9261de4355552843a7ad72f7958e2f9..bad93c144f22b4696163edfb39a6050cdadba144 100644
+--- a/android/src/main/java/com/rnllama/RNLlama.java
++++ b/android/src/main/java/com/rnllama/RNLlama.java
+@@ -252,13 +252,14 @@ public class RNLlama {
+         }
+       }
+ 
+-      if (!jniLoaded) {
+-        // Fallback to generic JNI
+-        System.loadLibrary("rnllama_jni");
+-        loadedLib = "rnllama_jni";
++      /* Inborn ships no generic pair (plugins/withReleaseSize.js); each JNI library already links its own engine. */
++      /* Intel Chromebooks and emulators also list arm64, which they only translate. */
++      if (!jniLoaded && isX86_64() && tryLoadLibrary("rnllama_jni_x86_64")) {
++        jniLoaded = true;
++        loadedLib = "rnllama_jni_x86_64";
+       }
++      if (!jniLoaded) throw new UnsatisfiedLinkError("no engine library for this CPU");
+ 
+-      System.loadLibrary("rnllama");
+       nativeSetLoadedLibrary(loadedLib);
+       libsLoaded = true;
+       return true;

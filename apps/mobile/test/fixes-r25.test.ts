@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BUNDLED_MANIFEST, hasLicenceText, licenceText } from "@inborn/core";
-import { NOTICE_IDS, licenceSubjectFor } from "../src/lib/modelLicence";
+import notice from "../../../docs/legal/NOTICE.json";
 import { defaultPrefs, mergePrefs } from "../src/services/prefsTypes";
 
 /**
@@ -30,13 +30,11 @@ describe("F50 · family-safe mode is on by default and survives an upgrade", () 
   it("Settings → Chat carries the switch, because a filter nobody can turn off fails Guideline 1.2", () => {
     expect(source("screens/Settings/Settings.tsx")).toContain('toggle={prefs.contentSafety}');
   });
-  it("both answer surfaces screen their output, not only the typed one", () => {
+  it("the answer surface screens its output", () => {
     expect(source("screens/Chat.tsx")).toContain("screenText(");
-    expect(source("voice/useHandsFree.ts")).toContain("screenText(");
   });
-  it("the family-safe line reaches the model through the same prompt the budget counts", () => {
-    expect(source("screens/Chat.tsx").match(/turnSystemPrompt\(\{ familySafe, tier: modelTier, photos: /g)).toHaveLength(2);
-    expect(source("voice/useHandsFree.ts")).toContain("turnSystemPrompt({");
+  it("the family-safe line reaches the model through the prompt of every answer", () => {
+    expect(source("screens/Chat.tsx").match(/turnSystemPrompt\(\{ familySafe, tier: modelTier, /g)).toHaveLength(1);
   });
 });
 
@@ -54,11 +52,6 @@ describe("F51 · nothing in the app claims a source the reader cannot open", () 
   it("the third-party licence screen still exists, because those components are open source", () => {
     expect(en["about.openSource"]).toBe("Open-source licenses");
   });
-  it("the Work statement says what cannot be checked instead of claiming it can", () => {
-    const statement = readFileSync(join(__dirname, "../../../packages/core/src/work/statement.ts"), "utf8");
-    expect(statement).not.toContain("open-source core");
-    expect(statement).toContain("not reproducible");
-  });
 });
 
 describe("F52 · the Android backup sentence matches allowBackup=\"false\"", () => {
@@ -66,13 +59,9 @@ describe("F52 · the Android backup sentence matches allowBackup=\"false\"", () 
     expect(source("screens/Settings/Storage.tsx")).toContain('"storage.backup.android"');
     expect(en["storage.backup.android"]).toMatch(/backs up nothing/i);
   });
-  /* The merge with main exposed the same bug one platform over: the policy now says a restored iOS backup
-     cannot open the old chats (the SQLCipher key is WHEN_UNLOCKED_THIS_DEVICE_ONLY), while the screen still
-     said they are "included in your device backup", which a user reads as "a restore brings them back". */
-  it("the non-Android wording says a restored backup cannot open the chats, as the privacy policy does", () => {
-    expect(en["storage.backup"]).toMatch(/never leaves this device/i);
-    expect(en["storage.backup"]).toMatch(/restored backup cannot open/i);
-    expect(en["storage.backup"]).not.toMatch(/included in your device backup/i);
+  it("the iPhone wording says the same of recordings, papers and chats, which storage/backup.ts keeps out of the backup", () => {
+    expect(en["storage.backup"]).toMatch(/backup holds nothing/i);
+    for (const kept of [/recordings/, /papers/, /chats/]) expect(en["storage.backup"]).toMatch(kept);
   });
   it("all three platform strings exist and say different things", () => {
     const [android, other, web] = [en["storage.backup.android"]!, en["storage.backup"]!, en["storage.backup.web"]!];
@@ -80,53 +69,41 @@ describe("F52 · the Android backup sentence matches allowBackup=\"false\"", () 
   });
 });
 
-describe("F53 · /voice is gated by the licence, not only by the mic button", () => {
-  const route = source("app/voice.tsx");
-  it("asks the same question the chat's mic asks", () => {
-    expect(route).toContain('feature: "voiceConversation"');
-    expect(route).toContain("paywallFor(");
-  });
-  it("sends a Free user to the paywall rather than rendering the screen", () => {
-    expect(route).toMatch(/Redirect href="\/paywall\?reason=voiceConversation"/);
-  });
-  it("renders nothing until the tier is known, so a deep link cannot slip through the loading frame", () => {
-    expect(route).toMatch(/if \(loading\) return null;/);
-  });
-});
-
 describe("F54 · every model we distribute can show its licence on a device with no network", () => {
   const models = BUNDLED_MANIFEST.models;
+  const components = notice.components as { id: string; group: string; license: string; attribution?: string; scope?: string }[];
+  /* Spelled out: no rule connects "whisper.cpp small" and "Whisper base and small". A model missing here fails the test. */
+  const NOTICE_ID: Readonly<Record<string, string>> = {
+    instant: "qwen3.5-0.8b",
+    fast: "qwen3.5-2b",
+    sharp: "qwen3.5-4b",
+    "sharp-phi": "phi-4-mini-instruct",
+    writer: "ternary-bonsai-2-4b",
+    "embed-e5": "multilingual-e5-large-instruct",
+    "speech-cohere": "cohere-transcribe",
+    "speech-whisper-small": "whisper-base",
+    "vision-qwen35": "qwen3.5-mmproj",
+    "vision-qwen35-2b": "qwen3.5-mmproj",
+    "vision-qwen35-4b": "qwen3.5-mmproj",
+  };
+  const componentOf = (id: string) => components.find((c) => c.id === NOTICE_ID[id]);
   it("there is something to check", () => {
     expect(models.length).toBeGreaterThan(5);
   });
-  it.each(models.map((m) => [m.id, m.license] as const))("%s (%s) has a bundled text", (id, license) => {
-    expect(NOTICE_IDS[id], `${id} is missing from NOTICE_IDS`).toBeTruthy();
+  it.each(models.map((m) => [m.id, m.license] as const))("%s (%s) is on the licence screen with its text", (id, license) => {
+    const component = componentOf(id);
+    expect(component, `${id} has no entry in NOTICE.json`).toBeTruthy();
+    /* The licence screen lists what ships and what the catalogue offers, never what is only planned. */
+    expect(["shipped", "catalogue"], id).toContain(component!.scope);
+    expect(component!.license, id).toBe(license);
     expect(hasLicenceText(license)).toBe(true);
-    expect(licenceText(license)).toBeTruthy();
+    expect(licenceText(license, component!.attribution)).toBeTruthy();
   });
-  it("an MIT model carries its own copyright holder, not a generic line", () => {
-    const phi = models.find((m) => m.id === "sharp-phi")!;
-    const subject = licenceSubjectFor(phi);
-    expect(subject.attribution).toContain("Microsoft");
-    expect(licenceText(subject.license, subject.attribution)).toContain("Microsoft");
-  });
-  it("the MIT document index carries Microsoft's line, the only MIT obligation (F334)", () => {
-    const e5 = models.find((m) => m.id === "embed-e5")!;
-    expect(e5.license).toBe("MIT");
-    expect(licenceText("MIT", licenceSubjectFor(e5).attribution)).toContain("Copyright (c) Microsoft Corporation");
+  it("the MIT models carry their own copyright holder, not a generic line (F334)", () => {
+    for (const id of ["sharp-phi", "embed-e5"]) expect(licenceText("MIT", componentOf(id)!.attribution), id).toContain("Copyright (c) Microsoft Corporation");
   });
   it("whisper's copyright is OpenAI's, not Microsoft's: the map is per model, not per licence", () => {
-    expect(licenceSubjectFor(models.find((m) => m.id === "speech-whisper-base")!).attribution).toContain("OpenAI");
-  });
-  it("an imported file has no NOTICE entry and still produces a usable subject", () => {
-    expect(licenceSubjectFor({ id: "import:mystery.gguf", name: "mystery.gguf", license: "unknown" })).toEqual({ name: "mystery.gguf", license: "unknown" });
-  });
-  it("a Hugging Face download asks for the licence tap before it starts", () => {
-    const hf = source("screens/vault/HfSearch.tsx");
-    expect(hf).toContain("setPending(");
-    expect(hf).toContain("onAccept=");
-    /* The old path called onPick straight from the row; if it comes back, the acceptance is bypassed. */
-    expect(hf).not.toMatch(/onPress=\{\(\) => onPick\(/);
+    expect(componentOf("speech-whisper-small")!.attribution).toContain("OpenAI");
   });
 });
 

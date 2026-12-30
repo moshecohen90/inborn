@@ -16,8 +16,8 @@ describe("F306 · the code row opens the store, and only where a store exists", 
   const paywall = read("apps/mobile/src/screens/paywall/PaywallScreen.tsx");
   it("the row is gated on the manager saying this store has a code screen", () => {
     expect(paywall).toContain("manager.canRedeemStoreCode()");
-    expect(paywall).toContain('testID="redeem-code"');
-    expect(paywall).toContain("void manager.redeemStoreCode()");
+    expect(paywall).toContain('testID: "redeem-code"');
+    expect(paywall).toContain("fresh(() => manager.redeemStoreCode())");
   });
   it("the native provider hands the tap to expo-iap, and the web/licence-key provider has no such screen", () => {
     expect(read("apps/mobile/src/licence/provider.native.ts")).toContain("iap.openRedeemOfferCode()");

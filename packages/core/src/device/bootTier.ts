@@ -1,4 +1,3 @@
-import { ramNeedGB } from "../catalog/huggingface";
 import type { ModelTier } from "./types";
 
 /** What the boot-time floor needs to know about a chat model: catalog models carry their minimum, imports derive it from size. */
@@ -16,8 +15,9 @@ export interface BootDecision {
   from: ModelTier | null;
 }
 
-/* Imports record 0 for the minimum (the vault has no catalog row for them); the size rule the Hugging Face search applies stands in. */
-export const bootMinRamGB = (m: BootCandidate): number => (m.minRamGB && m.minRamGB > 0 ? m.minRamGB : ramNeedGB(m.bytes).min);
+/* A file an earlier version imported records 0 for the minimum: its weights plus about 1 GB of context and app stand in. */
+const minRamForBytes = (bytes: number): number => Math.max(2, Math.ceil(bytes / 1024 ** 3 + 1));
+export const bootMinRamGB = (m: BootCandidate): number => (m.minRamGB && m.minRamGB > 0 ? m.minRamGB : minRamForBytes(m.bytes));
 
 /**
  * Boot-time RAM floor (§6.5): a default model whose minimum RAM the device cannot meet is never mapped first only to be

@@ -4,7 +4,7 @@ import type { Capabilities, Delta, GenOpts, LoadOptions, LocalLM, Message, Model
 export class AppleFmLM implements LocalLM {
   readonly id = "apple-fm" as const;
   capabilities(): Capabilities {
-    return { vision: false, tools: true, embeddings: false, maxContext: 4096 };
+    return { tools: true, maxContext: 4096 };
   }
   async load(_model: ModelRef, _opts: LoadOptions): Promise<Session> {
     throw new Error("Apple Foundation Models adapter not implemented yet (M1)");
@@ -12,9 +12,6 @@ export class AppleFmLM implements LocalLM {
   async unload(): Promise<void> {}
   generate(_s: Session, _m: Message[], _o: GenOpts, _signal: AbortSignal): AsyncIterable<Delta> {
     return { [Symbol.asyncIterator]: () => ({ next: async () => { throw new Error("not implemented"); } }) };
-  }
-  async embed(_texts: string[]): Promise<Float32Array[]> {
-    throw new Error("not supported");
   }
   stats(): Stats {
     return { tokPerSec: 0, ttftMs: 0, ctxUsed: 0, memMB: 0 };

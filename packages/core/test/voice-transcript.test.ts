@@ -9,6 +9,9 @@ describe("cleanTranscript", () => {
     expect(cleanTranscript("[Ambient]")).toBe("");
     expect(cleanTranscript("See item [1] and (2024) figures")).toBe("See item [1] and (2024) figures");
   });
+  it("keeps what somebody said in brackets or multiplied", () => {
+    for (const t of ["Chest pain (not at rest)", "(no cough)", "(dry cough)", "take 2*5 mg and 3*4 ml"]) expect(cleanTranscript(t)).toBe(t);
+  });
   it("keeps Hebrew and Arabic text untouched", () => {
     expect(cleanTranscript(" שלום, מה שלומך? ")).toBe("שלום, מה שלומך?");
     expect(cleanTranscript("مرحبا بك")).toBe("مرحبا بك");

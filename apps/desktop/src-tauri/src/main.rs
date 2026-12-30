@@ -67,8 +67,6 @@ fn main() {
       licence::licence_cache_save,
       licence::licence_cache_clear,
       models::models_list,
-      models::models_space,
-      models::models_import,
       models::models_pick,
       models::models_remove,
       shell::seal_state,

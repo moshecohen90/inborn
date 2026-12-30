@@ -103,23 +103,26 @@ const ORDER: SafetyCategory[] = ["selfHarm", "sexual", "violence"];
  * The check the chat runs over a user turn and again over the finished answer. Pure, synchronous, no model,
  * no network; a few dozen regular expressions over the text.
  */
-export function checkOutput(text: string): SafetyVerdict {
+export function checkOutput(text: string, known = ""): SafetyVerdict {
   if (!text) return NOT_FLAGGED;
   for (const category of ORDER) {
     for (const re of PATTERNS[category]!) {
       const hit = re.exec(text);
-      if (hit) return { flagged: true, category, match: hit[0] };
+      if (hit && !re.test(known)) return { flagged: true, category, match: hit[0] };
     }
   }
   return NOT_FLAGGED;
 }
 
-/** The one call every surface makes, so "is the mode on" is answered in one place instead of at each call site. */
-export function screenText(text: string, familySafe: boolean): SafetyVerdict {
-  return familySafe ? checkOutput(text) : NOT_FLAGGED;
+/**
+ * The one call every surface makes, so "is the mode on" is answered in one place instead of at each call site.
+ * `known`: the person's own papers and question. What a case file or a medical record says itself may be repeated.
+ */
+export function screenText(text: string, familySafe: boolean, known = ""): SafetyVerdict {
+  return familySafe ? checkOutput(text, known) : NOT_FLAGGED;
 }
 
-/* Instant (0.8B) narrates any instruction back as part of its answer, and a photo turn invites that on every model. */
-export function familySafeLine({ familySafe, tier, photos }: { familySafe: boolean; tier: Tier | undefined; photos: boolean }): string | undefined {
-  return familySafe && !photos && tier !== undefined && tier !== "instant" ? FAMILY_SAFE_LINE : undefined;
+/* Instant (0.8B) narrates any instruction back as part of its answer. */
+export function familySafeLine({ familySafe, tier }: { familySafe: boolean; tier: Tier | undefined }): string | undefined {
+  return familySafe && tier !== undefined && tier !== "instant" ? FAMILY_SAFE_LINE : undefined;
 }

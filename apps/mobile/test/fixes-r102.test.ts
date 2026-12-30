@@ -21,7 +21,7 @@ describe("F401 · every modal closes on Esc from its first frame", () => {
     expect(direct.map((f) => f.rel)).toEqual([]);
   });
 
-  it("the nine plain modals and both sheets go through AppModal", () => {
+  it("every plain modal and both sheets go through AppModal", () => {
     const users = files.filter((f) => /<AppModal\b/.test(f.text)).map((f) => f.rel).sort();
     expect(users).toEqual(
       [
@@ -34,9 +34,6 @@ describe("F401 · every modal closes on Esc from its first frame", () => {
         "screens/documents/AskDocuments.tsx",
         "screens/documents/DocumentDetails.tsx",
         "screens/paywall/LicenceKeySheet.tsx",
-        "screens/vault/HfSearch.tsx",
-        "screens/vault/ModelDetails.tsx",
-        "screens/vault/VaultScreen.tsx",
       ].sort(),
     );
   });
@@ -52,18 +49,3 @@ describe("F401 · every modal closes on Esc from its first frame", () => {
     expect(config).toMatch(/"no-restricted-imports"[\s\S]*name: "react-native", importNames: \["Modal"\]/);
   });
 });
-
-describe("F402 · the re-indexing line is derived from the library on every render", () => {
-  it("Chat and the Ask sheet render reindexNotice, not the snapshot taken when the answer was retrieved", () => {
-    for (const rel of ["screens/Chat.tsx", "screens/documents/AskDocuments.tsx"]) {
-      const text = read(rel);
-      expect(text).toMatch(/reindexNotice\(reindexing, libraryState\.documents\)/);
-      expect(text).not.toMatch(/t\("documents\.reindexing", reindexing\)/);
-      expect(text).toMatch(/t\("documents\.reindexDone"\)/);
-    }
-  });
-});
-
-function read(rel: string): string {
-  return readFileSync(join(SRC, rel), "utf8");
-}

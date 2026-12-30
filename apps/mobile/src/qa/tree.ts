@@ -3,6 +3,7 @@
  * module, an accessibility grant or Apple's UI-Automation passcode sheet. Only the fiber fields React has kept
  * stable since 16 are read (`tag`, `child`, `sibling`, `return`, `stateNode`, `memoizedProps`).
  */
+import type { NodeValue } from "./steps";
 
 export interface QaFiber {
   tag: number;
@@ -114,9 +115,14 @@ export interface Action {
  * The handler a press should invoke. `Toggle`/`Row` carry the state in a prop and expect the flipped value, which
  * is why a press is not simply `onPress` — the Wi-Fi-only switch has no `onPress` at all.
  */
-export function actionOf(fiber: QaFiber): Action | null {
+export function actionOf(fiber: QaFiber, long = false): Action | null {
   if (isDisabled(fiber)) return null;
   const p = propsOf(fiber);
+  if (long) {
+    if (typeof p.onLongPress !== "function") return null;
+    const onLongPress = p.onLongPress as (event: unknown) => void;
+    return { kind: "onLongPress", run: () => onLongPress({ nativeEvent: {} }) };
+  }
   if (typeof p.onPress === "function") {
     const onPress = p.onPress as (event: unknown) => void;
     return { kind: "onPress", run: () => onPress({ nativeEvent: {} }) };
@@ -140,10 +146,10 @@ export function actionOf(fiber: QaFiber): Action | null {
  * The innermost node carrying the testID that can actually be pressed. A `Toggle` renders a `Pressable` with the
  * same id, so both match; the inner one is the control the finger would hit.
  */
-export function pressTarget(root: QaFiber, testID: string): { fiber: QaFiber; action: Action } | null {
+export function pressTarget(root: QaFiber, testID: string, long = false): { fiber: QaFiber; action: Action } | null {
   let found: { fiber: QaFiber; action: Action } | null = null;
   for (const fiber of findAll(root, testID)) {
-    const action = actionOf(fiber);
+    const action = actionOf(fiber, long);
     if (action) found = { fiber, action };
   }
   return found;
@@ -230,4 +236,23 @@ export function scrollerOf(root: QaFiber, testID: string): Scrollable | null {
     if (node && typeof node.scrollTo === "function") return node;
   }
   return null;
+}
+
+/* `source` is a Markdown answer's raw text: the rendered text loses its line breaks, which a loop check needs. */
+const DATA_PROPS = ["value", "source", "toggle", "label", "title", "sub", "accessibilityLabel", "accessibilityRole", "accessibilityState", "placeholder", "disabled", "editable", "selected"] as const;
+
+export function valueOf(root: QaFiber, testID: string): NodeValue | null {
+  const matches = findAll(root, testID);
+  const outermost = matches[0];
+  if (!outermost) return null;
+  const props: Record<string, unknown> = {};
+  for (const fiber of matches) {
+    const p = propsOf(fiber);
+    for (const key of DATA_PROPS) if (key in p && typeof p[key] !== "function" && props[key] === undefined) props[key] = p[key];
+  }
+  /* A field and the component around it can share a testID; what is typed is in the field. */
+  const field = matches.map(propsOf).filter((p) => typeof p.onChangeText === "function" && typeof p.value === "string").pop();
+  if (field) props.value = field.value;
+  props.disabled = matches.every(isDisabled);
+  return { text: textOf(outermost), props };
 }

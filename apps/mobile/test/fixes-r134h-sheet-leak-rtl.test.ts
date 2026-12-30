@@ -10,7 +10,7 @@ describe("134H · the Ask sheet checks its answer against its own system prompt"
   it("both the streamed text and the finished answer go through the instruction-echo guard", () => {
     expect(sheet).toContain("const instructions = systemOf(prompt.messages);");
     expect(sheet).toContain("withoutEchoedInstructions(reply, instructions, { streaming: true })");
-    expect(sheet).toContain("reply = withoutEchoedLabels(withoutEchoedInstructions(reply, instructions));");
+    expect(sheet).toContain("reply = asWritten(withoutEchoedLabels(withoutEchoedInstructions(reply, instructions)));");
   });
 });
 

@@ -4,7 +4,6 @@ import {
   SEARCH_LIMIT,
   matchesTerms,
   newId,
-  searchExclusions,
   searchTerms,
   snippetAround,
   ANSWER_CEILING,
@@ -16,7 +15,6 @@ import {
   type ChatPatch,
   type ChatRepository,
   type Delta,
-  type Embedder,
   type GenOpts,
   type LoadOptions,
   type LocalLM,
@@ -26,7 +24,6 @@ import {
   type NewChat,
   type NewMessage,
   type SearchHit,
-  type SearchOptions,
   type Session,
   type Stats,
   type StoppedBy,
@@ -53,11 +50,6 @@ export interface ModelFile {
   id: string;
   path: string;
   sizeBytes: number;
-}
-export interface DiskSpace {
-  freeBytes: number;
-  totalBytes: number;
-  dir: string;
 }
 export interface LoadedInfo {
   loadMs: number;
@@ -96,7 +88,7 @@ export class TauriLM implements LocalLM {
   devInfo: Record<string, unknown> = {};
 
   capabilities(): Capabilities {
-    return { vision: false, tools: false, embeddings: false, maxContext: this.session?.nCtx ?? 4096 };
+    return { tools: false, maxContext: this.session?.nCtx ?? 4096 };
   }
 
   async load(model: ModelRef, opts: LoadOptions): Promise<Session> {
@@ -169,10 +161,6 @@ export class TauriLM implements LocalLM {
     }
   }
 
-  async embed(): Promise<Float32Array[]> {
-    throw new Error("tauri: embeddings need an embeddings session; the chat session cannot embed");
-  }
-
   stats(): Stats {
     return this.last;
   }
@@ -184,12 +172,7 @@ type ChatRow = {
   created_at: number;
   updated_at: number;
   model_id: string;
-  persona_id: string | null;
   pinned: number;
-  folder_id: string | null;
-  archived: number;
-  system_prompt: string | null;
-  thinking: number | null;
   summary: string | null;
   summary_up_to: string | null;
   advice_snoozed: string | null;
@@ -217,13 +200,7 @@ const toChat = (r: ChatRow): Chat => ({
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   modelId: r.model_id,
-  incognito: false,
-  ...(r.persona_id ? { personaId: r.persona_id } : {}),
   ...(r.pinned ? { pinned: true } : {}),
-  ...(r.archived ? { archived: true } : {}),
-  ...(r.folder_id ? { folderId: r.folder_id } : {}),
-  ...(r.system_prompt ? { systemPrompt: r.system_prompt } : {}),
-  ...(r.thinking !== null && r.thinking !== undefined ? { thinking: !!r.thinking } : {}),
   ...(r.summary ? { summary: r.summary } : {}),
   ...(r.summary_up_to ? { summaryUpTo: r.summary_up_to } : {}),
   ...(r.advice_snoozed ? { adviceSnoozed: JSON.parse(r.advice_snoozed) as string[] } : {}),
@@ -267,7 +244,7 @@ export async function migrateDesktop(): Promise<number> {
   return current;
 }
 
-/** SQLCipher on the Rust side (same schema and SQL as the phones); the key lives in the OS keychain. Refuses incognito rows. */
+/** SQLCipher on the Rust side (same schema and SQL as the phones); the key lives in the OS keychain. */
 export class TauriChatRepository implements ChatRepository {
   private constructor(
     readonly fts: boolean,
@@ -298,7 +275,6 @@ export class TauriChatRepository implements ChatRepository {
   }
 
   async createChat(input: NewChat): Promise<Chat> {
-    if (input.incognito) throw new Error("incognito chats are RAM-only and never written to disk");
     const now = Date.now();
     const chat: Chat = {
       id: newId(),
@@ -306,12 +282,7 @@ export class TauriChatRepository implements ChatRepository {
       createdAt: now,
       updatedAt: now,
       modelId: input.modelId,
-      incognito: false,
-      ...(input.personaId ? { personaId: input.personaId } : {}),
       ...(input.pinned ? { pinned: true } : {}),
-      ...(input.folderId ? { folderId: input.folderId } : {}),
-      ...(input.systemPrompt ? { systemPrompt: input.systemPrompt } : {}),
-      ...(input.thinking !== undefined ? { thinking: input.thinking } : {}),
     };
     await run(SQL.insertChat, [
       chat.id,
@@ -319,11 +290,7 @@ export class TauriChatRepository implements ChatRepository {
       now,
       now,
       chat.modelId,
-      input.personaId ?? null,
       input.pinned ? 1 : 0,
-      input.folderId ?? null,
-      input.systemPrompt ?? null,
-      input.thinking === undefined ? null : input.thinking ? 1 : 0,
     ]);
     return chat;
   }
@@ -336,12 +303,7 @@ export class TauriChatRepository implements ChatRepository {
     const columns: [string, SqlValue][] = [];
     if (patch.title !== undefined) columns.push(["title", patch.title.trim()]);
     if (patch.pinned !== undefined) columns.push(["pinned", patch.pinned ? 1 : 0]);
-    if (patch.archived !== undefined) columns.push(["archived", patch.archived ? 1 : 0]);
     if (patch.modelId !== undefined) columns.push(["model_id", patch.modelId]);
-    if (patch.thinking !== undefined) columns.push(["thinking", patch.thinking ? 1 : 0]);
-    if (patch.folderId !== undefined) columns.push(["folder_id", patch.folderId]);
-    if (patch.personaId !== undefined) columns.push(["persona_id", patch.personaId]);
-    if (patch.systemPrompt !== undefined) columns.push(["system_prompt", patch.systemPrompt]);
     if (patch.summary !== undefined) columns.push(["summary", patch.summary]);
     if (patch.summaryUpTo !== undefined) columns.push(["summary_up_to", patch.summaryUpTo]);
     if (patch.adviceSnoozed !== undefined) columns.push(["advice_snoozed", patch.adviceSnoozed?.length ? JSON.stringify(patch.adviceSnoozed) : null]);
@@ -428,42 +390,24 @@ export class TauriChatRepository implements ChatRepository {
     return removed ?? 0;
   }
 
-  async search(query: string, options?: SearchOptions): Promise<SearchHit[]> {
+  async search(query: string): Promise<SearchHit[]> {
     const terms = searchTerms(query);
     const first = terms[0];
     if (!first) return [];
     const chats = await this.listChats();
-    const excluded = searchExclusions(chats, options?.hiddenFolderIds);
     const titles = new Map(chats.map((c) => [c.id, c.title]));
-    const hits: SearchHit[] = chats.filter((c) => !excluded.has(c.id) && matchesTerms(c.title, terms)).map((c) => ({ chatId: c.id, title: c.title, snippet: c.title }));
+    const hits: SearchHit[] = chats.filter((c) => matchesTerms(c.title, terms)).map((c) => ({ chatId: c.id, title: c.title, snippet: c.title }));
     const rows = this.fts
-      ? await all<SearchRow>(SQL.searchFts, [ftsQuery(terms), SEARCH_LIMIT + excluded.size])
+      ? await all<SearchRow>(SQL.searchFts, [ftsQuery(terms), SEARCH_LIMIT])
       : (await all<SearchRow>(SQL.searchLike, [`%${first}%`, SEARCH_LIMIT * 4])).filter((r) => matchesTerms(r.content, terms));
-    for (const r of rows) if (!excluded.has(r.chat_id)) hits.push({ chatId: r.chat_id, title: titles.get(r.chat_id) ?? "", messageId: r.id, snippet: snippetAround(r.content, terms) });
+    for (const r of rows) hits.push({ chatId: r.chat_id, title: titles.get(r.chat_id) ?? "", messageId: r.id, snippet: snippetAround(r.content, terms) });
     return hits.slice(0, SEARCH_LIMIT);
   }
-}
-
-/** Embeddings from the Rust engine (`lm_embed`): the companion model loads on first call and stays until `lm_unload`. */
-export class TauriEmbedder implements Embedder {
-  constructor(
-    readonly id: string,
-    private readonly path: string,
-  ) {}
-
-  async embed(texts: string[]): Promise<Float32Array[]> {
-    const rows = await invoke<number[][]>("lm_embed", { request: { path: this.path, texts } });
-    return rows.map((r) => Float32Array.from(r));
-  }
-
-  async unload(): Promise<void> {}
 }
 
 /* --- desktop surface: vault, seal, shortcuts, updater --- */
 
 export const listModels = (): Promise<ModelFile[]> => invoke<ModelFile[]>("models_list");
-export const diskSpace = (): Promise<DiskSpace> => invoke<DiskSpace>("models_space");
-export const importModel = (source: string): Promise<ModelFile> => invoke<ModelFile>("models_import", { source });
 export const pickModel = (): Promise<void> => invoke("models_pick");
 export const removeModel = (id: string): Promise<void> => invoke("models_remove", { id });
 export const sealState = (): Promise<SealState> => invoke<SealState>("seal_state");

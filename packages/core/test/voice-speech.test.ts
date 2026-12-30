@@ -1,26 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { chooseDictation, normalizeLocale, pickVoice, shouldRetryDictationStart, speechChunks, speechLanguage } from "../src/voice/speech";
-import { buildPrompt } from "../src/chat/context";
-import { limits } from "../src/licence/gates";
 
 describe("chooseDictation", () => {
-  const base = { systemAvailable: true, systemOnDevice: true, whisperReady: false } as const;
-  it("free uses the system engine only when it runs on the device", () => {
-    expect(chooseDictation({ tier: "free", ...base })).toEqual({ engine: "system" });
-    expect(chooseDictation({ tier: "free", ...base, systemOnDevice: false })).toEqual({ engine: null, reason: "system-offline-missing" });
-    expect(chooseDictation({ tier: "free", ...base, systemAvailable: false, systemOnDevice: false })).toEqual({ engine: null, reason: "unsupported-platform" });
+  it("takes the system engine only when it runs on the device", () => {
+    expect(chooseDictation({ systemOnDevice: true, whisperReady: true })).toBe("system");
+    expect(chooseDictation({ systemOnDevice: true, whisperReady: false })).toBe("system");
   });
-  it("free never gets whisper even when the file is there", () => {
-    expect(chooseDictation({ tier: "free", ...base, systemOnDevice: false, whisperReady: true })).toEqual({ engine: null, reason: "system-offline-missing" });
+  it("falls back to the speech model inside the app, for everyone", () => {
+    expect(chooseDictation({ systemOnDevice: false, whisperReady: true })).toBe("whisper");
   });
-  it("pro falls back to whisper, or asks to install it", () => {
-    expect(chooseDictation({ tier: "pro", ...base, systemOnDevice: false, whisperReady: true })).toEqual({ engine: "whisper" });
-    expect(chooseDictation({ tier: "pro", ...base, systemOnDevice: false })).toEqual({ engine: null, reason: "whisper-not-installed" });
-    expect(chooseDictation({ tier: "pro", ...base, systemAvailable: false, systemOnDevice: false, whisperReady: true })).toEqual({ engine: "whisper" });
-  });
-  it("pro can prefer whisper over a working system engine (unsupported language)", () => {
-    expect(chooseDictation({ tier: "pro", ...base, whisperReady: true, preferWhisper: true })).toEqual({ engine: "whisper" });
-    expect(chooseDictation({ tier: "pro", ...base, whisperReady: false, preferWhisper: true })).toEqual({ engine: "system" });
+  it("offers nothing where neither can run (a browser)", () => {
+    expect(chooseDictation({ systemOnDevice: false, whisperReady: false })).toBeNull();
   });
 });
 
@@ -70,18 +60,6 @@ describe("speechChunks", () => {
   });
   it("drops empties", () => {
     expect(speechChunks("  \n\n ")).toEqual([]);
-  });
-});
-
-describe("images through the licence limits and the prompt builder", () => {
-  it("free gets one photo per message, pro unlimited", () => {
-    expect(limits("free").imagesPerMessage).toBe(1);
-    expect(limits("pro").imagesPerMessage).toBe(Infinity);
-  });
-  it("buildPrompt keeps the images of a kept message and never invents the field", () => {
-    const b = buildPrompt({ system: "s", nCtx: 4096, messages: [{ id: "1", role: "user", content: "look", images: ["file:///a.jpg"] }, { id: "2", role: "assistant", content: "ok" }] });
-    expect(b.messages[1]).toEqual({ role: "user", content: "look", images: ["file:///a.jpg"] });
-    expect(b.messages[2]).toEqual({ role: "assistant", content: "ok" });
   });
 });
 

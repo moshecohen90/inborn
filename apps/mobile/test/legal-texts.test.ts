@@ -101,9 +101,10 @@ describe("F92 · no placeholder reaches a screen or a page", () => {
   it("the values Moshe had to supply are in the texts, not only in the README", () => {
     const privacy = read("docs/legal/privacy-policy.md");
     const terms = read("docs/legal/terms.md");
-    for (const value of ["Cohen Apps", "support@inbornapp.com", "+1-440-847-8502", "22 September 2026"]) {
+    for (const value of ["Cohen Apps", "support@inbornapp.com", "+1-440-847-8502"]) {
       expect(privacy, value).toContain(value);
     }
+    expect(privacy).toMatch(/^Effective date: \d{1,2} [A-Z][a-z]+ 20\d\d$/m);
     expect(terms).toContain("governed by Israeli law, and the competent court in Israel has exclusive jurisdiction");
     expect(terms).toContain("https://inbornapp.com/privacy");
     expect(terms).toContain("+1-440-847-8502");
@@ -123,7 +124,7 @@ describe("F93/F96 · every shipped text says source-available, the way docs/lega
      the licence is source-available, never "open source". `about.openSource` (the third-party licence screen)
      and this file's own quotations are the only places the words may appear. */
   const FORBIDDEN = /open[- ]source (?:core|client)|published (?:open[- ]source|core)|our open[- ]source|verify the claims in (?:this|the) (?:policy|source)|reproducible build|read in code rather than believed/i;
-  const WATCHED = [...LEGAL_MD.filter((f) => !f.endsWith("verification.md")), ...SITE_PAGES, "packages/core/src/work/statement.ts", "apps/site/build.mjs"];
+  const WATCHED = [...LEGAL_MD.filter((f) => !f.endsWith("verification.md")), ...SITE_PAGES, "apps/site/build.mjs"];
 
   it.each(WATCHED)("%s claims no source the reader cannot open", (file) => {
     const hit = FORBIDDEN.exec(read(file));
@@ -172,20 +173,6 @@ describe("F94 · the policy describes the key store the code actually asks for",
     const privacy = read("docs/legal/privacy-policy.md");
     expect(privacy).toMatch(/iOS Keychain, with the `WhenUnlockedThisDeviceOnly` attribute/);
     expect(privacy).toMatch(/Android Keystore/);
-  });
-});
-
-describe("F95 · the policy's incognito sentence matches what the code does with an attached file", () => {
-  it("it no longer says a file is never written to disk", () => {
-    const line = read("docs/legal/privacy-policy.md").split("\n").find((l) => l.includes("**Incognito chats**"))!;
-    expect(line).not.toMatch(/never written to disk/);
-    expect(line).toMatch(/held in a temporary location for the length of the session/);
-    expect(line).toMatch(/deleted when the session ends/);
-  });
-
-  it("and the code it describes exists: a cache directory, and a sweep on the next launch", () => {
-    expect(read("apps/mobile/src/documents/files.native.ts")).toMatch(/new Directory\(Paths\.cache, "incognito"\)/);
-    expect(read("apps/mobile/src/documents/library.ts")).toContain("sweepIncognitoFiles()");
   });
 });
 
@@ -305,7 +292,7 @@ describe("F155 · every legal document in the app has a live page to open", () =
     const en = JSON.parse(read("packages/i18n/locales/en.json")) as Record<string, string>;
     expect(en["legal.offlineCopy"]).toMatch(/\{date\}/);
     expect(en["legal.offlineCopy"]!.toLowerCase()).toContain("offline copy");
-    expect(en["legal.readCurrent"]).toMatch(/\{url\}/);
+    expect(read("apps/mobile/src/components/LegalSource.tsx")).toContain("{legalHost(doc)}");
     expect(read("apps/mobile/src/screens/Legal/Legal.tsx")).toContain("legal.offlineCopy");
   });
 
@@ -392,7 +379,7 @@ describe("F157 · the accessibility statement matches the code it describes", ()
     expect(policy).toContain("5758-1998");
     expect(policy).toContain("support@inbornapp.com");
     expect(policy).toContain("+1-440-847-8502");
-    expect(policy).toContain("Effective date: 23 September 2026");
+    expect(policy).toMatch(/^Effective date: \d{1,2} [A-Z][a-z]+ 20\d\d$/m);
   });
 
   /* Claims the review of 23.9 struck out must not creep back: each one was false against the code. */

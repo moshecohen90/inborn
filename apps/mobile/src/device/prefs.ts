@@ -1,7 +1,7 @@
-import type { UserOverride } from "@inborn/core";
-
-/** S52 › Performance choices and the "explained once" flag; on the web they live in localStorage, phones use prefs.native.ts. */
-export type DevicePrefs = Partial<UserOverride> & { explained?: boolean };
+/** The "explained once" flag; on the web it lives in localStorage, phones use prefs.native.ts. */
+export interface DevicePrefs {
+  explained?: boolean;
+}
 
 const KEY = "inborn.device.prefs";
 
@@ -18,7 +18,7 @@ export function savePrefs(prefs: DevicePrefs): void {
   try {
     globalThis.localStorage?.setItem(KEY, JSON.stringify(prefs));
   } catch {
-    /* private mode or no storage: the choice lasts for this run only */
+    /* private mode or no storage: the flag lasts for this run only */
   }
 }
 

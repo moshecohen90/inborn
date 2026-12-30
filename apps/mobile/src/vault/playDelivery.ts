@@ -41,7 +41,6 @@ export class PlayDelivery implements ModelDelivery {
   }
 
   private owned(model: CatalogModel): string | null {
-    if (!packsOf(model).length) return null;
     return modelParts(model).every((p) => modelFile(p.file).exists) ? modelFile(model.file).uri : null;
   }
 
@@ -49,7 +48,7 @@ export class PlayDelivery implements ModelDelivery {
    * Hard-links (else copies) the delivered pack files into the vault directory, so the model no longer needs Play's
    * pack and release() can take it out of Play: an installed on-demand pack is re-downloaded by Play on every app update.
    */
-  adopt(model: CatalogModel): string | null {
+  async adopt(model: CatalogModel): Promise<string | null> {
     const files: Record<string, string> = {};
     for (const part of modelParts(model)) {
       const pack = packsOf(model).find((p) => p.file === part.file) ?? packsOf(model)[0];
@@ -57,7 +56,7 @@ export class PlayDelivery implements ModelDelivery {
       if (!dir || !new File(`file://${dir}`, part.file).exists) return null;
       files[part.file] = `${dir}/${part.file}`;
     }
-    return adoptInto(vaultDir().uri.replace(/^file:\/\//, "").replace(/\/$/, ""), files) ? this.owned(model) : null;
+    return (await adoptInto(vaultDir().uri.replace(/^file:\/\//, "").replace(/\/$/, ""), files)) ? this.owned(model) : null;
   }
 
   /** After the vault verified its own copy: Play forgets the packs, so no update re-delivers them. Never fails the install. */
@@ -114,6 +113,16 @@ export class PlayDelivery implements ModelDelivery {
     return true;
   }
 
+  held(model: CatalogModel): number {
+    if (this.owned(model)) return model.bytes;
+    const here = modelParts(model).filter((part) => {
+      const pack = packsOf(model).find((p) => p.file === part.file);
+      const dir = pack ? getPackPath(pack.pack) : null;
+      return dir && new File(`file://${dir}`, part.file).exists;
+    });
+    return here.reduce((sum, part) => sum + part.bytes, 0);
+  }
+
   async deliver(model: CatalogModel, emit: (e: InstallEvent) => void, opts: DeliverOptions = {}): Promise<string> {
     try {
       return await this.deliverPacks(model, emit, opts.silent === true);
@@ -128,7 +137,7 @@ export class PlayDelivery implements ModelDelivery {
   private async deliverPacks(model: CatalogModel, emit: (e: InstallEvent) => void, silent: boolean): Promise<string> {
     const packs = packsOf(model);
     if (!packs.length) throw new Error(`${model.id} has no Play pack`);
-    const located = this.owned(model) ?? this.adoptAndRelease(model) ?? this.inPlay(model);
+    const located = this.owned(model) ?? (await this.adoptAndRelease(model)) ?? this.inPlay(model);
     if (located) return located;
     if (this.inApk(model)) return this.unpackApk(model, emit);
     /* Packs arrive one after another; progress is cumulative so the card shows one bar for the whole model. */
@@ -144,7 +153,7 @@ export class PlayDelivery implements ModelDelivery {
       await this.fetchOne(pack, bytes, (b) => emit({ type: "progress", bytes: done + b, total: model.bytes }), emit, silent);
       done += bytes;
     }
-    const path = this.adoptAndRelease(model) ?? this.inPlay(model);
+    const path = (await this.adoptAndRelease(model)) ?? this.inPlay(model);
     if (!path) throw new Error(`packs for ${model.id} completed but a shard is missing`);
     return path;
   }
@@ -173,8 +182,8 @@ export class PlayDelivery implements ModelDelivery {
   }
 
   /* Release follows the hard link, not the minutes-long hash after it: an app backgrounded or updated in between must not leave an installed pack behind (6T 32→33, 11.10). */
-  private adoptAndRelease(model: CatalogModel): string | null {
-    const path = this.adopt(model);
+  private async adoptAndRelease(model: CatalogModel): Promise<string | null> {
+    const path = await this.adopt(model);
     if (path) void this.release(model, path);
     return path;
   }

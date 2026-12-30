@@ -5,7 +5,6 @@ import {
   DeliveryLanes,
   ENGINE_VERSION,
   NOT_INSTALLED,
-  assessGguf,
   isInstalled,
   loadManifest,
   modelParts,
@@ -16,11 +15,9 @@ import {
   isNoSpaceError,
   requiredFreeBytes,
   transition,
-  visionPackFor,
   type CatalogManifest,
   type CatalogModel,
   type DeliverySource,
-  type GgufError,
   type InstallEvent,
   type InstallState,
   type NetworkKind,
@@ -31,7 +28,7 @@ import type { DeliveryPlan, ModelDelivery } from "./delivery";
 import { DEV_MODELS_BASE_URL, devBuild } from "./devFlags";
 import { freeDiskBytes, readDevice, type DeviceInfo } from "./device";
 import { networkKind, onNetworkChange } from "./network";
-import { contentHead, contentSize, copyContent, fileGgufHeader, fileSha256, moveFile } from "./hash";
+import { fileSha256 } from "./hash";
 import { DEV_MODEL_HOSTS, HttpsDelivery, NoSpaceError, PausedError, WIFI_POLL_MS } from "./httpsDelivery";
 import { reportStorageFull } from "../services/storageFull";
 import { newestDelivery, type DeliveredInstall, type DeliveryCandidate } from "./lastDelivery";
@@ -39,16 +36,13 @@ import { pickModelLocation, type ModelLocation } from "./locate";
 import { bundledModelFile, devFallbackFile, fileSize, modelFile, safeDelete, vaultDir } from "./paths";
 import { PlayDelivery } from "./playDelivery";
 import { includedWithApp } from "./included";
+import { offeredHere } from "./offered";
+import { RETIRED_MODELS, RETIRED_PACKS } from "./retired";
 import { readRecord, writeRecord, type ImportedModel, type VaultRecord } from "./record";
 import { downloadAwake } from "./keepAwake";
 import { isUserTap, type UserTap } from "./intent";
 
-type ImportResult = { ok: true; model: CatalogModel } | { ok: false; reason: GgufError["reason"] | "copy-failed" | "no-space" };
-
-/** The four bytes every GGUF starts with ("GGUF"), as the provider head comes back. */
-const GGUF_MAGIC_BASE64 = "R0dVRg==";
-
-/** A .gguf in the vault folder that neither the catalog nor an import registered (copied by hand, a crash mid-import): shown, counted, removable, never loaded. */
+/** A .gguf in the vault folder that neither the catalog nor an earlier import registered: shown, counted, removable, never loaded. */
 export interface StrayFile {
   file: string;
   bytes: number;
@@ -56,8 +50,8 @@ export interface StrayFile {
 }
 export const STRAY_PREFIX = "stray:";
 
-/** `importOnly`: this platform's store never carries the file (sharp-phi has no Play pack), so the card offers import instead of a dead Install. */
-export type VaultEntry = { model: CatalogModel; state: InstallState; plan: DeliveryPlan | null; imported?: ImportedModel; stray?: StrayFile; importOnly?: boolean; hf?: boolean };
+/** `imported` and `hf` are files an earlier version brought in: still listed, usable and removable, never added any more. */
+export type VaultEntry = { model: CatalogModel; state: InstallState; plan: DeliveryPlan | null; imported?: ImportedModel; stray?: StrayFile; hf?: boolean };
 export type ManifestStatus = { ok: true } | { ok: false; problem: string };
 
 export type { DeliveredInstall } from "./lastDelivery";
@@ -103,7 +97,7 @@ export class VaultStore {
       },
     };
     /* Debug APKs cannot reach Play Core; pointing a dev bundle at scripts/serve-models.mjs gives Android the same HTTPS path the other platforms use. */
-    this.delivery = Platform.OS === "android" && !(devBuild() && DEV_MODELS_BASE_URL) ? new PlayDelivery(playPackNames(this.manifest)) : new HttpsDelivery(ctx);
+    this.delivery = Platform.OS === "android" && !(devBuild() && DEV_MODELS_BASE_URL) ? new PlayDelivery([...playPackNames(this.manifest), ...RETIRED_MODELS.flatMap((m) => m.packs), ...RETIRED_PACKS]) : new HttpsDelivery(ctx);
     for (const m of this.deliverable()) this.states.set(m.id, NOT_INSTALLED);
   }
 
@@ -156,6 +150,7 @@ export class VaultStore {
 
   private async scan(): Promise<void> {
     if (Platform.OS === "web") return;
+    this.dropRetired();
     await this.dropUnrequestedPacks();
     for (const model of this.deliverable()) {
       const bundled = bundledModelFile(model.id) ?? devBundledStandIn(model.id);
@@ -167,13 +162,15 @@ export class VaultStore {
       let located = this.delivery.locate(model);
       /* A verified install that still lives in Play's pack (made before adopt()) moves into the vault and leaves Play. */
       if (rec?.via === "play" && located && !rec.loading && !rec.quarantined) {
-        const own = this.delivery.adopt?.(model);
+        const own = await this.delivery.adopt?.(model);
         if (own && onDiskBytes(model, own) === rec.bytes) {
           void this.delivery.release?.(model, own);
           located = own;
         }
       }
       if (rec && located && onDiskBytes(model, located) === rec.bytes) {
+        /* A model the install used to bring and no longer does is the user's own file now: counted in storage, removable. */
+        if (rec.via === "bundled" && this.delivery.plan(model)?.via !== "bundled") rec.via = Platform.OS === "android" ? "play" : "https";
         const via = rec.via;
         this.states.set(model.id, rec.loading || rec.quarantined ? { kind: "quarantined", path: located, bytes: rec.bytes, sha256: rec.sha256, via } : { kind: "ready", path: located, bytes: rec.bytes, sha256: rec.sha256, via });
         if (rec.loading) rec.quarantined = true;
@@ -190,7 +187,7 @@ export class VaultStore {
         continue;
       }
       if (this.record.downloads[model.id]) {
-        this.states.set(model.id, { kind: "delivering", via: this.record.hf[model.id] ? "hf" : "https", bytes: fileSize(modelFile(`${model.file}.part`)), total: model.bytes, paused: true, waitingForWifi: false, needsConfirmation: false });
+        this.states.set(model.id, { kind: "delivering", via: this.record.hf[model.id] ? "hf" : "https", bytes: fileSize(modelFile(`${model.file}.part`)) || (this.record.downloads[model.id]?.bytes ?? 0), total: model.bytes, paused: true, waitingForWifi: false, needsConfirmation: false });
         continue;
       }
       /* Play unbinds every on-demand pack from the app on a version update while the bytes stay on the phone;
@@ -286,8 +283,20 @@ export class VaultStore {
       const plan = this.manifestStatus.ok ? this.delivery.plan(model) : null;
       /* A model the install itself brought (Android install-time pack) is unpacked without a tap: no byte crosses the network. */
       const shipped = plan?.via === "bundled";
-      if (!shipped && (this.record.installs[model.id]?.via !== "play" || plan?.via !== "play")) continue;
-      if (await this.delivery.heldOnDevice?.(model).catch(() => false)) void this.deliverModel(model.id, { withPhotos: false, silent: true });
+      const wanted = this.record.installs[model.id]?.via === "play" || this.record.asked?.[model.id];
+      if (!shipped && (!wanted || plan?.via !== "play")) continue;
+      if (await this.delivery.heldOnDevice?.(model).catch(() => false)) void this.deliverModel(model.id, true);
+    }
+  }
+
+  /** A model that left the catalog has no card to remove it from, so its bytes go on the first start of the version that dropped it. */
+  private dropRetired(): void {
+    for (const { id, files } of RETIRED_MODELS) {
+      if (this.model(id)) continue;
+      for (const file of files.flatMap((f) => [modelFile(f), modelFile(`${f}.part`)])) if (file.exists) safeDelete(file);
+      delete this.record.installs[id];
+      delete this.record.downloads[id];
+      if (this.record.defaultModelId === id) delete this.record.defaultModelId;
     }
   }
 
@@ -296,26 +305,12 @@ export class VaultStore {
     if (!this.delivery.dropUnrequested) return;
     const requested = new Set<string>();
     for (const model of this.manifest.models) {
-      if (!this.record.installs[model.id] && !this.record.downloads[model.id]) continue;
+      if (!this.record.installs[model.id] && !this.record.downloads[model.id] && !this.record.asked?.[model.id]) continue;
       for (const d of model.delivery) if (d.kind === "play-asset-pack") requested.add(d.pack);
     }
     const dropped = await this.delivery.dropUnrequested(requested, this.record.swept !== PLAY_SWEEP).catch(() => [] as string[]);
     if (dropped.length) console.warn(`[vault] dropped Play packs no tap asked for: ${dropped.join(", ")}`);
     this.record.swept = PLAY_SWEEP;
-  }
-
-  /**
-   * The photo pack that comes with a chat model as one choice: Instant's projector on Android, where both are Play
-   * packs. Null when the pack comes by its own download (HTTPS, the photo hold card).
-   */
-  photoPackOf(id: string): CatalogModel | null {
-    const model = this.model(id);
-    if (model?.role !== "chat" || !model.vision) return null;
-    const pack = visionPackFor(id);
-    const packModel = pack ? this.model(pack.id) : undefined;
-    /* Only the projector that ships with the app on iOS rides along; Fast's comes through its own photo card. */
-    if (!packModel?.delivery.some((d) => d.kind === "bundled") || !this.manifestStatus.ok || this.delivery.plan(packModel)?.via !== "play") return null;
-    return packModel;
   }
 
   /** The copy the store signed is ready at once; it is hashed once, in the background, and the verdict is kept so no launch re-reads 500 MB (§5.4). */
@@ -378,7 +373,11 @@ export class VaultStore {
         total += fileSize(file);
       }
       this.record.installs[model.id] = { file: model.file, bytes: total, sha256: model.sha256, via, installedAt: Date.now() };
+      delete this.record.asked?.[model.id];
       if (this.missing === model.id) this.missing = null;
+      /* A default left by an earlier version steps back once a model this version offers has arrived. */
+      const current = this.record.defaultModelId ? this.manifest.models.find((m) => m.id === this.record.defaultModelId) : undefined;
+      if (model.role === "chat" && offeredHere(model) && current && !offeredHere(current)) this.record.defaultModelId = model.id;
       this.persist();
       const done = commit({ kind: "ready", path, bytes: total, sha256: model.sha256, via });
       if (via === "play") void this.delivery.release?.(model, path);
@@ -404,12 +403,13 @@ export class VaultStore {
     ]);
   }
 
+  /** The catalog models to put in front of the user here: what this surface offers, and whatever is already on the disk. */
+  offered(): CatalogModel[] {
+    return this.manifest.models.filter((m) => offeredHere(m) || this.state(m.id).kind !== "not-installed");
+  }
+
   entries(): VaultEntry[] {
-    const catalog = this.manifest.models.map((model) => {
-      const plan = this.manifestStatus.ok ? this.delivery.plan(model) : null;
-      const importOnly = !plan && Platform.OS === "android" && !model.delivery.some((d) => d.kind === "play-asset-pack");
-      return { model, state: this.states.get(model.id) ?? NOT_INSTALLED, plan, importOnly };
-    });
+    const catalog = this.offered().map((model) => ({ model, state: this.state(model.id), plan: this.manifestStatus.ok ? this.delivery.plan(model) : null }));
     const hf = Object.values(this.record.hf).map((model) => ({ model, state: this.states.get(model.id) ?? NOT_INSTALLED, plan: this.manifestStatus.ok ? this.delivery.plan(model) : null, hf: true }));
     const imports = Object.values(this.record.imports).map((imp) => ({ model: importedAsModel(imp), state: this.states.get(imp.id) ?? NOT_INSTALLED, plan: null, imported: imp }));
     const strays = this.strays.map((s) => ({ model: strayAsModel(s), state: { kind: "ready", path: s.path, bytes: s.bytes, sha256: "", via: "import" } as InstallState, plan: null, stray: s }));
@@ -449,18 +449,6 @@ export class VaultStore {
     return this.delivery.reachable?.() ?? true;
   }
 
-  /** A file picked in the Hugging Face search joins the vault as a not-installed model; Install then runs the usual HTTPS + hash path. */
-  addHfModel(model: CatalogModel): VaultEntry {
-    if (!this.record.hf[model.id]) {
-      this.record.hf[model.id] = model;
-      this.states.set(model.id, NOT_INSTALLED);
-      this.persist();
-      this.notify();
-    }
-    const stored = this.record.hf[model.id]!;
-    return { model: stored, state: this.state(model.id), plan: this.manifestStatus.ok ? this.delivery.plan(stored) : null, hf: true };
-  }
-
   /** Bytes the vault holds (catalog files + imports), for the header counter (S30). */
   storageUsedBytes(): number {
     let sum = 0;
@@ -479,19 +467,23 @@ export class VaultStore {
     return { freeBytes: freeDiskBytes(), onDisk };
   }
 
+  private recommended(room: StorageRoom | null): CatalogModel | undefined {
+    return pickDefault(this.manifest.models.filter(offeredHere), this.device, room) ?? pickDefault(this.offered(), this.device, room);
+  }
+
   recommendedId(): string | undefined {
-    return pickDefault(this.manifest.models, this.device, this.room())?.id;
+    return this.recommended(this.room())?.id;
   }
 
   recommendedRoomNote(): RoomNote | null {
-    return roomNote(this.room(), (room) => pickDefault(this.manifest.models, this.device, room));
+    return roomNote(this.room(), (room) => this.recommended(room));
   }
 
   wifiOnly(): boolean {
     return this.wifiOnlyPref;
   }
 
-  /** Mirrors S52 › Downloads › "Wi-Fi only" (AppServices pushes it): the setting is stored once, in the app prefs. */
+  /** The choice on the download's confirmation, for this run of the app. */
   setWifiOnly(v: boolean): void {
     if (this.wifiOnlyPref === v) return;
     this.wifiOnlyPref = v;
@@ -549,20 +541,33 @@ export class VaultStore {
   // ---- commands ---------------------------------------------------------------
 
   /** `tap`: the user's tap on a button that named the size; a fetch whose pack content changed is a real download (S02). */
-  async install(id: string, tap: UserTap, { withPhotos = true }: { withPhotos?: boolean } = {}): Promise<InstallState> {
+  async install(id: string, tap: UserTap): Promise<InstallState> {
     if (!isUserTap(tap)) throw new Error(`install ${id} without a user tap`);
-    return this.deliverModel(id, { withPhotos, silent: false });
+    if (this.model(id)) {
+      this.record.asked = { ...this.record.asked, [id]: true };
+      this.persist();
+    }
+    return this.deliverModel(id, false);
   }
 
-  private async deliverModel(id: string, { withPhotos, silent }: { withPhotos: boolean; silent: boolean }): Promise<InstallState> {
+  private forgetAsked(id: string): void {
+    if (!this.record.asked?.[id]) return;
+    delete this.record.asked[id];
+    this.persist();
+  }
+
+  private neededBytes(model: CatalogModel): number {
+    const missing = model.bytes - (this.delivery.held?.(model) ?? 0);
+    return missing > 0 ? requiredFreeBytes(missing) : 0;
+  }
+
+  private async deliverModel(id: string, silent: boolean): Promise<InstallState> {
     const model = this.model(id);
     if (!model) throw new Error(`unknown model ${id}`);
     const plan = this.manifestStatus.ok ? this.delivery.plan(model) : null;
     if (!plan) return this.set2(id, { kind: "failed", via: "https", error: "no-delivery", retryable: false });
-    const photos = withPhotos ? this.photoPackOf(id) : null;
-    const state = this.dispatch(id, { type: "request", via: plan.via, requiredBytes: requiredFreeBytes(model.bytes + (photos?.bytes ?? 0)), freeBytes: freeDiskBytes() });
+    const state = this.dispatch(id, { type: "request", via: plan.via, requiredBytes: this.neededBytes(model), freeBytes: freeDiskBytes() });
     if (state.kind !== "delivering") return state;
-    if (photos && this.state(photos.id).kind === "not-installed") void this.deliverModel(photos.id, { withPhotos: false, silent });
     await this.lanes.acquire(id, model.bytes);
     if (this.state(id).kind !== "delivering") return this.state(id);
     try {
@@ -587,11 +592,14 @@ export class VaultStore {
       if (e instanceof PausedError) return this.dispatch(id, { type: "pause" });
       if (e instanceof NoSpaceError || isNoSpaceError(e)) {
         reportStorageFull();
-        return this.dispatch(id, { type: "no-space", requiredBytes: requiredFreeBytes(model.bytes), freeBytes: freeDiskBytes() });
+        return this.dispatch(id, { type: "no-space", requiredBytes: this.neededBytes(model), freeBytes: freeDiskBytes() });
       }
       const msg = errorText(e);
-      if (msg === "canceled") return this.dispatch(id, { type: "cancel" });
-      /* Play cannot serve this build at all (QA F26): the vault says so in its own words and offers import, instead of a raw Play message behind a Try again that can never work. */
+      if (msg === "canceled") {
+        if (!silent) this.forgetAsked(id);
+        return this.dispatch(id, { type: "cancel" });
+      }
+      /* Play cannot serve this build at all (QA F26): the row says so in its own words, instead of a raw Play message behind a Try again that can never work. */
       if (msg === "play-unavailable") return this.dispatch(id, { type: "error", error: "no-delivery", retryable: false });
       return this.dispatch(id, { type: "error", error: msg, retryable: true });
     }
@@ -660,13 +668,11 @@ export class VaultStore {
 
   async cancel(id: string): Promise<void> {
     const m = this.model(id);
+    this.forgetAsked(id);
     if (m) await this.delivery.cancel(m);
     this.dispatch(id, { type: "cancel" });
     this.lanes.release(id);
     downloadAwake.release(id);
-    /* One choice, one Cancel: the photo pack that started with this model stops with it. */
-    const photos = this.photoPackOf(id);
-    if (photos && this.state(photos.id).kind === "delivering") await this.cancel(photos.id);
   }
 
   async remove(id: string): Promise<void> {
@@ -687,128 +693,12 @@ export class VaultStore {
     } else {
       if (model) await this.delivery.remove(model);
       delete this.record.installs[id];
+      delete this.record.asked?.[id];
       delete this.record.hf[id];
     }
     if (this.record.defaultModelId === id) delete this.record.defaultModelId;
     this.persist();
     this.dispatch(id, { type: "removed" });
-  }
-
-  /** Import any GGUF the user picked or opened (spec §7.2): header check, copy into the vault, hash, register. */
-  async importFile(sourceUri: string, displayName?: string): Promise<ImportResult> {
-    /* The same file offered twice while it copies (opened again, the picker mid-import) joins the import in flight. */
-    const inFlight = this.importing.get(sourceUri);
-    if (inFlight) return inFlight;
-    const run = this.importOnce(sourceUri, displayName).finally(() => this.importing.delete(sourceUri));
-    this.importing.set(sourceUri, run);
-    return run;
-  }
-
-  private readonly importing = new Map<string, Promise<ImportResult>>();
-
-  private async importOnce(sourceUri: string, displayName?: string): Promise<ImportResult> {
-    /* A provider's content:// item (Android: the picker, a browser download opened with Inborn) is readable only through
-       the resolver, so it is copied in natively first and checked from the copy; a file:// is checked before it is copied. */
-    const fromProvider = sourceUri.startsWith("content:");
-    const source = new File(sourceUri);
-    const name = displayName ?? (fromProvider ? undefined : source.name) ?? "model.gguf";
-    const id = `import:${name.replace(/[^a-zA-Z0-9._-]+/g, "_")}`;
-    const fileName = `${id.slice("import:".length)}`.replace(/\.gguf$/i, "") + ".gguf";
-    const dest = modelFile(fileName);
-    let header;
-    let bytes;
-    if (fromProvider) {
-      let head;
-      let announced;
-      try {
-        head = await contentHead(sourceUri, 4);
-        announced = (await contentSize(sourceUri)) ?? 0;
-      } catch (e: unknown) {
-        /* The grant is gone (the provider's item moved, the app restarted): a read error, not a bad file. */
-        console.warn("[vault] provider read failed", e);
-        return { ok: false, reason: "copy-failed" };
-      }
-      if (head !== GGUF_MAGIC_BASE64) return { ok: false, reason: "not-gguf" };
-      /* The same file again (the download opened twice): the verified copy stays, nothing is copied. */
-      const known = this.record.imports[id];
-      if (known && announced > 0 && known.bytes === announced && dest.exists && fileSize(dest) === announced) {
-        this.set(id, { kind: "ready", path: dest.uri, bytes: announced, sha256: known.sha256, via: "import" });
-        return { ok: true, model: importedAsModel(known) };
-      }
-      if (freeDiskBytes() < requiredFreeBytes(announced)) return { ok: false, reason: "no-space" };
-      /* Into a .part first: the model's own file changes only once the copy is whole and its header verified. */
-      const part = modelFile(`${fileName}.part`);
-      const before = this.states.get(id) ?? NOT_INSTALLED;
-      const giveUp = (reason: "copy-failed" | "no-space" | "truncated" | GgufError["reason"]) => {
-        safeDelete(part);
-        this.set(id, before);
-        return { ok: false as const, reason };
-      };
-      this.set(id, { kind: "verifying", via: "import", bytes: announced });
-      try {
-        safeDelete(part);
-        bytes = await copyContent(sourceUri, part.uri);
-      } catch (e: unknown) {
-        console.warn("[vault] import copy failed", e);
-        if (isNoSpaceError(e)) reportStorageFull();
-        return giveUp(isNoSpaceError(e) ? "no-space" : "copy-failed");
-      }
-      if (bytes <= 0 || (announced > 0 && bytes !== announced)) return giveUp("truncated");
-      try {
-        header = await fileGgufHeader(part);
-      } catch (e: unknown) {
-        return giveUp((e as Partial<GgufError>).reason ?? "not-gguf");
-      }
-      const verdict = assessGguf(header);
-      if (!verdict.ok) return giveUp(verdict.reason);
-      try {
-        moveFile(part.uri, dest.uri);
-      } catch (e: unknown) {
-        console.warn("[vault] import move failed", e);
-        return giveUp("copy-failed");
-      }
-    } else {
-      try {
-        header = await fileGgufHeader(source);
-      } catch (e: unknown) {
-        const reason = (e as Partial<GgufError>).reason ?? "not-gguf";
-        return { ok: false, reason };
-      }
-      const verdict = assessGguf(header);
-      if (!verdict.ok) return { ok: false, reason: verdict.reason };
-      bytes = fileSize(source);
-      if (bytes <= 0) return { ok: false, reason: "truncated" };
-      /* The same file again (the dev auto-import on every vault mount, a second tap): keep the verified copy, which may be the one the engine has mapped. */
-      const known = this.record.imports[id];
-      if (known && known.bytes === bytes && dest.exists && fileSize(dest) === bytes) {
-        this.set(id, { kind: "ready", path: dest.uri, bytes, sha256: known.sha256, via: "import" });
-        return { ok: true, model: importedAsModel(known) };
-      }
-      if (freeDiskBytes() < requiredFreeBytes(bytes)) return { ok: false, reason: "no-space" };
-      try {
-        safeDelete(dest);
-        await source.copy(dest);
-      } catch (e: unknown) {
-        console.warn("[vault] import copy failed", e);
-        return { ok: false, reason: "copy-failed" };
-      }
-    }
-    this.set(id, { kind: "verifying", via: "import", bytes });
-    /* File.copy() returns while Android is still writing (a 508 MB import hashed at 342 MB); hash only once the copy has all the bytes. */
-    for (let i = 0; fileSize(dest) < bytes && i < 600; i++) await new Promise((r) => setTimeout(r, 200));
-    if (fileSize(dest) !== bytes) {
-      safeDelete(dest);
-      delete this.record.imports[id];
-      this.persist();
-      this.set(id, NOT_INSTALLED);
-      return { ok: false, reason: "copy-failed" };
-    }
-    const sha256 = await fileSha256(dest);
-    const imp: ImportedModel = { id, name: header.name ?? name.replace(/\.gguf$/i, ""), file: fileName, bytes, sha256, arch: header.arch, sizeLabel: header.sizeLabel, quant: header.quant, contextLength: header.contextLength, importedAt: Date.now() };
-    this.record.imports[id] = imp;
-    this.persist();
-    this.set(id, { kind: "ready", path: dest.uri, bytes, sha256, via: "import" });
-    return { ok: true, model: importedAsModel(imp) };
   }
 
   vaultPath(): string {
@@ -829,7 +719,7 @@ function withDevBaseUrl(manifest: CatalogManifest): CatalogManifest {
 
 const playPackNames = (manifest: CatalogManifest): string[] => manifest.models.flatMap((m) => m.delivery.flatMap((d) => (d.kind === "play-asset-pack" ? [d.pack] : [])));
 /* Bump to sweep Play's record again on every installed phone. */
-const PLAY_SWEEP = 1;
+const PLAY_SWEEP = 3;
 
 /* A sharded model records the sum of its parts, so the scan must measure every shard next to the first one. */
 function onDiskBytes(model: CatalogModel, firstPart: string): number {

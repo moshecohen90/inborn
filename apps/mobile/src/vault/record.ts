@@ -40,9 +40,11 @@ export interface VaultRecord {
   /** Files picked in the Hugging Face search (§7.2), kept in catalog shape so install/verify/list treat them as catalog models. */
   hf: Record<string, CatalogModel>;
   /** Paused HTTPS downloads that survive a restart (expo-file-system savable state). */
-  downloads: Record<string, DownloadPauseState & { etag?: string }>;
+  downloads: Record<string, DownloadPauseState & { etag?: string; bytes?: number }>;
   /** The Play-record sweep this install already ran (store.PLAY_SWEEP). */
   swept?: number;
+  /** Models the user tapped for that are not here yet: Play may finish them after the app was closed. */
+  asked?: Record<string, true>;
 }
 
 /* Fresh maps on every call: a shared empty record would bring back whatever was recorded into it before a wipe. */

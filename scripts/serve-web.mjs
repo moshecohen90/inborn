@@ -6,17 +6,12 @@
  *   MODELS_DIR=/path/to/ggufs PORT=8787 node scripts/serve-web.mjs
  *
  * /models/<id>.gguf resolves to $MODELS_DIR/<id>.gguf, else to the dev alias ($INSTANT_GGUF, $FAST_GGUF).
- * Every extension of the registry (the document index model, the photo projector) is listed under `companions` when its file is in $MODELS_DIR.
  * /models/manifest.json describes the served models the way the catalog will (id, bytes, sha256, delivery url);
  * MODELS_ORIGIN points those urls at the real catalog host instead of this server, which is how the browser tier
  * is proven against models.inbornapp.com (the same variable already opens connect-src for it).
  * the sha256 is computed once per file and kept in a `<file>.sha256` sidecar next to it.
  * DIST=/path serves another export (default apps/mobile/dist; apps/web/dist is the deployable build with the service worker).
  * ISOLATION=off drops COOP/COEP to exercise the single-thread fallback.
- * INDEX_ORIGIN lists every extension at <origin>/v1/<file> with the registry's bytes and sha256, without a local copy:
- *   INDEX_ORIGIN=https://models.inbornapp.com node scripts/serve-web.mjs   (extensions from the CDN, the chat model from here)
- * DEPLOYED_LIKE=1 answers every path it has no file for with the SPA shell (200 text/html), /models/ included except
- * the chat aliases: what app.inbornapp.com does, and what made a HEAD probe take the shell for the index model (F1).
  */
 import { createServer } from "node:http";
 import { Buffer } from "node:buffer";
@@ -25,7 +20,7 @@ import { closeSync, createReadStream, existsSync, openSync, readFileSync, readSy
 import path from "node:path";
 import { URL, fileURLToPath } from "node:url";
 import { isolationHeaders, securityHeaders } from "../apps/web/headers.mjs";
-import { MANIFEST_REL, readCatalog, readExtensions, webCompanion, webCompanions, webEligible, webModel } from "./web-manifest.mjs";
+import { MANIFEST_REL, readCatalog, webEligible, webModel } from "./web-manifest.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const webDist = path.join(repoRoot, "apps/web/dist");
@@ -34,8 +29,6 @@ export const defaults = {
   /* The deployable build (with sw.js) when it exists, else the raw export. */
   dist: process.env.DIST ?? (existsSync(path.join(webDist, "index.html")) ? webDist : path.join(repoRoot, "apps/mobile/dist")),
   modelsOrigin: process.env.MODELS_ORIGIN ?? "",
-  indexOrigin: process.env.INDEX_ORIGIN ?? "",
-  deployedLike: process.env.DEPLOYED_LIKE === "1",
   modelsDir: process.env.MODELS_DIR ?? path.join(repoRoot, ".models"),
   /* Every model the deployed catalog offers a browser, or the door's choice (F311) cannot be exercised locally;
      an alias whose file is absent is simply left out of the served catalog. */
@@ -85,7 +78,7 @@ export function modelSha256(file) {
  * another GGUF, and the manifest must describe what this server actually hands out.
  * With no model on this machine it answers with the built dist's manifest, so the deployed catalog can be read here.
  */
-export function modelsManifest({ dist, modelsDir, aliases, modelsOrigin = "", indexOrigin = "", registry = readExtensions() }) {
+export function modelsManifest({ dist, modelsDir, aliases, modelsOrigin = "" }) {
   const catalog = readCatalog();
   /* The same cut the deployed manifest makes (Pro, split and store-only models are not browser models); a dev alias
      for one of those would put a model on the door that the real origin never offers. */
@@ -100,35 +93,17 @@ export function modelsManifest({ dist, modelsDir, aliases, modelsOrigin = "", in
     const url = modelsOrigin ? `${modelsOrigin}/v1/${path.basename(file)}` : `/models/${name}`;
     models.push({ ...webModel(model, url), file: name, bytes: statSync(file).size, sha256: modelSha256(file) });
   }
-  /* Extensions are served from this machine like Instant, so an attached file or photo is testable without the CDN. */
-  const companions = [];
-  for (const e of webCompanions(catalog, registry)) {
-    if (indexOrigin) {
-      companions.push(webCompanion(e, `${indexOrigin}/v1/${e.path}`));
-      continue;
-    }
-    const file = resolveFile(`/models/${e.file}`, { dist: "", modelsDir, aliases: {} });
-    if (!file) continue;
-    const url = modelsOrigin ? `${modelsOrigin}/v1/${e.file}` : `/models/${e.file}`;
-    companions.push({ ...webCompanion(e, url), bytes: statSync(file).size, sha256: modelSha256(file) });
-  }
   const built = dist ? path.join(dist, MANIFEST_REL) : "";
-  if (models.length === 0 && companions.length === 0 && built && existsSync(built)) return JSON.parse(readFileSync(built, "utf8"));
-  return { version: catalog.version, publishedAt: new Date().toISOString(), models, companions, signature: "" };
+  if (models.length === 0 && built && existsSync(built)) return JSON.parse(readFileSync(built, "utf8"));
+  return { version: catalog.version, publishedAt: new Date().toISOString(), models, signature: "" };
 }
 
 const originOf = (url) => (url ? new URL(url).origin : "");
-const headersFor = (opts) => ({ ...securityHeaders([originOf(opts.modelsOrigin), originOf(opts.indexOrigin)].filter(Boolean).join(" ")), ...(opts.isolation ? isolationHeaders : {}), "Cache-Control": "no-cache" });
+const headersFor = (opts) => ({ ...securityHeaders(originOf(opts.modelsOrigin)), ...(opts.isolation ? isolationHeaders : {}), "Cache-Control": "no-cache" });
 
 /** Maps a request path to a file, or null. Models come from modelsDir, everything else from dist. */
-export function resolveFile(urlPath, { dist, modelsDir, aliases, deployedLike = false }) {
+export function resolveFile(urlPath, { dist, modelsDir, aliases }) {
   const clean = path.posix.normalize(decodeURIComponent(urlPath.split("?")[0]));
-  const shell = path.join(dist, "index.html");
-  if (deployedLike && dist) {
-    if (clean.startsWith("/models/") && !aliases[clean.slice("/models/".length)]) return shell;
-    const found = resolveFile(urlPath, { dist, modelsDir, aliases });
-    return found ?? shell;
-  }
   if (clean.startsWith("/models/")) {
     const name = clean.slice("/models/".length);
     if (name.includes("/") || !name.endsWith(".gguf")) return null;
@@ -209,9 +184,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const instant = resolveFile("/models/instant.gguf", defaults);
   console.log(`serving ${defaults.dist} at ${url}${defaults.isolation ? "" : " (ISOLATION=off: single-thread WASM)"}`);
   console.log(instant ? `/models/instant.gguf -> ${instant}` : `/models/instant.gguf not found under ${defaults.modelsDir} (NullLM fallback)`);
-  const served = modelsManifest(defaults).companions ?? [];
-  for (const c of served) console.log(`extension ${c.id} (${c.kind}) -> ${c.delivery[0].url} (${c.bytes} bytes)`);
-  const index = served.find((c) => c.kind === "index");
-  if (defaults.deployedLike) console.log("DEPLOYED_LIKE: paths with no file, /models/ included, answer the SPA shell");
-  console.log(index ? `document index model -> ${index.delivery[0].url} (${index.bytes} bytes)` : `document index model not found under ${defaults.modelsDir}: attached files are searched by their words only`);
 }

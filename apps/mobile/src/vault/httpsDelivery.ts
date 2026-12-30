@@ -1,23 +1,19 @@
 import { AppState, Platform } from "react-native";
 import { DownloadTask, File, type DownloadPauseState, type DownloadTaskOptions } from "expo-file-system";
-import { ALLOWED_MODEL_HOSTS, HF_HOST, httpsUrl, isNoSpaceError, modelParts, requestBytes, resumePlan, shouldWait, type CatalogModel, type InstallEvent, type ModelPart } from "@inborn/core";
+import { ALLOWED_MODEL_HOSTS, httpsUrl, isNoSpaceError, modelParts, requestBytes, resumePlan, shouldWait, type CatalogModel, type InstallEvent, type ModelPart } from "@inborn/core";
 import type { DeliveryContext, DeliveryPlan, ModelDelivery } from "./delivery";
 import { DEV_MODEL_HOST, devBuild } from "./devFlags";
-import { hfHeaders, hfSearchAvailable } from "./hf";
 import { recordTransfer } from "../proof/transfers";
 import { fileSize, modelFile, partialFile, safeDelete } from "./paths";
 import { CONNECTION_LOST, FETCH_FAILED, NOT_CONNECTED, dropOnSimulatedOffline, simulatedOffline } from "./devOffline";
 
 /* Dev bundles may also talk to the local stand-in (scripts/serve-models.mjs); store bundles never (spec §5.1). */
 export const DEV_MODEL_HOSTS: readonly string[] = devBuild() ? ["127.0.0.1", "localhost", "10.0.2.2", ...(DEV_MODEL_HOST ? [DEV_MODEL_HOST] : [])] : [];
-/* huggingface.co joins the list only where the in-app search exists (§7.2: iOS, desktop); Android stays store-only. */
-export const allowedHosts = (): readonly string[] => [...ALLOWED_MODEL_HOSTS, ...(hfSearchAvailable() ? [HF_HOST] : []), ...DEV_MODEL_HOSTS];
-
-const isHf = (model: CatalogModel): boolean => model.delivery.some((d) => d.kind === "hf");
+export const allowedHosts = (): readonly string[] => [...ALLOWED_MODEL_HOSTS, ...DEV_MODEL_HOSTS];
 
 const hostOf = (url: string): string => new URL(url).hostname;
 
-type SavedDownload = DownloadPauseState & { etag?: string };
+type SavedDownload = DownloadPauseState & { etag?: string; bytes?: number };
 
 export class NoSpaceError extends Error {
   constructor() {
@@ -65,12 +61,16 @@ export class HttpsDelivery implements ModelDelivery {
   plan(model: CatalogModel): DeliveryPlan | null {
     const url = this.url(model);
     if (!url || Platform.OS === "web") return null;
-    return { via: isHf(model) ? "hf" : "https", origin: hostOf(url), host: hostOf(url), bytes: model.bytes };
+    return { via: "https", origin: hostOf(url), host: hostOf(url), bytes: model.bytes };
   }
 
   locate(model: CatalogModel): string | null {
     const all = modelParts(model).every((p) => modelFile(p.file).exists);
     return all ? modelFile(model.file).uri : null;
+  }
+
+  held(model: CatalogModel): number {
+    return modelParts(model).reduce((sum, p) => sum + (fileSize(modelFile(p.file)) || fileSize(partialFile(p.file))), 0);
   }
 
   /** Shards download one after another; progress is cumulative so the card shows one bar for the whole model. */
@@ -91,7 +91,8 @@ export class HttpsDelivery implements ModelDelivery {
   private async deliverPart(model: CatalogModel, shard: ModelPart, emit: (e: InstallEvent) => void, progress: (bytes: number) => void): Promise<void> {
     const url = this.url(model, shard);
     if (!url) throw new Error(`no allowed https delivery for ${model.id}`);
-    await this.waitForPath(model, shard.bytes, emit);
+    /* The whole model decides, or its small part would go over the data plan. */
+    await this.waitForPath(model, model.bytes, emit);
     const part = partialFile(shard.file);
     /* Every byte already here (a verify that failed after the transfer, QA F20): rename, never fetch from 0 again. */
     if (fileSize(part) === shard.bytes) {
@@ -100,12 +101,9 @@ export class HttpsDelivery implements ModelDelivery {
       return;
     }
     const saved = this.ctx.savedDownload(model.id) as SavedDownload | undefined;
-    /* A gated repository needs the user's token; models.inbornapp.com gets no header at all. */
-    const headers = isHf(model) ? await hfHeaders() : undefined;
     let written = 0;
     const opts: DownloadTaskOptions = {
       sessionType: DOWNLOAD_SESSION,
-      ...(headers && Object.keys(headers).length ? { headers } : {}),
       onProgress: ({ bytesWritten }) => {
         written = bytesWritten;
         progress(bytesWritten);
@@ -130,11 +128,13 @@ export class HttpsDelivery implements ModelDelivery {
           drop.stop();
         }
         if (result) break;
-        const state: SavedDownload = { ...(this.ctx.savedDownload(model.id) as SavedDownload | undefined), ...task.savable() };
+        const last = this.ctx.savedDownload(model.id) as SavedDownload | undefined;
+        /* iOS keeps the bytes in its own file until the end, so the count is the only trace of them after a restart. */
+        const state: SavedDownload = { ...last, ...task.savable(), bytes: written || last?.bytes };
         this.ctx.saveDownload(model.id, state);
         const why = park.reason();
         if (!why) throw new PausedError();
-        if (why === "network") await this.waitForPath(model, shard.bytes, emit);
+        if (why === "network") await this.waitForPath(model, model.bytes, emit);
         else await this.untilOnScreen(model.id);
         task = DownloadTask.fromSavable({ ...state, fileUri: part.uri }, opts);
         this.tasks.set(model.id, task);
@@ -264,7 +264,7 @@ export class HttpsDelivery implements ModelDelivery {
   /** Real size from a HEAD before anything is written (spec S30 edge cases). */
   private async head(url: string): Promise<{ total: number; etag?: string; acceptRanges: boolean }> {
     if (simulatedOffline()) throw new TypeError(FETCH_FAILED);
-    const r = await fetch(url, { method: "HEAD", headers: hostOf(url) === HF_HOST ? await hfHeaders() : undefined });
+    const r = await fetch(url, { method: "HEAD" });
     recordTransfer({ host: hostOf(url), bytesOut: requestBytes(url, "HEAD"), bytesIn: 0, purpose: "model" });
     if (!r.ok) throw new Error(`HEAD ${r.status} from ${hostOf(url)}`);
     return { total: Number(r.headers.get("content-length") ?? 0), etag: r.headers.get("etag") ?? undefined, acceptRanges: r.headers.get("accept-ranges") === "bytes" };
@@ -298,7 +298,12 @@ export class HttpsDelivery implements ModelDelivery {
       t.cancel();
       this.tasks.delete(model.id);
     }
-    for (const shard of modelParts(model)) safeDelete(partialFile(shard.file));
+    /* A finished part of a model that is not whole has no row to delete it from. */
+    const whole = this.locate(model) !== null;
+    for (const shard of modelParts(model)) {
+      safeDelete(partialFile(shard.file));
+      if (!whole) safeDelete(modelFile(shard.file));
+    }
     this.ctx.saveDownload(model.id, null);
   }
 

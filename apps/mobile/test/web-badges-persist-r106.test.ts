@@ -33,7 +33,7 @@ describe("F410 · the official App Store and Google Play badges, per language", 
     expect(badges).toContain('accessibilityRole="link"');
     expect(badges).toContain("accessibilityLabel={t(`web.badge.${where}`)}");
     expect(badges).toContain("STORE_LINKS[where]");
-    for (const file of ["web/WebShell.tsx", "screens/paywall/WebStoreBlock.tsx", "screens/vault/VaultEntry.web.tsx"]) expect(read(file), file).toContain("<StoreBadges");
+    for (const file of ["web/WebShell.tsx", "screens/paywall/WebStoreBlock.tsx"]) expect(read(file), file).toContain("<StoreBadges");
     /* The text buttons are gone: a store is named by its badge, not by a label in our font. */
     expect(read("screens/paywall/WebStoreBlock.tsx")).not.toContain("t(`paywall.web.${where}`)");
     expect(read("web/WebShell.tsx")).not.toMatch(/testID="get-app" accessibilityRole="link"/);
@@ -66,7 +66,7 @@ describe("F410 · the official App Store and Google Play badges, per language", 
     } finally {
       rmSync(out, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 });
 
 describe("F411 · the model is kept, and Settings says so", () => {
@@ -77,8 +77,8 @@ describe("F411 · the model is kept, and Settings says so", () => {
     expect(done.indexOf('await protectStorage("download")')).toBeLessThan(done.indexOf("onReady()"));
   });
 
-  it("asks again once onboarding is done", () => {
-    expect(read("web/WebShell.tsx")).toContain('protectStorage("onboarded")');
+  it("asks again on a visit that finds a model here", () => {
+    expect(read("web/WebShell.tsx")).toContain('protectStorage("visit")');
   });
 
   it("Privacy & storage shows whether the browser keeps it, and Safari's install hint where it applies", () => {

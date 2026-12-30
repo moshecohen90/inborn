@@ -16,7 +16,7 @@ export interface DeliverOptions {
 }
 
 export interface ModelDelivery {
-  /** Null when this platform cannot deliver the model (sideloaded Android, web): the vault offers import instead. */
+  /** Null when this platform cannot deliver the model (sideloaded Android, web). */
   plan(model: CatalogModel): DeliveryPlan | null;
   /** False once the platform's store itself is out of reach (Play not bound on this device); absent = always reachable. */
   reachable?(): boolean;
@@ -25,7 +25,7 @@ export interface ModelDelivery {
   /** True only when the store already holds every byte of the model on this device, so asking for it again downloads nothing. */
   heldOnDevice?(model: CatalogModel): Promise<boolean>;
   /** Moves a model the store delivered and still holds into the app's own files; null when there is nothing to move. */
-  adopt?(model: CatalogModel): string | null;
+  adopt?(model: CatalogModel): Promise<string | null>;
   /** Called once the model at `path` verified: the store may drop its own hold on the bytes. */
   release?(model: CatalogModel, path: string): Promise<void>;
   /**
@@ -40,6 +40,8 @@ export interface ModelDelivery {
   remove(model: CatalogModel): Promise<void>;
   /** Where the delivered file is right now, if it is (used by the boot scan). */
   locate(model: CatalogModel): string | null;
+  /** Bytes of this model already on the phone, whole parts and a broken-off one: only the rest needs room. */
+  held?(model: CatalogModel): number;
 }
 
 export interface DeliveryContext {

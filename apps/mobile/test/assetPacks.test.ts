@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { BUNDLED_MANIFEST } from "@inborn/core";
 
-/* Fast's photo pack reaches Android only as a Play pack: the release build has no INTERNET permission. */
+/* A model reaches Android only as a Play pack: the release build has no INTERNET permission. */
 const REPO = path.resolve(__dirname, "../../..");
 const CONFIG = readFileSync(path.join(REPO, "apps/mobile/app.config.ts"), "utf8");
 const plugin = createRequire(__filename)("../plugins/withAssetPacks.js") as {
@@ -23,11 +23,11 @@ function configPacks(): Pack[] {
 const catalogPacks = BUNDLED_MANIFEST.models.flatMap((m) => m.delivery.flatMap((d) => (d.kind === "play-asset-pack" ? [{ id: m.id, ...d }] : [])));
 
 describe("the Play pack catalogue", () => {
-  it("Fast's projector is an on-demand Play pack beside its HTTPS route", () => {
-    const fast = BUNDLED_MANIFEST.models.find((m) => m.id === "vision-qwen35-2b")!;
-    expect(fast.delivery).toEqual([
-      { kind: "play-asset-pack", pack: "inborn_model_vision_fast", mode: "on-demand", file: "mmproj-Qwen3.5-2B-F16.gguf" },
-      { kind: "https", path: "mmproj-Qwen3.5-2B-F16.gguf" },
+  it("the writer is an on-demand Play pack beside its HTTPS route", () => {
+    const writer = BUNDLED_MANIFEST.models.find((m) => m.id === "writer")!;
+    expect(writer.delivery).toEqual([
+      { kind: "play-asset-pack", pack: "inborn_model_writer", mode: "on-demand", file: "Ternary-Bonsai-2-4B-Q2_0.gguf" },
+      { kind: "https", path: "Ternary-Bonsai-2-4B-Q2_0.gguf" },
     ]);
   });
 
@@ -51,13 +51,13 @@ describe("the Play pack catalogue", () => {
   });
 });
 
-describe("plugins/withAssetPacks.js output for Fast's photo pack", () => {
-  const pack = configPacks().find((p) => p.name === "inborn_model_vision_fast")!;
+describe("plugins/withAssetPacks.js output for the writer", () => {
+  const pack = configPacks().find((p) => p.name === "inborn_model_writer")!;
 
   it("writes an on-demand asset-pack module named after the pack", () => {
     const gradle = plugin.packBuildGradle(pack);
     expect(gradle).toContain("apply plugin: 'com.android.asset-pack'");
-    expect(gradle).toContain('packName = "inborn_model_vision_fast"');
+    expect(gradle).toContain('packName = "inborn_model_writer"');
     expect(gradle).toContain('deliveryType = "on-demand"');
   });
 
@@ -67,8 +67,8 @@ describe("plugins/withAssetPacks.js output for Fast's photo pack", () => {
     process.env.INBORN_MODELS_DIR = dir;
     try {
       expect(plugin.resolvePacks(REPO, [pack])).toEqual([]);
-      writeFileSync(path.join(dir, "mmproj-Qwen3.5-2B-F16.gguf"), "x");
-      expect(plugin.resolvePacks(REPO, [pack])).toEqual([{ ...pack, sources: { "mmproj-Qwen3.5-2B-F16.gguf": path.join(dir, "mmproj-Qwen3.5-2B-F16.gguf") } }]);
+      writeFileSync(path.join(dir, "Ternary-Bonsai-2-4B-Q2_0.gguf"), "x");
+      expect(plugin.resolvePacks(REPO, [pack])).toEqual([{ ...pack, sources: { "Ternary-Bonsai-2-4B-Q2_0.gguf": path.join(dir, "Ternary-Bonsai-2-4B-Q2_0.gguf") } }]);
     } finally {
       if (before === undefined) delete process.env.INBORN_MODELS_DIR;
       else process.env.INBORN_MODELS_DIR = before;

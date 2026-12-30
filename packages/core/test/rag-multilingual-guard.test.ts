@@ -86,8 +86,8 @@ function hits(docId: string, chunks: string[], question: string, cosines: number
   });
 }
 
-const citedIn = (docId: string, chunks: string[], question: string, cosines: number[], strict: boolean, embedderId = "embed-e5") =>
-  buildRagPrompt({ question, hits: hits(docId, chunks, question, cosines), docs: new Map([[docId, record(docId, chunks.length)]]), strict, nCtx: 8192, nonce: "n", embedderId }).used.map((h) => h.chunk.ord);
+const citedIn = (docId: string, chunks: string[], question: string, cosines: number[], embedderId = "embed-e5") =>
+  buildRagPrompt({ question, hits: hits(docId, chunks, question, cosines), docs: new Map([[docId, record(docId, chunks.length)]]), nCtx: 8192, nonce: "n", embedderId }).used.map((h) => h.chunk.ord);
 
 const labelOf = (lang: string, q: { sloppy?: boolean }) => (q.sloppy ? `${lang} (no accents)` : lang);
 
@@ -109,22 +109,20 @@ describe("F363 · the fixtures cover what users of the launch locales type", () 
 });
 
 describe("F334 · one-passage documents in nine languages", () => {
-  for (const strict of [false, true]) {
-    it(`strict=${strict}: 80 of 89 on-topic questions cite the passage and 0 of 143 off-topic ones do`, () => {
-      const on = ONE.flatMap((d) => d.questions.filter((q) => q.kind === "on").map((q) => citedIn(d.id, [d.text], q.q, [q.cosine], strict).length > 0));
-      const offCited = ONE.flatMap((d) => d.questions.filter((q) => q.kind === "off" && citedIn(d.id, [d.text], q.q, [q.cosine], strict).length).map((q) => `${d.id} ${q.q}`));
-      expect([on.length, on.filter(Boolean).length]).toEqual([89, 80]);
-      expect(ONE.flatMap((d) => d.questions.filter((q) => q.kind === "off")).length).toBe(143);
-      expect(offCited).toEqual([]);
-    });
-  }
+  it(`80 of 89 on-topic questions cite the passage and 0 of 143 off-topic ones do`, () => {
+    const on = ONE.flatMap((d) => d.questions.filter((q) => q.kind === "on").map((q) => citedIn(d.id, [d.text], q.q, [q.cosine]).length > 0));
+    const offCited = ONE.flatMap((d) => d.questions.filter((q) => q.kind === "off" && citedIn(d.id, [d.text], q.q, [q.cosine]).length).map((q) => `${d.id} ${q.q}`));
+    expect([on.length, on.filter(Boolean).length]).toEqual([89, 80]);
+    expect(ONE.flatMap((d) => d.questions.filter((q) => q.kind === "off")).length).toBe(143);
+    expect(offCited).toEqual([]);
+  });
 
   it("per language, accented and accent-less typing apart, and zh-Hant beside zh", () => {
     const byLang: Record<string, [number, number]> = {};
     for (const d of ONE)
       for (const q of d.questions.filter((x) => x.kind === "on")) {
         const cur = (byLang[labelOf(d.lang, q)] ??= [0, 0]);
-        cur[0] += citedIn(d.id, [d.text], q.q, [q.cosine], true).length > 0 ? 1 : 0;
+        cur[0] += citedIn(d.id, [d.text], q.q, [q.cosine]).length > 0 ? 1 : 0;
         cur[1]++;
       }
     expect(Object.fromEntries(Object.entries(byLang).map(([k, [a, b]]) => [k, `${a}/${b}`]))).toEqual(EXPECTED_BY_LANG);
@@ -177,26 +175,24 @@ describe("F334 · six-chunk documents: the right passage, not just a passage", (
     expect([on.length, first.length]).toEqual([27, 25]);
   });
 
-  for (const strict of [false, true]) {
-    it(`strict=${strict}: 24 of 27 cite the answering chunk and none cites only a wrong one`, () => {
-      const cited = on.map(({ d, q }) => citedIn(d.id, d.chunks, q.q, q.cosines, strict));
-      /* 25 before F365: "Which cities host the main sites?" shares one word with its chunk under the 0.815 door. */
-      expect(cited.filter((c, i) => c.includes(on[i]!.d.answers)).length).toBe(24);
-      expect(cited.filter((c, i) => c.length > 0 && !c.includes(on[i]!.d.answers)).length).toBe(0);
-    });
+  it(`24 of 27 cite the answering chunk and none cites only a wrong one`, () => {
+    const cited = on.map(({ d, q }) => citedIn(d.id, d.chunks, q.q, q.cosines));
+    /* 25 before F365: "Which cities host the main sites?" shares one word with its chunk under the 0.815 door. */
+    expect(cited.filter((c, i) => c.includes(on[i]!.d.answers)).length).toBe(24);
+    expect(cited.filter((c, i) => c.length > 0 && !c.includes(on[i]!.d.answers)).length).toBe(0);
+  });
 
-    it(`strict=${strict}: no off-topic question is cited (F365 closed the 3 that shared only a year)`, () => {
-      const cited = off.filter(({ d, q }) => citedIn(d.id, d.chunks, q.q, q.cosines, strict).length).map(({ d, q }) => `${d.id} ${q.q}`);
-      expect(cited).toEqual([]);
-    });
-  }
+  it(`no off-topic question is cited (F365 closed the 3 that shared only a year)`, () => {
+    const cited = off.filter(({ d, q }) => citedIn(d.id, d.chunks, q.q, q.cosines).length).map(({ d, q }) => `${d.id} ${q.q}`);
+    expect(cited).toEqual([]);
+  });
 });
 
 describe("F334 · the same door on the old embedder's numbers adds nothing, which is why round 70 closed it", () => {
   it("nomic-embed-text-v1.5 cites nothing off-topic at the door, and its recall stays at the lexical rule's 37 of 83", () => {
     const docs = old.docs as OneDoc[];
     expect(Math.max(...docs.flatMap((d) => d.questions.filter((q) => q.kind === "off").map((q) => q.cosine)))).toBeLessThan(DEFAULT_MIN_COSINE_ALONE);
-    const on = docs.flatMap((d) => d.questions.filter((q) => q.kind === "on").map((q) => citedIn(d.id, [d.text], q.q, [q.cosine], true, "embed-nomic").length > 0));
+    const on = docs.flatMap((d) => d.questions.filter((q) => q.kind === "on").map((q) => citedIn(d.id, [d.text], q.q, [q.cosine], "embed-nomic").length > 0));
     /* 39 before F365: "营业额与前一年相比如何？" and its zh-Hant twin share only "一年", a date, with the passage. */
     expect(on.filter(Boolean).length).toBe(37);
   });

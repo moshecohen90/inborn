@@ -52,13 +52,13 @@ describe("plainChatKind · a rework of the previous answer (round 134G)", () => 
       const plan = planAnswerLength({ text, use: detectUse({ text, hasDocuments: true }), plainChat });
       expect(plan.length, text).toBe("long");
       expect(plan.maxTokens, text).toBe(ANSWER_CEILING);
-      expect(turnSystemPrompt({ familySafe: false, tier: "instant", photos: false, plainChat }), text).toContain(FOLLOW_UP_LINE);
+      expect(turnSystemPrompt({ familySafe: false, tier: "instant", plainChat }), text).toContain(FOLLOW_UP_LINE);
     }
     expect(detectUse({ text: "What does it say about treason?", hasDocuments: true })).toBe("documents");
   });
 });
 
-const user = (content: string, images?: string[]) => ({ role: "user" as const, content, ...(images ? { images } : {}) });
+const user = (content: string) => ({ role: "user" as const, content });
 const bot = (content: string) => ({ role: "assistant" as const, content });
 const SUMMARY = "The Constitution sets up three branches of government…";
 
@@ -77,11 +77,9 @@ describe("followUpWindow (round 134G)", () => {
     const reworked = [user("Summarize it"), bot(SUMMARY), user("shorter"), bot("A shorter summary."), user("thanks"), bot("Glad to help."), user("more")];
     expect(followUpWindow(reworked)).toEqual([user("Summarize it"), bot(SUMMARY), user("shorter"), bot("A shorter summary."), user("more")]);
   });
-  it("keeps system rows and a thanks that carries a picture; unchanged when nothing real was answered", () => {
+  it("keeps system rows; unchanged when nothing real was answered", () => {
     const sys = { role: "system" as const, content: "Attached: constitution-9pages.pdf" };
     expect(followUpWindow([sys, user("Summarize it"), bot(SUMMARY), user("Thanks"), bot("You're welcome!"), user("shorter")])).toEqual([sys, user("Summarize it"), bot(SUMMARY), user("shorter")]);
-    const pictured = [user("Summarize it"), bot(SUMMARY), user("thanks", ["page.png"]), bot("You're welcome!"), user("shorter")];
-    expect(followUpWindow(pictured)).toEqual(pictured);
     const onlyThanks = [user("hi"), bot("Hello!"), user("shorter")];
     expect(followUpWindow(onlyThanks)).toEqual(onlyThanks);
     expect(followUpWindow([])).toEqual([]);

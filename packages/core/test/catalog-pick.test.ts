@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, ENGINE_VERSION, chipClassFor, defaultTier, expectedSpeed, groupByFit, isLegacyAndroidChip, maxTier, pickDefault, ramFit, type DeviceProfile } from "../src/index";
+import { BUNDLED_MANIFEST, offeredOn, chipClassFor, defaultTier, expectedSpeed, isLegacyAndroidChip, maxTier, pickDefault, ramFit, type DeviceProfile } from "../src/index";
 
-const models = BUNDLED_MANIFEST.models;
+const models = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
+const onPhones = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "mobile"));
 const phone = (ramGB: number, pro = false): DeviceProfile => ({ ramGB, deviceClass: "phone", pro });
 const desktop = (ramGB: number, pro = false, gpuGB?: number): DeviceProfile => ({ ramGB, deviceClass: "desktop", pro, gpuGB });
 
@@ -23,36 +24,25 @@ describe("pickDefault (spec §6.3)", () => {
     expect(pickDefault(models, phone(2))).toBeUndefined();
     expect(pickDefault([], phone(8))).toBeUndefined();
   });
+  it("a phone is offered one text model, and below 6 GB none at all", () => {
+    expect(onPhones.filter((m) => m.role === "chat").map((m) => m.id)).toEqual(["writer"]);
+    for (const ram of [6, 8, 12, 16]) expect(pickDefault(onPhones, phone(ram))?.id, `${ram} GB`).toBe("writer");
+    for (const ram of [3, 4]) expect(pickDefault(onPhones, phone(ram)), `${ram} GB`).toBeUndefined();
+  });
 });
 
-describe("maxTier / groupByFit", () => {
-  it("a 4 GB device sees only Instant as installable; everything above is too big with the RAM reason", () => {
-    const g = groupByFit(models, phone(4), ENGINE_VERSION);
-    expect(g.fits.map((m) => m.id)).toEqual(["instant"]);
-    expect(g.tooBig.map((t) => [t.model.id, t.reason])).toEqual([
-      ["fast", "ram"],
-      ["sharp", "ram"],
-      ["sharp-phi", "ram"],
-    ]);
+describe("maxTier and ramFit", () => {
+  it("a 4 GB phone tops out at Instant; bigger devices reach further", () => {
     expect(maxTier(phone(4))).toBe("instant");
-  });
-  it("6 GB phones see Sharp (short context); 8 GB and up run it well", () => {
-    expect(groupByFit(models, phone(6), ENGINE_VERSION).fits.map((m) => m.id)).toEqual(["instant", "fast", "sharp", "sharp-phi"]);
-    expect(ramFit(models.find((m) => m.id === "sharp")!, 6)).toBe("slowly");
-    expect(ramFit(models.find((m) => m.id === "sharp")!, 8)).toBe("well");
     expect(maxTier(phone(12))).toBe("power");
     expect(maxTier(desktop(32))).toBe("studio");
     expect(maxTier(desktop(16, false, 24))).toBe("studio");
   });
-  it("a catalog entry that needs a newer engine is greyed with the engine reason, not hidden", () => {
-    const future = models.map((m) => (m.id === "fast" ? { ...m, minEngine: ENGINE_VERSION + 1 } : m));
-    const g = groupByFit(future, phone(8), ENGINE_VERSION);
-    expect(g.fits.map((m) => m.id)).toEqual(["instant", "sharp", "sharp-phi"]);
-    expect(g.tooBig).toEqual([{ model: future[1], reason: "engine" }]);
-  });
-  it("companion models are never grouped as tiers", () => {
-    const g = groupByFit(models, desktop(64), ENGINE_VERSION);
-    expect([...g.fits, ...g.tooBig.map((t) => t.model)].every((m) => m.role === "chat")).toBe(true);
+  it("Sharp runs slowly on 6 GB and well from 8 GB up", () => {
+    const sharp = models.find((m) => m.id === "sharp")!;
+    expect(ramFit(sharp, 4)).toBe("no");
+    expect(ramFit(sharp, 6)).toBe("slowly");
+    expect(ramFit(sharp, 8)).toBe("well");
   });
 });
 

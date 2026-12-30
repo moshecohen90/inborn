@@ -14,6 +14,7 @@ export interface WipeReport {
   keptModels: number;
   deletedDatabases?: number;
   deletedCaches?: number;
+  leftFiles?: number;
 }
 
 /** What the web wipe touches; tests hand in fakes, the app gets the page's own. */

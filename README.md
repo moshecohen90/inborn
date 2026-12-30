@@ -3,6 +3,18 @@
 Private, offline, on-device AI chat. One codebase: iOS + Android + web (Expo) and Windows + macOS (Tauri v2).
 Spec and demo: `docs/inborn-spec.html`, `docs/inborn-demo.html` (Hebrew, RTL).
 
+## The app since the relaunch (December 2026)
+Inborn is a dictation machine and a reader of papers for people who may not upload what they work with. Home opens on
+**Dictate**; a conversation can be recorded, a paper photographed, a file opened, and each becomes one item with its text,
+its notes and the documents made from it. Where a dated section below disagrees with this one, this one holds.
+- **In the install:** the app and two speech files (`apps/mobile/speech-files.json`, 60 MB). No language model.
+- **After a tap, through Google Play** (`ALL_PACKS` in `apps/mobile/app.config.ts`, all on-demand): the writing model
+  (1.21 GB) and two better listeners (473 MB and 190 MB). iPhones fetch the same files over HTTPS. Nothing downloads by itself.
+- **Recordings** (`packages/core/src/recordings`, `apps/mobile/src/recordings`): the native recorder writes a WAV, a worker
+  turns it into lines, a dictation is cleaned by code alone, and every written point names the line it came from.
+- **Papers** (`apps/mobile/src/documents`, `modules/doc-extract`): read on the device; a line can be shown on its photographed page.
+- **Quality of the sorting** is measured on GitHub's machines: run the `ci` workflow with its `quality` input (`packages/core/quality`).
+
 ## Layout
 - `apps/mobile` — Expo app (iOS, Android, web). `App.tsx` boots i18n, opens the encrypted chat store and switches between the Chats list and the Chat screen; `src/adapters` picks the engine per platform (llama.rn on phones, wllama in browsers, in-memory otherwise); `src/storage` is the SQLCipher repository; `plugins/` + `modules/` deliver the Android model as a Play Asset Delivery pack.
 - `apps/desktop` — Tauri v2 shell around the web export with a native llama.cpp engine in Rust (Metal / Vulkan / CUDA), SQLCipher chats keyed from the OS keychain, model vault, tray + menu shortcuts, signed updater config; CI matrix in `.github/workflows/desktop.yml`. See `apps/desktop/README.md`.
@@ -288,6 +300,9 @@ expo-modules-core's EventEmitter.swift in Swift 6 mode, Debug and Release alike)
 `ios/.xcode.env.local` so Metro inlines them at bundle time.
 
 ## iOS: Instant ships inside the app (D2, spec §5.4 / §6.1) — 6.9.2026
+**Superseded 25.12.2026:** no language model ships inside the app any more; the install carries only the speech files
+(`apps/mobile/speech-files.json`) and `withBundledModel.js` is gone.
+
 `apps/mobile/plugins/withBundledModel.js` copies each configured model from `INBORN_MODELS_DIR` (default `<repo>/.models`) into
 `ios/Inborn/Models/<id>.gguf` at prebuild and adds it to Copy Bundle Resources, so the store build carries `Inborn.app/instant.gguf`
 (532,517,120 bytes). Nothing is committed (`ios/` is ignored); a missing source file is skipped with a warning and the vault falls
@@ -566,27 +581,17 @@ the share module swallows the read failure silently — real but low severity, c
 certain judgements" list. The Play payments-profile banner is a self-hold to 16.1.2027, not an open issue. Declared cuts for
 1.0: .sealed backup, side-by-side compare, Shortcuts/widgets/keyboard, Apple FM on device.
 
-## Voice + image input (M5b, spec §5.6, §7.1, §7.4, §8.2, S44) — status 6.9.2026
-Free = the system's dictation with the on-device flag forced + system read-aloud; Pro = whisper.cpp base on the phone + the hands-free
-voice mode. Photos (§7.1: Free one per message, Pro several) go to the Qwen3.5 projector in-process. Nothing opens a socket.
-- **Core** (`packages/core/src/voice/`, 44 tests): `EnergyVad` (adaptive noise floor, hysteresis, 250 ms min speech, 800 ms end silence,
-  30 s cap → a constant tone becomes the floor), `cleanTranscript` / `TranscriptMerger` / `joinDictation` (whisper markers, interim vs
-  committed text), the S44 `nextHandsFree` reducer (listen → transcribe → think → speak → listen; tap to interrupt; pause for the
-  device guard / background; five silent rounds end it), `chooseDictation` (system only when it runs on-device, whisper on Pro, else the
-  reason), `speechLanguage` / `pickVoice` (never a network voice) / `speechChunks` (one utterance per sentence, §10.8 #53).
-  `Message.images` / `ChatMessage.images` (schema v4 `images_json`, IndexedDB, Tauri; contract test), `limits().imagesPerMessage`.
-- **Dictation** (`apps/mobile/src/voice/`): tap the mic → `expo-speech-recognition` with `requiresOnDeviceRecognition: true`
-  (iOS: `SFSpeechRecognizer` local only; Android 13+: `createOnDeviceSpeechRecognizer` + `EXTRA_PREFER_OFFLINE` on
-  `com.google.android.as`). The locale's offline pack is checked first (`getSupportedLocales().installedLocales`) and the service's
-  "client" error (pack listed but never downloaded) is caught too: the sheet offers the system's own pack download
-  (`androidTriggerOfflineModelDownload`) or Whisper (PRO on Free). Android ≤ 12 and the web have no on-device recogniser: whisper only.
-  Live partial text lands in the draft; the field pulses amber, the mic becomes a stop square, `Listening… / Transcribing…` line.
-- **Whisper** (Pro): `whisper.rn` 0.7.4 + `@fugood/react-native-audio-pcm-stream` (16 kHz mono PCM, `VOICE_RECOGNITION` source);
-  companion `speech-whisper-base` (ggml-base.bin, 148 MB, Play pack `inborn_model_speech` / HTTPS / dev fallback `Documents/whisper.bin`),
-  language auto-detect, `transcribeData` on the Float32 buffer, no file written. Long-press the mic for the sheet (system / Whisper / conversation).
-- **Hands-free S44** (`/voice`, Pro): dark full screen, seal + level wave, `useHandsFree` runs the reducer with mic + VAD → whisper →
-  the chat engine (≤ 160 tokens, spoken-answer system hint) → system TTS; turns are saved to the chat (never in incognito); the guard's
-  `pause` recommendation and the background pause it; tap interrupts; whisper is unloaded on exit.
+## Voice + image input (spec §5.6, §7.1, §7.4, §8.2), status 25.12.2026
+Dictation is free for everyone and always runs on the device. Nothing opens a socket.
+- **Core** (`packages/core/src/voice/`): `rmsDb`, `cleanTranscript` / `TranscriptMerger` / `joinDictation` (whisper markers, interim vs
+  committed text), `chooseDictation` (the system recogniser when it runs on-device, else whisper), `speechLanguage` / `pickVoice` (never a
+  network voice) / `speechChunks` (one utterance per sentence, §10.8 #53). `Message.images` / `ChatMessage.images` (schema v4
+  `images_json`, IndexedDB, Tauri; contract test), `limits().imagesPerMessage`.
+- **Dictation** (`apps/mobile/src/voice/`): one tap on the mic → `expo-speech-recognition` with `requiresOnDeviceRecognition: true` when the
+  phone has the pack for the locale, else (Android 12 and older, no pack, dictation switched off) whisper base takes over in the same tap.
+- **Whisper base + Silero VAD** ship inside the app (`apps/mobile/speech-files.json`, `scripts/fetch-shipped-files.mjs`,
+  `plugins/withBundledSpeech.js`; 61 MB): dictation and the first recording work with no download. The better listeners
+  (`speech-cohere`, `speech-whisper-small`) are on-demand catalog models used by `src/recordings`.
 - **Read aloud**: the message action now speaks through `expo-speech` sentence by sentence; "Stop reading" while it runs.
 - **Photos**: attach sheet → Photo / Camera (`expo-image-picker`, `exif: false`), scaled to ≤ 1024 px and re-encoded as JPEG on the device
   (`expo-image-manipulator`, EXIF gone) into `Documents/images/`, chips above the composer, thumbnails in the bubble. On send the
@@ -908,7 +913,7 @@ Mac was low on memory and passed on rerun.
 Archive, `-exportArchive`, `altool --validate-app` and `altool --upload-app` all sign through **cloud-managed
 distribution certificates**, and Apple grants those only to an ASC API key whose role is Admin or one that has been
 given the "Access to cloud-managed distribution certificates" checkbox. The App Manager key `inborn-asc-api`
-(`4V4PPDXM5A`) has neither, so it answers 403 FORBIDDEN_ERROR on export, and this Mac holds no local distribution
+(its id is the account name of that Keychain entry) has neither, so it answers 403 FORBIDDEN_ERROR on export, and this Mac holds no local distribution
 identity to fall back on. Builds 6–11 were finished by hand with the Admin key; since 22.9.2026 it is the default.
 
 `scripts/asc-key-env.sh` reads the Admin key (Keychain `store-reviews` / `appstore-analytics-config`, key id
@@ -927,12 +932,12 @@ xcrun altool --upload-app  -f build/export/Inborn.ipa -t ios --apiKey "$INBORN_A
 ```
 
 Read-only ASC API work (build status, prices, portal identifiers) may keep the App Manager key:
-`INBORN_ASC_KEYCHAIN=inborn-asc-api:4V4PPDXM5A INBORN_ASC_ALLOW_NON_ADMIN=1 eval "$(scripts/asc-key-env.sh)"`.
+`INBORN_ASC_KEYCHAIN=inborn-asc-api:<key id> INBORN_ASC_ALLOW_NON_ADMIN=1 eval "$(scripts/asc-key-env.sh)"`.
 Verified 22.9.2026: the Admin entry answers `GET /v1/builds?filter[app]=6809165161` with HTTP 200 and builds 7–11 VALID.
 
 The alternative, one click for Moshe and not needed once the above is in use: App Store Connect →
 [Users and Access → Integrations → App Store Connect API](https://appstoreconnect.apple.com/access/integrations/api) →
-key `4V4PPDXM5A` → tick **Access to cloud-managed distribution certificates**. That would let `inborn-asc-api` export
+the App Manager key → tick **Access to cloud-managed distribution certificates**. That would let `inborn-asc-api` export
 on its own; the recipe would then work with either key.
 
 ## Legal, compliance, QA and launch docs (legal-docs stream)
@@ -971,36 +976,33 @@ Verified: `plutil -lint` on the plist, `NOTICE.json` parses; license inventory f
 - Docs: one "not built" list above, privacy policy §3 web row says the model is served from the page's own origin, the store README documents
   `voice_lines`.
 
-## Store screenshots (spec §13.3) — status 7.10.2026
-`design/store/` renders the six store screens per language from the real app, not mockups:
+## Store pictures and walks in an emulator
+The screens in the store pictures come from the real app, read and answered by the real models, not from mockups. The workflow
+`.github/workflows/walk.yml` (started by hand) builds the QA variant (`com.inbornapp.mobile.qa`, `EXPO_PUBLIC_QA=1`) and drives it in an
+Android emulator through the in-app bridge (`apps/mobile/src/qa`), with the scripts in `design/store/walk/`:
+
+| `walk` | What it does | Result |
+|---|---|---|
+| `tour` | Every screen, day and night, in the eight languages, with large letters and on a tablet | `sheets-<name>`, `tour-<name>` |
+| `live` | A sound shared in, heard, cleaned, made into documents, asked about; a paper and a photographed page | `live-<name>`: pictures, `report.json` with times and memory |
+| `store` | One client's dictation, letter and voice message, phone and tablet | `store-<locale>` |
+
+`names` limits a run to some walks, `apk_run` reuses the builds of an earlier run. Then, on a computer:
 ```
-node design/store/build.mjs            # Android store build (Proof only) + Android QA AAB + iOS QA simulator app
-node design/store/capture.mjs --avd=<avd>   # iPhone 17 Pro Max + iPad Pro 13" (M5), iOS 26.2 simulators + an Android 13 emulator, 8 locales
-node design/store/compose.mjs          # design/store/out/<apple|play>/<locale>/<set>/NN-<screen>.png, out/play/icon-512.png, out/preview.html
-node design/store/upload-asc.mjs --dry-run   # App Store Connect: replace the screenshot sets of version 1.0 (see the file head)
-INBORN_PLAY_SA_KEYCHAIN=store-reviews:play-service-account node design/store/upload-play.mjs --dry-run   # Play listing graphics, one edit
+# the captures go to design/store/raw/<android|android-tablet|ios|ipad>/<locale>/<screen>.png
+# the words on them are read with the Mac's own text reader
+PLAYWRIGHT_CORE_DIR=<node_modules with playwright-core> node design/store/compose.mjs [--locale=en] [--set=play-phone] [--card=cloud]
+node design/store/upload-asc.mjs --dry-run
+INBORN_PLAY_SA_KEYCHAIN=store-reviews:play-service-account node design/store/upload-play.mjs --dry-run
 ```
-- Copy comes from `docs/store/listing.<locale>.json` (`screenshots[]`; the feature graphic uses `google.short_description`), the
-  eyebrow from the app's own `onboarding.sealed.label`. Fonts in `design/store/fonts/` (gitignored, OFL, from the IBM/plex
-  releases): IBM Plex Sans + Mono, Plex Sans JP / KR / TC for ja / ko / zh-Hant.
-- The app is the QA variant (`com.inbornapp.mobile.qa`, `EXPO_PUBLIC_QA=1`, bundle embedded, no Metro) driven by the in-app QA
-  bridge (`apps/mobile/src/qa`): scripts in `Documents/qa/in`, screenshots acknowledged under `Documents/qa/ack`, the same
-  transport as `scripts/ios-qa.mjs`. The lease PDF goes in through the dev `attach:` door (`EXPO_PUBLIC_AUTOPROMPT=file`).
-- Models: each locale runs on the model the vault recommends for chat in its language (`MODEL_FOR` in capture.mjs): Fast for
-  en/fr/es/pt-BR/zh-Hant, Sharp (Pro, via the bridge's `setTier`) for de/ja/ko, where Fast is "Basic" and says so on screen.
-  On iOS the gguf files are copied into `Documents/models` and the vault adopts them at boot after the SHA-256 check; on
-  Android the AAB carries the Instant, Fast, Sharp, photo and index packs and is installed with `bundletool --local-testing`, so
-  the vault sees Play Asset Delivery (a plain sideloaded APK shows "Google Play is not available here"). That needs an AVD with
-  about 6 GB free on /data (`--avd`), and `BUNDLETOOL=<bundletool-all.jar>`. Simulators report the Mac's RAM, so the QA build
-  takes `EXPO_PUBLIC_DEV_RAM_GB` (12 on iOS, 8 on Android) as the device's.
-- Android runs in real airplane mode with its real status bar (SystemUI demo mode cannot draw the airplane glyph; the clock is
-  set to 09:41 and the battery to full, unplugged, through the emulator console); its Proof screen comes from the store build after a clean
-  uninstall (no INTERNET permission, OUT 0 B). The iOS simulator has no airplane glyph: cellular is hidden and Wi-Fi shows as not
-  connected. The paywall is always captured from a free launch of its own.
-- Sets: Apple 6.9" 1320×2868 and 6.5" 1284×2778 (both from the 6.9" capture), iPad 13" 2064×2752 (real iPad capture); Play
-  phone 1080×1920, 7" 1200×1920 and 10" 1600×2560 (the phone capture on a tablet canvas), feature graphic 1024×500, hi-res
-  icon 512×512 from `apps/mobile/assets/icon.png`.
-- Only the English set, the icon and `out/preview.html` are committed; the other locales stay on disk for the upload scripts.
+- The cards are drawn by `design/store/deck/` (`cards.js`: one function per card; `kit.js`: the headline, a page of the app and where its
+  words are, the line in the margin; `wav.mjs`: the volume of the recording, for the drawn trace). Copy comes from
+  `docs/store/listing.<locale>.json` (`screenshots[]`, `feature_graphic`).
+- Fonts in `design/store/fonts/` (gitignored, all OFL, from google/fonts): Source Serif 4, and Noto Serif JP / KR / TC, each the variable file.
+- The people, letters and talks in the pictures are invented: `design/store/walk/papers/`, `apps/mobile/assets/examples/`.
+- The iPhone simulator app is built with `node design/store/build.mjs`; `apps/mobile/ios-tests/ScreenshotDriverUITests.swift` taps in it.
+- Sets: Apple 6.9" 1320×2868, iPad 13" 2064×2752; Play phone 1080×1920, 7" 1200×1920 and 10" 1600×2560, feature
+  graphic 1024×500, hi-res icon 512×512 from `apps/mobile/assets/icon.png`.
 
 ## QA bug fixes round 4b (`docs/qa/qa-run-2026-09-06.md` B7–B13, B17) — branch `fixes-r4b`
 - **B7 wipe** deletes every Keychain / Keystore item: `src/storage/secureItems.ts` is the single list (db key, lock passcode) that the
@@ -1644,8 +1646,6 @@ The launch set of `docs/research/launch-languages-2026-09.md` §1 is eight langu
   here reads vowel-final in Korean, so `chat.modelWeak` and the two battery lines take `는`, the three keys whose argument can
   be an imported GGUF name take the `은(는)` variable form, and `chat.modelAdvice.best`, `desktop.update.available` and
   `vault.import.unsupportedArch` were rewritten so no particle follows a placeholder at all.
-- **Not done here**: `design/store/compose.mjs` has no Korean or Traditional Chinese font. `design/store/capture.mjs` now carries the ko and
-  zh-Hant prompt fixtures, but composing those two locales needs IBM Plex Sans KR and TC in `design/store/fonts/` first.
 - **Collides with `fixes-r12`, which is not on `main` yet**: that branch edits two values in all seven existing locale files, and it
   branched before ko and zh-Hant existed, so whoever merges both must add the same two edits here or the ICU test goes red.
   `vault.details.languages` loses "Good" (ja becomes 言語) → ko `"언어"`, zh-Hant `"語言"`. `onboarding.model.fast` becomes

@@ -13,29 +13,34 @@ fi
 
 ALLOWED=(
   com.android.vending.BILLING                                   # Play Billing (spec §12.4)
-  android.permission.FOREGROUND_SERVICE                         # Play asset-delivery extraction service
-  android.permission.FOREGROUND_SERVICE_DATA_SYNC               # same service, Android 14+ type
+  android.permission.FOREGROUND_SERVICE                         # Play asset-delivery extraction service; the recorder
+  android.permission.FOREGROUND_SERVICE_DATA_SYNC               # same service, Android 14+ type; writing a recording up after it ended
+  android.permission.FOREGROUND_SERVICE_MICROPHONE              # a recording goes on with the screen off (modules/recorder)
+  android.permission.POST_NOTIFICATIONS                         # "notes are ready", asked after the first recording
+  android.permission.WAKE_LOCK                                  # the recorder keeps writing audio with the screen off
   android.permission.ACCESS_NETWORK_STATE                       # proof screen S03 reads ConnectivityManager (expo-network)
   android.permission.USE_BIOMETRIC                              # app lock (expo-local-authentication)
   android.permission.VIBRATE                                    # haptics (expo-haptics)
-  android.permission.RECORD_AUDIO                               # dictation, asked on the first mic tap (expo-speech-recognition)
+  android.permission.RECORD_AUDIO                               # recording and dictation, asked on the first tap that needs it
   android.permission.CAMERA                                     # attach sheet "Camera", asked on that tap (expo-image-picker)
   com.inbornapp.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION # androidx.core defines it for the app's own receivers
 )
 
 case "$f" in
-  *.apk) perms="$("$aapt2" dump permissions "$f")" ;;
+  *.apk) perms="$("$aapt2" dump permissions "$f")"; manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$f")" ;;
   *.xml)
     # Only the post-merge manifest counts: a library's INTERNET is invisible before the merge, and app.config.ts's
     # blockedPermissions are still present there as tools:node="remove" lines. The merger injects <uses-sdk> and drops
     # the tools namespace, which is how the two are told apart — a pre-merge file must fail loudly, never pass quietly.
     grep -q "<uses-sdk" "$f" && ! grep -q "xmlns:tools" "$f" || {
       echo "FAIL: $f is not a merged manifest. Use android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"; exit 2; }
+    manifest="$(cat "$f")"
     perms="$(tr -d '\n' < "$f" | grep -o '<uses-permission[^>]*>' | sed -n "s/.*android:name=\"\([^\"]*\)\".*/uses-permission: name='\1'/p")" ;;
   *.aab)
     bt="${BUNDLETOOL:-}"; [ -n "$bt" ] || { echo "AAB needs bundletool: set BUNDLETOOL=/path/bundletool.jar"; exit 2; }
     tmp="$(mktemp -d)"; java -jar "$bt" build-apks --bundle="$f" --output="$tmp/out.apks" --mode=universal >/dev/null
-    unzip -q -o "$tmp/out.apks" universal.apk -d "$tmp"; perms="$("$aapt2" dump permissions "$tmp/universal.apk")"; rm -rf "$tmp" ;;
+    unzip -q -o "$tmp/out.apks" universal.apk -d "$tmp"; perms="$("$aapt2" dump permissions "$tmp/universal.apk")"
+    manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$tmp/universal.apk")"; rm -rf "$tmp" ;;
   *) echo "unknown file type: $f"; exit 2 ;;
 esac
 echo "$perms"
@@ -50,6 +55,12 @@ done <<< "$declared"
 
 if echo "$declared" | grep -qx "android.permission.INTERNET"; then
   echo "FAIL: android.permission.INTERNET is declared. Release builds must not have it."; exit 1
+fi
+if grep -q "datatransport" <<< "$manifest"; then
+  echo "FAIL: Google's logging library (com.google.android.datatransport) is back in the app. plugins/withoutBillingLog.js leaves it out."; exit 1
+fi
+if ! grep -q "dataExtractionRules" <<< "$manifest"; then
+  echo "FAIL: no dataExtractionRules, so a phone-to-phone transfer copies recordings. plugins/withNoBackup.js sets them."; exit 1
 fi
 if [ "${#bad[@]}" -gt 0 ]; then
   printf 'FAIL: permission not in the allowlist: %s\n' "${bad[@]}"

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildPrompt, fileAsk, followUpWindow, isPlainChatTurn, plainChatKind } from "@inborn/core";
-import { planDocsTurn, planIndexHold, saysNoneMatched } from "../src/lib/docsGate";
+import { buildPrompt, followUpWindow, isPlainChatTurn, plainChatKind } from "@inborn/core";
+import { planDocsTurn } from "../src/lib/docsGate";
 
 const chat = readFileSync(join(__dirname, "../src/screens/Chat.tsx"), "utf8");
 
@@ -26,15 +26,12 @@ describe("round 134G · a follow-up reworks the last real answer", () => {
     expect(messages.map((m) => m.content)).toEqual(["sys", "Summarize it", "Summary of all 9 pages…", "shorter"]);
   });
 
-  it("a rework sends with no card, goes to the model and shows no notice; a question about the file is still held", () => {
-    const noIndex = { attached: 1, embedder: "missing" as const, wordsAccepted: false };
+  it("a rework goes to the model; a question about the file is still searched", () => {
+    const turn = (text: string) => planDocsTurn({ hasAttachment: true, hasIndex: true, smallTalk: isPlainChatTurn(text) });
     for (const text of ["make it 3 bullet points", "translate it to French"]) {
       expect(plainChatKind(text), text).toBe("follow-up");
-      expect(planIndexHold({ ...noIndex, coveredWhole: fileAsk(text) === "summary", smallTalk: isPlainChatTurn(text) }), text).toBe("send");
-      expect(planDocsTurn({ strict: false, hasAttachment: true, hasIndex: true, smallTalk: isPlainChatTurn(text) }), text).toEqual({ kind: "model" });
-      expect(saysNoneMatched({ continuing: false, attachedCount: 1, usedPassages: 0, smallTalk: isPlainChatTurn(text) }), text).toBe(false);
+      expect(turn(text), text).toEqual({ kind: "model" });
     }
-    const q = "What does it say about treason?";
-    expect(planIndexHold({ ...noIndex, smallTalk: isPlainChatTurn(q) })).toBe("hold");
+    expect(turn("What does it say about treason?")).toEqual({ kind: "retrieve" });
   });
 });
