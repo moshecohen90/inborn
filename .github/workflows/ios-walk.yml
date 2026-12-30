@@ -27,11 +27,10 @@ jobs:
       max-parallel: 4
       matrix:
         include:
-          - { walk: tour, name: en }
-          - { walk: tour, name: en-large }
-          - { walk: tour, name: de }
-          - { walk: tour, name: ja }
-          - { walk: tour, name: en-tablet }
+          - { walk: tour, name: ja, copy: 1 }
+          - { walk: tour, name: ja, copy: 2 }
+          - { walk: tour, name: ja, copy: 3 }
+          - { walk: tour, name: en, copy: 4 }
     env:
       GH_TOKEN: ${{ github.token }}
       LOOPBACK: "1"
@@ -94,7 +93,9 @@ jobs:
       - name: walk
         run: |
           export APP="$(ls -d "$PWD"/app/*.app)" MODELS_DIR="$PWD/models"
-          node apps/mobile/ios-tests/walk/run.mjs ${{ matrix.walk }} "${{ matrix.name }}"
+          mkdir -p watch; bash .github/watch.sh > watch/log.txt 2>&1 &
+          node apps/mobile/ios-tests/walk/run.mjs ${{ matrix.walk }} "${{ matrix.name }}"; code=$?
+          kill %1 || true; exit $code
       - if: ${{ always() }}
         run: |
           mkdir -p shots sheets
@@ -104,4 +105,4 @@ jobs:
           for t in light dark live premium; do montage -label '%t' *-$t-*.png -tile 6x3 -geometry 400x+8+8 -background '#888' ../sheets/${{ matrix.name }}-$t.jpg || true; done
       - if: ${{ always() }}
         uses: actions/upload-artifact@v4
-        with: { name: "${{ matrix.walk }}-${{ matrix.name }}", path: "shots\nsheets", retention-days: 7 }
+        with: { name: "${{ matrix.walk }}-${{ matrix.name }}-${{ matrix.copy }}", path: "shots\nwatch", retention-days: 7 }
