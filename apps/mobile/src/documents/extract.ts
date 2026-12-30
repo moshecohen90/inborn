@@ -53,18 +53,12 @@ export class PdfJsExtractor implements TextExtractor {
   }
 }
 
-/* pdf.js here only reads text; a page picture needs the native renderer, so the browser keeps the text route. */
-export const hasPageRenderer = (): boolean => false;
-export const pageInkAt = async (_uri: string, _page: number): Promise<number> => 0;
-export const renderPageAt = async (_uri: string, _page: number): Promise<string | null> => null;
-
 export function createExtractors(): TextExtractor[] {
   return [new PdfJsExtractor(), new TextFileExtractor(readBytes), new DocxExtractor(readBytes), new XlsxExtractor(readBytes), new HtmlExtractor(readBytes)];
 }
 
-/** No OCR in the browser tier yet (Tesseract.js ships in a later milestone); scans are reported as "needs OCR". */
-/** Mirrors extract.native.ts for the dev proof file; the browser tier has no OCR (README "Intentionally not built yet"). */
-export const devOcrReads: { engine: string; confidence: number; text: string }[] = [];
+/** No text recognition in a browser or on a desktop: a photo is refused at the door, a scan is said to hold no text. */
+export const readsPhotos = (): boolean => false;
 
 export function nativeOcr(): Ocr | null {
   return null;

@@ -22,45 +22,23 @@ describe("desktop document drop (§8.9, F64)", () => {
     expect(nameOfPath("contract.pdf")).toBe("contract.pdf");
   });
 
-  it("Pro takes every supported document, in the order they were dropped; a picture is a photo, not a document (F343)", () => {
-    const plan = planDrop(drop("/a/one.pdf", "/a/two.docx", "/a/three.md", "/a/four.txt", "/a/five.png"), "pro");
+  it("takes every supported document, in the order they were dropped; a picture is turned away, because the desktop cannot read one (F343)", () => {
+    const plan = planDrop(drop("/a/one.pdf", "/a/two.docx", "/a/three.md", "/a/four.txt", "/a/five.png"));
     expect(names(plan.accept)).toEqual(["one.pdf", "two.docx", "three.md", "four.txt"]);
-    expect(plan.rejected).toEqual([{ name: "five.png", reason: "photo" }]);
+    expect(plan.rejected).toEqual(["five.png"]);
   });
 
   it("names what it will not take instead of dropping it silently", () => {
-    const plan = planDrop(drop("/a/keynote.key", "/a/notes.pdf", "/a/archive.zip"), "pro");
+    const plan = planDrop(drop("/a/keynote.key", "/a/notes.pdf", "/a/archive.zip"));
     expect(names(plan.accept)).toEqual(["notes.pdf"]);
-    expect(plan.rejected).toEqual([
-      { name: "keynote.key", reason: "unsupported" },
-      { name: "archive.zip", reason: "unsupported" },
-    ]);
+    expect(plan.rejected).toEqual(["keynote.key", "archive.zip"]);
   });
 
-  it("a spreadsheet or a web page dropped by a Pro user is the Work moment, not an import", () => {
-    const pro = planDrop(drop("/a/budget.xlsx", "/a/page.html"), "pro");
-    expect(pro.accept).toEqual([]);
-    expect(pro.rejected.map((r) => r.reason)).toEqual(["work-only", "work-only"]);
-    const work = planDrop(drop("/a/budget.xlsx", "/a/page.html"), "work");
-    expect(names(work.accept)).toEqual(["budget.xlsx", "page.html"]);
-  });
-
-  it("Free keeps its one attachment: the first file lands, the rest are named, not imported", () => {
-    const plan = planDrop(drop("/a/one.pdf", "/a/two.pdf", "/a/three.pdf"), "free");
-    expect(names(plan.accept)).toEqual(["one.pdf"]);
-    expect(plan.rejected).toEqual([
-      { name: "two.pdf", reason: "over-free-limit" },
-      { name: "three.pdf", reason: "over-free-limit" },
-    ]);
-  });
-
-  it("Free with a file already attached takes nothing, and says why", () => {
-    const plan = planDrop(drop("/a/one.pdf"), "free", 1);
-    expect(plan.accept).toEqual([]);
-    expect(plan.rejected).toEqual([{ name: "one.pdf", reason: "over-free-limit" }]);
+  it("a spreadsheet or a web page is a document like any other", () => {
+    expect(names(planDrop(drop("/a/budget.xlsx", "/a/page.html")).accept)).toEqual(["budget.xlsx", "page.html"]);
   });
 
   it("an empty drop is not an error", () => {
-    expect(planDrop([], "free")).toEqual({ accept: [], rejected: [] });
+    expect(planDrop([])).toEqual({ accept: [], rejected: [] });
   });
 });

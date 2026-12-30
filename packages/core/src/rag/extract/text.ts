@@ -32,18 +32,50 @@ export function paginate(text: string, size = TEXT_PAGE_CHARS): string[] {
   return pages;
 }
 
+/** A quoted cell may hold the separator, a line break or a doubled quote. Null when a quote never closes. */
+function csvRows(csv: string, sep: string): string[][] | null {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  const endCell = () => {
+    row.push(cell.replace(/\s+/g, " ").trim());
+    cell = "";
+  };
+  const endRow = () => {
+    endCell();
+    if (row.some(Boolean)) rows.push(row);
+    row = [];
+  };
+  for (let i = 0; i < csv.length; i++) {
+    const c = csv[i]!;
+    if (quoted) {
+      if (c !== '"') cell += c;
+      else if (csv[i + 1] === '"') cell += csv[++i];
+      else quoted = false;
+    } else if (c === '"' && !cell.trim()) quoted = true;
+    else if (c === sep) endCell();
+    else if (c === "\n") endRow();
+    else cell += c;
+  }
+  if (quoted) return null;
+  endRow();
+  return rows;
+}
+
 /** CSV rows become "header: value" lines so a question about a column matches its header words. */
 export function csvToText(csv: string): string {
-  const lines = csv.split(/\r?\n/).filter((l) => l.trim());
-  if (lines.length < 2) return csv;
-  const sep = (lines[0]!.match(/\t/g)?.length ?? 0) > (lines[0]!.match(/,/g)?.length ?? 0) ? "\t" : lines[0]!.includes(";") && !lines[0]!.includes(",") ? ";" : ",";
-  const split = (l: string) => l.split(sep).map((c) => c.trim().replace(/^"|"$/g, ""));
-  const header = split(lines[0]!);
-  return lines
-    .slice(1)
-    .map((l, i) => {
-      const cells = split(l);
-      return `Row ${i + 1}: ` + header.map((h, j) => `${h}: ${cells[j] ?? ""}`).join("; ");
+  const first = (csv.split(/\r?\n/).find((l) => l.trim()) ?? "").replace(/"[^"]*"/g, "");
+  const count = (s: string) => first.split(s).length;
+  const sep = ["\t", ";", ","].reduce((best, s) => (count(s) > count(best) ? s : best));
+  const rows = csvRows(csv, sep);
+  if (!rows || rows.length < 2) return csv;
+  const [header, ...body] = rows as [string[], ...string[][]];
+  return body
+    .map((cells, i) => {
+      /* More values than column names: naming them would put a value under the wrong name. */
+      const named = !cells.slice(header.length).some(Boolean);
+      return `Row ${i + 1}: ` + (named ? header.map((h, j) => `${h}: ${cells[j] ?? ""}`).join("; ") : cells.join(", "));
     })
     .join("\n");
 }

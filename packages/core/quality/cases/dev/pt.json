@@ -1,0 +1,479 @@
+{
+ "language": "pt",
+ "dictations": [
+  {
+   "id": "pt-attendance-1",
+   "form": "attendance",
+   "lines": [
+    [
+     "Atendimento da dona Célia por telefone sobre o processo contra a construtora.",
+     "matter"
+    ],
+    [
+     "Ela é a proprietária do apartamento de cobertura do bloco B.",
+     "matter"
+    ],
+    [
+     "O engenheiro da construtora foi lá na terça com o pessoal da manutenção.",
+     "facts"
+    ],
+    [
+     "Jogaram água no terraço e em dez minutos começou a pingar na sala de baixo.",
+     "facts"
+    ],
+    [
+     "O síndico gravou tudo e mandou o vídeo no grupo do condomínio.",
+     "facts"
+    ],
+    [
+     "Segundo ela ofereceram refazer o rejunte se ela assinasse um termo de quitação.",
+     "facts"
+    ],
+    [
+     "Orientei a não assinar nada sem a gente conferir o alcance dessa quitação.",
+     "advice"
+    ],
+    [
+     "Expliquei que o conserto do piso pode entrar no acordo junto com a pintura da sala.",
+     "advice"
+    ],
+    [
+     "Ela faz questão de incluir também o armário que estufou.",
+     "instructions"
+    ],
+    [
+     "Quanto à audiência, prefere participar aqui do escritório porque a internet dela cai muito.",
+     "instructions"
+    ],
+    [
+     "Ah, a nota fiscal do armário está no nome do filho.",
+     "facts"
+    ],
+    [
+     "Ficou de me mandar a nota e o orçamento do marceneiro até quarta.",
+     "actions"
+    ],
+    [
+     "Vou pedir ao síndico o arquivo original da gravação.",
+     "actions"
+    ],
+    [
+     "Reservar a sala de reunião para o dia 18 às duas da tarde.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "pt-client-1",
+   "form": "client",
+   "lines": [
+    [
+     "Oi, Rafael, tudo bem?",
+     "other",
+     "background"
+    ],
+    [
+     "Estou te escrevendo sobre o desconto em folha que continuou depois da quitação do empréstimo.",
+     "background"
+    ],
+    [
+     "No mês passado a gente juntou ao processo o comprovante de quitação e os seus dois últimos contracheques.",
+     "background"
+    ],
+    [
+     "Saiu hoje a decisão sobre o nosso pedido de urgência.",
+     "progress"
+    ],
+    [
+     "O juiz determinou a suspensão dos descontos e já saiu o ofício para a fonte pagadora.",
+     "progress"
+    ],
+    [
+     "A devolução do que você pagou a mais ainda não foi decidida.",
+     "progress"
+    ],
+    [
+     "Como a folha deste mês já fechou, pode ser que ainda apareça uma parcela.",
+     "next"
+    ],
+    [
+     "Próximos passos.",
+     "other",
+     "next"
+    ],
+    [
+     "Assim que o contracheque sair me manda o arquivo completo em PDF.",
+     "next"
+    ],
+    [
+     "Confere também se entrou algum estorno na sua conta nesses últimos dias.",
+     "next"
+    ],
+    [
+     "Se tiver entrado me avisa o valor e a data do crédito.",
+     "next"
+    ],
+    [
+     "Vou acompanhar a resposta do RH pelo sistema e te aviso assim que tiver novidade.",
+     "next"
+    ],
+    [
+     "Um abraço.",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "pt-visit-1",
+   "form": "visit",
+   "lines": [
+    [
+     "Consulta de puericultura da Lara, nove meses, veio com a mãe.",
+     "subjective"
+    ],
+    [
+     "A preocupação de hoje é que ela fecha a boca quando vê a colher.",
+     "subjective"
+    ],
+    [
+     "Aceita banana amassada e pega os pedaços de mamão com a mão.",
+     "subjective"
+    ],
+    [
+     "O almoço batido no liquidificador ela quase não aceita mais.",
+     "subjective"
+    ],
+    [
+     "Mama no peito de madrugada umas três vezes.",
+     "subjective"
+    ],
+    [
+     "Mãe vem dando o ferro todo dia depois do banho.",
+     "subjective"
+    ],
+    [
+     "Exame físico.",
+     "other",
+     "objective"
+    ],
+    [
+     "Peso oito quilos e duzentos, comprimento 70 centímetros, mantendo a curva da caderneta.",
+     "objective"
+    ],
+    [
+     "Ativa, senta sem apoio e passa o brinquedo de uma mão pra outra.",
+     "objective"
+    ],
+    [
+     "Dois incisivos inferiores nascendo, sem lesão na boca.",
+     "objective"
+    ],
+    [
+     "Minha impressão é de dificuldade na transição das consistências, sem repercussão no ganho de peso.",
+     "assessment"
+    ],
+    [
+     "Combinei com a mãe de oferecer os alimentos amassados com o garfo, separados no prato.",
+     "plan"
+    ],
+    [
+     "Teve uma ânsia com carne desfiada semana passada, mas não chegou a engasgar.",
+     "subjective"
+    ],
+    [
+     "Reforcei que precisa ficar sentada e com um adulto junto durante as refeições.",
+     "plan"
+    ],
+    [
+     "Mantive o ferro e renovei a receita.",
+     "plan"
+    ],
+    [
+     "Retorno na unidade daqui a um mês pra rever a alimentação.",
+     "plan"
+    ]
+   ]
+  },
+  {
+   "id": "pt-referral-1",
+   "form": "referral",
+   "lines": [
+    [
+     "Encaminho à oftalmologia paciente de 61 anos por piora da visão de longe no olho esquerdo.",
+     "reason"
+    ],
+    [
+     "É costureira e está tendo dificuldade até pra reconhecer o número do ônibus.",
+     "history"
+    ],
+    [
+     "Vem piorando aos poucos há uns oito meses.",
+     "history"
+    ],
+    [
+     "Nega dor, flashes ou perda súbita da visão.",
+     "history"
+    ],
+    [
+     "Diabetes tipo dois há doze anos, em uso de metformina e insulina NPH.",
+     "history"
+    ],
+    [
+     "Fez cirurgia de catarata à direita antes da pandemia.",
+     "history"
+    ],
+    [
+     "Acuidade com os óculos de uso habitual de 20 por 30 à direita e 20 por 100 à esquerda.",
+     "findings"
+    ],
+    [
+     "Reflexo vermelho diminuído à esquerda.",
+     "findings"
+    ],
+    [
+     "Última glicada em agosto de 8,4 por cento.",
+     "findings"
+    ],
+    [
+     "Ela não se lembra de ter feito fundo de olho desde a cirurgia.",
+     "history"
+    ],
+    [
+     "Solicito avaliação do cristalino e mapeamento de retina se possível.",
+     "request"
+    ],
+    [
+     "Peço prioridade na regulação pelo impacto no trabalho e no deslocamento da paciente.",
+     "request"
+    ],
+    [
+     "Agradeço se puderem mandar a contrarreferência pra equipe da unidade.",
+     "request"
+    ]
+   ]
+  },
+  {
+   "id": "pt-phone-1",
+   "form": "phone",
+   "lines": [
+    [
+     "Ligação da filha do seu Osvaldo sobre a troca da sonda em casa.",
+     "concern"
+    ],
+    [
+     "O pai teve alta ontem à noite com sonda de demora.",
+     "concern"
+    ],
+    [
+     "No papel do hospital consta uma data pra retirada que cai num domingo.",
+     "concern"
+    ],
+    [
+     "Ela queria saber se podia tirar por conta própria ou se levava o pai ao posto.",
+     "concern"
+    ],
+    [
+     "Está saindo urina normalmente na bolsa, sem sangue segundo a filha.",
+     "concern"
+    ],
+    [
+     "Não teve febre e não está reclamando de dor.",
+     "concern"
+    ],
+    [
+     "Pedi pra ela ler o restante do resumo de alta.",
+     "advice"
+    ],
+    [
+     "Mais embaixo tem uma orientação pra passar na urologia antes de retirar.",
+     "concern"
+    ],
+    [
+     "Orientei a não mexer na sonda em casa e manter a bolsa abaixo do nível da bexiga.",
+     "advice"
+    ],
+    [
+     "A enfermeira da equipe vai ligar hoje pro ambulatório pra confirmar a data.",
+     "followup"
+    ],
+    [
+     "Eu dou um retorno pra filha até o fim da tarde.",
+     "followup"
+    ],
+    [
+     "Se parar de sair urina ou se ele tiver febre, procurar o pronto atendimento sem esperar a ligação.",
+     "followup",
+     "advice"
+    ],
+    [
+     "Pode encerrar.",
+     "other"
+    ]
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "id": "pt-fix-1",
+   "lines": [
+    "A audiência vai ser dia 16, aliás, dia 26 de abril."
+   ],
+   "want": [
+    "A audiência vai ser dia 26 de abril."
+   ],
+   "must": [
+    "dia 26 de abril"
+   ],
+   "never": [
+    "16",
+    "aliás"
+   ]
+  },
+  {
+   "id": "pt-fix-2",
+   "lines": [
+    "Aguardo seu retorno ponto final"
+   ],
+   "want": [
+    "Aguardo seu retorno."
+   ],
+   "must": [
+    "retorno."
+   ],
+   "never": [
+    "ponto final"
+   ]
+  },
+  {
+   "id": "pt-fix-3",
+   "lines": [
+    "A lesão fica no ombro esquerdo.",
+    "Corrigindo, no ombro direito.",
+    "Sem limitação de movimento."
+   ],
+   "want": [
+    "A lesão fica no ombro direito.",
+    "",
+    "Sem limitação de movimento."
+   ],
+   "must": [
+    "no ombro direito",
+    "Sem limitação"
+   ],
+   "never": [
+    "esquerdo",
+    "Corrigindo"
+   ]
+  },
+  {
+   "id": "pt-fix-4",
+   "lines": [
+    "Por enquanto vírgula vamos aguardar a perícia."
+   ],
+   "want": [
+    "Por enquanto, vamos aguardar a perícia."
+   ],
+   "must": [
+    "enquanto, vamos"
+   ],
+   "never": [
+    "vírgula"
+   ]
+  },
+  {
+   "id": "pt-fix-5",
+   "lines": [
+    "Falar com a doutora Lúcia, não, com a doutora Lívia do plantão."
+   ],
+   "want": [
+    "Falar com a doutora Lívia do plantão."
+   ],
+   "must": [
+    "doutora Lívia"
+   ],
+   "never": [
+    "Lúcia",
+    "não"
+   ]
+  },
+  {
+   "id": "pt-fix-6",
+   "lines": [
+    "O banco já fez o depósito.",
+    "Apaga isso, o banco só agendou o depósito."
+   ],
+   "want": [
+    "O banco só agendou o depósito.",
+    ""
+   ],
+   "must": [
+    "só agendou o depósito"
+   ],
+   "never": [
+    "já fez",
+    "Apaga"
+   ]
+  },
+  {
+   "id": "pt-fix-7",
+   "lines": [
+    "Faltou aplicar a correção monetária na última parcela."
+   ],
+   "want": [
+    "Faltou aplicar a correção monetária na última parcela."
+   ],
+   "must": [
+    "correção monetária"
+   ],
+   "never": []
+  },
+  {
+   "id": "pt-fix-8",
+   "lines": [
+    "Pedi pra ela trazer a receita mesmo que não compre o remédio."
+   ],
+   "want": [
+    "Pedi pra ela trazer a receita mesmo que não compre o remédio."
+   ],
+   "must": [
+    "mesmo que não compre"
+   ],
+   "never": []
+  },
+  {
+   "id": "pt-fix-9",
+   "lines": [
+    "Tomava meio comprimido, quer dizer, um comprimido e meio à noite."
+   ],
+   "want": [
+    "Tomava um comprimido e meio à noite."
+   ],
+   "must": [
+    "um comprimido e meio"
+   ],
+   "never": [
+    "meio comprimido",
+    "quer dizer"
+   ]
+  },
+  {
+   "id": "pt-fix-10",
+   "lines": [
+    "Ficou em dois mil e cem reais com a instalação.",
+    "Opa, dois mil e quinhentos reais."
+   ],
+   "want": [
+    "Ficou em dois mil e quinhentos reais com a instalação.",
+    ""
+   ],
+   "must": [
+    "dois mil e quinhentos reais com a instalação"
+   ],
+   "never": [
+    "cem reais",
+    "Opa"
+   ]
+  }
+ ]
+}

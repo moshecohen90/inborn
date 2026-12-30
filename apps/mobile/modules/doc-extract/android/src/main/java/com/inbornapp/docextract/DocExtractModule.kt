@@ -10,7 +10,6 @@ import com.googlecode.tesseract.android.TessBaseAPI
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -32,8 +31,7 @@ class DocExtractModule : Module() {
 
   private val opened = HashMap<String, Opened>()
   private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "doc-extract") }
-  private var tess: TessBaseAPI? = null
-  private var tessLangs: String? = null
+  private val readers = HashMap<String, TessBaseAPI>()
 
   private fun path(uri: String): File = File(uri.removePrefix("file://"))
 
@@ -45,8 +43,8 @@ class DocExtractModule : Module() {
     OnDestroy {
       for (o in opened.values) runCatching { o.doc.close() }
       opened.clear()
-      tess?.recycle()
-      tess = null
+      for (reader in readers.values) reader.recycle()
+      readers.clear()
     }
 
     AsyncFunction("openPdf") { uri: String, promise: Promise ->
@@ -60,10 +58,6 @@ class DocExtractModule : Module() {
             throw ExtractException("ERR_ENCRYPTED", "password-protected PDF")
           } catch (e: Exception) {
             throw ExtractException("ERR_CORRUPT", e.message ?: "cannot parse PDF")
-          }
-          if (doc.isEncrypted) {
-            doc.close()
-            throw ExtractException("ERR_ENCRYPTED", "encrypted PDF")
           }
           val id = UUID.randomUUID().toString()
           opened[id] = Opened(file, doc)
@@ -80,12 +74,9 @@ class DocExtractModule : Module() {
       worker.execute {
         try {
           val o = opened[id] ?: throw ExtractException("ERR_CLOSED", "document not open")
-          val stripper = PDFTextStripper()
-          stripper.startPage = index + 1
-          stripper.endPage = index + 1
-          stripper.sortByPosition = true
-          val text = stripper.getText(o.doc)
-          promise.resolve(mapOf("text" to text, "needsOcr" to text.isBlank()))
+          val page = PrintedPage()
+          val text = page.read(o.doc, index)
+          promise.resolve(mapOf("text" to text, "needsOcr" to text.isBlank(), "imageShare" to page.imageShare))
         } catch (e: ExtractException) {
           promise.reject(e.code, e.message, e)
         } catch (e: Throwable) {
@@ -122,35 +113,6 @@ class DocExtractModule : Module() {
       }
     }
 
-    AsyncFunction("pageInk") { id: String, index: Int, promise: Promise ->
-      worker.execute {
-        try {
-          val o = opened[id] ?: throw ExtractException("ERR_CLOSED", "document not open")
-          val pfd = ParcelFileDescriptor.open(o.file, ParcelFileDescriptor.MODE_READ_ONLY)
-          val renderer = PdfRenderer(pfd)
-          val page = renderer.openPage(index)
-          val s = INK_EDGE.toDouble() / maxOf(page.width, page.height, 1)
-          val w = (page.width * s).toInt().coerceAtLeast(1)
-          val h = (page.height * s).toInt().coerceAtLeast(1)
-          val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-          Canvas(bitmap).drawColor(Color.WHITE)
-          page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-          page.close()
-          renderer.close()
-          pfd.close()
-          val px = IntArray(w * h)
-          bitmap.getPixels(px, 0, w, 0, 0, w, h)
-          bitmap.recycle()
-          val inked = px.count { 255 - minOf(Color.red(it), Color.green(it), Color.blue(it)) > INK_CUT }
-          promise.resolve(inked.toDouble() / px.size)
-        } catch (e: ExtractException) {
-          promise.reject(e.code, e.message, e)
-        } catch (e: Throwable) {
-          promise.reject("ERR_RENDER", e.message, e)
-        }
-      }
-    }
-
     AsyncFunction("closePdf") { id: String, promise: Promise ->
       worker.execute {
         opened.remove(id)?.let { runCatching { it.doc.close() } }
@@ -159,7 +121,8 @@ class DocExtractModule : Module() {
     }
 
     AsyncFunction("ocrLanguages") { promise: Promise ->
-      promise.resolve(bundledLanguages())
+      val bundled = bundledLanguages()
+      promise.resolve(tessNames.filterValues { bundled.contains(it) }.keys.toList())
     }
 
     Function("ocrEngine") { "tesseract" }
@@ -168,16 +131,17 @@ class DocExtractModule : Module() {
       worker.execute {
         try {
           val available = bundledLanguages()
-          val langs = languages.map { toTess(it) }.filter { available.contains(it) }.ifEmpty { available.take(1) }
+          val langs = languages.map { toTess(it) }.distinct().filter { available.contains(it) }.ifEmpty { available.filter { it == "eng" }.ifEmpty { available.take(1) } }
           if (langs.isEmpty()) throw ExtractException("ERR_NO_OCR", "no OCR language data bundled")
-          val api = tessFor(langs.joinToString("+"))
+          /* With English beside them these languages lose digits and whole words of their own, and alone they garble English words: the page is read both ways. */
+          val own = langs.firstOrNull { it in OWN_LETTERS }
+          val apis = readersFor(if (own != null && langs.size > 1) listOf(own, langs.joinToString("+")) else listOf(langs.joinToString("+")))
           val bitmap = android.graphics.BitmapFactory.decodeFile(path(imageUri).absolutePath) ?: throw ExtractException("ERR_IMAGE", "cannot decode image")
-          api.setImage(bitmap)
-          val text = api.utF8Text ?: ""
-          val confidence = api.meanConfidence()
-          api.clear()
+          val lit = unframed(evenLight(bitmap))
           bitmap.recycle()
-          promise.resolve(mapOf("text" to text, "confidence" to confidence / 100.0))
+          val read = readPhoto(apis, lit, if (own != null && "eng" in available) ({ readerFor("eng", TessBaseAPI.PageSegMode.PSM_SINGLE_LINE) }) else null)
+          promise.resolve(mapOf("text" to read.text, "confidence" to read.confidence, "pieces" to read.pieces()))
+          lit.recycle()
         } catch (e: ExtractException) {
           promise.reject(e.code, e.message, e)
         } catch (e: Throwable) {
@@ -187,22 +151,24 @@ class DocExtractModule : Module() {
     }
   }
 
-  private fun toTess(tag: String): String = when (tag.lowercase().split("-")[0]) {
-    "he", "iw" -> "heb"
-    "en" -> "eng"
-    else -> tag.lowercase()
-  }
+  /** Our language tags and what Tesseract calls the same languages; one entry per file in ocr-files.json. */
+  private val tessNames = mapOf(
+    "en" to "eng", "he" to "heb", "de" to "deu", "fr" to "fra", "es" to "spa", "pt" to "por", "ja" to "jpn", "ko" to "kor", "zh" to "chi_tra",
+  )
 
-  /* Language files ship as APK assets (never downloaded); Tesseract needs them on disk, so they are copied once. */
-  private fun tessDataDir(): File {
+  private fun toTess(tag: String): String = tag.lowercase().split("-")[0].let { tessNames[if (it == "iw") "he" else it] ?: it }
+
+  /* Language files ship as APK assets (never downloaded); Tesseract needs them on disk, so each is copied the first time a page asks for it. */
+  private fun tessDataDir(langs: String): File {
     val dir = File(context.filesDir, "tessdata")
     if (!dir.exists()) dir.mkdirs()
-    val names = context.assets.list("tessdata") ?: emptyArray()
-    for (name in names) {
-      val target = File(dir, name)
-      if (!target.exists()) {
-        context.assets.open("tessdata/$name").use { input -> FileOutputStream(target).use { input.copyTo(it) } }
-      }
+    for (lang in langs.split("+")) {
+      val target = File(dir, "$lang.traineddata")
+      if (target.exists()) continue
+      /* A copy cut short by a full disk or a killed app must never pass for the whole file. */
+      val part = File(dir, "$lang.part")
+      context.assets.open("tessdata/$lang.traineddata").use { input -> FileOutputStream(part).use { input.copyTo(it) } }
+      if (!part.renameTo(target)) throw ExtractException("ERR_NO_OCR", "cannot keep the language file for $lang")
     }
     return dir
   }
@@ -210,22 +176,21 @@ class DocExtractModule : Module() {
   private fun bundledLanguages(): List<String> =
     (context.assets.list("tessdata") ?: emptyArray()).filter { it.endsWith(".traineddata") }.map { it.removeSuffix(".traineddata") }.sorted()
 
-  private fun tessFor(langs: String): TessBaseAPI {
-    val current = tess
-    if (current != null && tessLangs == langs) return current
-    current?.recycle()
+  private fun readersFor(wanted: List<String>): List<TessBaseAPI> {
+    for (langs in readers.keys - wanted.toSet()) readers.remove(langs)?.recycle()
+    return wanted.map { langs -> readers.getOrPut(langs) { readerFor(langs) } }
+  }
+
+  /* PSM_AUTO looks for columns, and in doing so drops the left end of lines and whole cells of a table without a sign. */
+  private fun readerFor(langs: String, mode: Int = TessBaseAPI.PageSegMode.PSM_SINGLE_COLUMN): TessBaseAPI {
     val api = TessBaseAPI()
-    val dataDir = tessDataDir()
+    val dataDir = tessDataDir(langs)
     if (!api.init(dataDir.parentFile!!.absolutePath, langs)) throw ExtractException("ERR_NO_OCR", "tesseract init failed for $langs")
-    api.pageSegMode = TessBaseAPI.PageSegMode.PSM_AUTO
-    tess = api
-    tessLangs = langs
+    api.pageSegMode = mode
     return api
   }
 }
 
-/* Same render size and darkness cut as DocExtractModule.swift, so both platforms give one page the same number. */
-private const val INK_EDGE = 128
-private const val INK_CUT = 96
+private val OWN_LETTERS = setOf("jpn", "kor", "chi_tra")
 
 class ExtractException(val code: String, message: String) : Exception(message)

@@ -1,0 +1,452 @@
+{
+ "language": "pt",
+ "dictations": [
+  {
+   "id": "pt-attendance-1",
+   "form": "attendance",
+   "lines": [
+    [
+     "Atendimento da Lígia Torvão, questão dos ensaios da banda antes dos eventos contratados.",
+     "matter"
+    ],
+    [
+     "Foi por vídeo, no fim da tarde, ela entrou sozinha.",
+     "matter"
+    ],
+    [
+     "O produtor vinha mandando o horário de passagem de som no grupo no dia anterior.",
+     "facts"
+    ],
+    [
+     "Nos últimos dois eventos pediu para chegarem mais cedo para ensaiar com os convidados.",
+     "facts"
+    ],
+    [
+     "Ela separou os áudios em que ele pede a chegada mais cedo e os comprovantes dos cachês.",
+     "facts"
+    ],
+    [
+     "Eu expliquei que precisamos comparar os horários combinados com o que a banda efetivamente teve de cumprir.",
+     "advice"
+    ],
+    [
+     "Ela quer conversar sobre os ensaios antes de confirmar o próximo evento.",
+     "instructions"
+    ],
+    [
+     "Prefere que o primeiro contato seja com a produtora, sem mensagem no grupo da banda.",
+     "instructions"
+    ],
+    [
+     "Tem uma coisa dos áudios, o do evento de domingo foi mandado no privado só para ela.",
+     "facts"
+    ],
+    [
+     "Orientei a guardar a conversa completa no telefone, inclusive a resposta dela.",
+     "advice"
+    ],
+    [
+     "A Lígia autorizou que eu peça uma cópia da ordem de serviço dos dois eventos.",
+     "instructions"
+    ],
+    [
+     "Ouvir os áudios amanhã junto com os horários que ela anotou.",
+     "actions"
+    ],
+    [
+     "Preparar uma mensagem curta para a produtora e passar para a Lígia conferir até quinta.",
+     "actions"
+    ],
+    [
+     "Lançar quarenta minutos na ficha do atendimento.",
+     "actions"
+    ]
+   ]
+  },
+  {
+   "id": "pt-client-1",
+   "form": "client",
+   "lines": [
+    [
+     "Dona Nara, escrevo sobre o pedido de mudança do seu ponto na feira do bairro.",
+     "background"
+    ],
+    [
+     "O pedido veio daquela dificuldade de descarregar as caixas na rua de trás nos dias de chuva.",
+     "background"
+    ],
+    [
+     "No protocolo que abrimos em agosto entraram as fotos e o croqui que a senhora fez.",
+     "background"
+    ],
+    [
+     "A administração da feira respondeu que apareceu uma vaga no corredor coberto.",
+     "progress"
+    ],
+    [
+     "A vaga fica entre o bebedouro e a saída lateral, onde ficava a banca de temperos.",
+     "progress"
+    ],
+    [
+     "Eles ofereceram uma visita com o fiscal antes de a senhora decidir.",
+     "progress"
+    ],
+    [
+     "A senhora tinha comentado que usa a mesma mesa desde que começou na feira.",
+     "background"
+    ],
+    [
+     "Próximos passos.",
+     "other",
+     "next"
+    ],
+    [
+     "Me passe a largura da mesa com as abas abertas, que eu confirmo com o fiscal se ela passa pela entrada lateral.",
+     "next"
+    ],
+    [
+     "A visita pode ser na terça cedo, me avise até segunda se esse horário funciona.",
+     "next"
+    ],
+    [
+     "Depois da visita podemos responder por escrito se a senhora tem interesse na vaga.",
+     "next"
+    ],
+    [
+     "Um abraço.",
+     "next",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "pt-visit-1",
+   "form": "visit",
+   "lines": [
+    [
+     "Veio pela sensação de areia nos dois olhos depois da reforma do salão.",
+     "subjective"
+    ],
+    [
+     "No começo era só no fim do dia, agora começa durante a primeira cliente.",
+     "subjective"
+    ],
+    [
+     "Melhora no domingo, que é quando ela fica em casa e não usa lente.",
+     "subjective"
+    ],
+    [
+     "Pingou um colírio que tinha na bolsa, não lembra o nome nem tem a caixa.",
+     "subjective"
+    ],
+    [
+     "Acuidade com os óculos habituais vinte por vinte de cada lado.",
+     "objective"
+    ],
+    [
+     "À lâmpada de fenda, filme lacrimal instável nos dois olhos.",
+     "objective"
+    ],
+    [
+     "Fluoresceína com pontilhado superficial inferior discreto, sem infiltrado.",
+     "objective"
+    ],
+    [
+     "Quadro compatível com olho seco, com piora no ambiente de trabalho e com as lentes.",
+     "assessment"
+    ],
+    [
+     "Vamos pausar as lentes de contato e iniciar lubrificante sem conservante.",
+     "plan"
+    ],
+    [
+     "Ah, ela senta bem debaixo da saída do ar condicionado desde que trocaram as cadeiras.",
+     "subjective"
+    ],
+    [
+     "Combinei de ela ver se consegue mudar de cadeira enquanto durarem os sintomas.",
+     "plan"
+    ],
+    [
+     "Retorno em duas semanas, antes se aparecer dor importante ou baixar a visão.",
+     "plan"
+    ],
+    [
+     "Trazer o frasco do colírio no retorno, se ainda estiver com ele.",
+     "plan"
+    ]
+   ]
+  },
+  {
+   "id": "pt-referral-1",
+   "form": "referral",
+   "lines": [
+    [
+     "Encaminho a senhora Elma Bravim para avaliação na fisiatria por dormência persistente na face lateral da coxa direita.",
+     "reason"
+    ],
+    [
+     "Começou enquanto ela trabalhava com um cinto de ferramentas mais pesado, há uns quatro meses.",
+     "history"
+    ],
+    [
+     "No carro, com o quadril dobrado, ela quase não sente.",
+     "history"
+    ],
+    [
+     "Quando caminha na obra volta aquela queimação na mesma faixa de pele.",
+     "history"
+    ],
+    [
+     "Já trocou o cinto por uma bolsa, houve melhora no começo e depois ficou estacionado.",
+     "history"
+    ],
+    [
+     "Ao toque leve, hipoestesia em faixa anterolateral na coxa direita.",
+     "findings"
+    ],
+    [
+     "Força preservada nas duas pernas e reflexos patelares simétricos.",
+     "findings"
+    ],
+    [
+     "A palpação perto da espinha ilíaca anterior reproduziu a sensação que ela descreve.",
+     "findings"
+    ],
+    [
+     "Antes de sair ela disse que já sentiu o mesmo do lado esquerdo na gravidez, passou depois do parto.",
+     "history"
+    ],
+    [
+     "Peço avaliação da hipótese de meralgia parestésica e orientação para adaptar as tarefas na obra.",
+     "request"
+    ],
+    [
+     "Se houver indicação de exame complementar, agradeço que conste no retorno para a unidade.",
+     "request"
+    ],
+    [
+     "Pode agendar pela fila habitual de fisiatria.",
+     "request"
+    ]
+   ]
+  },
+  {
+   "id": "pt-phone-1",
+   "form": "phone",
+   "lines": [
+    [
+     "Mãe do Bento Orvel ligou por causa da recoleta do teste do pezinho.",
+     "concern"
+    ],
+    [
+     "Recebeu o aviso da unidade hoje e ficou achando que já tinha vindo algum resultado alterado.",
+     "concern"
+    ],
+    [
+     "No papel que está com ela só aparece o número da coleta.",
+     "concern"
+    ],
+    [
+     "Expliquei que o laboratório devolveu o cartão porque a amostra não deu para processar.",
+     "advice"
+    ],
+    [
+     "Ela perguntou se tinha de levar o bebê em jejum.",
+     "concern"
+    ],
+    [
+     "Orientei a manter as mamadas habituais.",
+     "advice"
+    ],
+    [
+     "Ela depende da irmã para vir, a irmã só consegue no primeiro horário.",
+     "concern"
+    ],
+    [
+     "A recepção vai encaixar a recoleta amanhã na abertura da unidade.",
+     "followup"
+    ],
+    [
+     "Pedi que traga a caderneta e o comprovante da primeira coleta.",
+     "followup"
+    ],
+    [
+     "Vou anotar na ficha o motivo da recoleta para a equipe da sala.",
+     "followup"
+    ],
+    [
+     "Se não conseguir vir amanhã cedo, ela liga para a unidade ainda pela manhã para combinar outro horário.",
+     "followup"
+    ],
+    [
+     "A equipe avisa a mãe quando o novo cartão tiver sido recebido pelo laboratório.",
+     "followup"
+    ]
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "id": "pt-fix-1",
+   "lines": [
+    "A vistoria ficou para dia 23, aliás, dia 22 de manhã."
+   ],
+   "want": [
+    "A vistoria ficou para dia 22 de manhã."
+   ],
+   "must": [
+    "dia 22"
+   ],
+   "never": [
+    "dia 23",
+    "aliás"
+   ]
+  },
+  {
+   "id": "pt-fix-2",
+   "lines": [
+    "Sensibilidade reduzida na ponta do indicador.",
+    "Corrigindo, na ponta do polegar."
+   ],
+   "want": [
+    "Sensibilidade reduzida na ponta do polegar.",
+    ""
+   ],
+   "must": [
+    "ponta do polegar"
+   ],
+   "never": [
+    "indicador",
+    "Corrigindo"
+   ]
+  },
+  {
+   "id": "pt-fix-3",
+   "lines": [
+    "Na saída ela passa no ponto de ônibus e confere se o letreiro ficou visível dali."
+   ],
+   "want": [
+    "Na saída ela passa no ponto de ônibus e confere se o letreiro ficou visível dali."
+   ],
+   "must": [
+    "ponto de ônibus"
+   ],
+   "never": []
+  },
+  {
+   "id": "pt-fix-4",
+   "lines": [
+    "Disse que não aceita o acordo no período de experiência."
+   ],
+   "want": [
+    "Disse que não aceita o acordo no período de experiência."
+   ],
+   "must": [
+    "não aceita",
+    "período"
+   ],
+   "never": []
+  },
+  {
+   "id": "pt-fix-5",
+   "lines": [
+    "Quando vir o selo azul vírgula guarde o recibo na mesma pasta."
+   ],
+   "want": [
+    "Quando vir o selo azul, guarde o recibo na mesma pasta."
+   ],
+   "must": [
+    "azul, guarde"
+   ],
+   "never": [
+    "vírgula"
+   ]
+  },
+  {
+   "id": "pt-fix-6",
+   "lines": [
+    "Material a conferir dois pontos as duas chaves da porta lateral."
+   ],
+   "want": [
+    "Material a conferir: as duas chaves da porta lateral."
+   ],
+   "must": [
+    "conferir: as"
+   ],
+   "never": [
+    "dois pontos"
+   ]
+  },
+  {
+   "id": "pt-fix-7",
+   "lines": [
+    "A largura útil da base é de 64 centímetros.",
+    "A peça passa pela entrada dos fundos.",
+    "Na largura da base é 46 centímetros."
+   ],
+   "want": [
+    "A largura útil da base é de 46 centímetros.",
+    "A peça passa pela entrada dos fundos.",
+    ""
+   ],
+   "must": [
+    "46 centímetros"
+   ],
+   "never": [
+    "64 centímetros",
+    "Na largura"
+   ]
+  },
+  {
+   "id": "pt-fix-8",
+   "lines": [
+    "Pedir para a doutora Mavim, digo, para a doutora Marvim rever as fotos na volta."
+   ],
+   "want": [
+    "Pedir para a doutora Marvim rever as fotos na volta."
+   ],
+   "must": [
+    "doutora Marvim"
+   ],
+   "never": [
+    "Mavim",
+    "digo"
+   ]
+  },
+  {
+   "id": "pt-fix-9",
+   "lines": [
+    "A empresa dispensou a segunda via.",
+    "Apaga essa parte, a empresa ficou de pedir a segunda via ao cartório."
+   ],
+   "want": [
+    "A empresa ficou de pedir a segunda via ao cartório.",
+    ""
+   ],
+   "must": [
+    "ficou de pedir"
+   ],
+   "never": [
+    "dispensou",
+    "Apaga essa parte"
+   ]
+  },
+  {
+   "id": "pt-fix-10",
+   "lines": [
+    "Ela começou com a faixa em casa, minto, começou no ônibus assim que saiu daqui."
+   ],
+   "want": [
+    "Ela começou no ônibus assim que saiu daqui."
+   ],
+   "must": [
+    "começou no ônibus"
+   ],
+   "never": [
+    "faixa em casa",
+    "minto"
+   ]
+  }
+ ]
+}

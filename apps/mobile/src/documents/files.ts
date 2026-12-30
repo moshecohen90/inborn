@@ -41,9 +41,6 @@ export function registerBlob(blob: Blob, name: string): string {
   return uri;
 }
 
-/** The picked file behind an in-app `blob:inborn/…` URI, for callers that need a URL the page itself can render. */
-export const registeredBlob = (uri: string): Blob | undefined => blobs.get(uri);
-
 const headOf = (b: Blob | undefined): Uint8Array | undefined => (b as (Blob & { __head?: Uint8Array }) | undefined)?.__head;
 
 async function blobOf(uri: string): Promise<Blob> {
@@ -107,11 +104,11 @@ async function persist(uri: string, blob: Blob, meta: HeldFile, gen: number): Pr
 
 /**
  * The web's copy into the library: the picked bytes go to IndexedDB under the document's id, as the phone copies them
- * into its documents directory. Incognito imports and the desktop keep the session blob (§5.7: nothing on disk).
+ * into its documents directory. The desktop keeps the session blob.
  */
-export function copyIntoLibrary(sourceUri: string, id: string, name: string, opts: { incognito?: boolean } = {}): string {
+export function copyIntoLibrary(sourceUri: string, id: string, name: string): string {
   const blob = blobs.get(sourceUri);
-  if (opts.incognito || !persists() || !blob) return sourceUri;
+  if (!persists() || !blob) return sourceUri;
   const uri = `${DURABLE}${id}/${encodeURIComponent(name)}`;
   const meta: HeldFile = { size: blob.size, head: headOf(blob) ?? new Uint8Array(), at: Date.now() };
   blobs.set(uri, blob);
@@ -119,6 +116,9 @@ export function copyIntoLibrary(sourceUri: string, id: string, name: string, opt
   writes.set(uri, persist(uri, blob, meta, generation));
   return uri;
 }
+
+/** A browser reads the picked file where it is. */
+export const tempCopy = (uri: string, _name: string): string => uri;
 
 /** Resolves once the copy made by `copyIntoLibrary` is in IndexedDB (false if the browser refused it). */
 export function whenStored(uri: string): Promise<boolean> {
@@ -164,9 +164,6 @@ export function forgetFiles(): void {
   held.clear();
   writes.clear();
 }
-
-/** Browsers never write an incognito import anywhere, so there is nothing to sweep. */
-export const sweepIncognitoFiles = (): number => 0;
 
 export async function sha256Of(uri: string): Promise<string> {
   return Array.from(sha256(await readBytes(uri)), (b) => b.toString(16).padStart(2, "0")).join("");

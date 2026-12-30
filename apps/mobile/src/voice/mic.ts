@@ -1,4 +1,4 @@
-/* Web / desktop: no PCM stream module; whisper dictation and hands-free are phone features in this phase (spec §5.6 web = later). */
+/* Web / desktop: no PCM stream module; dictation is a phone feature. */
 export const SAMPLE_RATE = 16_000;
 
 export interface MicFrame {
@@ -32,13 +32,3 @@ export class MicRecorder {
 }
 
 export const micAvailable = (): boolean => false;
-
-export class UtteranceListener {
-  constructor(_hooks: { onLevel?: (db: number, speaking: boolean) => void; onError?: (m: string) => void } = {}) {}
-  async listen(_maxWaitMs = 12_000): Promise<{ samples: Float32Array; ms: number } | null> {
-    throw new Error("mic-unavailable");
-  }
-  async flush(): Promise<void> {}
-  async cancel(): Promise<void> {}
-  release(): void {}
-}

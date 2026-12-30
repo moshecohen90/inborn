@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { parseSharePayload, type SharePayload } from "@inborn/core";
-import { consumePendingShare, finishProcessText as nativeFinish, hasProcessText, onShare } from "../../modules/share-target";
+import { consumePendingShare, finishProcessText as nativeFinish, onShare } from "../../modules/share-target";
 
 /** Android (spec §7.7): the item that launched the app, then every ACTION_SEND / "Ask Inborn" while it runs. */
 export function useShareTarget(onSharePayload: (payload: SharePayload) => void): void {
@@ -17,4 +17,3 @@ export function useShareTarget(onSharePayload: (payload: SharePayload) => void):
 }
 
 export const finishProcessText = (text: string | null): boolean => nativeFinish(text);
-export const canReplaceProcessText = (): boolean => hasProcessText();
