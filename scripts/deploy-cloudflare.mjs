@@ -53,8 +53,10 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".ico": "image/x-icon",
   ".mp4": "video/mp4",
+  ".m4a": "audio/mp4",
   ".woff2": "font/woff2",
   ".wasm": "application/wasm",
   ".gguf": "application/octet-stream",
@@ -79,7 +81,7 @@ const TARGETS = {
     hostnames: [ZONE_NAME],
     notFoundHandling: "404-page",
     build: ["--filter", "@inborn/site", "check"],
-    buildEnv: { SITE_ORIGIN, APP_ORIGIN },
+    buildEnv: { SITE_ORIGIN, APP_ORIGIN, RELEASE: "1" },
   },
   app: {
     script: "inborn-app",
@@ -153,9 +155,7 @@ function walk(dir, base = dir, out = []) {
 const digest = (buf) => createHash("sha256").update(buf).digest("hex").slice(0, 32);
 
 /* `_headers`/`_redirects` are configuration, not assets: uploaded in the manifest the edge serves them verbatim and
-   applies nothing. `_headers` travels in `assets.config` instead (what wrangler does); the web build's
-   `_redirects` (`/* /index.html 200`) is Pages-only — Cloudflare rejects it here as a loop, and
-   `not_found_handling: single-page-application` is the Workers equivalent — so it is dropped, not forwarded. */
+   applies nothing. Both travel in `assets.config` instead (what wrangler does). */
 const CONFIG_FILES = ["/_headers", "/_redirects"];
 
 function readDist(distDir) {
@@ -299,7 +299,7 @@ async function deploy(name) {
   await putWorker(target.script, {
     assetsJwt: jwt,
     notFoundHandling: target.notFoundHandling,
-    assetsConfig: { _headers: dist.config["/_headers"] },
+    assetsConfig: { _headers: dist.config["/_headers"], _redirects: dist.config["/_redirects"] },
   });
   if (opts.domains) for (const hostname of target.hostnames) await attachDomain(hostname, target.script);
 }

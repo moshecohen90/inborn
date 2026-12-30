@@ -1,0 +1,41 @@
+{
+  "title": "Reunión con la señora Patricia Morales, 9 de noviembre",
+  "language": "es",
+  "durationMs": 73898,
+  "lines": [
+    {"no":1,"startMs":360,"endMs":5306,"text":"Reunión con la señora Patricia Morales, 9 de noviembre, 40 minutos."},
+    {"no":2,"startMs":5306,"endMs":7653,"text":"Asunto nuevo, un despido."},
+    {"no":3,"startMs":7653,"endMs":13596,"text":"La otra parte es su patrón, una tienda de muebles en Puebla."},
+    {"no":4,"startMs":13596,"endMs":18844,"text":"Trabajó ahí como cajera desde marzo de 2019 y ganaba 12,500 pesos al mes."},
+    {"no":5,"startMs":18844,"endMs":26880,"text":"La despidieron el 3, no, perdón, el 5 de noviembre, de palabra, y no le dieron ningún aviso por escrito."},
+    {"no":6,"startMs":27900,"endMs":34997,"text":"Le expliqué que tiene dos meses para actuar y que antes de demandar hay que pasar por el centro de conciliación."},
+    {"no":7,"startMs":34997,"endMs":41047,"text":"También le expliqué que puede pedir que la reinstalen o una indemnización de tres meses de salario."},
+    {"no":8,"startMs":41047,"endMs":44207,"text":"Le advertí que no firme ninguna renuncia."},
+    {"no":9,"startMs":44207,"endMs":46597,"text":"Ella no quiere volver a la tienda."},
+    {"no":10,"startMs":46597,"endMs":51340,"text":"Prefiere la indemnización y acepta negociar, pero no por menos de 60 mil pesos."},
+    {"no":11,"startMs":51980,"endMs":56548,"text":"Presento la solicitud de conciliación a más tardar el 13 de noviembre."},
+    {"no":12,"startMs":56548,"endMs":61163,"text":"Ella me va a mandar esta semana sus últimos tres recibos de nómina."},
+    {"no":13,"startMs":61163,"endMs":63130,"text":"Un dato más sobre los hechos."},
+    {"no":14,"startMs":63130,"endMs":67192,"text":"El gerente le pidió firmar una renuncia y ella no la firmó."},
+    {"no":15,"startMs":67192,"endMs":70516,"text":"Una compañera estaba presente y lo vio todo."},
+    {"no":16,"startMs":70516,"endMs":73350,"text":"Reviso el expediente otra vez el 30 de noviembre."}
+  ],
+  "items": [
+    {"kind":"matter","text":"Reunión con la señora Patricia Morales, 9 de noviembre, 40 minutos.","lines":[1]},
+    {"kind":"matter","text":"Asunto nuevo, un despido.","lines":[2]},
+    {"kind":"matter","text":"La otra parte es su patrón, una tienda de muebles en Puebla.","lines":[3]},
+    {"kind":"facts","text":"Trabajó ahí como cajera desde marzo de 2019 y ganaba 12,500 pesos al mes.","lines":[4]},
+    {"kind":"facts","text":"La despidieron el 5 de noviembre, de palabra, y no le dieron ningún aviso por escrito.","lines":[5],"check":true},
+    {"kind":"facts","text":"Ella no quiere volver a la tienda.","lines":[9]},
+    {"kind":"facts","text":"El gerente le pidió firmar una renuncia y ella no la firmó.","lines":[14]},
+    {"kind":"facts","text":"Una compañera estaba presente y lo vio todo.","lines":[15]},
+    {"kind":"advice","text":"Le expliqué que tiene dos meses para actuar y que antes de demandar hay que pasar por el centro de conciliación.","lines":[6]},
+    {"kind":"advice","text":"También le expliqué que puede pedir que la reinstalen o una indemnización de tres meses de salario.","lines":[7]},
+    {"kind":"advice","text":"Le advertí que no firme ninguna renuncia.","lines":[8]},
+    {"kind":"instructions","text":"Prefiere la indemnización y acepta negociar, pero no por menos de 60 mil pesos.","lines":[10]},
+    {"kind":"actions","text":"Presento la solicitud de conciliación a más tardar el 13 de noviembre.","lines":[11]},
+    {"kind":"actions","text":"Ella me va a mandar esta semana sus últimos tres recibos de nómina.","lines":[12]},
+    {"kind":"actions","text":"Reviso el expediente otra vez el 30 de noviembre.","lines":[16]}
+  ],
+  "peaks": [0.886,0.867,0.845,0.828,0.893,0.846,0.849,0.458,0.894,0.875,0.815,0.819,0.798,0.777,0.872,0.802,0.666,0.855,0.867,0.829,0.837,0.801,0.853,0.901,0.879,0.767,0.842,0.839,0.914,0.806,0.884,0.809,0.857,0.89,0.908,0.81,0.69,0.845,0.893,0.904,0.788,0.836,0.836,0.832,0.835,0.816,0.373,0.879,0.829,0.823,0.829,0.883,0.87,0.817,0.558,0.88,0.865,0.847,0.1,0.889,0.843,0.773,0.858,0.863,0.861,0.846,0.906,0.908,0.822,0.639,0.891,0.877,0.837,0.856,0.861,0.789,0.89,0.842,0.832,0.876,0.824,0.56,0.9,0.854,0.622,0.86,0.849,0.86,0.879,0.812,0.871,0.844,0.843,0.825,0,0.894,0.861,0.86,0.856,0.52]
+}
