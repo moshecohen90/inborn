@@ -1,0 +1,78 @@
+[
+ {
+  "type": "cost",
+  "q": "How much will they pay for my course and travel?",
+  "answer": "The Studio will pay 2,400 crowns for tuition and 240 crowns for travel, totalling 2,640 crowns.",
+  "must": [
+   "2,400 crowns for tuition",
+   "240 crowns for travel"
+  ],
+  "quotes": [
+   "The Studio will pay 2,400 crowns in tuition and 240 crowns in travel costs for the Designer's advanced proofing course."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "What hours do I work and do I get paid for lunch?",
+  "answer": "You work from 09:00 to 17:30 Monday to Friday, excluding Studio holidays, with an unpaid hour for lunch. A normal week is 37.5 hours.",
+  "must": [
+   "09:00 to 17:30 on weekdays excluding Studio holidays",
+   "One unpaid hour for lunch",
+   "37.5 hours a week"
+  ],
+  "quotes": [
+   "Normal hours are 09:00 to 17:30 on Working Days with an unpaid hour for lunch. The normal week is 37.5 hours.",
+   "A Working Day is any Monday to Friday other than a Studio holiday listed in clause 7.1."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if I'm too sick to call my boss myself?",
+  "answer": "Arrange for someone else to telephone the Director as soon as practicable.",
+  "must": [
+   "Arrange for someone else to call the Director",
+   "As soon as practicable"
+  ],
+  "quotes": [
+   "The Designer must telephone the Director by 09:30 on the first day of absence or, if unable to call, arrange for someone else to do so as soon as practicable."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if I forget to put my overtime in on time?",
+  "answer": "You won't get paid for hours you fail to enter in the job ledger within three Working Days after the work.",
+  "must": [
+   "Enter the hours within three Working Days after the work",
+   "Late entries do not qualify for payment"
+  ],
+  "quotes": [
+   "The Designer must enter the date, job number and time worked in the job ledger within three Working Days after the work. Only hours entered on time qualify for payment."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Does my trial period get longer if we miss the review meeting?",
+  "answer": "No. Missing the meeting does not extend probation. The Studio can extend it once, through 31 May 2027, only by giving you written reasons and improvement targets by 23 April 2027. Otherwise it ends automatically on 30 April 2027.",
+  "must": [
+   "Missing the meeting does not extend probation",
+   "Normally ends on 30 April 2027",
+   "One extension through 31 May 2027 requires written reasons and improvement targets by 23 April 2027"
+  ],
+  "quotes": [
+   "A missed meeting does not extend probation.",
+   "Probation runs through 30 April 2027. The Studio may extend it once, through 31 May 2027, by delivering written reasons and improvement targets to the Designer by 23 April 2027. Probation ends automatically on the applicable last day."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can I put my work in my portfolio once it's been published?",
+  "answer": "Only if you have the Director's written permission, even after publication.",
+  "must": [
+   "The Director's written permission is required",
+   "The requirement still applies after publication"
+  ],
+  "quotes": [
+   "Portfolio use requires the Director's written permission even after publication."
+  ]
+ }
+]

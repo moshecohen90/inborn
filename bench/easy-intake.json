@@ -1,0 +1,81 @@
+[
+ {
+  "type": "cost",
+  "q": "How much did I already pay to book my appointment?",
+  "answer": "You paid a $20 deposit on 2 June.",
+  "must": [
+   "$20 deposit",
+   "Paid on 2 June"
+  ],
+  "quotes": [
+   "Booking deposit received 2 June: $20."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "How do I let you know I need to change my appointment?",
+  "answer": "Call reception or use the patient portal. What counts is when the clinic receives your request.",
+  "must": [
+   "Call reception",
+   "Or use the patient portal",
+   "The clinic's receipt time counts"
+  ],
+  "quotes": [
+   "Call reception or use the patient portal. Time of receipt at the clinic counts."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If I cancel a week ahead, do I get my money back?",
+  "answer": "Yes. If the clinic receives your cancellation at least 48 hours before your appointment, there's no fee and you get your $20 deposit back.",
+  "must": [
+   "Cancellation received at least 48 hours ahead",
+   "No fee",
+   "Full $20 deposit refunded"
+  ],
+  "quotes": [
+   "A change received at least 48 hours before the scheduled visit is free. We refund the deposit on cancellation or transfer it to the new date.",
+   "Booking deposit received 2 June: $20."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If I switch dates a week ahead, what happens to my deposit?",
+  "answer": "If the clinic receives your request at least 48 hours before your appointment, there's no fee and your deposit moves to the new date.",
+  "must": [
+   "Request received at least 48 hours ahead",
+   "No fee",
+   "Deposit transferred to the new date"
+  ],
+  "quotes": [
+   "A change received at least 48 hours before the scheduled visit is free. We refund the deposit on cancellation or transfer it to the new date."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If I tick yes but forget my initials, can they take teaching photos?",
+  "answer": "No. You have to tick Yes and add your initials before they can take any teaching photos.",
+  "must": [
+   "No photos with a Yes tick alone",
+   "Both Yes and initials are required"
+  ],
+  "quotes": [
+   "Both a Yes mark and initials are required before any teaching photograph may be taken."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If I need a scan, how much does insurance cover after my deductible?",
+  "answer": "The estimate for this visit says insurance pays 85% after the deductible. It assumes no other claims before the visit. The plan's statement determines the final bill.",
+  "must": [
+   "85% after the deductible",
+   "Estimate assumes no other claims before this visit",
+   "Final bill follows the plan's statement"
+  ],
+  "quotes": [
+   "2.1 Figures supplied by plan on 2 June for this visit only",
+   "The plan pays 85% for imaging after the deductible.",
+   "2.2 The estimate assumes no other claims before this visit. The final bill follows the plan's statement."
+  ]
+ }
+]

@@ -1,0 +1,76 @@
+[
+ {
+  "type": "cost",
+  "q": "How much is the surgeon charging for the operation?",
+  "answer": "The surgeon's quoted fee is 1,280 crowns.",
+  "must": [
+   "1,280 crowns",
+   "Quoted surgeon's fee"
+  ],
+  "quotes": [
+   "Amounts in crowns | Quotation MP-886 dated 25 February 2031",
+   "Theatre and recovery 2,460 | Surgeon 1,280 | Anaesthesia 460"
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "Who gets told whether the operation is approved?",
+  "answer": "Both you and the clinic that put in the request.",
+  "must": [
+   "The member",
+   "The requesting clinic"
+  ],
+  "quotes": [
+   "We send the decision to both the member and the requesting clinic."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if I don't send in the disc with my scans?",
+  "answer": "You can leave it out unless the insurer asks for it in a notice.",
+  "must": [
+   "The disc is optional",
+   "Required if requested by notice"
+  ],
+  "quotes": [
+   "The image disc is optional unless requested by notice."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If the hospital charges above the network limit, who pays the difference?",
+  "answer": "For an approved network case, the hospital writes off the amount above the limit. You don't pay that difference.",
+  "must": [
+   "Approved network case",
+   "The hospital writes off the difference"
+  ],
+  "quotes": [
+   "For an approved network case, take the lower of the billed package and the network ceiling.",
+   "The site writes off any amount above the ceiling."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can I go ahead if I've only got a receipt?",
+  "answer": "No. A receipt doesn't give you permission to go ahead, even if the decision is delayed.",
+  "must": [
+   "A receipt is not approval",
+   "A delay gives no permission either"
+  ],
+  "quotes": [
+   "A receipt or delay gives no permission to proceed."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If the clinic asks for another copy, does that buy me more time to appeal?",
+  "answer": "No. The deadline still runs from the original refusal. Asking for another copy doesn't count as an appeal either.",
+  "must": [
+   "The deadline runs from the original refusal",
+   "Requesting a copy does not count as an appeal"
+  ],
+  "quotes": [
+   "The time limit runs from the original refusal even if the clinic asks for a further copy. A request for a copy does not count as an appeal."
+  ]
+ }
+]

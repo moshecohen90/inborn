@@ -1,0 +1,77 @@
+[
+ {
+  "type": "cost",
+  "q": "How much does Merren have to pay for Tavin’s share of the house?",
+  "answer": "C 120,000, even if the mortgage balance changes. Merren also pays all transfer and refinancing costs.",
+  "must": [
+   "C 120,000",
+   "Mortgage balance changes do not affect the price",
+   "Merren pays all transfer and refinancing costs"
+  ],
+  "quotes": [
+   "The agreed payment to Tavin is C 120,000, being half the difference. Later changes in the loan balance do not change that payment.",
+   "Merren bears all transfer and refinancing costs."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "What can we spend Lio’s school money on?",
+  "answer": "Either parent can use it for compulsory uniform, books or school trips with the other parent’s written permission beforehand. They must send the other parent a copy of the receipt within seven days of buying anything. The fund cannot be pledged or used for child support.",
+  "must": [
+   "Compulsory uniform, books or school trips only",
+   "Prior written permission and a receipt within seven days",
+   "No pledging the fund or using it for child support"
+  ],
+  "quotes": [
+   "Either parent may draw on the School Fund for compulsory uniform, books or school trips with the other's prior written consent. The parent making the purchase must send the other a copy of the receipt within seven days after purchase. Neither parent may pledge the fund or use it towards maintenance."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if Lio needs medical help right away?",
+  "answer": "Either parent can approve urgent treatment without waiting for the other, but must tell the other parent as soon as it is safe to do so.",
+  "must": [
+   "Either parent can approve urgent treatment",
+   "Tell the other parent as soon as it is safe"
+  ],
+  "quotes": [
+   "Either parent may authorise urgent treatment and must tell the other as soon as it is safe to do so."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Where and when do we meet if school is closed?",
+  "answer": "Meet at the main entrance to Brindlequay Clock Hall at 4 pm for a usual after-school pickup or 9 am for a usual school-start pickup. The parent whose time is starting collects Lio.",
+  "must": [
+   "Main entrance to Brindlequay Clock Hall",
+   "4 pm instead of dismissal or 9 am instead of school start",
+   "The parent starting their time collects Lio"
+  ],
+  "quotes": [
+   "The parent beginning a period of care collects Lio. On a day when School is closed, an exchange otherwise due at dismissal takes place at 16:00 and one due at school start takes place at 09:00. Exchanges away from School take place at the main entrance to Brindlequay Clock Hall."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If I move without Lio, do I still have to pick her up?",
+  "answer": "Yes. All your existing pickup and return duties stay the same.",
+  "must": [
+   "Moving alone does not change pickup or return duties"
+  ],
+  "quotes": [
+   "A move by a parent alone leaves all collection and return duties in force."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if we want to change a pickup time just once?",
+  "answer": "Both parents can confirm the one-off change by email. A lasting change must be in writing and signed by both parents.",
+  "must": [
+   "Both parents confirm the one-off change by email",
+   "Lasting changes require both parents’ signatures in writing"
+  ],
+  "quotes": [
+   "A single handover may be varied by mutual email confirmation. Any continuing amendment must be in writing and signed by both parents."
+  ]
+ }
+]

@@ -1,0 +1,78 @@
+[
+ {
+  "type": "cost",
+  "q": "How much is the whole lot?",
+  "answer": "32,000 crowns for the boat with its motor, the trailer and all the equipment in Schedule A. They're sold together.",
+  "must": [
+   "32,000 crowns",
+   "Includes the boat, motor, trailer and Schedule A equipment",
+   "Sold together"
+  ],
+  "quotes": [
+   "3.1 The agreed price is 32,000 crowns, allocated as follows.\nBoat with outboard | 26,400\nTrailer | 3,200\nEquipment per Schedule A | 2,400\nThe allocations are for valuation only and the Goods are sold together."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "What keys and paperwork do I get when I pick it up?",
+  "answer": "Once you've paid in full, the seller must give you both ignition keys, the original registration papers for the boat and trailer, and a signed bill of sale. You both then sign and record the time on two copies of the collection receipt.",
+  "must": [
+   "Both ignition keys once fully paid",
+   "Original registration papers for both and a signed bill of sale",
+   "Both parties sign and time two copies of the receipt"
+  ],
+  "quotes": [
+   "Once fully paid, the Seller shall deliver the Goods, both ignition keys, the original registration papers for Boat and Trailer and a signed bill of sale at collection.\nThe parties shall then sign and time a collection receipt in duplicate."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if the bank turns me down for a loan?",
+  "answer": "Being turned down doesn't give you a separate right to cancel or delay payment. You can still use the general right to back out while the deal is in force if your notice takes effect by 5 pm on 12 June 2031. The seller keeps 800 crowns and returns all other payments within four days. A valid survey cancellation takes priority.",
+  "must": [
+   "No separate right to cancel or delay payment",
+   "General withdrawal deadline is 5 pm on 12 June",
+   "800 crowns withheld, rest refunded within four days unless a valid survey cancellation takes priority"
+  ],
+  "quotes": [
+   "6.1 While the sale remains in force, the Buyer may withdraw without giving a reason by notice effective by 17:00 on 12 June.\nThe Seller shall retain 800 crowns from the deposit and return all other price payments within four days after withdrawal.\nA cancellation effective under clause 5 takes priority over this clause.",
+   "6.2 After the deadline in clause 6.1 the Buyer has no general right to withdraw.\nFailure to obtain a loan gives no separate right to cancel or defer payment."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If I pay early, can I take the boat out early?",
+  "answer": "No. You can pay early at no extra cost, but that doesn't let you take away or use anything before handover.",
+  "must": [
+   "No charge for paying early",
+   "No right to take away or use the goods before handover"
+  ],
+  "quotes": [
+   "3.4 The Buyer may pay ahead of time without charge.\nEarly payment gives no right to remove or use the Goods before Handover."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if the trailer still isn't safe to tow?",
+  "answer": "You must arrange for a carrier to take it away. You pay for transport and for fixing the known brake problem.",
+  "must": [
+   "Buyer arranges a carrier",
+   "Buyer pays for transport and the known brake repair"
+  ],
+  "quotes": [
+   "The Buyer shall arrange removal on a carrier if the Trailer remains unfit to tow.\nTransport and repairs to the listed brake are at the Buyer's expense."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Do I get more time if I miss the survey?",
+  "answer": "No. The deadlines for giving notice and making payments stay the same.",
+  "must": [
+   "Notice deadlines stay the same",
+   "Payment deadlines stay the same"
+  ],
+  "quotes": [
+   "If the Buyer misses the survey, the dates for notice and payment remain unchanged."
+  ]
+ }
+]

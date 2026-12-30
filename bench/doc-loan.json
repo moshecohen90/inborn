@@ -1,0 +1,195 @@
+{
+ "id": "loan",
+ "title": "Pellwick Family Loan and Vehicle Charge",
+ "text": "PRIVATE LOAN AGREEMENT AND VEHICLE CHARGE\nAgreement reference FL-38-16\nSigned at Bellwicker Quay on 16 March 2038\n\n1. Parties and advance\n1.1 Lender    Tivra Pellwick, aunt of the Borrower\n1.2 Borrower  Orlen Pellwick, nephew of the Lender\n1.3 The Lender has transferred $12,000 to the Borrower today. The Borrower acknowledges receipt in full and promises to repay the advance with interest on the terms below. All amounts are in Quay dollars.\n1.4 The advance reimburses the Borrower for part of the price he paid for the Car on 14 March 2038. The family relationship gives neither party a right to treat any payment as a gift.\n\n2. Interest\n2.1 The nominal annual rate is fixed at 7.20%. For each monthly period the Lender charges 0.60% of the principal outstanding at the start of that period, rounded to the nearest cent.\n2.2 The first period begins on 16 March 2038. Each period ends on the next date in the Due date column below. Except on the final due date, the following period begins immediately after that day's payments have been applied.\n2.3 Interest for a whole period falls due on its last day, subject to clauses 5.3, 6.4 and 9.2. Interest is never charged on interest or fees. Overdue principal is excluded from the opening balance for later interest calculations.\n\n3. Repayment schedule\n3.1 The following table assumes payment in full on each due date. The last column shows principal remaining after payment.\nDue date        Principal   Interest   Amount due   Balance\n16 Apr 2038     $2,000      $72        $2,072       $10,000\n16 May 2038     $2,000      $60        $2,060        $8,000\n16 Jun 2038     $2,000      $48        $2,048        $6,000\n16 Jul 2038     $2,000      $36        $2,036        $4,000\n16 Aug 2038     $2,000      $24        $2,024        $2,000\n16 Sep 2038     $2,000      $12        $2,012            $0\nTotals         $12,000     $252       $12,252\n3.2 The Borrower shall pay by transfer to the account used for the advance. Payment takes effect when cleared funds reach that account. A transfer instruction or receipt from the sending bank alone is insufficient.\n3.3 Money received goes first to unpaid fees, then to overdue instalments in date order, then to the current instalment. Within each instalment interest is paid before principal.\n\n4. Time and notices\n4.1 All days are calendar days, including weekends and holidays. When counting days after an event, exclude the event date. All deadlines expire at 5 pm, Bellwicker Quay time.\n4.2 Every notice must be in writing, signed and delivered by hand. Delivery takes effect when the recipient signs a dated receipt. Each party shall give a receipt on delivery.\n\n5. Paying ahead\n5.1 The Borrower may settle the entire debt on any scheduled due date by giving the Lender at least five days' notice identifying that date. Partial prepayments require a separate agreement signed by both parties.\n5.2 The Borrower may withdraw a settlement notice by giving a further notice at least two days before the chosen date. A timely withdrawal leaves the original schedule in force.\n5.3 On settlement the Borrower owes all remaining principal, interest due through the chosen date and any unpaid fees. All later interest is waived. There is no settlement charge.\n5.4 Even if the withdrawal deadline has passed, failure to complete settlement simply cancels the election. Only the ordinary instalment and any earlier arrears and fees need be paid to keep the loan current.\n\n6. Short or late payments\n6.1 If any part of an instalment remains unpaid at the end of the fourth day after its due date, a single $18 fee falls due immediately. No further fee applies to that instalment, however long the delay.\n6.2 If an instalment is still short at the end of the seventh day after its due date, the Lender may then deliver a notice specifying the shortfall and allowing ten days after receipt to clear it.\n6.3 Only if some of that instalment remains unpaid at the end of those ten days may the Lender demand the entire balance by a second notice. An unpaid fee alone cannot support a demand.\n6.4 On receipt of a valid demand all outstanding principal, fees and interest already due become payable immediately. No further interest accrues.\n\n7. Vehicle security\n7.1 The Borrower charges the following vehicle (the Car) as security for all sums due under this agreement.\nMake and model    2035 Ternivar Lume Touring\nRegistration      BQ-6814\nChassis number    TVL35Q8164P\n7.2 The Borrower keeps possession and must maintain comprehensive insurance until release. The Borrower shall provide a copy of each renewal certificate to the Lender within five days after receiving it. He may neither sell the Car nor grant another charge over it without the Lender's prior written consent.\n7.3 The Lender may require surrender of the Car only if a demand under clause 6.3 remains unsatisfied for five days after receipt. Before selling, the Lender must obtain two independent written valuations and give the Borrower seven days' notice of the proposed sale. The sale price must be at least the lower of the two valuations.\n7.4 Sale proceeds pay documented sale expenses first and the debt second. The Lender must return any surplus to the Borrower. The Borrower remains liable for any shortfall.\n7.5 Within three days after full payment the Lender shall sign and deliver a release of the charge.\n\n8. Condition of the Car\n8.1 The Borrower bears all repair costs, including the cost of correcting defects present at purchase. A defect gives no right to suspend payments or deduct repair bills.\n8.2 If a mechanic declares the Car unsafe to drive, the Borrower must stop driving it immediately and give notice to the Lender within three days after the declaration. Driving may resume only on written clearance from a mechanic.\n\n9. Death\n9.1 If the Lender dies, the schedule continues. Until the Lender's personal representative supplies written proof of authority and replacement payment instructions, transfers to the original account remain valid. Once both documents have been supplied, the Borrower must use the replacement account for all subsequent payments.\n9.2 If the Borrower dies, future instalments are cancelled and interest stops at the end of the last completed monthly period. The Borrower's estate must pay the outstanding principal, unpaid interest for completed periods and fees already incurred within 60 days after death.\n9.3 Clause 9.2 overrides any earlier demand or settlement election. No new late fees arise during those 60 days. The charge continues until payment in full. The Lender may not require surrender or sell the Car during that period.\n\n10. Variations and signatures\n10.1 Except where this agreement expressly permits a unilateral notice, any change requires a written instrument signed by both parties. Accepting a late payment does not change any later due date.\n10.2 Each party acknowledges receiving a signed copy.\n\nSigned by the Lender      /s/ Tivra Pellwick     16 March 2038\nSigned by the Borrower    /s/ Orlen Pellwick     16 March 2038",
+ "questions": [
+  {
+   "type": "lookup",
+   "q": "What's the yearly interest rate?",
+   "answer": "The fixed nominal annual interest rate is 7.20%.",
+   "must": [
+    "7.20% per year"
+   ],
+   "quotes": [
+    "2.1 The nominal annual rate is fixed at 7.20%."
+   ]
+  },
+  {
+   "type": "lookup",
+   "q": "What's the registration number of the car?",
+   "answer": "The registration number is BQ-6814.",
+   "must": [
+    "BQ-6814"
+   ],
+   "quotes": [
+    "Registration      BQ-6814"
+   ]
+  },
+  {
+   "type": "lookup",
+   "q": "How much principal should be left after the May payment?",
+   "answer": "The scheduled principal balance after the 16 May 2038 payment is $8,000.",
+   "must": [
+    "$8,000 remaining principal"
+   ],
+   "quotes": [
+    "3.1 The following table assumes payment in full on each due date. The last column shows principal remaining after payment.",
+    "Due date        Principal   Interest   Amount due   Balance",
+    "16 May 2038     $2,000      $60        $2,060        $8,000"
+   ]
+  },
+  {
+   "type": "terms",
+   "q": "When can my aunt make me pay the whole loan back over a missed payment?",
+   "answer": "An instalment must still be short at the end of the seventh calendar day after its due date. She must then give you a notice stating the shortfall and allow ten calendar days after receipt to clear it. If any of that instalment remains unpaid at the deadline, she can issue a second notice demanding the full balance, but an unpaid fee alone is insufficient. Both notices must be written, signed and hand-delivered, with delivery effective on a signed, dated receipt.",
+   "must": [
+    "Instalment still short at the end of the seventh calendar day after the due date",
+    "First notice specifies the shortfall and gives ten calendar days after receipt to pay",
+    "Some of the instalment must remain unpaid after those ten days",
+    "Second notice required to demand the balance, and fees alone are insufficient",
+    "Both notices signed, written and hand-delivered with signed dated receipts"
+   ],
+   "quotes": [
+    "4.1 All days are calendar days, including weekends and holidays. When counting days after an event, exclude the event date. All deadlines expire at 5 pm, Bellwicker Quay time.",
+    "4.2 Every notice must be in writing, signed and delivered by hand. Delivery takes effect when the recipient signs a dated receipt. Each party shall give a receipt on delivery.",
+    "6.2 If an instalment is still short at the end of the seventh day after its due date, the Lender may then deliver a notice specifying the shortfall and allowing ten days after receipt to clear it.",
+    "6.3 Only if some of that instalment remains unpaid at the end of those ten days may the Lender demand the entire balance by a second notice. An unpaid fee alone cannot support a demand."
+   ]
+  },
+  {
+   "type": "terms",
+   "q": "If Orlen dies, what does his estate have to pay and what happens to the car?",
+   "answer": "Future instalments are cancelled, and the estate has 60 calendar days after death to pay the outstanding principal, unpaid interest for completed monthly periods and existing fees. No interest is owed for an unfinished period, and no new late fees arise during those 60 days. These terms override any earlier demand or early payoff election. The car remains security until full payment, but the lender cannot demand surrender or sell it during the 60 days.",
+   "must": [
+    "Future instalments cancelled and estate has 60 calendar days after death",
+    "Outstanding principal, unpaid interest for completed periods and existing fees are payable",
+    "No interest for the unfinished period or new late fees during the 60 days",
+    "Overrides earlier demands and early payoff elections",
+    "Car remains security until full payment, with no surrender demand or sale during the 60 days"
+   ],
+   "quotes": [
+    "1.2 Borrower  Orlen Pellwick, nephew of the Lender",
+    "4.1 All days are calendar days, including weekends and holidays.",
+    "9.2 If the Borrower dies, future instalments are cancelled and interest stops at the end of the last completed monthly period. The Borrower's estate must pay the outstanding principal, unpaid interest for completed periods and fees already incurred within 60 days after death.",
+    "9.3 Clause 9.2 overrides any earlier demand or settlement election. No new late fees arise during those 60 days. The charge continues until payment in full. The Lender may not require surrender or sell the Car during that period."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "My first $2,000 cleared on April 16 and another $72 cleared on April 21. Am I caught up?",
+   "answer": "No. The April instalment was $2,072, leaving $72 unpaid at the 5 pm deadline on 20 April, so an $18 late fee arose. Of the $72 received on 21 April, $18 pays the fee and $54 goes toward the overdue principal. You still owe $18 of the April instalment.",
+   "must": [
+    "April instalment was $2,072, leaving $72 unpaid initially",
+    "$18 late fee triggered at 5 pm on 20 April",
+    "The second payment covers the fee first, leaving $54 for principal",
+    "$18 of April principal remains overdue"
+   ],
+   "quotes": [
+    "16 Apr 2038     $2,000      $72        $2,072       $10,000",
+    "Payment takes effect when cleared funds reach that account.",
+    "3.3 Money received goes first to unpaid fees, then to overdue instalments in date order, then to the current instalment. Within each instalment interest is paid before principal.",
+    "4.1 All days are calendar days, including weekends and holidays. When counting days after an event, exclude the event date. All deadlines expire at 5 pm, Bellwicker Quay time.",
+    "6.1 If any part of an instalment remains unpaid at the end of the fourth day after its due date, a single $18 fee falls due immediately. No further fee applies to that instalment, however long the delay."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "I paid April and May on time. If my aunt gets proper notice on June 10 that I'll pay everything off June 16, how much do I send and how much do I save?",
+   "answer": "The notice is early enough for settlement on 16 June. You need $8,048 in cleared funds by 5 pm that day, comprising $8,000 of remaining principal and $48 of June interest. There is no settlement charge, and you save $72 in interest for July, August and September ($36 + $24 + $12).",
+   "must": [
+    "June 10 notice satisfies the five-day minimum",
+    "$8,000 principal plus $48 June interest",
+    "$8,048 must clear by 5 pm on June 16",
+    "No early settlement charge",
+    "$72 of later interest saved"
+   ],
+   "quotes": [
+    "16 May 2038     $2,000      $60        $2,060        $8,000",
+    "16 Jun 2038     $2,000      $48        $2,048        $6,000",
+    "16 Jul 2038     $2,000      $36        $2,036        $4,000",
+    "16 Aug 2038     $2,000      $24        $2,024        $2,000",
+    "16 Sep 2038     $2,000      $12        $2,012            $0",
+    "Payment takes effect when cleared funds reach that account.",
+    "4.1 All days are calendar days, including weekends and holidays. When counting days after an event, exclude the event date. All deadlines expire at 5 pm, Bellwicker Quay time.",
+    "5.1 The Borrower may settle the entire debt on any scheduled due date by giving the Lender at least five days' notice identifying that date.",
+    "5.3 On settlement the Borrower owes all remaining principal, interest due through the chosen date and any unpaid fees. All later interest is waived. There is no settlement charge."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "On July 29 a mechanic finds a brake fault that was there when I bought the car and says it's unsafe. Can I take the repair bill off my payments, and what do I need to do?",
+   "answer": "You bear the repair cost even though the defect existed at purchase, and you cannot deduct it or pause payments. Stop driving immediately and obtain written clearance from a mechanic before driving again. Give your aunt signed written notice by hand and obtain her signed, dated receipt by 5 pm on 1 August 2038.",
+   "must": [
+    "Borrower pays for the pre-existing defect",
+    "No deduction or suspension of loan payments",
+    "Stop driving immediately",
+    "Written clearance from a mechanic required before driving again",
+    "Signed written notice delivered by hand with signed dated receipt by 5 pm on August 1"
+   ],
+   "quotes": [
+    "4.1 All days are calendar days, including weekends and holidays. When counting days after an event, exclude the event date. All deadlines expire at 5 pm, Bellwicker Quay time.",
+    "4.2 Every notice must be in writing, signed and delivered by hand. Delivery takes effect when the recipient signs a dated receipt. Each party shall give a receipt on delivery.",
+    "8.1 The Borrower bears all repair costs, including the cost of correcting defects present at purchase. A defect gives no right to suspend payments or deduct repair bills.",
+    "8.2 If a mechanic declares the Car unsafe to drive, the Borrower must stop driving it immediately and give notice to the Lender within three days after the declaration. Driving may resume only on written clearance from a mechanic."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "I gave proper notice to pay off the loan July 16 but changed my mind July 15. Everything's paid up through June. Am I stuck paying the whole thing?",
+   "answer": "No. The deadline for formally withdrawing the notice was 5 pm on 14 July, but failing to complete the payoff still cancels the election. With no earlier arrears or fees, you only need the regular $2,036 payment to clear by 5 pm on 16 July to stay current.",
+   "must": [
+    "Formal withdrawal deadline was 5 pm on July 14",
+    "July 15 is too late for timely withdrawal",
+    "Failure to complete settlement cancels the election anyway",
+    "Only $2,036 must clear by 5 pm on July 16 to stay current"
+   ],
+   "quotes": [
+    "16 Jul 2038     $2,000      $36        $2,036        $4,000",
+    "Payment takes effect when cleared funds reach that account.",
+    "4.1 All days are calendar days, including weekends and holidays. When counting days after an event, exclude the event date. All deadlines expire at 5 pm, Bellwicker Quay time.",
+    "5.2 The Borrower may withdraw a settlement notice by giving a further notice at least two days before the chosen date. A timely withdrawal leaves the original schedule in force.",
+    "5.4 Even if the withdrawal deadline has passed, failure to complete settlement simply cancels the election. Only the ordinary instalment and any earlier arrears and fees need be paid to keep the loan current."
+   ]
+  },
+  {
+   "type": "overview",
+   "q": "As the borrower, what should I watch out for with the cost of this loan and the risk to my car?",
+   "answer": "The fixed annual rate is 7.20%, with $252 of scheduled interest bringing total repayments to $12,252. A short payment can trigger an $18 fee after four days and eventually a demand for the entire balance following the required notices and opportunity to catch up. You must maintain comprehensive insurance and obtain prior written consent to sell the car or use it as security elsewhere. If a valid demand remains unpaid for five days after receipt, the lender can require surrender and may sell after meeting the valuation and notice requirements, with you still liable for any shortfall after sale expenses.",
+   "must": [
+    "Fixed 7.20% annual rate, $252 scheduled interest and $12,252 total repayment",
+    "$18 fee if an instalment remains short after four days",
+    "Persistent missed payments can lead to a demand for the entire balance after notice and time to catch up",
+    "Comprehensive insurance required and prior written consent needed for sale or another charge",
+    "Car can be taken and sold subject to safeguards, and the borrower remains liable for any shortfall"
+   ],
+   "quotes": [
+    "2.1 The nominal annual rate is fixed at 7.20%.",
+    "Totals         $12,000     $252       $12,252",
+    "6.1 If any part of an instalment remains unpaid at the end of the fourth day after its due date, a single $18 fee falls due immediately.",
+    "6.2 If an instalment is still short at the end of the seventh day after its due date, the Lender may then deliver a notice specifying the shortfall and allowing ten days after receipt to clear it.",
+    "6.3 Only if some of that instalment remains unpaid at the end of those ten days may the Lender demand the entire balance by a second notice. An unpaid fee alone cannot support a demand.",
+    "7.2 The Borrower keeps possession and must maintain comprehensive insurance until release. The Borrower shall provide a copy of each renewal certificate to the Lender within five days after receiving it. He may neither sell the Car nor grant another charge over it without the Lender's prior written consent.",
+    "7.3 The Lender may require surrender of the Car only if a demand under clause 6.3 remains unsatisfied for five days after receipt. Before selling, the Lender must obtain two independent written valuations and give the Borrower seven days' notice of the proposed sale. The sale price must be at least the lower of the two valuations.",
+    "7.4 Sale proceeds pay documented sale expenses first and the debt second. The Lender must return any surplus to the Borrower. The Borrower remains liable for any shortfall."
+   ]
+  },
+  {
+   "type": "absent",
+   "q": "What's the highest insurance deductible I'm allowed to have on the car?",
+   "answer": "The document does not say.",
+   "must": [
+    "says the document does not settle this"
+   ],
+   "quotes": []
+  },
+  {
+   "type": "absent",
+   "q": "Which court would handle a dispute over this loan?",
+   "answer": "The document does not say.",
+   "must": [
+    "says the document does not settle this"
+   ],
+   "quotes": []
+  }
+ ]
+}

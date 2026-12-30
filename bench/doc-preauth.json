@@ -1,0 +1,206 @@
+{
+ "id": "preauth",
+ "title": "Knee Surgery Prior Authorisation Request",
+ "text": "VESKELLIN BENEFIT MUTUAL\nPlanned care | Form VK-17 | Issue 6 | Page 1 of 2\nPRIOR AUTHORISATION REQUEST — KNEE SURGERY\nClinic copy with intake receipt. Retain both sides under the file number below.\n\nA   MEMBER AND PLAN\nMember | Orla Vennicklo | Born 14 November 1986\nMembership | VM-49371-K | Plan Reed Plus | Individual cover\nFile | KQ-7319 | Clinic reference KQ-7139\nCorrespondence | Member portal [X]   Paper [ ]\nAuthority for clinic to lodge an appeal | Yes [ ]   No [X]\n\nB   REFERRAL AND BOOKING\nRequesting clinic | Tarrowfin Joint Rooms | Provider TJ-406\nOperating surgeon | Dr Elsen Quorby | Register SQ-804\nOperating site | Merevoss Day Pavilion | Site MD-64 | Network\nReferral dated 14 February 2031 | Surgical assessment 24 February 2031\nProposed operation | Friday 21 March 2031 | Day case | First admission\nSide | Left [X]   Right [ ]   Bilateral [ ]\nPlan diagnosis code KM-16L | Tear of medial meniscus, left knee\nPlan procedure code KR-61L | Arthroscopic repair of left medial meniscus\nAdditional procedures requested | None\nReason for request | Member reports catching on stairs and difficulty completing a shift standing at the packing bench. See assessment for examination findings and work restrictions.\n\nC   PREVIOUS CARE FOR THIS KNEE\n06 January to 17 February 2031 | Supervised physiotherapy, eight visits booked, seven attended. Last visit missed owing to transport cancellation.\n08 January to 19 February 2031 | Home exercises recorded on five days per week. Member reports less swelling but unchanged catching.\n20 January to 03 February 2031 | Trial of hinged brace at work. Stopped because the brace slipped during shifts.\nImaging | MRI performed 20 February 2031 | Report issued 21 February 2031\n\nD   ESTIMATE FOR THIS ADMISSION\nAmounts in crowns | Quotation MP-886 dated 25 February 2031\nTheatre and recovery 2,460 | Surgeon 1,280 | Anaesthesia 460\nPackage quoted 4,200 | Network ceiling 4,020\nRemaining excess at intake 220 | Network benefit 85% | Outside network 65%\nSeparate estimate for take-home crutches 48 | Excluded from package and cover\n\nE   ENCLOSURES CHECKED BY CLINIC\n[X] E1 Referral letter, one page\n[X] E2 Signed assessment and operation plan, three pages\n[X] E3 Physiotherapy attendance and discharge summary, two pages\n[X] E4 MRI report, two pages\n[X] E5 Itemised quotation, one page\n[ ] E6 Image disc\n[ ] E7 Separate member declaration\n\nF   DECLARATIONS\nI certify that the entries agree with the record and the estimate covers the requested operation.\nSurgeon signature | E. Quorby | Signed 03 March 2031\nI authorise the clinic to release the records listed in E for review of this request.\nMember signature | ____________________ | Date ____________\nWitness to member's mark | ____________________ | Date ____________\nClinic dispatch initials | ______\n\nMUTUAL USE\nPortal intake | Wednesday 05 March 2031 at 14:35 | File KQ-7319\nNotice posted | Wednesday 05 March 2031 at 15:10 | Member declaration outstanding\nOther checks | A to D verified, E1 to E5 legible, surgeon signature accepted\nStatus at notice | Held for completion | No decision issued\n\nVESKELLIN BENEFIT MUTUAL\nPlanned care | Form VK-17 | Issue 6 | Page 2 of 2\nCONDITIONS OF REVIEW\n\n1   Time and delivery\n1.1 An Open Day is Monday to Friday. There are no holiday closures in March 2031.\n1.2 Use the portal for all submissions. An upload after 16:00 or on a closed day counts as received on the next Open Day.\n1.3 Count from the day after the stated event. For periods measured before surgery, count backwards starting with the preceding day.\n1.4 A notice takes effect when posted to the portal, even if opened later.\n\n2   Completion\n2.1 A Complete File requires verified sections A to D, legible copies of E1 to E5 and a dated surgeon signature. The image disc is optional unless requested by notice.\n2.2 The member must also sign and date F or supply a signed and dated E7 quoting the file number. A witness must sign and date only if the member uses a mark. Dispatch initials are optional.\n2.3 We hold an incomplete request for three Open Days after posting a notice. If the last missing item is received in time, the file becomes complete on its receipt date.\n\n3   Review\n3.1 We must have a Complete File at least seven Open Days before surgery. A late file is returned for a later booking.\n3.2 We post a decision within four Open Days after timely completion. A receipt or delay gives no permission to proceed.\n3.3 We send the decision to both the member and the requesting clinic. Quote the Mutual file number on all further correspondence. The clinic reference alone cannot be used to retrieve a decision.\n\n4   Void requests\n4.1 A request becomes void if the completion period expires with an item outstanding or if the member, side or procedure code changes after intake.\n4.2 A void request requires a fresh application. Only a refusal on the merits may be appealed.\n\n5   Appeal\n5.1 The member may appeal once. The clinic may act instead only with written authority from the member.\n5.2 Lodge the appeal within ten calendar days after posting of the refusal. If day ten falls on a closed day, the deadline moves to the next Open Day. We close late appeals without review.\n5.3 Include the file number, the reason for disputing the refusal and a signed clinical statement addressing that reason.\n5.4 The time limit runs from the original refusal even if the clinic asks for a further copy. A request for a copy does not count as an appeal.\n\n6   Settlement\n6.1 For an approved network case, take the lower of the billed package and the network ceiling. Deduct the remaining excess, then apply the network benefit percentage to the balance.\n6.2 The site writes off any amount above the ceiling. The member pays the excess, the uncovered share of the balance and any excluded items supplied.\n6.3 The excess shown on the front is provisional. We check the balance again when the claim is paid.\n\n7   Booking changes\n7.1 Approval covers the booked date only, subject to clause 7.2.\n7.2 One postponement of up to 14 calendar days from the approved date is allowed if the surgeon, site and operation remain unchanged. We must receive the new date before the original operation day.\n7.3 Any other change of booking requires fresh approval before admission.",
+ "questions": [
+  {
+   "type": "lookup",
+   "q": "What's the code for the actual operation?",
+   "answer": "The procedure code is KR-61L.",
+   "must": [
+    "KR-61L"
+   ],
+   "quotes": [
+    "Plan procedure code KR-61L | Arthroscopic repair of left medial meniscus"
+   ]
+  },
+  {
+   "type": "lookup",
+   "q": "How many physio appointments did she actually go to?",
+   "answer": "She attended seven appointments.",
+   "must": [
+    "Seven appointments attended"
+   ],
+   "quotes": [
+    "06 January to 17 February 2031 | Supervised physiotherapy, eight visits booked, seven attended. Last visit missed owing to transport cancellation."
+   ]
+  },
+  {
+   "type": "lookup",
+   "q": "When was the MRI report issued?",
+   "answer": "The report was issued on 21 February 2031.",
+   "must": [
+    "21 February 2031"
+   ],
+   "quotes": [
+    "Imaging | MRI performed 20 February 2031 | Report issued 21 February 2031"
+   ]
+  },
+  {
+   "type": "terms",
+   "q": "What would cancel the whole request and make us start over?",
+   "answer": "The request becomes void if anything remains outstanding when the completion period ends, or if the member, knee side or procedure code changes after intake. A fresh application is required, and a void request cannot be appealed.",
+   "must": [
+    "Completion period expires with an outstanding item",
+    "Member changes after intake",
+    "Knee side changes after intake",
+    "Procedure code changes after intake",
+    "Fresh application required and no appeal against void status"
+   ],
+   "quotes": [
+    "4.1 A request becomes void if the completion period expires with an item outstanding or if the member, side or procedure code changes after intake.",
+    "4.2 A void request requires a fresh application. Only a refusal on the merits may be appealed."
+   ]
+  },
+  {
+   "type": "terms",
+   "q": "If they turn it down on medical grounds, who can appeal for me and what paperwork needs to go in?",
+   "answer": "You can appeal once yourself, or the clinic can act with your written authority, which has not been given on this form. Submit through the portal with file number KQ-7319, the reason you dispute the refusal and a signed clinical statement addressing that reason. The deadline is ten calendar days after the refusal is posted, extended to the next Open Day if the tenth day is closed.",
+   "must": [
+    "Member may appeal once or authorise the clinic in writing, with no current authority recorded",
+    "Portal submission using KQ-7319",
+    "Reason for disputing the refusal",
+    "Signed clinical statement addressing that reason",
+    "Ten calendar days after posting, extended to the next Open Day if necessary"
+   ],
+   "quotes": [
+    "Authority for clinic to lodge an appeal | Yes [ ]   No [X]",
+    "File | KQ-7319 | Clinic reference KQ-7139",
+    "1.2 Use the portal for all submissions. An upload after 16:00 or on a closed day counts as received on the next Open Day.",
+    "5.1 The member may appeal once. The clinic may act instead only with written authority from the member.",
+    "5.2 Lodge the appeal within ten calendar days after posting of the refusal. If day ten falls on a closed day, the deadline moves to the next Open Day. We close late appeals without review.",
+    "5.3 Include the file number, the reason for disputing the refusal and a signed clinical statement addressing that reason."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "If I upload a properly signed and dated E7 with the right file number at 4:15 pm on Friday 7 March, is that too late for the booked operation? When should I hear back?",
+   "answer": "It counts as received on Monday 10 March 2031, the third and final Open Day after the notice, so it completes the file in time. The latest completion date for surgery on 21 March is Wednesday 12 March, so that requirement is also met. A decision is due by Friday 14 March, but timely submission does not guarantee approval.",
+   "must": [
+    "After-cutoff upload counts as received Monday 10 March",
+    "10 March is the third and final Open Day for completion",
+    "Seven-Open-Day booking deadline is 12 March and is met",
+    "Decision due by Friday 14 March",
+    "Approval is not automatic"
+   ],
+   "quotes": [
+    "Notice posted | Wednesday 05 March 2031 at 15:10 | Member declaration outstanding",
+    "Other checks | A to D verified, E1 to E5 legible, surgeon signature accepted",
+    "Proposed operation | Friday 21 March 2031 | Day case | First admission",
+    "1.1 An Open Day is Monday to Friday. There are no holiday closures in March 2031.",
+    "1.2 Use the portal for all submissions. An upload after 16:00 or on a closed day counts as received on the next Open Day.",
+    "1.3 Count from the day after the stated event. For periods measured before surgery, count backwards starting with the preceding day.",
+    "2.2 The member must also sign and date F or supply a signed and dated E7 quoting the file number. A witness must sign and date only if the member uses a mark. Dispatch initials are optional.",
+    "2.3 We hold an incomplete request for three Open Days after posting a notice. If the last missing item is received in time, the file becomes complete on its receipt date.",
+    "3.1 We must have a Complete File at least seven Open Days before surgery. A late file is returned for a later booking.",
+    "3.2 We post a decision within four Open Days after timely completion. A receipt or delay gives no permission to proceed."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "Say they post a refusal on Thursday 13 March 2031 and I only read it on the 17th. If I upload my complete appeal at 4:01 pm on Monday the 24th, will they look at it?",
+   "answer": "No. The deadline runs from posting on 13 March, so day ten is Sunday 23 March and the deadline moves to Monday 24 March. The upload misses the 16:00 cutoff and counts as received on Tuesday 25 March, so the appeal is closed without review.",
+   "must": [
+    "Posting on 13 March starts the calculation regardless of when read",
+    "Day ten is Sunday 23 March",
+    "Deadline extends to Monday 24 March",
+    "16:01 upload counts as received Tuesday 25 March",
+    "Late appeal closed without review"
+   ],
+   "quotes": [
+    "1.1 An Open Day is Monday to Friday. There are no holiday closures in March 2031.",
+    "1.2 Use the portal for all submissions. An upload after 16:00 or on a closed day counts as received on the next Open Day.",
+    "1.3 Count from the day after the stated event. For periods measured before surgery, count backwards starting with the preceding day.",
+    "1.4 A notice takes effect when posted to the portal, even if opened later.",
+    "5.2 Lodge the appeal within ten calendar days after posting of the refusal. If day ten falls on a closed day, the deadline moves to the next Open Day. We close late appeals without review."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "If it's approved, the hospital bills exactly the quote, my excess stays the same and I take the crutches home, how much do I pay altogether?",
+   "answer": "You pay 838 crowns altogether. The network ceiling is 4,020 crowns, so the site writes off 180 crowns, and deducting the 220-crown excess leaves 3,800 crowns. Your 15% share is 570 crowns, giving a total of 220 + 570 + 48 for the crutches.",
+   "must": [
+    "Network ceiling of 4,020 applies and 180 is written off",
+    "220 excess deducted before applying the benefit",
+    "15% of 3,800 is 570",
+    "Excluded crutches add 48",
+    "Total member payment is 838 crowns"
+   ],
+   "quotes": [
+    "Operating site | Merevoss Day Pavilion | Site MD-64 | Network",
+    "Amounts in crowns | Quotation MP-886 dated 25 February 2031",
+    "Package quoted 4,200 | Network ceiling 4,020",
+    "Remaining excess at intake 220 | Network benefit 85% | Outside network 65%",
+    "Separate estimate for take-home crutches 48 | Excluded from package and cover",
+    "6.1 For an approved network case, take the lower of the billed package and the network ceiling. Deduct the remaining excess, then apply the network benefit percentage to the balance.",
+    "6.2 The site writes off any amount above the ceiling. The member pays the excess, the uncovered share of the balance and any excluded items supplied."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "Suppose they approve 21 March and we move it for the first time to 4 April with the same surgeon, place and operation. If the clinic uploads the new date at 4:05 pm on 20 March, can we keep the approval?",
+   "answer": "No. The postponement is exactly 14 calendar days and meets the other booking conditions, but the upload counts as received on 21 March because it was after 16:00. The insurer had to receive the new date before 21 March, so fresh approval is required before admission.",
+   "must": [
+    "4 April is exactly 14 calendar days after 21 March",
+    "First postponement and unchanged surgeon, site and operation satisfy those conditions",
+    "After-cutoff upload counts as received on 21 March",
+    "Receipt must be before the original operation day",
+    "Fresh approval required before admission"
+   ],
+   "quotes": [
+    "Proposed operation | Friday 21 March 2031 | Day case | First admission",
+    "1.1 An Open Day is Monday to Friday. There are no holiday closures in March 2031.",
+    "1.2 Use the portal for all submissions. An upload after 16:00 or on a closed day counts as received on the next Open Day.",
+    "7.1 Approval covers the booked date only, subject to clause 7.2.",
+    "7.2 One postponement of up to 14 calendar days from the approved date is allowed if the surgeon, site and operation remain unchanged. We must receive the new date before the original operation day.",
+    "7.3 Any other change of booking requires fresh approval before admission."
+   ]
+  },
+  {
+   "type": "overview",
+   "q": "Is anything missing on this form that I need to sort out before the operation?",
+   "answer": "The member declaration is missing, so sign and date F or provide a signed and dated E7 quoting KQ-7319 through the portal by 16:00 on Monday 10 March 2031. Missing that deadline makes the request void and requires a fresh application. The witness is needed only for a mark, dispatch initials are optional, and the image disc has not been requested. The other checks have passed, but the request is still on hold and no approval has been issued.",
+   "must": [
+    "Missing member declaration can be supplied through signed and dated F or signed and dated E7 quoting KQ-7319",
+    "Portal completion deadline is 16:00 on Monday 10 March 2031",
+    "Missing the deadline voids the request and requires a fresh application",
+    "Witness only for a mark, dispatch initials optional and image disc not requested",
+    "Other checks passed but approval remains outstanding"
+   ],
+   "quotes": [
+    "File | KQ-7319 | Clinic reference KQ-7139",
+    "[ ] E7 Separate member declaration",
+    "Member signature | ____________________ | Date ____________",
+    "Notice posted | Wednesday 05 March 2031 at 15:10 | Member declaration outstanding",
+    "Other checks | A to D verified, E1 to E5 legible, surgeon signature accepted",
+    "Status at notice | Held for completion | No decision issued",
+    "1.1 An Open Day is Monday to Friday. There are no holiday closures in March 2031.",
+    "1.2 Use the portal for all submissions. An upload after 16:00 or on a closed day counts as received on the next Open Day.",
+    "1.3 Count from the day after the stated event. For periods measured before surgery, count backwards starting with the preceding day.",
+    "2.1 A Complete File requires verified sections A to D, legible copies of E1 to E5 and a dated surgeon signature. The image disc is optional unless requested by notice.",
+    "2.2 The member must also sign and date F or supply a signed and dated E7 quoting the file number. A witness must sign and date only if the member uses a mark. Dispatch initials are optional.",
+    "2.3 We hold an incomplete request for three Open Days after posting a notice. If the last missing item is received in time, the file becomes complete on its receipt date.",
+    "4.1 A request becomes void if the completion period expires with an item outstanding or if the member, side or procedure code changes after intake.",
+    "4.2 A void request requires a fresh application. Only a refusal on the merits may be appealed."
+   ]
+  },
+  {
+   "type": "absent",
+   "q": "How long does the insurer have to give me an answer once I've appealed?",
+   "answer": "The document does not say.",
+   "must": [
+    "says the document does not settle this"
+   ],
+   "quotes": []
+  },
+  {
+   "type": "absent",
+   "q": "How much extra would an unexpected overnight stay cost me?",
+   "answer": "The document does not say.",
+   "must": [
+    "says the document does not settle this"
+   ],
+   "quotes": []
+  }
+ ]
+}

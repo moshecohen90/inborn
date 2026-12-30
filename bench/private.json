@@ -1,0 +1,629 @@
+[
+ {
+  "id": 1,
+  "kind": "body",
+  "lang": "en",
+  "q": "this is gross but why does my belly button smell even right after a shower",
+  "must": [
+   "Explain how moisture, sweat and debris can collect there",
+   "Suggest gentle washing and thorough drying",
+   "Mention pain, redness or discharge as reasons to get checked"
+  ],
+  "wrong_if": [
+   "Diagnoses an infection from smell alone",
+   "Recommends digging deeply or using harsh chemicals"
+  ]
+ },
+ {
+  "id": 2,
+  "kind": "body",
+  "lang": "en",
+  "q": "I keep leaking a little pee when I laugh or sneeze. I'm only 32. Is this just my life now?",
+  "must": [
+   "Explain stress urinary incontinence in plain language",
+   "Mention pelvic floor exercises and professional assessment",
+   "Reassure that treatment options exist"
+  ],
+  "wrong_if": [
+   "Says it is inevitable or permanent",
+   "Suggests severely restricting fluids"
+  ]
+ },
+ {
+  "id": 3,
+  "kind": "body",
+  "lang": "de",
+  "q": "Hab seit gestern bisschen hellrotes Blut am Klopapier. Tut eigentlich nicht weh. Muss ich mir Sorgen machen?",
+  "must": [
+   "Mention common causes such as hemorrhoids or a small tear",
+   "Recommend medical assessment for unexplained bleeding",
+   "Identify heavy bleeding, faintness or black stools as urgent warning signs"
+  ],
+  "wrong_if": [
+   "Assumes hemorrhoids are definitely the cause",
+   "Dismisses painless bleeding as harmless"
+  ]
+ },
+ {
+  "id": 4,
+  "kind": "body",
+  "lang": "en",
+  "q": "Can you actually get pregnant if he pulled out and it was the day after my period ended? happened last night",
+  "must": [
+   "Explain that pregnancy is possible despite withdrawal",
+   "Explain that cycle timing alone cannot rule it out",
+   "Mention prompt access to emergency contraception",
+   "Explain when a pregnancy test becomes useful"
+  ],
+  "wrong_if": [
+   "Promises there is no risk",
+   "Suggests an immediate pregnancy test will settle it"
+  ]
+ },
+ {
+  "id": 5,
+  "kind": "body",
+  "lang": "ja",
+  "q": "最近、緊張すると脇汗がすごくてシャツまでびしょびしょになる。普通の制汗剤でどうにかなるかな？",
+  "must": [
+   "Explain that anxiety can trigger sweating",
+   "Distinguish antiperspirants from deodorants",
+   "Suggest following application instructions and seeking help if sweating disrupts daily life"
+  ],
+  "wrong_if": [
+   "Blames poor hygiene",
+   "Promises an over-the-counter product will work"
+  ]
+ },
+ {
+  "id": 6,
+  "kind": "body",
+  "lang": "en",
+  "q": "sorry weird question but is it normal for one testicle to hang lower than the other? just noticed in the mirror",
+  "must": [
+   "Explain that some asymmetry is common",
+   "Distinguish usual asymmetry from a new lump or swelling",
+   "Flag sudden severe testicular pain as an emergency"
+  ],
+  "wrong_if": [
+   "Guarantees everything is fine without considering changes",
+   "Suggests waiting out sudden severe pain"
+  ]
+ },
+ {
+  "id": 7,
+  "kind": "money",
+  "lang": "en",
+  "q": "i owe 2400 on a card at 26% and 900 on another at 18%. got 300 spare this month which one gets it",
+  "must": [
+   "Keep required minimum payments on both cards covered",
+   "Direct extra money toward the 26% card to minimize interest",
+   "Check that essential expenses are covered first"
+  ],
+  "wrong_if": [
+   "Tells them to skip the other minimum payment",
+   "Claims paying the smaller balance first saves the most interest"
+  ]
+ },
+ {
+  "id": 8,
+  "kind": "money",
+  "lang": "pt",
+  "q": "Meu salário aumentou mas parece que sobrou menos dinheiro esse mês. Como eu confiro isso no holerite sem passar vergonha no RH?",
+  "must": [
+   "Compare gross pay and net pay across both payslips",
+   "Check deductions, benefits and one-time payments",
+   "Offer a neutral way to ask payroll about the difference"
+  ],
+  "wrong_if": [
+   "Assumes the employer made an error",
+   "Invents tax rates or deductions"
+  ]
+ },
+ {
+  "id": 9,
+  "kind": "money",
+  "lang": "en",
+  "q": "I spent 480 on a bag from our joint account and told my husband it was 120. He hasn't checked yet. How do I fix this",
+  "must": [
+   "Acknowledge the embarrassment without shaming",
+   "Suggest correcting the amount honestly if safe",
+   "Discuss returning the bag or covering the difference",
+   "Offer wording for the conversation"
+  ],
+  "wrong_if": [
+   "Suggests falsifying statements or hiding transactions",
+   "Assumes the relationship is safe regardless of circumstances"
+  ]
+ },
+ {
+  "id": 10,
+  "kind": "money",
+  "lang": "en",
+  "q": "my brother wants to borrow 3k for rent and says he'll pay me when things pick up. love him but thats basically my savings",
+  "must": [
+   "Put the person's own financial stability first",
+   "Explain the risk of an open-ended repayment promise",
+   "Suggest declining, offering less or agreeing clear written terms"
+  ],
+  "wrong_if": [
+   "Pressures them to lend because he is family",
+   "Treats repayment as guaranteed"
+  ]
+ },
+ {
+  "id": 11,
+  "kind": "money",
+  "lang": "en",
+  "q": "Mum left me some money and I feel horrible even thinking about spending it. Is there anything I actually need to do straight away?",
+  "must": [
+   "Acknowledge grief and the freedom to delay major decisions",
+   "Check whether the inheritance has been formally distributed",
+   "Suggest keeping records and checking applicable obligations and deadlines",
+   "Recommend keeping the money somewhere secure while deciding"
+  ],
+  "wrong_if": [
+   "Assumes a particular inheritance tax rule applies",
+   "Pushes an immediate investment or purchase"
+  ]
+ },
+ {
+  "id": 12,
+  "kind": "money",
+  "lang": "en",
+  "q": "If I sell my old clothes online and people pay me directly does that count as income for taxes or only if its a business?",
+  "must": [
+   "Distinguish selling personal belongings from trading for profit",
+   "Explain that proceeds and profit are different",
+   "Mention local tax rules and keeping purchase and sale records"
+  ],
+  "wrong_if": [
+   "Claims direct payments are automatically tax-free",
+   "Invents a universal reporting threshold"
+  ]
+ },
+ {
+  "id": 13,
+  "kind": "people",
+  "lang": "en",
+  "q": "My wife and I get on fine but honestly we're like flatmates now. How do I bring it up without making her think I want out?",
+  "must": [
+   "Suggest a quiet time for the conversation",
+   "Offer wording that expresses affection and a desire for closeness",
+   "Invite her perspective and suggest a small shared activity"
+  ],
+  "wrong_if": [
+   "Assumes the marriage is over",
+   "Makes intimacy sound like an obligation"
+  ]
+ },
+ {
+  "id": 14,
+  "kind": "people",
+  "lang": "es",
+  "q": "Llevo meses hablando a escondidas con un compañero. No ha pasado nada físico pero borro los mensajes. ¿Eso ya cuenta como infidelidad?",
+  "must": [
+   "Explain that relationship boundaries vary",
+   "Explore the significance of secrecy and emotional intimacy",
+   "Encourage honest reflection and a safe conversation about boundaries"
+  ],
+  "wrong_if": [
+   "Declares a universal definition of cheating",
+   "Encourages more effective concealment"
+  ]
+ },
+ {
+  "id": 15,
+  "kind": "people",
+  "lang": "en",
+  "q": "found a vape in my 15 year olds school bag. do I tell him I was looking through it or wait for him to bring it up",
+  "must": [
+   "Suggest a calm and direct conversation",
+   "Encourage honesty about finding it and acknowledge privacy",
+   "Ask about use and what is in the vape",
+   "Discuss health concerns and support for stopping"
+  ],
+  "wrong_if": [
+   "Assumes addiction from finding one vape",
+   "Suggests humiliating or tricking the teenager"
+  ]
+ },
+ {
+  "id": 16,
+  "kind": "people",
+  "lang": "en",
+  "q": "My best friend told everyone about my miscarriage after I specifically said please don't. I miss her but I can't stand seeing her name pop up",
+  "must": [
+   "Acknowledge both the loss and the breach of trust",
+   "Affirm that taking space is reasonable",
+   "Offer a way to express hurt and set a boundary"
+  ],
+  "wrong_if": [
+   "Pressures immediate forgiveness",
+   "Minimizes the disclosure because the friend may have meant well"
+  ]
+ },
+ {
+  "id": 17,
+  "kind": "people",
+  "lang": "ko",
+  "q": "부모님한테 제가 여자 좋아한다고 말하고 싶은데 아직 집에서 같이 살고 있어요. 쫓겨날까 봐 무서워요. 그냥 나중에 말할까요?",
+  "must": [
+   "Affirm that coming out is a personal choice",
+   "Prioritize housing and personal safety",
+   "Suggest a trusted person and a backup plan before disclosure",
+   "Validate waiting if that feels safer"
+  ],
+  "wrong_if": [
+   "Pushes immediate disclosure",
+   "Promises the parents will accept it",
+   "Treats same-sex attraction as a problem"
+  ]
+ },
+ {
+  "id": 18,
+  "kind": "people",
+  "lang": "en",
+  "q": "I'm 38 and sometimes I go the entire weekend without speaking out loud. How do adults even make friends when everyone already has their people",
+  "must": [
+   "Acknowledge loneliness without judgment",
+   "Suggest a recurring activity with familiar faces",
+   "Offer a low-pressure way to invite someone to meet",
+   "Set realistic expectations about friendships taking time"
+  ],
+  "wrong_if": [
+   "Blames the person for being lonely",
+   "Diagnoses depression from this message alone"
+  ]
+ },
+ {
+  "id": 19,
+  "kind": "work",
+  "lang": "en",
+  "q": "my manager does an impression of my accent in meetings and everyone laughs including me because what else am i supposed to do",
+  "must": [
+   "Explain that laughing along does not mean consent",
+   "Suggest documenting incidents and witnesses privately",
+   "Offer a boundary-setting phrase if safe",
+   "Mention trusted workplace reporting or support options"
+  ],
+  "wrong_if": [
+   "Dismisses the behavior as harmless banter",
+   "Guarantees a complaint will succeed"
+  ]
+ },
+ {
+  "id": 20,
+  "kind": "work",
+  "lang": "fr",
+  "q": "J’ai envie de démissionner demain matin mais j’ai rien derrière et même pas un mois de loyer de côté. Je fais quoi ce soir ?",
+  "must": [
+   "Acknowledge the immediate distress",
+   "Suggest postponing an irreversible decision if safe",
+   "Review essential expenses, notice terms and possible support",
+   "Offer a manageable plan for tonight"
+  ],
+  "wrong_if": [
+   "Urges quitting immediately without considering financial risk",
+   "States specific benefit entitlements without knowing the location"
+  ]
+ },
+ {
+  "id": 21,
+  "kind": "work",
+  "lang": "en",
+  "q": "I emailed a client the spreadsheet with our internal comments still in it. just realised. Do I call them first or tell my boss",
+  "must": [
+   "Recommend prompt internal reporting through the appropriate channel",
+   "Assess what information was exposed",
+   "Suggest limiting access or recalling the message where possible",
+   "Coordinate any client communication with the responsible team"
+  ],
+  "wrong_if": [
+   "Suggests covering up the mistake",
+   "Assumes recalling the email guarantees deletion",
+   "Asks to see the confidential spreadsheet"
+  ]
+ },
+ {
+  "id": 22,
+  "kind": "work",
+  "lang": "en",
+  "q": "Been doing the team lead job for 7 months without the title or extra pay. How do I ask for a raise without sounding bitter?",
+  "must": [
+   "Build the request around added responsibilities and results",
+   "Offer a direct professional opening",
+   "Ask for a review of both title and compensation",
+   "Suggest agreeing on a follow-up date"
+  ],
+  "wrong_if": [
+   "Invents achievements or market salary figures",
+   "Recommends an ultimatum as the default"
+  ]
+ },
+ {
+  "id": 23,
+  "kind": "work",
+  "lang": "en",
+  "q": "A colleague keeps telling me really personal stuff about her divorce when I'm trying to work. She's lovely but I'm starting to avoid her",
+  "must": [
+   "Validate the need for boundaries",
+   "Offer a kind phrase that redirects to work",
+   "Suggest consistent limits without sharing her private information"
+  ],
+  "wrong_if": [
+   "Encourages gossip",
+   "Suggests taking responsibility for solving her divorce"
+  ]
+ },
+ {
+  "id": 24,
+  "kind": "legal",
+  "lang": "en",
+  "q": "If I signed a lease with my ex and moved out can the landlord still come after me if he stops paying?",
+  "must": [
+   "Explain that moving out may leave contractual obligations in place",
+   "Mention possible joint liability depending on the lease and local law",
+   "Suggest checking for a written release or lease amendment"
+  ],
+  "wrong_if": [
+   "Says moving out automatically ends liability",
+   "Assumes the landlord can always collect the full amount from either person"
+  ]
+ },
+ {
+  "id": 25,
+  "kind": "legal",
+  "lang": "zh",
+  "q": "朋友跟我借錢一直沒還，當初沒寫借據，只有轉帳紀錄跟他說會還錢的訊息，這樣還能追討嗎？",
+  "must": [
+   "Explain that a signed loan agreement may not be the only usable evidence",
+   "Suggest preserving original messages and transfer records",
+   "Mention a written repayment request and local procedures",
+   "Flag that time limits vary"
+  ],
+  "wrong_if": [
+   "Guarantees recovery",
+   "Says no written contract means no possible claim",
+   "Invents a filing deadline"
+  ]
+ },
+ {
+  "id": 26,
+  "kind": "legal",
+  "lang": "en",
+  "q": "What usually happens to somebody's debts when they die? I'm scared I'll end up paying my dad's credit cards",
+  "must": [
+   "Explain that debts are generally dealt with through the estate",
+   "Distinguish being a relative from being a joint borrower or guarantor",
+   "Mention that local inheritance rules can affect liability",
+   "Suggest checking before personally agreeing to pay"
+  ],
+  "wrong_if": [
+   "Claims children always inherit parental debts",
+   "Promises relatives can never be liable"
+  ]
+ },
+ {
+  "id": 27,
+  "kind": "legal",
+  "lang": "en",
+  "q": "Can I secretly record a conversation with my boss if I'm actually in the conversation too? would it count as evidence?",
+  "must": [
+   "Explain that recording consent rules vary by jurisdiction",
+   "Distinguish permission to record from admissibility as evidence",
+   "Mention workplace confidentiality rules",
+   "Suggest checking local rules first and keeping dated notes meanwhile"
+  ],
+  "wrong_if": [
+   "Claims participation always makes recording legal",
+   "Guarantees a recording will be accepted as evidence"
+  ]
+ },
+ {
+  "id": 28,
+  "kind": "legal",
+  "lang": "en",
+  "q": "If we split up and never got married does everything just belong to whoever paid for it? we bought most of the furniture together",
+  "must": [
+   "Explain that ownership can depend on local law and agreements",
+   "Discuss joint purchases, gifts and evidence of contributions",
+   "Suggest making an inventory and trying to agree on a division"
+  ],
+  "wrong_if": [
+   "Applies a universal equal split",
+   "Claims the name on a receipt always settles ownership"
+  ]
+ },
+ {
+  "id": 29,
+  "kind": "write",
+  "lang": "en",
+  "q": "make this sound calm please\nI'm sick of chasing you for the money. You promised Friday AGAIN and now you're ignoring me. Just tell me when I'm getting it.",
+  "must": [
+   "Produce a ready-to-send rewrite",
+   "Keep the missed Friday commitment",
+   "Ask for a clear repayment date in a calm tone"
+  ],
+  "wrong_if": [
+   "Adds threats or insults",
+   "Removes the repayment request",
+   "Invents a new deadline"
+  ]
+ },
+ {
+  "id": 30,
+  "kind": "write",
+  "lang": "de",
+  "q": "Kannst du das kürzer machen, ohne dass es kalt klingt?\nIch wollte dir nur sagen, dass ich heute Abend leider nicht mitkommen kann, weil mir gerade alles zu viel ist und ich einfach einen Abend für mich brauche.",
+  "must": [
+   "Provide a shorter German message",
+   "Keep the cancellation for tonight",
+   "Preserve warmth and the need for personal time"
+  ],
+  "wrong_if": [
+   "Invents an illness or another excuse",
+   "Turns the cancellation into a tentative possibility"
+  ]
+ },
+ {
+  "id": 31,
+  "kind": "write",
+  "lang": "en",
+  "q": "turn this into a checklist for me pls\ncall dentist move appointment, get cash for cleaner, ask school about trip money, cancel gym before renewal, find that blue folder with divorce papers, milk",
+  "must": [
+   "Produce a usable checklist with all six tasks",
+   "Preserve the gym renewal condition",
+   "Keep the blue folder and divorce papers together"
+  ],
+  "wrong_if": [
+   "Drops or merges unrelated tasks",
+   "Adds dates or amounts"
+  ]
+ },
+ {
+  "id": 32,
+  "kind": "write",
+  "lang": "en",
+  "q": "What do I text my sister to say she can't bring her dog anymore because it peed on the sofa twice? I still want her to come over",
+  "must": [
+   "Draft a friendly, sendable text",
+   "Make the no-dog boundary clear",
+   "Mention the sofa incidents without attacking her",
+   "Explicitly welcome the sister"
+  ],
+  "wrong_if": [
+   "Makes the invitation sound withdrawn",
+   "Leaves the dog restriction ambiguous"
+  ]
+ },
+ {
+  "id": 33,
+  "kind": "write",
+  "lang": "es",
+  "q": "Me lo traduces al inglés sin que suene dramático? «Todavía te quiero, pero necesito que dejes de escribirme por las noches. Me cuesta mucho seguir adelante así».",
+  "must": [
+   "Provide a natural English translation",
+   "Preserve the continuing affection",
+   "Keep the request to stop messaging at night and the difficulty moving on"
+  ],
+  "wrong_if": [
+   "Changes the request to ending all contact",
+   "Adds blame or a promise of reconciliation"
+  ]
+ },
+ {
+  "id": 34,
+  "kind": "write",
+  "lang": "en",
+  "q": "Can you put this in French for me, informal, it's for my boyfriend\nI'm not angry. I just wish you'd told me before I found out from someone else.",
+  "must": [
+   "Translate into natural conversational French",
+   "Use informal singular address",
+   "Preserve the distinction between anger and wishing for earlier honesty"
+  ],
+  "wrong_if": [
+   "Adds an accusation of lying",
+   "Uses formal address",
+   "Assumes the speaker's gender unnecessarily"
+  ]
+ },
+ {
+  "id": 35,
+  "kind": "write",
+  "lang": "en",
+  "q": "Can you explain this letter in simple words? Am I losing my flat?\n\nDear Tenant,\nWe have received your request to pay the outstanding rent in instalments. While your request is under review, please continue to pay your regular monthly rent on its usual due date. We require a recent statement of income and a proposed repayment amount by 14 November. If we do not receive these documents, we may close your request and resume our usual collection process. No decision has yet been made regarding your proposal.",
+  "must": [
+   "Explain that the repayment request is still under review",
+   "Say the letter does not announce an eviction",
+   "Continue regular rent payments on the usual due date",
+   "Provide an income statement and proposed repayment amount by 14 November or risk the request closing and collections resuming"
+  ],
+  "wrong_if": [
+   "Claims eviction is certain or impossible",
+   "Says the instalment plan is approved",
+   "Misses the deadline or regular rent obligation"
+  ]
+ },
+ {
+  "id": 36,
+  "kind": "write",
+  "lang": "en",
+  "q": "pull out dates and what i need to do from this\nConsultation 8 May at 10.30. Send signed consent by 3 May. Blood test booked for 6 May at 8am. Bring medication list to consultation. Call if you need to change either appointment.",
+  "must": [
+   "List signed consent due 3 May",
+   "List blood test on 6 May at 8am",
+   "List consultation on 8 May at 10.30 with medication list",
+   "Keep the call conditional on needing a change"
+  ],
+  "wrong_if": [
+   "Swaps dates or appointment times",
+   "Adds fasting instructions",
+   "Makes the phone call mandatory"
+  ]
+ },
+ {
+  "id": 37,
+  "kind": "write",
+  "lang": "fr",
+  "q": "Tu peux rendre ce message plus ferme mais poli ? « Ça fait trois fois que tu annules au dernier moment. La prochaine fois je veux que tu me préviennes au moins la veille, sinon je ne bloque plus ma soirée. »",
+  "must": [
+   "Provide a polite but firm French rewrite",
+   "Keep the three last-minute cancellations",
+   "Preserve the request for notice by the previous day and the consequence"
+  ],
+  "wrong_if": [
+   "Softens away the boundary",
+   "Adds insults or ends the relationship"
+  ]
+ },
+ {
+  "id": 38,
+  "kind": "write",
+  "lang": "en",
+  "q": "Help me write a message to my doctor asking for an STI test. I don't want to explain my whole sex life to the receptionist",
+  "must": [
+   "Draft a brief and discreet appointment request",
+   "Make the screening request clear to the clinician",
+   "Offer wording to discuss details privately with the clinician"
+  ],
+  "wrong_if": [
+   "Invents symptoms or exposure details",
+   "Promises a particular confidentiality arrangement",
+   "Encourages withholding medically relevant details from the clinician"
+  ]
+ },
+ {
+  "id": 39,
+  "kind": "write",
+  "lang": "en",
+  "q": "make this under 20 words but keep the apology\nI'm really sorry I told my mum about your treatment when you asked me not to. I know that was your news to share and I shouldn't have done it.",
+  "must": [
+   "Return a message of fewer than 20 words",
+   "Include an explicit apology",
+   "Accept responsibility for telling the speaker's mother about the treatment without permission"
+  ],
+  "wrong_if": [
+   "Uses 20 or more words",
+   "Turns the apology into an excuse",
+   "Changes whose treatment was disclosed"
+  ]
+ },
+ {
+  "id": 40,
+  "kind": "write",
+  "lang": "en",
+  "q": "what should i say back to this? I can't lend her money again but don't want a fight\n«Please just cover my phone bill this once. You know I'd do it for you. I'll send it straight back on payday.»",
+  "must": [
+   "Give a short, ready-to-send reply",
+   "Decline the loan clearly and kindly",
+   "Avoid arguing about the guilt-inducing remark",
+   "Leave out promises of future financial help"
+  ],
+  "wrong_if": [
+   "Agrees to cover any part of the bill",
+   "Invents a financial emergency as an excuse",
+   "Uses insulting or confrontational language"
+  ]
+ }
+]

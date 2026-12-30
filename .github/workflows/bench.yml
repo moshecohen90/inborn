@@ -1,0 +1,53 @@
+name: bench
+on:
+  push:
+    branches: [relaunch-bench]
+permissions:
+  contents: read
+jobs:
+  answers:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [4b, mini, 9b]
+        run: [app, careful, think, steps]
+        doc: [boat, business, divorce, employment, intake, lease, loan, machine, policy, preauth]
+        exclude:
+          - { model: mini, run: app }
+          - { model: mini, run: steps }
+          - { model: 9b, run: app }
+          - { model: 9b, run: steps }
+        include:
+          - { model: 4b, run: private, doc: private }
+          - { model: 4b, run: private-think, doc: private }
+          - { model: mini, run: private, doc: private }
+          - { model: 9b, run: private, doc: private }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          case "${{ matrix.model }}" in
+            4b) M=prism-ml/Ternary-Bonsai-2-4B-gguf/resolve/main/Ternary-Bonsai-2-4B-Q2_0.gguf; H=64a5183b44921bdb5ac4a6f5f92007821d6ebe5c66997d3c147fd214ab9433d4;;
+            9b) M=prism-ml/Ternary-Bonsai-2-9B-gguf/resolve/main/Ternary-Bonsai-2-9B-Q2_0.gguf; H=1f884aa56aacd2bbbb2e4b7abaead2b1102b74a9c75a23fc33dab916813a384d;;
+            mini) M=openbmb/MiniCPM5-15B-A2.5B-GGUF/resolve/main/MiniCPM5-15B-A2.5B-Q4_K_M.gguf; H=658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523;;
+          esac
+          curl -fsSL --retry 5 -o engine.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13705/llama-b13705-bin-ubuntu-arm64.tar.gz
+          curl -fsSL --retry 5 -o model.gguf "https://huggingface.co/$M"
+          echo "452325ec171304cba5061144e8d1bc087adddf2ed7eb944f1fef8c21ad386192  engine.tgz" | sha256sum -c
+          echo "$H  model.gguf" | sha256sum -c
+          mkdir engine && tar -xzf engine.tgz -C engine --strip-components=1
+      - run: |
+          ./engine/llama-server -m model.gguf -c 16384 -np 1 --jinja --reasoning-format deepseek --host 127.0.0.1 --port 8391 > server.log 2>&1 &
+          for _ in $(seq 120); do curl -fs http://127.0.0.1:8391/health && break; sleep 2; done
+          cd bench && PAR=1 node run2.mjs ${{ matrix.run }} out-${{ matrix.model }}-${{ matrix.run }}-${{ matrix.doc }}.jsonl '^${{ matrix.doc }}$'
+      - if: ${{ !cancelled() }}
+        run: grep -E "eval time" server.log | tail -4; tail -3 server.log
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ matrix.model }}-${{ matrix.run }}-${{ matrix.doc }}
+          path: bench/out-*.jsonl
+          retention-days: 7

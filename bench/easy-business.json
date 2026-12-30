@@ -1,0 +1,77 @@
+[
+ {
+  "type": "cost",
+  "q": "How much of the price is for the equipment?",
+  "answer": "62,000 crowns of the base price is for the equipment.",
+  "must": [
+   "62,000 crowns",
+   "Part of the base price"
+  ],
+  "quotes": [
+   "Of this, 62,000 crowns is allocated to equipment and the balance to goodwill and the remaining assets other than Stock."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "What references do we need to give and by when?",
+  "answer": "You must provide trading references within three days after signing.",
+  "must": [
+   "Trading references",
+   "Within three days after signing"
+  ],
+  "quotes": [
+   "The Buyer shall supply trading references within three days after signing."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What do we get back if the seller changes their mind before handover?",
+  "answer": "The seller must return your deposit within five days after pulling out and repay your documented survey costs up to 750 crowns. You cannot claim anything else for that withdrawal.",
+  "must": [
+   "Deposit returned within five days after withdrawal",
+   "Documented survey costs up to 750 crowns",
+   "No other remedies for that withdrawal"
+  ],
+  "quotes": [
+   "If the Seller withdraws for convenience before Completion, it must return the deposit within five days after withdrawal and reimburse the Buyer's documented survey costs up to 750 crowns. These are the Buyer's only remedies for that withdrawal."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Who pays if a staff member turns down our job offer?",
+  "answer": "The seller pays any cost of ending that staff member's employment.",
+  "must": [
+   "Seller pays",
+   "Any cost of ending employment"
+  ],
+  "quotes": [
+   "The Seller shall meet any cost of ending employment for staff who decline."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if a power bill covers time before and after we take over?",
+  "answer": "You and the seller split the bill according to actual usage, using the meter readings you take together when the keys change hands. The seller closes its accounts and you open new ones using those same readings.",
+  "must": [
+   "Split by recorded usage",
+   "Joint meter readings when keys change hands",
+   "Old and new accounts use the same readings"
+  ],
+  "quotes": [
+   "The parties shall take joint meter readings on delivery of the keys and enter them on the settlement sheet. The Seller shall close its utility accounts using those readings and the Buyer shall arrange fresh accounts from the same readings. A bill spanning Completion shall be apportioned by recorded consumption."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if the seller can't show what they paid for some stock?",
+  "answer": "That stock is valued at zero. The seller must show both the invoice cost after discounts and the supplier's current replacement price for the same quantity at the count. If either figure is missing, you pay nothing for that line.",
+  "must": [
+   "Zero value if either figure is missing",
+   "Invoice cost after discounts",
+   "Current replacement price for the same quantity"
+  ],
+  "quotes": [
+   "Each line shall be valued at the lower of net invoice cost after discounts and the supplier's current replacement price for the same quantity. The Seller must produce both figures at the count. If either figure is missing the line has no value."
+  ]
+ }
+]

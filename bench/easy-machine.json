@@ -1,0 +1,78 @@
+[
+ {
+  "type": "cost",
+  "q": "How much are they charging us to bring everything and unload it?",
+  "answer": "VC 720, including taxes.",
+  "must": [
+   "VC 720",
+   "Taxes included"
+  ],
+  "quotes": [
+   "Freight and unloading                    1        720         720",
+   "The Contract Price is fixed and includes all taxes."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "How long is the training and who needs to be there?",
+  "answer": "The fitter gives one hour of training on starting, stopping and cleaning the equipment before leaving after setup and testing. Both bakery shift leaders must attend together.",
+  "must": [
+   "One hour",
+   "Both shift leaders together",
+   "Starting, stopping and cleaning the equipment"
+  ],
+  "quotes": [
+   "Before leaving the Site after commissioning, the Maker's fitter shall give the Bakery's shift leaders one hour of instruction in starting, stopping and cleaning the Line. The Bakery shall make both shift leaders available together."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What do we need to have ready for the test run?",
+  "answer": "The bakery must provide someone to operate the equipment, flour, water and yeast.",
+  "must": [
+   "An operator",
+   "Flour, water and yeast"
+  ],
+  "quotes": [
+   "The Bakery shall provide an operator, flour, water and yeast."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if some of the extras are missing when the truck arrives?",
+  "answer": "The driver and the bakery's receiving clerk must count the loose accessories together and record anything missing on both copies of the delivery ticket. The seller must supply the missing items at its own expense.",
+  "must": [
+   "Driver and receiving clerk count together",
+   "Record shortages on both ticket copies",
+   "Seller supplies missing items at its own expense"
+  ],
+  "quotes": [
+   "The driver and the Bakery's receiving clerk shall count the loose accessories together and enter any shortage on both copies of the ticket. The Maker shall supply missing items at its own expense."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Will a small scratch mean the machines fail the test?",
+  "answer": "A surface scratch does not prevent a pass if the protective coating is intact. It must be recorded and fixed within seven days.",
+  "must": [
+   "Protective coating must be intact",
+   "Scratch does not prevent a pass",
+   "Record it and fix it within seven days"
+  ],
+  "quotes": [
+   "A surface scratch that leaves the protective coating intact shall be recorded for correction within seven days and shall not prevent a pass."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can we keep using the mixer if its safety guard stops working?",
+  "answer": "No. The bakery must stop using the mixer until the seller has restored it to working order.",
+  "must": [
+   "Stop using the mixer",
+   "Wait until the seller restores it to working order"
+  ],
+  "quotes": [
+   "The Bakery shall stop using any machine with a defective safety device until the Maker has restored it to working order."
+  ]
+ }
+]

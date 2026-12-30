@@ -1,0 +1,76 @@
+[
+ {
+  "type": "cost",
+  "q": "Which bills do I have to pay on top of rent?",
+  "answer": "You pay for electricity, heating fuel and any communications services ordered for the flat. Water and cleaning of shared areas are included in the rent. The landlord pays for building insurance.",
+  "must": [
+   "You pay for electricity, heating fuel and communications services ordered for the flat.",
+   "Rent covers water and cleaning of shared areas.",
+   "The landlord pays for building insurance."
+  ],
+  "quotes": [
+   "3.5 Rent includes water and cleaning of the common areas. The Tenant shall pay for electricity, heating fuel and any communications services ordered for the Home. The Landlord shall pay the building insurance premium."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "How long can a friend stay for free without me asking permission?",
+  "answer": "Up to 12 nights in any rolling 30-day period. For a longer stay, you need written permission in advance.",
+  "must": [
+   "Up to 12 nights in any rolling 30-day period.",
+   "Longer stays need prior written permission."
+  ],
+  "quotes": [
+   "8.3 An unpaid guest staying for up to 12 nights in any rolling 30 days needs no consent. A longer unpaid stay requires prior written consent. The Tenant remains responsible for rent and for compliance with the house rules by all occupants."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can I use my deposit to cover my last month's rent?",
+  "answer": "No. The landlord must keep the deposit separate from rent, and you cannot use it to pay your last month's rent.",
+  "must": [
+   "The deposit cannot be used for the last month's rent."
+  ],
+  "quotes": [
+   "The Landlord shall hold it separately from rent. The Tenant may not apply it towards the last month's rent."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What do I do if a pipe bursts?",
+  "answer": "Phone the landlord immediately and confirm the report in writing that same day. You are responsible for any extra damage caused by a delay in reporting it.",
+  "must": [
+   "Phone immediately.",
+   "Confirm in writing the same day.",
+   "You are responsible for extra damage caused by reporting late."
+  ],
+  "quotes": [
+   "6.3 The Tenant shall report a burst pipe, exposed live wiring or any other immediate danger by telephone at once and confirm the report in writing that day. Other faults must be reported in writing within three days after discovery. The Tenant is liable for any additional damage caused by delay in reporting."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can the landlord come in for repairs without telling me first?",
+  "answer": "Only in an emergency. Otherwise, the landlord must give at least 24 hours' written notice, and you must allow access between 8 am and 6 pm.",
+  "must": [
+   "Entry without notice is allowed in an emergency.",
+   "Otherwise at least 24 hours' written notice is required.",
+   "Normal access hours are 8 am to 6 pm."
+  ],
+  "quotes": [
+   "The Tenant shall allow access for inspection and work on at least 24 hours' written notice between 8 am and 6 pm. In an emergency the Landlord may enter without notice."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if I change my mind after giving notice to leave early?",
+  "answer": "You can take back a valid notice to leave early only if you and the landlord agree in writing before the leaving date stated in the notice.",
+  "must": [
+   "The landlord must agree in writing.",
+   "The agreement must be reached before the specified leaving date."
+  ],
+  "quotes": [
+   "9.2 A valid break notice ends the tenancy on the specified date without further consent. The Tenant may withdraw it only by written agreement with the Landlord before that date."
+  ]
+ }
+]

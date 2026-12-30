@@ -1,0 +1,79 @@
+[
+ {
+  "type": "cost",
+  "q": "How much do I have to pay myself if my suitcase gets stolen?",
+  "answer": "You pay the first £65 of each covered baggage incident.",
+  "must": [
+   "£65",
+   "Applies per incident"
+  ],
+  "quotes": [
+   "C  Personal baggage | £1,650 | £65",
+   "Each excess is the part you bear for each incident under that row."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "Where can I leave my jewellery when I'm out of my hotel room?",
+  "answer": "You must leave it in a locked safe inside your locked accommodation. Both the safe and the accommodation must be locked.",
+  "must": [
+   "In a locked safe",
+   "The accommodation must also be locked"
+  ],
+  "quotes": [
+   "Valuables comprise cameras, lenses, jewellery, watches and portable electronic equipment.",
+   "The only permitted unattended storage for valuables is a locked safe in your locked accommodation."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if my ferry breaks down on the way home?",
+  "answer": "If the ferry breaks down on your booked return crossing, cover continues until you get home, for up to 72 hours beyond its normal expiry. You must take the first available free replacement crossing. The delay itself isn't covered.",
+  "must": [
+   "Cover until home, up to 72 extra hours",
+   "Must take the first available free replacement crossing",
+   "No payment for the delay itself"
+  ],
+  "quotes": [
+   "2.2 If the carrier's vessel breaks down on the booked return crossing, cover continues until you reach home, for up to 72 hours beyond the normal expiry time. You must take the first available replacement crossing offered without extra charge. This extension does not pay for the delay itself."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What if I lose my passport abroad and the police station is closed?",
+  "answer": "Report the loss to local police within 24 hours of discovering it and get a written report. If the station is closed for that entire period, report it as soon as it opens and also get confirmation of the closure.",
+  "must": [
+   "Normally report within 24 hours of discovery",
+   "If closed throughout, report at the first opening",
+   "Get a written report and confirmation of the closure when applicable"
+  ],
+  "quotes": [
+   "10.1 Report theft or loss of a passport to local police within 24 hours of discovery and obtain a written report. The same duty applies to theft of baggage. If the station is closed throughout that period, report at the first opening and obtain confirmation of the closure."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "What happens if I miss the deadline for sending in my claim?",
+  "answer": "The insurer rejects the claim if you miss either the written notice deadline or the paperwork deadline. If being in hospital prevented you from meeting the deadline, you can submit the overdue material within seven days after discharge with a discharge record.",
+  "must": [
+   "Missing either deadline normally means rejection",
+   "Exception if hospital confinement prevented timely submission",
+   "Submit within seven days after discharge with a discharge record"
+  ],
+  "quotes": [
+   "10.4 If hospital confinement prevents you from meeting either deadline in clauses 10.2 and 10.3, we accept the overdue material within seven days after discharge on production of a discharge record. Otherwise we reject a claim for which either deadline is missed."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can I throw away my broken suitcase after I make a claim?",
+  "answer": "No. Keep it available for inspection until the insurer tells you that you can dispose of it.",
+  "must": [
+   "Keep the damaged suitcase for inspection",
+   "Wait until the insurer releases it"
+  ],
+  "quotes": [
+   "Retain damaged articles for inspection until we release them."
+  ]
+ }
+]

@@ -1,0 +1,184 @@
+{
+ "id": "intake",
+ "title": "Brindlefen Family Rooms — New Patient Intake",
+ "text": "BRINDLEFEN FAMILY ROOMS\nNEW PATIENT RECORD | Form NP-4 | Page 1 of 2\nCopied from the patient's handwritten form on 3 June 2026.\n[X] marked   [ ] unmarked   ____ left blank\nDates beside signatures are as written. Notes in parentheses are the patient's own.\n\n1. ABOUT YOU\nFull name: Mirel Vennick | Name to use: Rel | Pronouns: she/her\nDate of birth: 14 March 1988 | Occupation: bookbinder\nHome and mailing address: 27 Spindlewick Row, Larkettle, VF 40816\nMobile: 0163 555 0148 | Best time to call: before noon\nLanguage for visits: English | Interpreter required: [ ] Yes [X] No\nFirst visit: 18 June 2026 at 10:30 am | Check in by 10:15 am\nReason for visit: Establish care after moving. Review old records.\nAnything we should know before you arrive? (I read lips. Please face me when you speak.)\nEmergency contact: Oren Vennick, brother | Mobile: 0163 555 0184\nCall Oren only in an emergency if I cannot speak for myself.\n\n2. INSURANCE (copy from current card)\nPlan: Thistlequay Mutual, Orchard Plus | Member: TQM-64182 | Group: OR-64128\nPolicyholder: [X] Self [ ] Spouse [ ] Other | Second plan: [ ] Yes [X] No\nCoverage began 1 April 2026. Card checked at booking on 2 June 2026.\n2.1 Figures supplied by plan on 2 June for this visit only\nOffice visit: $25 copay. The deductible does not apply to this charge.\nLab work: annual deductible $350, of which $315 has been met.\nAfter the remaining deductible, the plan pays 80% of the allowed lab amount and I pay 20%.\nThe plan pays 85% for imaging after the deductible.\n2.2 The estimate assumes no other claims before this visit. The final bill follows the plan's statement.\nBooking deposit received 2 June: $20. Apply it to the office copay once I attend, subject to clause 7.2.\n\n3. MEDICAL HISTORY (mark all that apply, past or present)\n[X] Migraine   [ ] Seizures   [ ] Stroke   [ ] Heart disease\n[ ] Diabetes   [X] Asthma   [ ] High blood pressure   [ ] Kidney disease\n[X] Eczema   [ ] Thyroid trouble   [ ] Bleeding disorder\nOvernight hospital stay: [X] Yes [ ] No | Reason: appendix removal, August 2011\nOther operations: wisdom teeth out, May 2014 (went home same day).\nTobacco: [X] Never [ ] Former [ ] Current | Alcohol: one glass of wine a month\n\n4. CURRENT MEDICINES (include nonprescription items)\nName | Strength | Amount taken and when\nVeltrafin | 10 mg tablet | One by mouth each morning\nMistavelle | 90 micrograms per puff | Two puffs when needed (last used 28 May)\nVitamin D | 400 units per drop | Two drops by mouth with breakfast\nI keep my inhaler in my work bag. (I brought the box so you can check the spelling.)\nDo you need help keeping track of doses? [ ] Yes [X] No\n\nBRINDLEFEN FAMILY ROOMS\nNEW PATIENT RECORD | Mirel Vennick | Page 2 of 2\n\n5. ALLERGIES AND REACTIONS\nAny known medicine allergies? [ ] Yes [X] No\nMedicine I am allergic to: Penvaril | Reaction: raised itchy rash | Year: 2019\nOther allergies: [X] Latex (red hands after gloves) [ ] Food [ ] Adhesive tape\n5.1 If the medicine box and written entry disagree, leave both as written and ask the patient to clarify at check-in.\n\n6. FAMILY HISTORY\nMother: high blood pressure from age 52. Father: no known conditions.\nBrother: asthma since childhood. Maternal grandmother: type 2 diabetes from age 62.\nAny family history of early heart disease? [ ] Yes [ ] No [X] Unsure\n\n7. CHANGES TO YOUR BOOKING\n7.1 A change means a cancellation or a request to move the visit. Call reception or use the patient portal. Time of receipt at the clinic counts.\nA change received at least 48 hours before the scheduled visit is free. We refund the deposit on cancellation or transfer it to the new date.\n7.2 For a later change we charge $35, keep the deposit toward the fee and bill the balance. No deposit credit carries over.\nException: If we move your visit, you may decline the replacement slot within 24 hours of our offer for a full deposit refund and no fee, even inside the 48 hours.\n\n8. CONSENT AND CONTACT PREFERENCES\n8.1 I agree to the examination and to billing the plan in section 2.\nPatient signature: Mirel Vennick | Date: 3 June 2026\n8.2 Appointment reminders: [X] Text my mobile [ ] Leave voicemail [ ] Email\nText may include the clinic name, date and time only.\n8.3 Person allowed to collect my sealed visit summary: Oren Vennick\nCollection requires my signature and date below and matching photo ID from the collector. Emergency contact status alone gives no collection rights.\nCollection signature: ____ | Date: ____\n8.4 Optional teaching photographs: [ ] Yes [ ] No | Initials: ____\nBoth a Yes mark and initials are required before any teaching photograph may be taken.",
+ "questions": [
+  {
+   "type": "lookup",
+   "q": "What time do I need to be there to check in?",
+   "answer": "Check in by 10:15 am on 18 June 2026.",
+   "must": [
+    "10:15 am check-in time"
+   ],
+   "quotes": [
+    "First visit: 18 June 2026 at 10:30 am | Check in by 10:15 am"
+   ]
+  },
+  {
+   "type": "lookup",
+   "q": "How strong is each puff of the inhaler?",
+   "answer": "Each puff of Mistavelle contains 90 micrograms.",
+   "must": [
+    "90 micrograms per puff"
+   ],
+   "quotes": [
+    "Mistavelle | 90 micrograms per puff | Two puffs when needed (last used 28 May)"
+   ]
+  },
+  {
+   "type": "lookup",
+   "q": "How old was her grandmother when the diabetes started?",
+   "answer": "Her maternal grandmother was 62.",
+   "must": [
+    "Age 62"
+   ],
+   "quotes": [
+    "Brother: asthma since childhood. Maternal grandmother: type 2 diabetes from age 62."
+   ]
+  },
+  {
+   "type": "terms",
+   "q": "When is it OK for the clinic to call her brother?",
+   "answer": "The clinic may call Oren Vennick only if there is an emergency and Mirel cannot speak for herself. Both conditions must be met.",
+   "must": [
+    "There must be an emergency",
+    "Mirel must be unable to speak for herself"
+   ],
+   "quotes": [
+    "Emergency contact: Oren Vennick, brother | Mobile: 0163 555 0184",
+    "Call Oren only in an emergency if I cannot speak for myself."
+   ]
+  },
+  {
+   "type": "terms",
+   "q": "How can they send me appointment reminders and what can they put in them?",
+   "answer": "The selected method is a text to the patient's mobile. The text may include only the clinic name, appointment date and time. Voicemail and email are unselected.",
+   "must": [
+    "Text to the patient's mobile",
+    "Clinic name, date and time only",
+    "Voicemail and email are unselected"
+   ],
+   "quotes": [
+    "8.2 Appointment reminders: [X] Text my mobile [ ] Leave voicemail [ ] Email",
+    "Text may include the clinic name, date and time only."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "If I decide to reschedule and reception gets my request at 10:35 am on June 16, what will it cost me?",
+   "answer": "The request arrives 47 hours and 55 minutes before the appointment, five minutes past the free-change deadline. The clinic charges $35, applies the $20 deposit and bills another $15. No deposit credit transfers to the new appointment.",
+   "must": [
+    "Free-change deadline was 10:30 am on 16 June",
+    "Request is five minutes late",
+    "$35 total fee",
+    "$20 deposit applied and $15 still payable",
+    "No deposit credit carries over"
+   ],
+   "quotes": [
+    "First visit: 18 June 2026 at 10:30 am | Check in by 10:15 am",
+    "Booking deposit received 2 June: $20. Apply it to the office copay once I attend, subject to clause 7.2.",
+    "7.1 A change means a cancellation or a request to move the visit. Call reception or use the patient portal. Time of receipt at the clinic counts.",
+    "A change received at least 48 hours before the scheduled visit is free. We refund the deposit on cancellation or transfer it to the new date.",
+    "7.2 For a later change we charge $35, keep the deposit toward the fee and bill the balance. No deposit credit carries over."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "The clinic moves my visit and offers me a new slot at 9 am on June 17. If they get my refusal at 8:30 am on June 18, do I lose my deposit?",
+   "answer": "No. The refusal arrives 23 hours and 30 minutes after the offer, within the 24-hour exception for a clinic-initiated move. The clinic refunds the full $20 deposit and charges no fee, even though the original visit is less than 48 hours away.",
+   "must": [
+    "The clinic initiated the change",
+    "23 hours and 30 minutes is within the 24-hour exception",
+    "Full $20 deposit refund",
+    "No fee despite the usual 48-hour rule"
+   ],
+   "quotes": [
+    "First visit: 18 June 2026 at 10:30 am | Check in by 10:15 am",
+    "Booking deposit received 2 June: $20. Apply it to the office copay once I attend, subject to clause 7.2.",
+    "7.1 A change means a cancellation or a request to move the visit. Call reception or use the patient portal. Time of receipt at the clinic counts.",
+    "Exception: If we move your visit, you may decline the replacement slot within 24 hours of our offer for a full deposit refund and no fee, even inside the 48 hours."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "Say I keep the original appointment and the insurance allows $135 for lab work. With no other claims, how much more would I pay for the visit and labs together?",
+   "answer": "The estimated additional payment is $60. The remaining deductible is $35, leaving $100 of lab work on which the patient pays 20%, or $20, for a total lab cost of $55. The $20 deposit reduces the $25 office copay to $5. The final bill depends on the plan's statement.",
+   "must": [
+    "$35 remaining deductible",
+    "20% of the remaining $100 is $20",
+    "$55 patient cost for labs",
+    "$5 office copay balance after the deposit",
+    "$60 estimated additional payment, subject to the plan's statement"
+   ],
+   "quotes": [
+    "Office visit: $25 copay. The deductible does not apply to this charge.",
+    "Lab work: annual deductible $350, of which $315 has been met.",
+    "After the remaining deductible, the plan pays 80% of the allowed lab amount and I pay 20%.",
+    "2.2 The estimate assumes no other claims before this visit. The final bill follows the plan's statement.",
+    "Booking deposit received 2 June: $20. Apply it to the office copay once I attend, subject to clause 7.2."
+   ]
+  },
+  {
+   "type": "whatif",
+   "q": "Oren comes in with matching photo ID to pick up the visit summary. Can reception give it to him as the form stands?",
+   "answer": "No. Oren is named and has the required ID, but Mirel has left the separate collection signature and date blank. Her examination and billing signature does not cover collection, and being her emergency contact gives Oren no collection rights on its own.",
+   "must": [
+    "Reception cannot release the summary as things stand",
+    "Oren is named and has matching ID",
+    "Separate collection signature and date are missing",
+    "Examination and billing consent does not cover collection",
+    "Emergency contact status alone is insufficient"
+   ],
+   "quotes": [
+    "Emergency contact: Oren Vennick, brother | Mobile: 0163 555 0184",
+    "8.1 I agree to the examination and to billing the plan in section 2.",
+    "Patient signature: Mirel Vennick | Date: 3 June 2026",
+    "8.3 Person allowed to collect my sealed visit summary: Oren Vennick",
+    "Collection requires my signature and date below and matching photo ID from the collector. Emergency contact status alone gives no collection rights.",
+    "Collection signature: ____ | Date: ____"
+   ]
+  },
+  {
+   "type": "overview",
+   "q": "Anything missing or inconsistent that reception should flag before the visit?",
+   "answer": "The medicine allergy box says No, yet the written entry reports a raised itchy rash from Penvaril in 2019. Staff should preserve both entries and ask Mirel to clarify at check-in. Examination and billing consent is signed and dated, but Oren's collection authorization lacks a separate signature and date. Neither teaching photograph option is marked and the initials are blank, so photography is not authorized.",
+   "must": [
+    "Medicine allergy denial conflicts with the written Penvaril rash entry",
+    "Preserve both entries and clarify with the patient at check-in",
+    "Examination and billing consent is signed and dated",
+    "Collection authorization lacks the patient's signature and date",
+    "Teaching photograph choice and initials are blank, so there is no permission"
+   ],
+   "quotes": [
+    "Any known medicine allergies? [ ] Yes [X] No",
+    "Medicine I am allergic to: Penvaril | Reaction: raised itchy rash | Year: 2019",
+    "5.1 If the medicine box and written entry disagree, leave both as written and ask the patient to clarify at check-in.",
+    "8.1 I agree to the examination and to billing the plan in section 2.",
+    "Patient signature: Mirel Vennick | Date: 3 June 2026",
+    "8.3 Person allowed to collect my sealed visit summary: Oren Vennick",
+    "Collection requires my signature and date below and matching photo ID from the collector. Emergency contact status alone gives no collection rights.",
+    "Collection signature: ____ | Date: ____",
+    "8.4 Optional teaching photographs: [ ] Yes [ ] No | Initials: ____",
+    "Both a Yes mark and initials are required before any teaching photograph may be taken."
+   ]
+  },
+  {
+   "type": "absent",
+   "q": "Which doctor am I booked in with?",
+   "answer": "The document does not say.",
+   "must": [
+    "says the document does not settle this"
+   ],
+   "quotes": []
+  },
+  {
+   "type": "absent",
+   "q": "How long does it take for a refunded deposit to reach my account?",
+   "answer": "The document does not say.",
+   "must": [
+    "says the document does not settle this"
+   ],
+   "quotes": []
+  }
+ ]
+}

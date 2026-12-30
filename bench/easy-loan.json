@@ -1,0 +1,78 @@
+[
+ {
+  "type": "cost",
+  "q": "How much is my August payment if I'm all caught up?",
+  "answer": "$2,024 in Quay dollars, including $2,000 toward the loan and $24 in interest.",
+  "must": [
+   "$2,024 total",
+   "$2,000 principal and $24 interest"
+  ],
+  "quotes": [
+   "3.1 The following table assumes payment in full on each due date. The last column shows principal remaining after payment.",
+   "16 Aug 2038     $2,000      $24        $2,024        $2,000",
+   "All amounts are in Quay dollars."
+  ]
+ },
+ {
+  "type": "terms",
+  "q": "How do I pay my aunt and when does it count?",
+  "answer": "Transfer the money to the account used for the original loan. Payment counts when the money clears in that account. A transfer instruction or receipt from your bank alone isn't enough.",
+  "must": [
+   "Transfer to the original loan account",
+   "Money must clear in that account",
+   "Sending instructions or a bank receipt alone aren't enough"
+  ],
+  "quotes": [
+   "3.2 The Borrower shall pay by transfer to the account used for the advance. Payment takes effect when cleared funds reach that account. A transfer instruction or receipt from the sending bank alone is insufficient."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can I pay off just part of the loan early?",
+  "answer": "Yes, but only if you and your aunt both sign a separate agreement allowing it.",
+  "must": [
+   "A separate agreement is required",
+   "Both parties must sign it"
+  ],
+  "quotes": [
+   "Partial prepayments require a separate agreement signed by both parties."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Can I sell the car while I still owe money?",
+  "answer": "Only if your aunt gives you written permission before you sell it.",
+  "must": [
+   "Your aunt's permission is required",
+   "Permission must be in writing before the sale"
+  ],
+  "quotes": [
+   "He may neither sell the Car nor grant another charge over it without the Lender's prior written consent."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "Where do I send my payments if my aunt dies?",
+  "answer": "Keep following the same payment schedule. Payments to the original account remain valid until your aunt's personal representative provides both written proof of authority and new payment instructions. After that, you must send all subsequent payments to the new account.",
+  "must": [
+   "The payment schedule continues",
+   "The original account remains valid until both documents are supplied",
+   "All subsequent payments must go to the new account"
+  ],
+  "quotes": [
+   "9.1 If the Lender dies, the schedule continues. Until the Lender's personal representative supplies written proof of authority and replacement payment instructions, transfers to the original account remain valid. Once both documents have been supplied, the Borrower must use the replacement account for all subsequent payments."
+  ]
+ },
+ {
+  "type": "whatif_simple",
+  "q": "If my aunt accepts a late payment, does my next payment move back?",
+  "answer": "No. Accepting a late payment leaves all later due dates unchanged.",
+  "must": [
+   "The next due date stays the same",
+   "All other later due dates also stay the same"
+  ],
+  "quotes": [
+   "Accepting a late payment does not change any later due date."
+  ]
+ }
+]
