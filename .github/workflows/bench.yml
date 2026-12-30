@@ -1,7 +1,7 @@
 name: bench
 on:
   push:
-    branches: [relaunch-bench9]
+    branches: [relaunch-bench13]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"s":"bench2n","m":"e4b","r":"app","d":"all","p":"0/3","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"e4b","r":"app","d":"all","p":"1/3","n":1,"f":".","w":"fresh-"},{"s":"bench2n","m":"e4b","r":"app","d":"all","p":"2/3","n":2,"f":".","w":"fresh-"},{"s":"bench2n","m":"e4b","r":"whole","d":"all","p":"0/3","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"e4b","r":"whole","d":"all","p":"1/3","n":1,"f":".","w":"fresh-"},{"s":"bench2n","m":"e4b","r":"whole","d":"all","p":"2/3","n":2,"f":".","w":"fresh-"},{"s":"bench2n","m":"e2b","r":"app","d":"all","p":"0/3","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"e2b","r":"app","d":"all","p":"1/3","n":1,"f":".","w":"fresh-"},{"s":"bench2n","m":"e2b","r":"app","d":"all","p":"2/3","n":2,"f":".","w":"fresh-"}]
+        include: [{"s":"bench2n","m":"27b","r":"whole","d":"discharge","p":"0/1","n":"gh","f":"discharge","w":"fresh-"},{"s":"bench2n","m":"27b","r":"whole","d":"freelance","p":"0/1","n":"gh","f":"freelance","w":"fresh-"},{"s":"bench2n","m":"27b","r":"whole","d":"settlement","p":"0/1","n":"gh","f":"settlement","w":"fresh-"},{"s":"bench2n","m":"27b","r":"whole","d":"shares","p":"0/1","n":"gh","f":"shares","w":"fresh-"}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +24,7 @@ jobs:
             e4bm) M=unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q2_K_XL.gguf; H=79dde517866cfbb5c00230b530de17910fc7fc78f8827554d0e14281ce5faf03;;
             e2b) M=unsloth/gemma-4-E2B-it-qat-GGUF/resolve/main/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf; H=e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889;;
             q35) M=unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf; H=00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4;;
+            27b) M=prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/main/Ternary-Bonsai-2.5-27B-Q2_0.gguf; H=84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa;;
             mini) M=openbmb/MiniCPM5-15B-A2.5B-GGUF/resolve/main/MiniCPM5-15B-A2.5B-Q4_K_M.gguf; H=658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523;;
           esac
           curl -fsSL --retry 5 -o engine.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13705/llama-b13705-bin-ubuntu-arm64.tar.gz
@@ -37,7 +38,7 @@ jobs:
           mkdir engine && tar -xzf engine.tgz -C engine --strip-components=1
       - timeout-minutes: 280
         run: |
-          ./engine/llama-server -m model.gguf ${{ matrix.see && '--mmproj eyes.gguf' || '' }} -c 16384 -np 1 --jinja --reasoning-format deepseek --host 127.0.0.1 --port 8391 > server.log 2>&1 &
+          ./engine/llama-server -m model.gguf ${{ matrix.see && '--mmproj eyes.gguf' || '' }} -c 9216 -np 1 --jinja --reasoning-format deepseek --host 127.0.0.1 --port 8391 > server.log 2>&1 &
           for _ in $(seq 180); do curl -fs http://127.0.0.1:8391/health && break; sleep 2; done
           cd ${{ matrix.s }} && PRIV=${{ matrix.q || 'private.json' }} PORT=8391 PAR=1 PART=${{ matrix.p }} node ${{ startsWith(matrix.s, 'bench2') && 'run2.mjs' || 'run3.mjs' }} ${{ matrix.r }} out-${{ matrix.m }}-${{ matrix.r }}-${{ matrix.d }}-${{ matrix.n }}.jsonl '${{ matrix.f }}'
       - if: always()
