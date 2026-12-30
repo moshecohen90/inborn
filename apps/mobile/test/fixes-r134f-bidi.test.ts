@@ -42,13 +42,11 @@ describe("round 134F · Hebrew and Arabic file names keep their order", () => {
     expect(citations).toContain("nameLine(c.docName)");
     expect(src("src/screens/Chat.tsx")).toMatch(/docChipText, \{ color: theme\.text \}, nameLine\(d\.name\)\]/);
     expect(src("src/screens/Chat.tsx")).toContain('t("chat.attach.detach", { name: isolateName(d.name) })');
-    expect(src("src/components/chat/AttachSheet.tsx")).toMatch(/label=\{d\.name\}\s+labelStyle=\{nameLine\(d\.name\)\}/);
-    expect(src("src/components/chat/Sheet.tsx")).toContain("labelStyle]}>{label}</Text>");
     expect(src("src/screens/documents/DocumentRow.tsx")).toContain("nameLine(doc.name)");
     expect(src("src/screens/documents/DocumentDetails.tsx")).toContain("nameLine(doc.name)");
     const ask = src("src/screens/documents/AskDocuments.tsx");
     expect(ask).toContain("docs.map((d) => isolateName(d.name))");
     expect(ask).toContain("nameLine(names)");
-    expect(src("src/screens/documents/DocumentsScreen.tsx").match(/isolateName\(/g)?.length).toBe(3);
+    expect(src("src/screens/documents/DocumentsScreen.tsx").match(/isolateName\(/g)?.length).toBe(1);
   });
 });

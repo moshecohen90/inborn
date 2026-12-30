@@ -1,8 +1,8 @@
 import StoreKitTest
 import XCTest
 
-/// Store-screenshot driver for design/store/capture.mjs: the simulator has no other way to tap (idb's HID does not land on
-/// iOS 17 under Xcode 26), so the capture script runs this test once per locale with a step list read from
+/// Store-screenshot driver: the simulator has no other way to tap (idb's HID does not land on
+/// iOS 17 under Xcode 26), so a script runs this test once per locale with a step list read from
 /// /tmp/inborn-ss-driver-<SIMULATOR_UDID>.json (TEST_RUNNER_ variables do not reach a test-without-building run):
 ///   { "steps": ["launch", "waitfile:dev-run.json:reply:300", "tap:Dismiss", "dragup", "shot:chat", "open:inborn://proof", …],
 ///     "out": "<dir that receives <name>.png at the device's native pixel size>",

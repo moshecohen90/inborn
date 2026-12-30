@@ -47,8 +47,7 @@ vi.mock("./paths", () => ({
 }));
 vi.mock("./device", () => ({ readDevice: () => ({ os: "android", chip: "mid" }), freeDiskBytes: () => 64 * 1024 ** 3 }));
 vi.mock("./network", () => ({ networkKind: async () => "wifi", onNetworkChange: () => () => undefined }));
-vi.mock("./hf", () => ({ hfHeaders: () => ({}), hfSearchAvailable: () => false }));
-vi.mock("./hash", () => ({ fileGgufHeader: async () => null, fileSha256: async () => "" }));
+vi.mock("./hash", () => ({ fileSha256: async () => "" }));
 vi.mock("../licence/devFlags", () => ({ devBuild: () => false }));
 vi.mock("../services/storageFull", () => ({ reportStorageFull: () => undefined }));
 
@@ -70,8 +69,8 @@ describe("Android release: the app's vault delivers only through Play packs", ()
   it("canDeliver is true exactly for the catalog files that have a Play pack; an HTTPS entry never counts", async () => {
     const v = await vault();
     for (const m of BUNDLED_MANIFEST.models) expect(v.canDeliver(m.id), m.id).toBe(playPacked(m.id));
-    expect(v.canDeliver("vision-qwen35-2b")).toBe(true);
-    expect(v.canDeliver("vision-qwen35-4b")).toBe(false);
+    expect(v.canDeliver("writer")).toBe(true);
+    expect(v.canDeliver("fast")).toBe(false);
   });
 
   it("without Play on the device nothing is deliverable, HTTPS entries included", async () => {

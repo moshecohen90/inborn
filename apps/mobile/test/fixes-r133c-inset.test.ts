@@ -11,12 +11,12 @@ const fakeList = (nativeEnd = true) => {
 };
 
 describe("round 133C · the answer's end clears the composer", () => {
-  it("the inset grows with the composer: attached-file row, Redact row, hold card", () => {
+  it("the inset grows with the composer: attached-file row, hold card", () => {
     const composer = composerInset(96, 0, 34);
     const withFile = composerInset(96 + 40, 0, 34);
-    const withRedact = composerInset(96 + 40 + 36, 0, 34);
+    const withHold = composerInset(96 + 40 + 36, 0, 34);
     expect(withFile - composer).toBe(40);
-    expect(withRedact - withFile).toBe(36);
+    expect(withHold - withFile).toBe(36);
     expect(composerInset(96, 0, 34)).toBe(96 - 34 + 8);
   });
 

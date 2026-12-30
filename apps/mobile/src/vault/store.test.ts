@@ -3,14 +3,14 @@ import { BUNDLED_MANIFEST, type CatalogModel } from "@inborn/core";
 import type { VaultRecord } from "./record";
 import { userTap, type UserTap } from "./intent";
 
-const fast = BUNDLED_MANIFEST.models.find((m) => m.id === "fast") as CatalogModel;
+const writer = BUNDLED_MANIFEST.models.find((m) => m.id === "writer") as CatalogModel;
 const instant = BUNDLED_MANIFEST.models.find((m) => m.id === "instant") as CatalogModel;
 /* Where an install-time pack's model lands once the vault unpacked it (PlayDelivery.unpackApk). */
 const INSTANT_PATH = `file:///vault/${instant.file}`;
 /* Instant came with the install itself (Android install-time pack): planned as bundled, held before any request. */
 let apkInstant = false;
 const embed = BUNDLED_MANIFEST.models.find((m) => m.id === "embed-e5") as CatalogModel;
-const PATH = `file:///data/data/com.inbornapp.mobile/files/assetpacks/inborn_model_fast/9/9/assets/${fast.file}`;
+const PATH = `file:///data/data/com.inbornapp.mobile/files/assetpacks/inborn_model_writer/9/9/assets/${writer.file}`;
 
 /* What Play answers this app version: `bound` is what getPackLocation points at, `fetched` what the app asked for. */
 const bound = new Set<string>();
@@ -23,6 +23,10 @@ const released: string[] = [];
 const cancelled: string[] = [];
 /* Ids whose delivery stays in flight until cancelled, like a Play pack mid-download. */
 const hang = new Set<string>();
+/* Bytes of a model already on the phone, the room left on it, and the packs a boot told Play to keep. */
+const onPhone = new Map<string, number>();
+let free = 64 * 1024 ** 3;
+const kept: string[][] = [];
 let record: VaultRecord;
 const sizes = new Map<string, number>();
 /* What the mocked hasher answers, so a Play delivery can be handed a bad shard. */
@@ -51,9 +55,14 @@ vi.mock("./playDelivery", () => ({
         : model.delivery.some((d) => d.kind === "play-asset-pack")
           ? { via: "play" as const, origin: "Google Play", bytes: model.bytes }
           : null;
-    locate = (model: CatalogModel) => (model.id === "fast" && bound.has("inborn_model_fast") ? PATH : null);
+    locate = (model: CatalogModel) => (model.id === "writer" && bound.has("inborn_model_writer") ? PATH : null);
     /* A pack Play still holds comes back on request without downloading; anything else is not on this device. */
     heldOnDevice = async (model: CatalogModel) => held.has(model.id) || (model.id === "instant" && apkInstant);
+    held = (model: CatalogModel) => onPhone.get(model.id) ?? 0;
+    dropUnrequested = async (requested: ReadonlySet<string>) => {
+      kept.push([...requested]);
+      return [];
+    };
     release = async (model: CatalogModel) => void released.push(model.id);
     deliver = async (model: CatalogModel, _emit: unknown, opts?: { silent?: boolean }) => {
       fetched.push(model.id);
@@ -63,9 +72,9 @@ vi.mock("./playDelivery", () => ({
         sizes.set(INSTANT_PATH, instant.bytes);
         return INSTANT_PATH;
       }
-      if (model.id !== "fast") throw new Error("pack unavailable");
-      bound.add("inborn_model_fast");
-      sizes.set(PATH, fast.bytes);
+      if (model.id !== "writer") throw new Error("pack unavailable");
+      bound.add("inborn_model_writer");
+      sizes.set(PATH, writer.bytes);
       return PATH;
     };
     pause = async () => undefined;
@@ -88,30 +97,8 @@ vi.mock("./paths", () => ({
   safeDelete: (f: FakeFile) => void deleted.push(f.uri),
   vaultDir: () => ({ list: () => [] }),
 }));
-vi.mock("./device", () => ({ readDevice: () => ({ os: "android", chip: "mid" }), freeDiskBytes: () => 64 * 1024 ** 3 }));
-/* A provider's content:// item, as the native resolver answers for it (store.importFile's content branch). */
-let ggufHeader: { arch: string; name?: string } | null = null;
-const provider = { head: "R0dVRg==", size: 1000, copies: 0, copyBytes: undefined as number | undefined, fail: null as null | "head" | "copy" };
-vi.mock("./hash", () => ({
-  fileGgufHeader: async () => ggufHeader,
-  fileSha256: async () => sha,
-  contentHead: async () => {
-    if (provider.fail === "head") throw new Error("SecurityException: no persistable permission");
-    return provider.head;
-  },
-  contentSize: async () => provider.size,
-  copyContent: async (_uri: string, dest: string) => {
-    provider.copies++;
-    if (provider.fail === "copy") throw new Error("stream closed");
-    const n = provider.copyBytes ?? provider.size;
-    sizes.set(dest, n);
-    return n;
-  },
-  moveFile: (from: string, to: string) => {
-    sizes.set(to, sizes.get(from) ?? 0);
-    sizes.delete(from);
-  },
-}));
+vi.mock("./device", () => ({ readDevice: () => ({ os: "android", chip: "mid" }), freeDiskBytes: () => free }));
+vi.mock("./hash", () => ({ fileSha256: async () => sha }));
 vi.mock("./devFlags", () => ({ DEV_MODELS_BASE_URL: undefined, devBuild: () => false }));
 vi.mock("./network", () => ({ networkKind: async () => "wifi" }));
 vi.mock("../services/storageFull", () => ({ reportStorageFull: () => undefined }));
@@ -119,15 +106,13 @@ vi.mock("../services/storageFull", () => ({ reportStorageFull: () => undefined }
 const { VaultStore } = await import("./store");
 
 const emptyRecord = (): VaultRecord => ({ version: 1, installs: {}, imports: {}, hf: {}, downloads: {} });
-const hadFast = (): VaultRecord => ({ ...emptyRecord(), installs: { fast: { file: fast.file, bytes: fast.bytes, sha256: fast.sha256, via: "play", installedAt: 1 } } });
+const hadWriter = (): VaultRecord => ({ ...emptyRecord(), installs: { writer: { file: writer.file, bytes: writer.bytes, sha256: writer.sha256, via: "play", installedAt: 1 } } });
 
 const settled = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
-  sha = fast.sha256;
+  sha = writer.sha256;
   apkInstant = false;
-  ggufHeader = null;
-  Object.assign(provider, { head: "R0dVRg==", size: 1000, copies: 0, copyBytes: undefined, fail: null });
   deleted.length = 0;
   record = emptyRecord();
   sizes.clear();
@@ -138,49 +123,52 @@ beforeEach(() => {
   held.clear();
   cancelled.length = 0;
   hang.clear();
+  onPhone.clear();
+  free = 64 * 1024 ** 3;
+  kept.length = 0;
 });
 
 describe("VaultStore after a Play version update (purchases run §K)", () => {
   it("rebinds a pack the update unbound when Play reports it COMPLETED, with no tap and no dialog", async () => {
-    record = hadFast();
-    held.add("fast");
+    record = hadWriter();
+    held.add("writer");
     const vault = new VaultStore();
     await vault.ready();
     await settled();
     await settled();
-    expect(silentFetches).toEqual(["fast"]);
-    expect(vault.state("fast")).toMatchObject({ kind: "ready", path: PATH, via: "play" });
+    expect(silentFetches).toEqual(["writer"]);
+    expect(vault.state("writer")).toMatchObject({ kind: "ready", path: PATH, via: "play" });
   });
 
   /* A fetch for a pack Play no longer holds is a real download, so it waits for the tap (S02). */
   it("asks Play for nothing a version update unbound unless Play holds it; the user's tap brings it back", async () => {
-    record = hadFast();
+    record = hadWriter();
     const vault = new VaultStore();
     await vault.ready();
     await settled();
     expect(fetched).toEqual([]);
-    expect(vault.state("fast").kind).toBe("not-installed");
-    await vault.install("fast", userTap(fast.bytes));
-    expect(fetched).toEqual(["fast"]);
-    expect(vault.state("fast")).toMatchObject({ kind: "ready", path: PATH, via: "play" });
+    expect(vault.state("writer").kind).toBe("not-installed");
+    await vault.install("writer", userTap(writer.bytes));
+    expect(fetched).toEqual(["writer"]);
+    expect(vault.state("writer")).toMatchObject({ kind: "ready", path: PATH, via: "play" });
   });
 
   /* F254 / round 52b: "verified by Play, then by sha256" is only true while the app hashes what Play delivered. */
   it("hashes a Play-delivered pack like any other, and rejects it on a mismatch without deleting Play's files", async () => {
-    record = hadFast();
+    record = hadWriter();
     sha = "0".repeat(64);
     const vault = new VaultStore();
     await vault.ready();
-    await vault.install("fast", userTap(fast.bytes));
-    expect(vault.state("fast")).toMatchObject({ kind: "corrupt", reason: "hash-mismatch", via: "play" });
+    await vault.install("writer", userTap(writer.bytes));
+    expect(vault.state("writer")).toMatchObject({ kind: "corrupt", reason: "hash-mismatch", via: "play" });
     expect(deleted, "Play owns the pack files; the app must not delete them").toEqual([]);
   });
 
   it("keeps the record of a Play model the update unbound, so the next launch still knows the phone has it", async () => {
-    record = hadFast();
+    record = hadWriter();
     const vault = new VaultStore();
     await vault.ready();
-    expect(record.installs.fast).toBeDefined();
+    expect(record.installs.writer).toBeDefined();
   });
 
   /* Founder, 8.10: 700 MB arrived right after the install with no way to stop it. Nothing moves before a tap. */
@@ -209,54 +197,55 @@ describe("VaultStore after a Play version update (purchases run §K)", () => {
   });
 
   /* Founder, 11.10: Play opened on a 1.94 GB download (Fast 1,280,835,840 B + its projector 668,227,264 B) he never asked for. */
-  it("a phone that once had Fast and its projector fetches neither on boot or vault open when Play no longer holds them", async () => {
+  it("a phone that once had a chat model and a photo pack fetches neither on boot or vault open when Play no longer holds them", async () => {
     const vf = BUNDLED_MANIFEST.models.find((m) => m.id === "vision-qwen35-2b") as CatalogModel;
-    record = { ...hadFast(), installs: { ...hadFast().installs, "vision-qwen35-2b": { file: vf.file, bytes: vf.bytes, sha256: vf.sha256, via: "play", installedAt: 1 } } };
+    record = { ...hadWriter(), installs: { ...hadWriter().installs, "vision-qwen35-2b": { file: vf.file, bytes: vf.bytes, sha256: vf.sha256, via: "play", installedAt: 1 } } };
     const vault = new VaultStore();
     await vault.ready();
     await settled();
     await vault.requestKnownPacks();
     await settled();
     expect(fetched).toEqual([]);
-    expect(vault.state("fast").kind).toBe("not-installed");
+    expect(vault.state("writer").kind).toBe("not-installed");
     expect(vault.state("vision-qwen35-2b").kind).toBe("not-installed");
   });
 });
 
-describe("VaultStore · a chat model and its photo pack are one choice on Play", () => {
-  it("Download Instant fetches its projector with it", async () => {
+describe("VaultStore · a model the catalog no longer carries", () => {
+  it("leaves the phone on the first start: file, half download and record", async () => {
+    record = hadWriter();
+    record.installs["speech-whisper-base"] = { file: "ggml-base.bin", bytes: 10, sha256: "x", via: "play", installedAt: 1 };
+    sizes.set("file:///vault/ggml-base.bin", 10);
+    sizes.set("file:///vault/ggml-base.bin.part", 4);
+    await new VaultStore(BUNDLED_MANIFEST).ready();
+    expect(deleted).toEqual(["file:///vault/ggml-base.bin", "file:///vault/ggml-base.bin.part"]);
+    expect(record.installs["speech-whisper-base"]).toBeUndefined();
+    expect(record.installs.writer).toBeDefined();
+  });
+});
+
+describe("VaultStore · a phone's chat model comes alone", () => {
+  it("Download fetches the one pack, nothing else", async () => {
     const vault = new VaultStore();
     await vault.ready();
-    await vault.install("instant", userTap(1));
+    await vault.install("writer", userTap(writer.bytes));
     await settled();
-    expect(fetched.sort()).toEqual(["instant", "vision-qwen35"]);
-    expect(vault.photoPackOf("instant")?.id).toBe("vision-qwen35");
+    expect(fetched).toEqual(["writer"]);
   });
 
-  it("Download Fast fetches Fast alone: no Instant, and no projector Play cannot bring", async () => {
+  it("Cancel cancels the Play fetch and leaves it downloadable again", async () => {
+    hang.add("writer");
     const vault = new VaultStore();
     await vault.ready();
-    await vault.install("fast", userTap(fast.bytes));
+    void vault.install("writer", userTap(writer.bytes));
     await settled();
-    expect(fetched).toEqual(["fast"]);
-    expect(vault.photoPackOf("fast")).toBeNull();
+    expect(vault.state("writer").kind).toBe("delivering");
+    await vault.cancel("writer");
+    expect(cancelled).toEqual(["writer"]);
+    expect(vault.state("writer").kind).toBe("not-installed");
   });
 
-  it("Cancel on Instant cancels both Play fetches and leaves both downloadable again", async () => {
-    hang.add("instant").add("vision-qwen35");
-    const vault = new VaultStore();
-    await vault.ready();
-    void vault.install("instant", userTap(1));
-    await settled();
-    expect(vault.state("vision-qwen35").kind).toBe("delivering");
-    await vault.cancel("instant");
-    expect(cancelled.sort()).toEqual(["instant", "vision-qwen35"]);
-    expect(vault.state("instant").kind).toBe("not-installed");
-    expect(vault.state("vision-qwen35").kind).toBe("not-installed");
-  });
-
-  it("an update fetches nothing Play does not hold, not even a delivered Instant", async () => {
-    const instant = BUNDLED_MANIFEST.models.find((m) => m.id === "instant") as CatalogModel;
+  it("an update fetches nothing for a model Play no longer packs, not even one it once delivered", async () => {
     record = { ...emptyRecord(), installs: { instant: { file: instant.file, bytes: instant.bytes, sha256: instant.sha256, via: "play", installedAt: 1 } } };
     const vault = new VaultStore();
     await vault.ready();
@@ -265,14 +254,72 @@ describe("VaultStore · a chat model and its photo pack are one choice on Play",
   });
 });
 
+describe("VaultStore · a download the user asked for outlives the app", () => {
+  const ask = async () => {
+    hang.add("writer");
+    const vault = new VaultStore();
+    await vault.ready();
+    void vault.install("writer", userTap(writer.bytes));
+    await settled();
+    return vault;
+  };
+
+  it("Play finishes it while the app is closed: the next start keeps the pack and takes it in", async () => {
+    await ask();
+    expect(record.asked).toEqual({ writer: true });
+
+    hang.clear();
+    held.add("writer");
+    const next = new VaultStore();
+    await next.ready();
+    await settled();
+    await settled();
+    expect(kept.at(-1)).toContain("inborn_model_writer");
+    expect(silentFetches).toEqual(["writer"]);
+    expect(next.state("writer").kind).toBe("ready");
+    expect(record.asked).toEqual({});
+  });
+
+  it("Play did not finish it: the next start waits for a tap", async () => {
+    await ask();
+    fetched.length = 0;
+    const next = new VaultStore();
+    await next.ready();
+    await settled();
+    expect(fetched).toEqual([]);
+    expect(next.state("writer").kind).toBe("not-installed");
+  });
+
+  it("a cancelled one is not wanted any more", async () => {
+    const vault = await ask();
+    await vault.cancel("writer");
+    expect(record.asked).toEqual({});
+  });
+
+  it("asks for room only for the part that is still missing", async () => {
+    hang.add("writer");
+    free = 2 * 1024 ** 3 + writer.bytes / 2;
+    const vault = new VaultStore();
+    await vault.ready();
+    void vault.install("writer", userTap(writer.bytes));
+    await settled();
+    expect(vault.state("writer").kind).toBe("needs-space");
+
+    onPhone.set("writer", writer.bytes / 2);
+    void vault.install("writer", userTap(writer.bytes));
+    await settled();
+    expect(vault.state("writer").kind).toBe("delivering");
+  });
+});
+
 describe("VaultStore · nothing downloads without the user's tap (S02)", () => {
   it("refuses an install that carries no tap, and asks Play for nothing", async () => {
     const vault = new VaultStore();
     await vault.ready();
-    for (const tap of [undefined, null, {}, { bytes: 0 }]) await expect(vault.install("fast", tap as unknown as UserTap)).rejects.toThrow(/without a user tap/);
-    await expect(vault.resume("fast", undefined as unknown as UserTap)).rejects.toThrow(/without a user tap/);
+    for (const tap of [undefined, null, {}, { bytes: 0 }]) await expect(vault.install("writer", tap as unknown as UserTap)).rejects.toThrow(/without a user tap/);
+    await expect(vault.resume("writer", undefined as unknown as UserTap)).rejects.toThrow(/without a user tap/);
     expect(fetched).toEqual([]);
-    expect(vault.state("fast").kind).toBe("not-installed");
+    expect(vault.state("writer").kind).toBe("not-installed");
   });
 });
 
@@ -281,28 +328,28 @@ describe("VaultStore · Play forgets a pack only after the vault's copy verified
     const vault = new VaultStore();
     await vault.ready();
     expect(released).toEqual([]);
-    await vault.install("fast", userTap(fast.bytes));
-    expect(vault.state("fast").kind).toBe("ready");
-    expect(released).toEqual(["fast"]);
+    await vault.install("writer", userTap(writer.bytes));
+    expect(vault.state("writer").kind).toBe("ready");
+    expect(released).toEqual(["writer"]);
   });
 
   it("keeps Play's pack when the copy fails its hash", async () => {
     sha = "0".repeat(64);
     const vault = new VaultStore();
     await vault.ready();
-    await vault.install("fast", userTap(fast.bytes));
-    expect(vault.state("fast").kind).toBe("corrupt");
+    await vault.install("writer", userTap(writer.bytes));
+    expect(vault.state("writer").kind).toBe("corrupt");
     expect(released).toEqual([]);
   });
 });
 
 describe("VaultStore.lastDelivery (F206)", () => {
   it("names the pack Play delivered, so the Proof screen can print it after the download is over", async () => {
-    record = hadFast();
+    record = hadWriter();
     const vault = new VaultStore();
     await vault.ready();
-    await vault.install("fast", userTap(fast.bytes));
-    expect(vault.lastDelivery()).toMatchObject({ id: "fast", name: fast.name, via: "play", bytes: fast.bytes });
+    await vault.install("writer", userTap(writer.bytes));
+    expect(vault.lastDelivery()).toMatchObject({ id: "writer", name: writer.name, via: "play", bytes: writer.bytes });
   });
 
   it("is null while the vault holds nothing this phone can load", async () => {
@@ -323,12 +370,12 @@ describe("VaultStore.lastDelivery (F206)", () => {
 
 describe("VaultStore · a vault copy of a Play pack that fails its hash", () => {
   it("is deleted so the next Download fetches again, while Play's own files stay", async () => {
-    const own = `file:///vault/${fast.file}`;
+    const own = `file:///vault/${writer.file}`;
     sha = "0".repeat(64);
     const vault = new VaultStore();
     await vault.ready();
-    sizes.set(own, fast.bytes);
-    await (vault as unknown as { checkAndRecord: (m: CatalogModel, p: string, v: string, c: (s: unknown) => unknown) => Promise<unknown> }).checkAndRecord(fast, own, "play", (s) => s);
+    sizes.set(own, writer.bytes);
+    await (vault as unknown as { checkAndRecord: (m: CatalogModel, p: string, v: string, c: (s: unknown) => unknown) => Promise<unknown> }).checkAndRecord(writer, own, "play", (s) => s);
     expect(deleted).toEqual([own]);
   });
 });
@@ -346,78 +393,32 @@ describe("VaultStore · a model the install itself brought (Android install-time
   });
 });
 
-describe("VaultStore.importFile · a provider's content:// item (Android: the picker, a download opened with Inborn)", () => {
-  const uri = "content://media/external/downloads/1000050223";
-  const DEST = "file:///vault/model.gguf";
-  const PART = "file:///vault/model.gguf.part";
-  const ID = "import:model.gguf";
+describe("VaultStore · files an earlier version imported or took from Hugging Face", () => {
+  const IMPORTED = "import:tiny.gguf";
+  const imported = { id: IMPORTED, name: "Tiny", file: "tiny.gguf", bytes: 1000, sha256: "ab", arch: "llama", importedAt: 1 };
+  const PATH_HERE = "file:///vault/tiny.gguf";
 
-  beforeEach(() => {
-    ggufHeader = { arch: "llama", name: "Tiny" };
-  });
-
-  it("copies into a .part, verifies, takes the model's name and registers it", async () => {
+  it("are still listed, still the model the app answers with, and removable", async () => {
+    record = { ...emptyRecord(), defaultModelId: IMPORTED, imports: { [IMPORTED]: imported } };
+    sizes.set(PATH_HERE, 1000);
     const vault = new VaultStore();
     await vault.ready();
-    const r = await vault.importFile(uri);
-    expect(r.ok).toBe(true);
-    expect(sizes.get(DEST)).toBe(1000);
-    expect(sizes.has(PART)).toBe(false);
-    expect(record.imports[ID]).toMatchObject({ bytes: 1000, arch: "llama", name: "Tiny" });
-    expect(vault.state(ID)).toMatchObject({ kind: "ready", via: "import", path: DEST });
+    expect(vault.entries().find((e) => e.model.id === IMPORTED)).toMatchObject({ imported, state: { kind: "ready", path: PATH_HERE } });
+    expect(vault.activeModel()).toMatchObject({ model: { id: IMPORTED }, path: PATH_HERE });
+    await vault.remove(IMPORTED);
+    expect(deleted).toEqual([PATH_HERE]);
+    expect(record.imports).toEqual({});
+    expect(record.defaultModelId).toBeUndefined();
   });
 
-  it("the same download opened twice keeps the verified copy and copies nothing", async () => {
+  it("a file from Hugging Face keeps its row and leaves the record when it is removed", async () => {
+    const hf: CatalogModel = { ...instant, id: "hf:someone/tiny", name: "Tiny", file: "tiny.gguf", bytes: 1000 };
+    record = { ...emptyRecord(), hf: { [hf.id]: hf } };
     const vault = new VaultStore();
     await vault.ready();
-    await vault.importFile(uri);
-    const again = await vault.importFile(uri);
-    expect(again.ok).toBe(true);
-    expect(provider.copies).toBe(1);
-  });
-
-  it("the same item offered while it copies joins the import in flight", async () => {
-    const vault = new VaultStore();
-    await vault.ready();
-    const [a, b] = await Promise.all([vault.importFile(uri), vault.importFile(uri)]);
-    expect(a.ok && b.ok).toBe(true);
-    expect(provider.copies).toBe(1);
-  });
-
-  it("a copy that stops short is removed and the model's working file is untouched", async () => {
-    const vault = new VaultStore();
-    await vault.ready();
-    await vault.importFile(uri);
-    /* The provider now announces a different file under the same name, and the copy stops short of it. */
-    provider.size = 1200;
-    provider.copyBytes = 600;
-    const r = await vault.importFile(uri);
-    expect(r).toEqual({ ok: false, reason: "truncated" });
-    expect(deleted).toContain(PART);
-    expect(sizes.get(DEST)).toBe(1000);
-    expect(vault.state(ID).kind).toBe("ready");
-  });
-
-  it("a file that does not start with GGUF is refused before a byte is copied", async () => {
-    provider.head = "UklGRg==";
-    const vault = new VaultStore();
-    await vault.ready();
-    expect(await vault.importFile(uri)).toEqual({ ok: false, reason: "not-gguf" });
-    expect(provider.copies).toBe(0);
-  });
-
-  it("no room for the announced size is no-space, with nothing copied", async () => {
-    provider.size = 100 * 1024 ** 3;
-    const vault = new VaultStore();
-    await vault.ready();
-    expect(await vault.importFile(uri)).toEqual({ ok: false, reason: "no-space" });
-    expect(provider.copies).toBe(0);
-  });
-
-  it("a grant the provider no longer honours is a read failure, not a bad file", async () => {
-    provider.fail = "head";
-    const vault = new VaultStore();
-    await vault.ready();
-    expect(await vault.importFile(uri)).toEqual({ ok: false, reason: "copy-failed" });
+    expect(vault.entries().find((e) => e.model.id === hf.id)).toMatchObject({ hf: true });
+    await vault.remove(hf.id);
+    expect(record.hf).toEqual({});
+    expect(vault.entries().some((e) => e.model.id === hf.id)).toBe(false);
   });
 });

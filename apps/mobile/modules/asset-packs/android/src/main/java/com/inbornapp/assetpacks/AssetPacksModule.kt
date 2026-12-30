@@ -106,27 +106,14 @@ class AssetPacksModule : Module() {
     }
 
     /* A hard link survives Play's removePack without a second copy on disk; a byte copy only if the link is refused. */
-    Function("adoptInto") { dir: String, files: Map<String, String> ->
-      val target = File(dir)
-      if (!target.isDirectory && !target.mkdirs()) return@Function null
-      for ((name, source) in files) {
-        val src = File(source)
-        if (!src.exists()) return@Function null
-        val dest = File(target, name)
-        if (dest.exists() && dest.length() == src.length()) continue
-        dest.delete()
+    AsyncFunction("adoptInto") { dir: String, files: Map<String, String>, promise: Promise ->
+      thread(name = "asset-adopt") {
         try {
-          Os.link(source, dest.path)
-        } catch (e: ErrnoException) {
-          try {
-            src.copyTo(dest, overwrite = true)
-          } catch (e: Exception) {
-            dest.delete()
-            return@Function null
-          }
+          promise.resolve(adopt(File(dir), files))
+        } catch (e: Exception) {
+          promise.reject("ERR_ADOPT", e.message, e)
         }
       }
-      target.path
     }
 
     AsyncFunction("fetch") { packName: String, promise: Promise ->
@@ -161,6 +148,34 @@ class AssetPacksModule : Module() {
         .addOnSuccessListener { promise.resolve(it) }
         .addOnFailureListener { promise.reject("ERR_ASSET_PACK_CONFIRM", it.message, it) }
     }
+  }
+
+  @Synchronized
+  private fun adopt(target: File, files: Map<String, String>): String? {
+    if (!target.isDirectory && !target.mkdirs()) return null
+    for ((name, source) in files) {
+      val src = File(source)
+      if (!src.exists()) return null
+      val dest = File(target, name)
+      if (dest.exists() && dest.length() == src.length()) continue
+      dest.delete()
+      try {
+        Os.link(source, dest.path)
+      } catch (_: ErrnoException) {
+        val part = File(dest.path + ".part")
+        try {
+          src.copyTo(part, overwrite = true)
+        } catch (_: Exception) {
+          part.delete()
+          return null
+        }
+        if (!part.renameTo(dest)) {
+          part.delete()
+          return null
+        }
+      }
+    }
+    return target.path
   }
 
   private fun isBrokenLink(f: File): Boolean = try {

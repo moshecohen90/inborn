@@ -13,8 +13,11 @@ config="$(dirname "$0")/../apps/mobile/app.config.ts"
 packs="$(sed -n '/^const ALL_PACKS = {/,/^} as const;/p' "$config" | grep -oE 'name: "[a-z0-9_]+"' | cut -d'"' -f2)"
 [ -n "$packs" ] || { echo "FAIL: found no pack names in ALL_PACKS of $config."; exit 2; }
 
+langs="$(grep -oE '[a-z_]+\.traineddata"' "$(dirname "$0")/../apps/mobile/modules/doc-extract/ocr-files.json" | sed 's/\.traineddata"//' | sort -u)"
+[ -n "$langs" ] || { echo "FAIL: found no OCR languages in ocr-files.json."; exit 2; }
+
 fail=0
-for lang in eng heb; do
+for lang in $langs; do
   # A here-string, not a pipe: grep -q closes the pipe on its first match and pipefail would read the
   # producer's SIGPIPE as a failed check.
   if grep -qE "[[:space:]]base/assets/tessdata/${lang}\.traineddata$" <<<"$list"; then
@@ -43,4 +46,4 @@ else
 fi
 
 [ "$fail" = 0 ] || exit 1
-echo "OK: bundle carries both OCR language files, every asset pack of ALL_PACKS and no iOS assets."
+echo "OK: bundle carries every OCR language file, every asset pack of ALL_PACKS and no iOS assets."

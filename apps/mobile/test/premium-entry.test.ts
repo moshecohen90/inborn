@@ -35,7 +35,7 @@ describe("F145 · every paywall door carries its reason", () => {
     for (const { src } of sources) for (const m of src.matchAll(/(?:onOpenPaywall|onUnlock)\?\.\(\s*"([a-zA-Z]+)"/g)) passed.add(m[1]!);
     for (const m of all.matchAll(/openPaywall\(\s*"([a-zA-Z]+)"/g)) passed.add(m[1]!);
     expect([...passed].filter((r) => !(PAYWALL_REASONS as readonly string[]).includes(r))).toEqual([]);
-    expect(passed.size).toBeGreaterThan(8);
+    expect(passed.size).toBeGreaterThan(1);
   });
   it("the route turns ?reason= into the line, and refuses anything not on the list", () => {
     const route = read("app/paywall.tsx");
@@ -43,51 +43,11 @@ describe("F145 · every paywall door carries its reason", () => {
     expect(read("licence/openPaywall.ts")).toContain("known: readonly PaywallReason[]");
     expect(read("screens/paywall/PaywallScreen.tsx")).toContain("paywall.why.${reason}");
   });
-  it("/voice keeps its own gate and states the reason on the redirect (F53 stays fixed)", () => {
-    expect(read("app/voice.tsx")).toContain('/paywall?reason=voiceConversation');
-  });
-});
-
-/**
- * F146. The attach sheet ticked a second document straight into the chat: `onAttach` went to the library with no
- * tier question at all, while the picker and the share target both asked `fileIntake`. Free carries one file (§7.3).
- */
-describe("F146 · the second file in the attach sheet is a gate, not a free tick", () => {
-  const chat = read("screens/Chat.tsx");
-  const sheet = read("components/chat/AttachSheet.tsx");
-  it("Chat asks the document moment before attaching", () => {
-    /* Round 37 moved the tap itself onto fileIntake, which also answers for the Work formats the library already holds (QA F129). */
-    expect(chat).toContain("const verdict = planLibraryAttach(tier, libraryState.documents, id, docs.documents.length);");
-    expect(chat).toContain('if (verdict.kind === "ok") return docs.attach(id);');
-    /* One refusal for every file door (round 47): the line first, the paywall once the sheet is out of the way. */
-    expect(chat).toContain("refuseFile(verdict.moment)");
-    expect(chat).toContain("flash(t(fileRefusalKey(moment)))");
-  });
-  it("Chat hands the sheet the licence and the same count the tap gates on (F199)", () => {
-    expect(chat).toContain("tier={tier}");
-    expect(chat).toContain("attachedCount={docs.documents.length}");
-    expect(chat, "a second lock beside planLibraryAttach is the F199 defect").not.toContain("attachLocked");
-  });
-  it("a locked row stays tappable, wears the PRO tag and says why", () => {
-    /* Which rows lock, and with which moment, is proven in src/documents/libraryAttach.test.ts (F199). */
-    expect(sheet).toContain("attachRowLock(tier, documents, d.id, attachedCount, on)");
-    expect(sheet).toContain("disabled={!ready && !on && !locked}");
-    expect(sheet).toContain("onPress={() => (locked ? onUnlock?.(why)");
-    expect(sheet).toContain("hint={locked && moment ? t(fileRefusalKey(moment))");
-    expect(sheet).toContain("<ProTag onPress={() => onUnlock?.(why)} />");
-  });
-  it("the strict switch names its own reason rather than the sheet's", () => {
-    expect(sheet).toContain('onUnlock?.("strictDocuments")');
-  });
-  it("the Free photo cap says what happened before it opens the paywall", () => {
-    expect(chat).toContain('flash(t("chat.attach.photoLimit"));');
-    expect(chat).toContain('onOpenPaywall?.("photos")');
-  });
 });
 
 /** F147. Nothing in the app said Pro existed until something was refused. */
 describe("F147 · Pro has a visible front door", () => {
-  it("Settings opens with the Inborn Pro row: tier badge, sub-line per tier, and the way in", () => {
+  it("Settings has the Inborn Pro row: tier badge, sub-line per tier, and the way in", () => {
     const settings = read("screens/Settings/Settings.tsx");
     expect(settings).toContain('<Section title={t("paywall.entry.title")}>');
     expect(settings).toContain('testID="row-pro"');
@@ -95,37 +55,44 @@ describe("F147 · Pro has a visible front door", () => {
     expect(settings).toContain("t(`paywall.tier.${tier}`)");
     expect(settings).toContain("onPress={() => openPaywall()}");
   });
-  it("the sheet the chat header opens carries the tier chip and the same link", () => {
-    /* Round 40 moved the header chip from Chat settings to the model sheet; the entry follows the header, not the file. */
-    expect(read("screens/Chat.tsx")).toContain('testID="model-chip"');
-    expect(read("screens/Chat.tsx")).toContain("onPress={() => setModelSheetOpen(true)}");
-    for (const file of ["components/chat/ModelSheet.tsx", "components/chat/ChatSettingsSheet.tsx"]) {
-      const sheet = read(file);
-      expect(sheet, file).toContain('testID="tier-chip"');
-      expect(sheet, file).toContain("t(`paywall.tier.${tier}`)");
-      expect(sheet, file).toContain('testID="see-whats-in-pro"');
-      expect(sheet, file).toContain('t("paywall.seeWhatsIn")');
-    }
-    expect(read("components/chat/ChatModelSheet.tsx")).toContain("tier={tier}");
-  });
-  it("both entries open S60 with no reason, because nothing was refused", () => {
+  it("the entry opens S60 with no reason, because nothing was refused", () => {
     expect(read("screens/Settings/Settings.tsx")).not.toMatch(/openPaywall\("/);
-    expect(read("components/chat/ChatSettingsSheet.tsx")).not.toMatch(/openPaywall\("/);
-    expect(read("components/chat/ChatModelSheet.tsx")).toMatch(/onSeePro=\{\(\) => \{\s*onClose\(\);\s*openPaywall\(\);/);
   });
 });
 
-/** F148. The paywall priced two tiers and never said what separates them. */
-describe("F148 · the paywall shows the Free / Pro / Work table", () => {
-  const table = read("screens/paywall/CompareTable.tsx");
-  it("every cell is computed by the gates, never written out by hand", () => {
-    expect(table).toContain("compareCell(row, tier)");
-    expect(table).toContain("COMPARE_ROWS.map");
-    expect(table).toContain("COMPARE_TIERS.map");
+/** The paywall once priced a tier without saying what it adds to the free app. */
+describe("the paywall says what Premium does beside what Free does", () => {
+  it("on the phone, on the computer and in the browser, from the one list the gates use", () => {
+    const table = read("screens/paywall/PlanTable.tsx");
+    expect(table).toContain("paywallBullets(place, reason, writes).map");
+    expect(table).toContain("t(`paywall.row.${feature}.free`, ");
+    expect(table).toContain("t(`paywall.row.${feature}.pro`)");
+    expect(read("screens/paywall/PaywallScreen.tsx")).toContain("<PlanTable place={place} reason={reason} writes={writes} owned={owned} />");
+    expect(read("screens/paywall/WebStoreBlock.tsx")).toContain('<PlanTable place="phone" />');
   });
-  it("the screen shows it and marks the column the person is on", () => {
-    const screen = read("screens/paywall/PaywallScreen.tsx");
-    expect(screen).toContain("<CompareTable theme={theme} owned={owned ? tier : undefined} />");
+});
+
+/** Moshe 28.12.2026: Premium is a step of the opening, and it can be skipped. */
+describe("Premium is the second step of the opening", () => {
+  const home = read("screens/home/Home.tsx");
+  const opening = read("screens/home/Opening.tsx");
+  const screen = read("screens/paywall/PaywallScreen.tsx");
+  it("both ways out of the first step lead to it", () => {
+    expect(opening.match(/onPress=\{next\}/g)).toHaveLength(2);
+    expect(home).toContain("openPaywall(undefined, { intro: true })");
+  });
+  it("whoever has nothing to buy goes straight on", () => {
+    expect(home).toContain("if (!licence?.store || !licence.offers().length) return updatePrefs({ openingSeen: true })");
+  });
+  it("going on without buying stands under the button that buys, and the cross does the same", () => {
+    expect(screen).toContain('<Button testID="paywall-free" variant="link" title={intro ? t("paywall.free") : t("paywall.notNow")} onPress={onClose} />');
+    expect(screen).toMatch(/testID="close-paywall"[^>]*onPress=\{onClose\}/);
+  });
+  it("the second tap on the step before cannot buy: both buttons stand on one spot", () => {
+    expect(screen).toContain("Date.now() - shownAt.current < SECOND_TAP_MS ? undefined : fresh(");
+  });
+  it("it says nobody was refused anything", () => {
+    expect(screen).toContain("{reason && !intro && !owned ? (");
   });
 });
 
@@ -139,7 +106,7 @@ describe("F149 · the browser paywall names the price and the way to buy", () =>
     const screen = read("screens/paywall/PaywallScreen.tsx");
     expect(screen).toContain("{store === null ? (\n          <WebStoreBlock theme={theme} />");
   });
-  it("prices both tiers from the catalogue, never from a literal in the page", () => {
+  it("takes the price from the catalogue, never from a literal in the page", () => {
     expect(block).toContain("offersFor(\"free\", Date.now(), null)");
     expect(block).toContain("fallbackPrice(offer.productId).display");
     expect(block).not.toMatch(/\$\s?\d/);
@@ -160,11 +127,6 @@ describe("F149 · the browser paywall names the price and the way to buy", () =>
     expect(block).toContain('testID="web-stays-free"');
     expect(block).toContain('t("paywall.noStore")');
   });
-  /* F386: the browser shows PRO/WORK marks that no browser can buy, so "nothing here is behind a payment" was false. */
-  it("says what the browser's locks are instead of denying them", () => {
-    expect(block).toContain('t("paywall.web.locks")');
-    expect(block).not.toContain("paywall.web.free");
-  });
   it("every store link is a real https URL on our own origin until a listing is live", () => {
     const links = read("web/links.ts");
     const urls = [...links.matchAll(/(appStore|play|desktop):\s*`?([^,\n]+)/g)].map((m) => m[2]!);
@@ -176,35 +138,13 @@ describe("F149 · the browser paywall names the price and the way to buy", () =>
 /**
  * F292. Round 62: the Folders PRO tag landed on `/paywall?reason=[object Object]` with no why-line. `unlock` defaulted
  * its reason, which made `onPress={unlock}` typecheck, and React Native hands a press handler the gesture event — so the
- * default never applied and the event became the reason. Two locks: the reason is a required parameter (the compiler
- * then refuses a bare handler), and the tags call their handler with no arguments at all.
+ * default never applied and the event became the reason. The reason is a required parameter, so the compiler
+ * refuses a bare handler.
  */
 describe("F292 · a press event can never become the paywall reason", () => {
   it("no paywall handler defaults its reason, which is what let the event through", () => {
     const defaulted = sources.filter((s) => /\(\s*\w+\s*:\s*PaywallReason\s*=/.test(s.src));
     expect(defaulted.map((s) => s.path)).toEqual([]);
-  });
-
-  it("ProTag and WorkTag call their handler with no arguments", () => {
-    for (const rel of ["components/chat/Sheet.tsx", "work/WorkTag.tsx"]) {
-      const src = read(rel);
-      expect(src, rel).toMatch(/onPress=\{\(\) => \(onPress \? onPress\(\) : openPaywall\(reason\)\)\}/);
-      /* `onPress ?? (…)` is the shape that forwarded the event: the prop went to Pressable unwrapped. */
-      expect(src, rel).not.toContain("onPress={onPress ??");
-    }
-  });
-
-  it("no tag is handed a bare handler that takes a parameter", () => {
-    /* A zero-argument handler is safe (the tags drop the event); one that takes a parameter would receive it. */
-    const bare: string[] = [];
-    for (const { path, src } of sources) {
-      for (const m of src.matchAll(/<(?:Pro|Work)Tag[^>]*?onPress=\{(\w+)\}/g)) {
-        const name = m[1]!;
-        const decl = new RegExp(`const ${name} = (?:async )?\\(([^)]*)\\)`).exec(src);
-        if (decl && decl[1]!.trim()) bare.push(`${path}: ${name}(${decl[1]!.trim()})`);
-      }
-    }
-    expect(bare).toEqual([]);
   });
 
   it("every reason any call site passes is a PAYWALL_REASONS key", () => {
@@ -213,6 +153,6 @@ describe("F292 · a press event can never become the paywall reason", () => {
       for (const m of src.matchAll(/(?:onOpenPaywall|onUnlock|unlock|openPaywall)\??\.?\(\s*"([a-zA-Z]+)"/g)) passed.add(m[1]!);
     }
     expect([...passed].filter((r) => !(PAYWALL_REASONS as readonly string[]).includes(r))).toEqual([]);
-    expect(passed.size).toBeGreaterThan(8);
+    expect(passed.size).toBeGreaterThan(1);
   });
 });

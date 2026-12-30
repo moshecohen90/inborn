@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accumulate, daysSince, emptyMeter, formatBytes, NetworkLog, networkAllowlist } from "../src/index";
+import { accumulate, daysSince, emptyMeter, formatBytes, NetworkLog, networkAllowlist, requestBytes } from "../src/index";
 
 describe("exit meter", () => {
   it("accumulates deltas of a boot-relative counter", () => {
@@ -42,11 +42,14 @@ describe("exit meter", () => {
 });
 
 describe("network allowlist + log", () => {
-  it("android has no host at all, iOS 26 only explicit HF, older iOS also the models host", () => {
+  it("android has no host at all; every other platform has our models host alone, and only after a tap", () => {
     expect(networkAllowlist("android")).toEqual([]);
-    expect(networkAllowlist("ios", 26).map((e) => e.host)).toEqual(["huggingface.co", "*.hf.co"]);
-    expect(networkAllowlist("ios", 17).map((e) => e.host)).toEqual(["models.inbornapp.com", "huggingface.co", "*.hf.co"]);
-    expect(networkAllowlist("web").every((e) => e.when === "explicit")).toBe(true);
+    for (const platform of ["ios", "web", "desktop"] as const) expect(networkAllowlist(platform), platform).toEqual([{ host: "models.inbornapp.com", when: "explicit" }]);
+  });
+  it("counts what a request itself sends, so OUT is never shown as zero for a download", () => {
+    const url = "https://models.inbornapp.com/a/model.gguf?x=1";
+    expect(requestBytes(url)).toBeGreaterThan(160);
+    expect(requestBytes(url, "HEAD") - requestBytes(url)).toBe(1);
   });
   it("totals the session log and notifies subscribers", () => {
     const log = new NetworkLog();

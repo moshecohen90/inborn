@@ -25,7 +25,7 @@ const hit: RetrievalHit = { chunk: { id: "c1", docId: "d", page: 4, ord: 0, text
 
 const promptFor = (name: string) => {
   const doc = docOf(name);
-  return buildRagPrompt({ question: "how many piles?", hits: [hit], docs: new Map([[doc.id, doc]]), strict: true, nCtx: 4096, nonce: NONCE });
+  return buildRagPrompt({ question: "how many piles?", hits: [hit], docs: new Map([[doc.id, doc]]), nCtx: 4096, nonce: NONCE });
 };
 /** What the model is handed: the fenced user turn. */
 const fenced = (name: string) => promptFor(name).messages[promptFor(name).messages.length - 1]!.content;

@@ -1,8 +1,5 @@
 /** The only hosts the app may ever open a socket to, per platform (spec §5.1). Android: none, the store delivers. */
 export const MODELS_HOST = "models.inbornapp.com";
-export const HF_HOST = "huggingface.co";
-/** huggingface.co answers a file download with a redirect to its CDN; the bytes come from a `*.hf.co` host. */
-export const HF_CDN_HOST = "*.hf.co";
 
 export type NetworkPlatform = "android" | "ios" | "web" | "desktop";
 
@@ -12,38 +9,14 @@ export interface AllowlistEntry {
   when: "never" | "store" | "explicit";
 }
 
-export function networkAllowlist(platform: NetworkPlatform, iosMajor = 0): AllowlistEntry[] {
-  switch (platform) {
-    case "android":
-      return [];
-    case "ios":
-      return iosMajor >= 26
-        ? [
-            { host: HF_HOST, when: "explicit" },
-            { host: HF_CDN_HOST, when: "explicit" },
-          ]
-        : [
-            { host: MODELS_HOST, when: "explicit" },
-            { host: HF_HOST, when: "explicit" },
-            { host: HF_CDN_HOST, when: "explicit" },
-          ];
-    case "desktop":
-      return [
-        { host: MODELS_HOST, when: "explicit" },
-        { host: HF_HOST, when: "explicit" },
-        { host: HF_CDN_HOST, when: "explicit" },
-      ];
-    case "web":
-      return [{ host: MODELS_HOST, when: "explicit" }];
-  }
-}
+export const networkAllowlist = (platform: NetworkPlatform): AllowlistEntry[] => (platform === "android" ? [] : [{ host: MODELS_HOST, when: "explicit" }]);
 
 export interface TransferRecord {
   host: string;
   bytesOut: number;
   bytesIn: number;
   at: number;
-  purpose: "model" | "search" | "other";
+  purpose: "model" | "other";
 }
 
 /** Session network log (spec S50 "View network log"): everything the app itself transferred, in order. */
@@ -65,4 +38,10 @@ export class NetworkLog {
     this.listeners.add(l);
     return () => this.listeners.delete(l);
   }
+}
+
+/** Roughly how a request looks on the wire: method, path, host and the few headers we send. Counted as OUT bytes (S50 honesty). */
+export function requestBytes(url: string, method = "GET"): number {
+  const u = new URL(url);
+  return method.length + u.pathname.length + u.search.length + u.host.length + 160;
 }

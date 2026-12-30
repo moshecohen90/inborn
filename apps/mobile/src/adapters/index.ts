@@ -15,7 +15,7 @@ export function createEngine(): Engine {
   return (
     tauriEngine() ??
     devModelEngine() ?? {
-      engine: new NullLM("Nothing leaves this phone. No model is installed yet: open the vault to add one.", 60),
+      engine: new NullLM("Nothing leaves this phone. No model is installed yet.", 60),
       model: { id: "null", uri: "bundled://null" },
     }
   );

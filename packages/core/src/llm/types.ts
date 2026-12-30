@@ -11,12 +11,12 @@ export interface ModelRef {
 }
 
 export interface Capabilities {
-  vision: boolean;
   tools: boolean;
-  embeddings: boolean;
   maxContext: number;
   /** Honours `GenOpts.continueFrom` (F443); without it the chat sends Continue as a user turn. */
   continuation?: boolean;
+  /** Honours `GenOpts.maxTokens: 0`. */
+  readsAhead?: boolean;
 }
 
 export interface LoadOptions {
@@ -34,8 +34,6 @@ export type Role = "system" | "user" | "assistant" | "tool";
 export interface Message {
   role: Role;
   content: string;
-  /** Local image files for a vision model (spec §7.1); engines without vision ignore them. */
-  images?: string[];
 }
 
 /** The assistant turn Continue resumes (F443): the answer on screen and the reasoning written before it. */
@@ -44,7 +42,13 @@ export interface ContinueFrom {
   reasoning?: string;
 }
 
+/** Whether `messages` say all of `opening` first; the last message may go on where it ends. */
+export const opensWith = (messages: readonly Message[], opening: readonly Message[]): boolean =>
+  messages.length === opening.length &&
+  opening.every((o, i) => o.role === messages[i]!.role && (i < opening.length - 1 ? o.content === messages[i]!.content : messages[i]!.content.startsWith(o.content)));
+
 export interface GenOpts {
+  /** 0 yields nothing: the messages are only read, and a request that opens with the same words goes on from there. */
   maxTokens?: number;
   temperature?: number;
   topP?: number;
@@ -60,6 +64,10 @@ export interface GenOpts {
   reasoning?: boolean;
   /** Threads for this answer (device guard, spec §6.5); engines that fix threads at load apply it on the next load. */
   threads?: number;
+  /** The reply must be JSON of this shape (JSON Schema); engines without grammar support ignore it, so callers still parse with care. */
+  schema?: Record<string, unknown>;
+  /** Nobody is watching this reply (notes of a recording): it steps aside for an answer someone waits for, and runs on behind a closed app. */
+  background?: boolean;
   /** Continue after Stop (F443): `messages` end with the user's turn; the assistant turn opens with this and generation goes on inside it. */
   continueFrom?: ContinueFrom;
 }
@@ -90,20 +98,11 @@ export interface Stats {
   memMB: number;
 }
 
-/** llama.cpp's synthetic benchmark (S31): `pp` prompt tokens processed, then `tg` tokens generated. */
-export interface BenchTimings {
-  promptTokPerSec: number;
-  genTokPerSec: number;
-}
-
 export interface LocalLM {
   readonly id: EngineId;
   capabilities(): Capabilities;
   load(model: ModelRef, opts: LoadOptions): Promise<Session>;
   unload(): Promise<void>;
   generate(session: Session, messages: Message[], opts: GenOpts, signal: AbortSignal): AsyncIterable<Delta>;
-  embed(texts: string[]): Promise<Float32Array[]>;
   stats(): Stats;
-  /** Engines that can time a synthetic run (llama.rn); absent elsewhere, so S31 hides the button. */
-  bench?(pp: number, tg: number): Promise<BenchTimings>;
 }

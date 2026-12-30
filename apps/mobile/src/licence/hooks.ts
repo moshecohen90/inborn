@@ -4,7 +4,7 @@ import { DEV_TIER } from "./devFlags";
 import { getLicence, licenceIfStarted } from "./licence";
 
 /** The manager once it has started (null on the very first render before the cache was read). */
-export function useLicence(): LicenceManager | null {
+function useLicence(): LicenceManager | null {
   const [manager, setManager] = useState<LicenceManager | null>(licenceIfStarted);
   useEffect(() => {
     let alive = true;

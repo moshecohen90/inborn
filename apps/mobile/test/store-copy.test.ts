@@ -18,7 +18,8 @@ const LOCALES = readdirSync(STORE).filter((f) => /^listing\..+\.json$/.test(f));
 interface Listing {
   apple: { name: string; subtitle: string; promotional_text: string; description: string; whats_new: string; keywords: string };
   google: { title: string; short_description: string; full_description: string };
-  screenshots: { headline: string; subline: string }[];
+  screenshots: { id: string; headline: string; label?: string }[];
+  feature_graphic: { headline: string; sub: string };
   reviewer_notes: string;
 }
 
@@ -69,12 +70,27 @@ describe("F205 · no Apple field names Android, and no Play field names Apple", 
     const cases: [string, (d: Listing) => void][] = [
       ["apple.whats_new", (d) => (d.apple.whats_new += "\n- On Android there is no Internet permission.")],
       ["apple.keywords", (d) => (d.apple.keywords = "android,offline")],
-      ["screenshots[0].subline", (d) => (d.screenshots[0]!.subline = "Also on Android.")],
+      ["screenshots[1].label", (d) => (d.screenshots[1]!.label = "also on Android")],
     ];
     for (const [path, edit] of cases) {
       const { code, out } = run(sabotage(edit));
       expect(code, path).toBe(1);
       expect(out, path).toContain(`${path} names the other platform`);
+    }
+  });
+
+  it("a picture may not speak of patients, name a price, drop a card or run to a third row", () => {
+    const cases: [string, (d: Listing) => void][] = [
+      ['screenshots[5].headline says "patient"', (d) => (d.screenshots[5]!.headline = "One folder\nfor each patient")],
+      ['feature_graphic.sub says "free"', (d) => (d.feature_graphic.sub = "and free")],
+      ["feature_graphic.sub does not stand in google.full_description", (d) => (d.feature_graphic.sub = "Nobody can ever read your papers.")],
+      ["screenshots are [", (d) => d.screenshots.pop()],
+      ["screenshots[1].headline has 3 rows", (d) => (d.screenshots[1]!.headline = "a\nb\nc")],
+    ];
+    for (const [message, edit] of cases) {
+      const { code, out } = run(sabotage(edit));
+      expect(code, message).toBe(1);
+      expect(out).toContain(message);
     }
   });
 
@@ -89,8 +105,14 @@ describe("F205 · no Apple field names Android, and no Play field names Apple", 
 
   it("reviewer_notes may still name both platforms, because a reviewer needs them", () => {
     const dir = sabotage((d) => {
-      d.reviewer_notes = `${d.reviewer_notes}\nOn Android the app has no Internet permission; Google Play delivers the model packs.`;
+      d.reviewer_notes = "On Android the app has no Internet permission; Google Play delivers the model packs.";
     });
     expect(run(dir).code).toBe(0);
+  });
+
+  it("reviewer_notes stay within the 4000 bytes App Store Connect takes", () => {
+    const { code, out } = run(sabotage((d) => (d.reviewer_notes = "é".repeat(2001))));
+    expect(code).toBe(1);
+    expect(out).toContain("reviewer_notes is 4002 bytes");
   });
 });

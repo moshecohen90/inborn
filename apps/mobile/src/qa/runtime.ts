@@ -10,11 +10,12 @@ import { requestBytes } from "@inborn/core";
 import { recordTransfer } from "../proof/transfers";
 import { allowedHosts } from "../vault/httpsDelivery";
 import { setSimulatedOffline } from "../vault/devOffline";
-import { setEntitlements } from "../lib/entitlements";
 import { getLicence } from "../licence/licence";
+import { getRecordings } from "../recordings";
+import { backupMarks } from "../storage/backup";
 import { ackExists, cleanup, writeDevPrompt, writeProgress } from "./io";
-import { sweepWhenAcked, type NodeValue, type ProbeResult, type ProbeSession, type Step, type Surface, type Tier } from "./steps";
-import { currentRoot, dump, fiberOf, findAll, hostOf, isDisabled, pressTarget, propsOf, routeOf, scrollerOf, textOf, typeTarget, type QaFiber } from "./tree";
+import { sweepWhenAcked, type ProbeResult, type ProbeSession, type Step, type Surface, type Tier } from "./steps";
+import { currentRoot, dump, fiberOf, findAll, hostOf, pressTarget, routeOf, scrollerOf, textOf, typeTarget, valueOf, type QaFiber } from "./tree";
 
 /** Greppable in a built `main.jsbundle`: `scripts/check-qa-bridge.sh` fails a release artifact that contains it. */
 export const QA_BRIDGE_SENTINEL = "INBORN_QA_BRIDGE_V1";
@@ -26,22 +27,6 @@ const SWEEP_TIMEOUT = 120000;
 const MEASURE_TIMEOUT = 3000;
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-
-/* `source` is a Markdown answer's raw text: the rendered text loses its line breaks, which a loop check needs. */
-const DATA_PROPS = ["value", "source", "toggle", "label", "title", "sub", "accessibilityLabel", "accessibilityRole", "accessibilityState", "placeholder", "disabled", "editable", "selected"] as const;
-
-function valueOf(root: QaFiber, testID: string): NodeValue | null {
-  const matches = findAll(root, testID);
-  const outermost = matches[0];
-  if (!outermost) return null;
-  const props: Record<string, unknown> = {};
-  for (const fiber of matches) {
-    const p = propsOf(fiber);
-    for (const key of DATA_PROPS) if (key in p && typeof p[key] !== "function" && props[key] === undefined) props[key] = p[key];
-  }
-  props.disabled = matches.every(isDisabled);
-  return { text: textOf(outermost), props };
-}
 
 function measureY(host: unknown, relativeTo: unknown, testID: string): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -112,8 +97,8 @@ export function createSurface(getHandle: () => unknown, runId: string): Surface 
     return currentRoot(fiber);
   };
   return {
-    press(testID) {
-      const target = pressTarget(root(), testID);
+    press(testID, long) {
+      const target = pressTarget(root(), testID, long);
       if (!target) {
         const mounted = findAll(root(), testID);
         throw new Error(mounted.length ? `press ${testID}: mounted but not pressable (disabled, or no handler)` : `press ${testID}: not mounted`);
@@ -151,7 +136,11 @@ export function createSurface(getHandle: () => unknown, runId: string): Surface 
     async setTier(tier: Tier) {
       const manager = await getLicence();
       manager.pretendTier(tier === "free" ? null : tier);
-      setEntitlements({ pro: tier !== "free" });
+    },
+    async documentsUsed(n) {
+      const service = getRecordings();
+      if (!service) throw new Error("documentsUsed: this build keeps no recordings");
+      await service.pretendDocuments(n);
     },
     async screenshot(name) {
       writeProgress(runId, { awaiting: name });
@@ -165,6 +154,7 @@ export function createSurface(getHandle: () => unknown, runId: string): Surface 
     devPrompt: writeDevPrompt,
     probeDownload,
     idleTimerDisabled: async () => (await requireOptionalNativeModule<{ isActivated: () => Promise<boolean> }>("ExpoKeepAwake")?.isActivated()) ?? false,
+    backupMarks,
     setOffline: (offline) => setSimulatedOffline(offline),
     cleanup,
     sleep,

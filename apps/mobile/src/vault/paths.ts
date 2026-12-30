@@ -22,8 +22,8 @@ export const DEV_MODEL_FILE = "instant.gguf";
 export const devFallbackFile = (): File => new File(Paths.document, DEV_MODEL_FILE);
 
 /**
- * iOS ships Instant inside the app (D2, plugins/withBundledModel.js): `<App>.app/<id>.gguf`, read-only, never backed up
- * (only the data container is), loaded in place by llama.rn. Null on other platforms or when the build had no model.
+ * A model an iOS build carries inside the app: `<App>.app/<id>.gguf`, read-only, never backed up, loaded in place by
+ * llama.rn. Null on other platforms or when the build has none (the store builds have none).
  */
 export function bundledModelFile(modelId: string): File | null {
   if (Platform.OS !== "ios") return null;

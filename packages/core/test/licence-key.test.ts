@@ -16,7 +16,7 @@ describe("desktop licence keys (spec §12.4 row 4, §14.4)", () => {
     expect(key.startsWith("INBORN-")).toBe(true);
     expect(decodeLicenceKey(key)?.payload).toEqual(payload);
     const r = verifyLicenceKey(key, device);
-    expect(r.ok && r.purchase).toMatchObject({ store: "licence-key", productId: "inborn.work", tier: "work", transactionId: "ORDER-42", purchasedAt: payload.issuedAt, proof: { kind: "licence-key", key, deviceId: "mac-0001" } });
+    expect(r.ok && r.purchase).toMatchObject({ store: "licence-key", productId: "inborn.work", tier: "pro", transactionId: "ORDER-42", purchasedAt: payload.issuedAt, proof: { kind: "licence-key", key, deviceId: "mac-0001" } });
     expect(verifyLicenceKey(`  ${key}\n`, device).ok).toBe(true);
   });
 

@@ -7,8 +7,8 @@
  *   node scripts/publish-models.mjs --verify-only   # verify what is already there
  *   node scripts/publish-models.mjs --dry           # print the plan
  *
- * Credentials: macOS Keychain service `inborn-cloudflare-api`, account `token` — a Cloudflare API token with
- * Workers R2 Storage: Edit. R2's S3 API takes that token directly: access key id = the token's id,
+ * Credentials: macOS Keychain service `inborn-cloudflare-api-old-readonly`, account `token` — the Cloudflare API token
+ * with Workers R2 Storage: Edit; the deploy token `inborn-cloudflare-api` has no R2 and answers 403. R2's S3 API takes that token directly: access key id = the token's id,
  * secret = sha256 of the token string. Nothing is ever written to disk.
  */
 import { createHash } from "node:crypto";
@@ -42,7 +42,7 @@ export function publishPlan(m) {
   return out;
 }
 
-const token = () => execFileSync("security", ["find-generic-password", "-s", "inborn-cloudflare-api", "-a", "token", "-w"], { encoding: "utf8" }).trim();
+const token = () => execFileSync("security", ["find-generic-password", "-s", "inborn-cloudflare-api-old-readonly", "-a", "token", "-w"], { encoding: "utf8" }).trim();
 
 function s3Creds() {
   const t = token();

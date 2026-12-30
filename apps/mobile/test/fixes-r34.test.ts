@@ -35,11 +35,9 @@ describe("F100 · the attach sheet's Add a file opens a chooser in the browser",
     expect(body.slice(0, body.indexOf("input.click()")), "an await above the click loses the activation").not.toContain("await ");
   });
 
-  it("the browser walks the one gated sequence the phone walks, not a copy of it", () => {
-    /* Round 47: the two pickers became one. The gates live in the sequence; the behaviour is in pickPlan.test.ts. */
+  it("the browser walks the one sequence the phone walks, not a copy of it", () => {
+    /* Round 47: the two pickers became one; the behaviour is in pickPlan.test.ts. */
     expect(source("documents/importPicker.ts")).toContain("runPick(");
-    expect(source("documents/pickPlan.ts")).toContain("fileIntake");
-    expect(source("documents/pickPlan.ts")).toContain("paywallFor");
     expect(source("documents/importPicker.ts"), "the one door must pick through the platform-split chooser").toContain("chooseFile(PICK_TYPES)");
   });
 });
@@ -81,7 +79,7 @@ describe("F102 · the toggle says which side is on, on every platform", () => {
 
   it("both states now clear 3:1, so on and off are told apart by fill alone", () => {
     for (const [name, t] of [["dark", dark], ["light", light]] as const) {
-      expect(contrastRatio(t.ctaFill, t.bg), `${name}: ON track`).toBeGreaterThanOrEqual(MIN);
+      expect(contrastRatio(t.sealed, t.bg), `${name}: ON outline`).toBeGreaterThanOrEqual(MIN);
       expect(contrastRatio(t.ctaText, t.ctaFill), `${name}: ON knob on its track`).toBeGreaterThanOrEqual(MIN);
       expect(contrastRatio(t.text3, t.bg), `${name}: OFF outline`).toBeGreaterThanOrEqual(MIN);
       expect(contrastRatio(t.text3, t.well), `${name}: OFF knob on its track`).toBeGreaterThanOrEqual(MIN);
@@ -92,7 +90,7 @@ describe("F102 · the toggle says which side is on, on every platform", () => {
   it("the control paints the tokens the arithmetic checked", () => {
     const p = source("components/shell/primitives.tsx");
     expect(p).toContain("backgroundColor: value ? theme.ctaFill : theme.well");
-    expect(p).toContain("borderColor: value ? theme.ctaFill : theme.text3");
+    expect(p).toContain("borderColor: value ? theme.sealed : theme.text3");
     expect(p).toContain("backgroundColor: value ? theme.ctaText : theme.text3");
   });
 
@@ -121,7 +119,7 @@ describe("F103 · the chats actions never wrap a button label onto two lines", (
   });
 
   it("both labels are single-line, so no locale can two-line a button", () => {
-    for (const key of ["chats.new", "chats.incognito"]) {
+    for (const key of ["chats.new"]) {
       const line = chats.split("\n").find((l) => l.includes(`t("${key}")`) && l.includes("<Text"));
       expect(line, key).toBeDefined();
       expect(line, `${key} must be numberOfLines={1}`).toContain("numberOfLines={1}");

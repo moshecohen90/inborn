@@ -49,10 +49,8 @@ describe("round 134L · one common word is not lexical evidence", () => {
     expect(hits.filter((h) => isRelevant(h, WORDS))).toEqual([]);
     const e5Hits = withCosines(hits, { 26: 0, 31: 0.703 });
     expect(e5Hits.filter((h) => isRelevant(h, E5))).toEqual([]);
-    const prompt = buildRagPrompt({ question: "give me a pancake recipe", hits: e5Hits, docs: c.docs, strict: false, embedderId: "embed-e5", nCtx: 4096 });
-    expect(prompt.used).toEqual([]);
-    expect(prompt.citations).toEqual([]);
-    expect(prompt.messages[0]!.content).toContain("nothing in them matched");
+    const prompt = buildRagPrompt({ question: "give me a pancake recipe", hits: e5Hits, docs: c.docs, embedderId: "embed-e5", nCtx: 4096 });
+    expect(prompt).toMatchObject({ noAnswer: true, messages: [], used: [], citations: [] });
   });
 
   it.each(["What's the weather like tomorrow?", "What time is it in Tokyo?", "How do I take a screenshot on my phone?", "Recommend a good movie to watch tonight", "Give me a workout plan for two weeks"])(
@@ -71,7 +69,7 @@ describe("round 134L · one common word is not lexical evidence", () => {
     const kept = (await c.ask(q)).filter((h) => isRelevant(h, WORDS));
     expect(kept.map((h) => h.chunk.page)).toContain(page);
     for (const h of kept) expect(h.bm25Terms).toBeGreaterThanOrEqual(1);
-    const prompt = buildRagPrompt({ question: q, hits: kept, docs: c.docs, strict: false, embedderId: LEXICAL_INDEX_ID, nCtx: 4096 });
+    const prompt = buildRagPrompt({ question: q, hits: kept, docs: c.docs, embedderId: LEXICAL_INDEX_ID, nCtx: 4096 });
     expect(prompt.citations.map((x) => x.page)).toContain(page);
     expect(withCosines(kept, {}).filter((h) => isRelevant(h, E5)).length).toBe(kept.length);
   });

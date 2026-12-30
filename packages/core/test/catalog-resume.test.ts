@@ -71,7 +71,7 @@ describe("space, network and backoff (spec §10.1 #4/#5/#6)", () => {
   });
 });
 
-describe("the onboarding offer's size (QA F24)", () => {
+describe("the download offer's size (QA F24)", () => {
   it("comes from the catalog and agrees with the vault card", () => {
     const fast = BUNDLED_MANIFEST.models.find((m) => m.id === "fast")!;
     expect(fast.bytes).toBe(1_280_835_840);

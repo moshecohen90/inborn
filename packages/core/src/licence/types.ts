@@ -1,6 +1,6 @@
-/** Entitlement model (spec §12.1, §12.3, §12.4, §7.9). Free is a complete product; Pro and Work are one-time, per store. */
+/** Entitlement model. Free is a complete product; Premium is one-time, per store. */
 
-export type LicenceTier = "free" | "pro" | "work";
+export type LicenceTier = "free" | "pro";
 
 /** Where a purchase lives. A purchase never crosses stores (decision D5). */
 export type Store = "app-store" | "play" | "microsoft-store" | "licence-key";
@@ -9,8 +9,8 @@ export const PRODUCTS = {
   pro: "inborn.pro",
   /** Same tier as `pro`, listed only during the 30-day launch window (§12.1). */
   proLaunch: "inborn.pro.launch",
+  /** No longer sold; Restore still recognises both Work products as Premium. */
   work: "inborn.work",
-  /** Shown only to Pro owners (§10.7 #50): StoreKit gives no discounts on non-consumables. */
   workUpgrade: "inborn.work.upgrade",
 } as const;
 
@@ -20,8 +20,8 @@ export const PRODUCT_IDS: readonly ProductId[] = Object.values(PRODUCTS);
 export const TIER_OF_PRODUCT: Record<ProductId, Exclude<LicenceTier, "free">> = {
   [PRODUCTS.pro]: "pro",
   [PRODUCTS.proLaunch]: "pro",
-  [PRODUCTS.work]: "work",
-  [PRODUCTS.workUpgrade]: "work",
+  [PRODUCTS.work]: "pro",
+  [PRODUCTS.workUpgrade]: "pro",
 };
 
 /** US list prices (§12.1); every other market derives from these. Used only when the store returns no price. */

@@ -2,99 +2,41 @@ import { tierAtLeast } from "./entitlement";
 import type { LicenceTier } from "./types";
 
 /**
- * Every gated capability (spec §7.5–§7.9). Never gated: privacy, security, proof, a good model, unlimited chat,
- * accessibility, languages, reporting (§12.3) — they do not appear here on purpose.
+ * Everything Premium adds. Never gated: privacy, security, proof, recording and dictating without a limit, the clean text,
+ * finished documents, chat, accessibility, languages, reporting.
  */
 export const FEATURES = {
-  /* Pro (§7.9) */
+  /** More dictations made into documents than the free ones of a month (recordings/allowance.ts). */
   documents: "pro",
-  ocr: "pro",
-  strictDocuments: "pro",
-  unlimitedPersonas: "pro",
-  memory: "pro",
-  folders: "pro",
-  exportAll: "pro",
-  neuralVoices: "pro",
-  voiceConversation: "pro",
-  whisperDictation: "pro",
-  customQuickActions: "pro",
-  advancedShortcuts: "pro",
-  macosServices: "pro",
-  customContextLength: "pro",
-  calendarContacts: "pro",
-  iconPacks: "pro",
-  detailedStats: "pro",
-  /** Catalog entries flagged `proOnly` (Sharp). */
+  /** Everything after the free half hour of a recording, written out (recordings/allowance.ts). */
+  fullRecordings: "pro",
+  /** One question to all recordings and papers at once; asking a single one is free. */
+  askEverything: "pro",
+  /** Word, web page and subtitle files of an item; sharing its text is free. */
+  exportFiles: "pro",
+  /** Catalog entries flagged `proOnly`; only a computer runs them. */
   proModels: "pro",
-  /* Work (§7.9) */
-  templates: "work",
-  clientVaults: "work",
-  redaction: "work",
-  officeIngest: "work",
-  recordsDictation: "work",
-  auditLog: "work",
-  signedExport: "work",
-  largeModels: "work",
-  teamLicence: "work",
-  architectureStatement: "work",
 } as const satisfies Record<string, Exclude<LicenceTier, "free">>;
-
-/**
- * Keys whose §7 row is real but whose surface is not in this build. They stay so the matrix keeps one machine-readable
- * home, and `licence-gates.test.ts` fails the moment one of them is neither listed here nor called: a gate nobody asks
- * is the shape of F42. A key for a capability on README's "intentionally not built for 1.0" list belongs in neither
- * place — it is deleted, and returns with the feature.
- */
-export const UNBUILT_FEATURES: readonly Feature[] = [
-  "neuralVoices",
-  "customQuickActions",
-  "advancedShortcuts",
-  "macosServices",
-  "customContextLength",
-  "calendarContacts",
-  "iconPacks",
-  "recordsDictation",
-  "largeModels",
-  "teamLicence",
-];
-
-/** The Free receipt §7.1 names row by row: model, quantisation, context, ms/token. The rest is `detailedStats` (§7.8). */
-export const FREE_LEDGER_ROWS: readonly string[] = ["model", "quant", "context", "msPerToken"];
 
 export type Feature = keyof typeof FEATURES;
 export const FEATURE_LIST = Object.keys(FEATURES) as Feature[];
 
-export const requiredTier = (feature: Feature): Exclude<LicenceTier, "free"> => FEATURES[feature];
-
 /** The one question every screen asks. */
 export const can = (tier: LicenceTier, feature: Feature): boolean => tierAtLeast(tier, FEATURES[feature]);
 
-/** Free limits that Pro lifts (§7.6, §7.8, §7.9). `Infinity` = unlimited. */
-export interface Limits {
-  personas: number;
-  filesPerChat: number;
-  quickActions: number;
-  /** Photos per message (§7.1 "Free one image · Pro several"). */
-  imagesPerMessage: number;
-}
-
-export function limits(tier: LicenceTier): Limits {
-  return tier === "free" ? { personas: 3, filesPerChat: 1, quickActions: 6, imagesPerMessage: 1 } : { personas: Infinity, filesPerChat: Infinity, quickActions: Infinity, imagesPerMessage: Infinity };
-}
+export type PaywallPlace = "phone" | "computer";
 
 /**
- * The value lines on each S60 card, in spec order. Only capabilities that ship in this build may appear (§2.3 "proof, not
- * promise"; §12.3): a line here must be backed by a gate above and by code on main. Keys into @inborn/i18n `paywall.pro.*`.
- * Work lines are backed by packages/core/src/work (client vaults, audit log + signed export, profession packs — whose
- * gate is `templates`, the key the sheet actually asks — and the architecture statement).
+ * What the paywall lists, in order: only what works on the device it is read on. Each is a row of three strings,
+ * `paywall.row.<feature>` with what Free gives (`.free`) and what Premium gives (`.pro`).
  */
-export const PAYWALL_BULLETS: Record<"pro" | "work", readonly string[]> = {
-  pro: ["documents", "personas", "folders", "models", "voice"],
-  work: ["vaults", "audit", "signed", "packs", "statement"],
+export const PAYWALL_BULLETS: Record<PaywallPlace, readonly Feature[]> = {
+  phone: ["documents", "exportFiles", "fullRecordings", "askEverything"],
+  computer: ["proModels"],
 };
 
-/** Lines that exist only if the voice stream (M5b) lands in the same release; remove them together if it slips. */
-export const VOICE_LINES: readonly string[] = ["voice"];
-
-/** A tier is offered on the paywall only when it has at least one shipped capability to show for the price. */
-export const sellable = (tier: "pro" | "work"): boolean => PAYWALL_BULLETS[tier].length > 0;
+/** The same list with the answer to the tap that opened it first. `writes`: this phone can run the model that writes. */
+export function paywallBullets(place: PaywallPlace, reason: string | null = null, writes = true): Feature[] {
+  const works = PAYWALL_BULLETS[place].filter((f) => writes || (f !== "documents" && f !== "askEverything"));
+  return [...works.filter((f) => f === reason), ...works.filter((f) => f !== reason)];
+}

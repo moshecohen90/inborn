@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * F40 (22.9.2026): the browser bundle reached `llama.rn` through `vault/index.ts`, so opening the onboarding
+ * F40 (22.9.2026): the browser bundle reached `llama.rn` through `vault/index.ts`, so opening the first screen
  * model step evaluated its TurboModule and killed the page. Metro's platform extensions are the fix
  * (`vault/resolve.web.ts`), and nothing but a graph walk notices when a new import re-opens the path.
  *

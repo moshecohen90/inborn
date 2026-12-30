@@ -52,7 +52,6 @@ final class PaywallUITests: XCTestCase {
     let price = app.staticTexts["price-inborn.pro"]
     XCTAssertTrue(price.waitForExistence(timeout: 30))
     XCTAssertTrue(price.label.contains("19.99"), "store price expected, got \(price.label)")
-    XCTAssertTrue(app.staticTexts["price-inborn.work"].label.contains("69.99"))
     shot(app, "01-paywall-free")
 
     app.buttons["buy-inborn.pro"].tap()
@@ -65,7 +64,6 @@ final class PaywallUITests: XCTestCase {
     app = launch()
     XCTAssertTrue(waitOwned(app), "relaunch lost the entitlement")
     XCTAssertFalse(app.buttons["buy-inborn.pro"].exists)
-    XCTAssertTrue(app.buttons["buy-inborn.work.upgrade"].waitForExistence(timeout: 30), "Pro owners should see the Work upgrade")
     shot(app, "03-relaunch-owned")
 
     let tx = try XCTUnwrap(session.allTransactions().first)

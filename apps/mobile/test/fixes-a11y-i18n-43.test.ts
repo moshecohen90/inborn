@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PERSONA_ICONS } from "@inborn/core";
 import { LAUNCH_LOCALES } from "@inborn/i18n";
 import { permissionRows } from "../src/proof/permissions";
 
@@ -76,11 +75,6 @@ describe("F467 · every accessibility label is translated", () => {
       }
     }
   });
-
-  it("each persona icon has a spoken name in every launch locale", () => {
-    for (const l of LAUNCH_LOCALES) for (const icon of PERSONA_ICONS) expect(locale(l)[`personas.icon.${icon}`], `${l}:${icon}`).toBeTruthy();
-    expect(readFileSync(join(SRC, "screens/chat/PersonasSheet.tsx"), "utf8")).toContain("accessibilityLabel={t(`personas.icon.${icon}`)}");
-  });
 });
 
 describe("Proof says 'not in the manifest' only where a manifest leaves the permission out", () => {
@@ -105,20 +99,12 @@ describe("Proof says 'not in the manifest' only where a manifest leaves the perm
     }
   });
 
-  it("the iOS line names Instant and its photo pack, which the app config bundles into the IPA", () => {
-    const config = readFileSync(join(__dirname, "../app.config.ts"), "utf8");
-    expect(config).toMatch(/BUNDLED_IOS_MODELS = \{ instant: "[^"]+", "vision-qwen35": "[^"]+" \}/);
-    const PACK: Record<string, string> = { en: "photo pack", de: "Foto-Paket", fr: "pack photo", es: "paquete de fotos", "pt-BR": "pacote de fotos", ja: "写真パック", ko: "사진 팩", "zh-Hant": "照片套件" };
+  it("the built-in line names no model: the install carries only the speech files, on both platforms", () => {
+    expect(readFileSync(join(__dirname, "../app.config.ts"), "utf8")).not.toContain("BUNDLED_IOS_MODELS");
     for (const l of LAUNCH_LOCALES) {
-      const line = locale(l)["proof.delivery.builtin"]!;
-      expect(line, l).toContain("Instant");
-      expect(line, l).toContain(PACK[l]);
+      expect(locale(l)["proof.delivery.builtin"], l).toBeTruthy();
+      expect(locale(l)["proof.delivery.builtin"], l).not.toMatch(/Instant|Fast|Sharp|Bonsai/);
     }
-  });
-
-  it("a later download does not hide the bundled line on iOS", () => {
-    const proof = readFileSync(join(SRC, "screens/Proof/Proof.tsx"), "utf8");
-    expect(proof).toContain('{Platform.OS === "ios" || !downloaded ? <Line text={Platform.OS === "android" ? t("proof.delivery.builtinPlay") : t("proof.delivery.builtin")}');
-    expect(proof).toContain('const downloaded = delivery?.status === "done" && delivery.source !== "bundled";');
+    expect(readFileSync(join(SRC, "screens/Proof/Proof.tsx"), "utf8")).toContain('<Line text={t("proof.delivery.builtin")} testID="proof-delivery-builtin" />');
   });
 });

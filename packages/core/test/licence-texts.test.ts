@@ -46,8 +46,7 @@ describe("every model we distribute has a text to show", () => {
 
 describe("a licence we do not ship a text for falls back to the link", () => {
   it("returns null rather than an empty page", () => {
-    expect(hasLicenceText("CC-BY-4.0")).toBe(false);
-    expect(licenceText("CC-BY-4.0", "NVIDIA, CC BY 4.0")).toBeNull();
+    expect(hasLicenceText("Gemma Terms of Use")).toBe(false);
     expect(licenceText("Gemma Terms of Use")).toBeNull();
   });
   it("every such component in NOTICE.json still carries a URL, so the screen has something to offer", () => {

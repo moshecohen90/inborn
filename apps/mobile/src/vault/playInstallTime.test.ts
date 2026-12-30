@@ -2,12 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BUNDLED_MANIFEST, type CatalogModel, type InstallEvent } from "@inborn/core";
 
 /*
- * Instant ships inside the Android install (an install-time pack, app.config.ts): Play reports it with no path, the
- * vault unpacks it once and never asks Play for it. The review of 12.10 found a device Play would not serve with no
- * model at all; this is the route that cannot fail that way.
+ * An install-time pack: Play reports it with no path, the vault unpacks it once and never asks Play for it. No model
+ * ships this way today (the install carries only the speech files), so the two models here are given such packs.
  */
-const instant = BUNDLED_MANIFEST.models.find((m) => m.id === "instant") as CatalogModel;
-const fast = BUNDLED_MANIFEST.models.find((m) => m.id === "fast") as CatalogModel;
+const packed = (id: string, pack: string, mode: "install-time" | "on-demand"): CatalogModel => {
+  const m = BUNDLED_MANIFEST.models.find((x) => x.id === id) as CatalogModel;
+  return { ...m, delivery: [{ kind: "play-asset-pack", pack, mode, file: m.file }] };
+};
+const instant = packed("instant", "inborn_model", "install-time");
+const fast = packed("fast", "inborn_model_fast", "on-demand");
 const VAULT_PATH = `file:///vault/${instant.file}`;
 
 const sizes = new Map<string, number>();

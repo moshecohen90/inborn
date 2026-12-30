@@ -5,12 +5,12 @@ import {
   CATALOG_PUBLIC_KEY,
   ENGINE_VERSION,
   canonicalJson,
-  deliverySources,
   findModel,
   httpsUrl,
   loadManifest,
   manifestBytes,
   modelParts,
+  offeredOn,
   publicKeyFromPrivate,
   signManifest,
   unsignedManifest,
@@ -72,15 +72,17 @@ describe("signed manifest", () => {
 describe("bundled catalog content (spec §6.1, §6.2)", () => {
   it("carries the three chat tiers, the Phi alternative, embeddings, speech and vision, all runnable by this engine", () => {
     const ids = BUNDLED_MANIFEST.models.map((m) => m.id);
-    expect(ids).toEqual(["instant", "fast", "sharp", "sharp-phi", "embed-e5", "speech-whisper-base", "vision-qwen35", "vision-qwen35-2b", "vision-qwen35-4b"]);
+    expect(ids).toEqual(["instant", "fast", "sharp", "sharp-phi", "writer", "embed-e5", "speech-cohere", "speech-whisper-small", "vision-qwen35", "vision-qwen35-2b", "vision-qwen35-4b"]);
     for (const m of BUNDLED_MANIFEST.models) {
       expect(m.sha256, m.id).toMatch(/^[0-9a-f]{64}$/);
       expect(m.bytes, m.id).toBeGreaterThan(0);
       expect(m.minEngine, m.id).toBeLessThanOrEqual(ENGINE_VERSION);
       expect(m.minRamGB, m.id).toBeLessThanOrEqual(m.recommendedRamGB);
     }
-    expect(findModel(BUNDLED_MANIFEST, "instant")?.delivery.map((d) => d.kind)).toEqual(["bundled", "play-asset-pack", "https"]);
-    expect(findModel(BUNDLED_MANIFEST, "fast")?.delivery[0]).toEqual({ kind: "play-asset-pack", pack: "inborn_model_fast", mode: "on-demand", file: "Qwen3.5-2B-Q4_K_M.gguf" });
+    expect(findModel(BUNDLED_MANIFEST, "instant")?.delivery.map((d) => d.kind)).toEqual(["https"]);
+    expect(findModel(BUNDLED_MANIFEST, "writer")?.delivery[0]).toEqual({ kind: "play-asset-pack", pack: "inborn_model_writer", mode: "on-demand", file: findModel(BUNDLED_MANIFEST, "writer")!.file });
+    /* Android has no INTERNET permission: what a phone is offered has to come from Play, and what only browsers and desktops use stays out of the app bundle. */
+    for (const m of BUNDLED_MANIFEST.models) expect(m.delivery.some((d) => d.kind === "play-asset-pack"), m.id).toBe(offeredOn(m, "mobile"));
     /* The vault finds a delivered pack by the catalog file name, so every pack/bundled entry must use it (asset names in app.config.ts too). */
     /* A bundled file is the model file; a Play pack carries the model file or one of its shards (one pack per shard, §5.1). */
     for (const m of BUNDLED_MANIFEST.models) {
@@ -113,39 +115,5 @@ describe("bundled catalog content (spec §6.1, §6.2)", () => {
     expect(httpsUrl(BUNDLED_MANIFEST, split, split.parts![1])).toBe("https://models.inbornapp.com/v1/sharp/m-00002-of-00002.gguf");
     expect(httpsUrl(BUNDLED_MANIFEST, split)).toBe("https://models.inbornapp.com/v1/sharp/m-00001-of-00002.gguf");
     for (const m of BUNDLED_MANIFEST.models) if (m.parts) expect(m.parts.reduce((n, p) => n + p.bytes, 0), m.id).toBe(m.bytes);
-  });
-});
-
-/*
- * QA F46: the Details sheet listed the raw delivery kinds, so Sharp read "play-asset-pack, play-asset-pack, https"
- * on an iPhone — a Play source on a device that has no Play, and the same source twice because the model is split.
- */
-describe("deliverySources (QA F46)", () => {
-  const sharp = findModel(BUNDLED_MANIFEST, "sharp")!;
-  const fast = findModel(BUNDLED_MANIFEST, "fast")!;
-  const instant = findModel(BUNDLED_MANIFEST, "instant")!;
-  it("leaves Play out on iOS and names each source once", () => {
-    expect(sharp.delivery.filter((d) => d.kind === "play-asset-pack")).toHaveLength(2);
-    expect(deliverySources(sharp, "ios")).toEqual(["https"]);
-    expect(deliverySources(fast, "ios")).toEqual(["https"]);
-    expect(deliverySources(instant, "ios")).toEqual(["bundled", "https"]);
-  });
-  it("keeps Play on Android, deduped, in manifest order", () => {
-    expect(deliverySources(sharp, "android")).toEqual(["play", "https"]);
-    expect(deliverySources(instant, "android")).toEqual(["bundled", "play", "https"]);
-  });
-  it("leaves Play out on the web and on a desktop", () => {
-    for (const os of ["web", "macos", "windows", "linux"] as const) expect(deliverySources(sharp, os)).toEqual(["https"]);
-  });
-  it("maps an Apple pack to Apple only on Apple platforms, and a Hugging Face file to hf", () => {
-    const apple = { ...fast, delivery: [{ kind: "apple-asset-pack", pack: "p" }, ...fast.delivery] } as CatalogModel;
-    expect(deliverySources(apple, "ios")).toEqual(["apple", "https"]);
-    expect(deliverySources(apple, "macos")).toEqual(["apple", "https"]);
-    expect(deliverySources(apple, "android")).toEqual(["play", "https"]);
-    const hf = { ...fast, delivery: [{ kind: "hf", repo: "a/b", revision: "main", path: "m.gguf" }] } as CatalogModel;
-    expect(deliverySources(hf, "ios")).toEqual(["hf"]);
-  });
-  it("names only sources the vault has a label for", () => {
-    for (const m of BUNDLED_MANIFEST.models) for (const os of ["ios", "android", "web"] as const) for (const v of deliverySources(m, os)) expect(["bundled", "play", "apple", "https", "hf", "import"]).toContain(v);
   });
 });

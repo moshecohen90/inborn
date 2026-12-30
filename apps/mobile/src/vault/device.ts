@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import * as Device from "expo-device";
 import { Paths } from "expo-file-system";
 import { androidChipName, chipClassFor, ramGBFromBytes, type ChipClass, type DeviceClass, type DeviceProfile } from "@inborn/core";
-import { socModel, totalMemoryBytes, usableDiskBytes } from "../../modules/vault-native";
+import { dotProduct, socModel, totalMemoryBytes, usableDiskBytes } from "../../modules/vault-native";
 import { DEV_RAM_GB, devBuild } from "./devFlags";
 
 export interface DeviceInfo extends DeviceProfile {
@@ -10,7 +10,7 @@ export interface DeviceInfo extends DeviceProfile {
   os: "ios" | "android" | "web" | "macos" | "windows";
 }
 
-/** The one RAM reading every screen shares (onboarding S01, vault S30): physical bytes, or the dev override, or null on the web. */
+/** The one RAM reading every screen shares (chat, vault S30): physical bytes, or the dev override, or null on the web. */
 export function ramBytes(): number | null {
   /* A QA build on a simulator would otherwise report the Mac's RAM as the phone's (store screenshots, design/store). */
   const override = devBuild() || process.env.EXPO_PUBLIC_QA === "1" ? DEV_RAM_GB : NaN;
@@ -20,6 +20,9 @@ export function ramBytes(): number | null {
 
 /** Marketing SoC name on Android (Build.SOC_MODEL or the model code); null elsewhere or when unknown. */
 export const chipName = (): string | null => (Platform.OS === "android" ? androidChipName(socModel(), Device.modelName) : null);
+
+/** On such a phone the notes of a talk can take longer than the talk. */
+export const writesSlowly = (): boolean => Platform.OS === "android" && !dotProduct();
 
 const os = (): DeviceInfo["os"] => (Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "web");
 

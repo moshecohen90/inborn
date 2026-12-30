@@ -4,10 +4,11 @@
  * qa-drive.mjs): press / type / wait / value / shot, one JSON line per step, one result per step.
  */
 
-export type Tier = "free" | "pro" | "work";
+export type Tier = "free" | "pro";
 
 export type Step =
-  | { op: "press"; testID: string }
+  /** `long` is a finger that stays: the line and row menus open that way. */
+  | { op: "press"; testID: string; long?: boolean }
   | { op: "type"; testID: string; text: string }
   | { op: "send" }
   | { op: "waitFor"; testID?: string; text?: string; gone?: boolean; timeoutMs?: number }
@@ -18,12 +19,15 @@ export type Step =
   | { op: "scrollTo"; testID: string }
   | { op: "deeplink"; url: string }
   | { op: "setTier"; tier: Tier }
+  | { op: "documentsUsed"; n: number }
   | { op: "devPrompt"; lines: string[] }
   | { op: "sleep"; ms: number }
   | { op: "probeDownload"; url: string; session: ProbeSession; seconds?: number }
   | { op: "idleTimer"; disabled?: boolean }
   /** The app's own view of the network (round 130): offline without touching the Mac's. */
   | { op: "network"; offline: boolean }
+  /** What iOS answers about each thing in the app's folder: is it kept out of backups. */
+  | { op: "backup" }
   | { op: "cleanup" };
 
 /** expo-file-system's two iOS URLSession configurations: nsurlsessiond out of process, or in the app's own process. */
@@ -42,7 +46,7 @@ export interface NodeValue {
 
 /** Everything the interpreter is allowed to touch. The native runtime supplies one; a test supplies a fake. */
 export interface Surface {
-  press: (testID: string) => string;
+  press: (testID: string, long?: boolean) => string;
   type: (testID: string, text: string) => void;
   read: (testID: string) => NodeValue | null;
   screenText: () => string;
@@ -50,6 +54,8 @@ export interface Surface {
   scrollTo: (testID: string) => Promise<void>;
   deeplink: (url: string) => void;
   setTier: (tier: Tier) => Promise<void>;
+  /** As if this many documents had been made this month. */
+  documentsUsed: (n: number) => Promise<void>;
   /** Hands control to the driver, which takes the picture off the device and acknowledges. */
   screenshot: (name: string) => Promise<void>;
   /** Writes the line-based prompt file Chat.tsx already watches (`image:`, `attach:`, `strict:`, plain text). */
@@ -59,6 +65,7 @@ export interface Surface {
   probeDownload: (url: string, session: ProbeSession, seconds: number) => Promise<ProbeResult>;
   /** iOS `UIApplication.isIdleTimerDisabled`: true while the screen is kept from auto-locking. */
   idleTimerDisabled: () => Promise<boolean>;
+  backupMarks: () => { name: string; excluded: boolean | null }[];
   /** False when this build refuses the switch. */
   setOffline: (offline: boolean) => boolean;
   sleep: (ms: number) => Promise<void>;
@@ -123,7 +130,7 @@ async function waitFor(surface: Surface, step: Extract<Step, { op: "waitFor" }>)
 async function runStep(surface: Surface, step: Step): Promise<Partial<StepResult>> {
   switch (step.op) {
     case "press": {
-      const detail = surface.press(step.testID);
+      const detail = surface.press(step.testID, step.long);
       await surface.sleep(SETTLE);
       return { detail };
     }
@@ -168,6 +175,10 @@ async function runStep(surface: Surface, step: Step): Promise<Partial<StepResult
       await surface.setTier(step.tier);
       await surface.sleep(SETTLE);
       return { detail: step.tier };
+    case "documentsUsed":
+      await surface.documentsUsed(step.n);
+      await surface.sleep(SETTLE);
+      return { detail: `${step.n} documents this month` };
     case "devPrompt":
       surface.devPrompt(step.lines);
       await surface.sleep(SETTLE);
@@ -186,6 +197,12 @@ async function runStep(surface: Surface, step: Step): Promise<Partial<StepResult
       if (!surface.setOffline(step.offline === true)) throw new Error("network: this build cannot simulate a lost connection");
       await surface.sleep(SETTLE);
       return { detail: step.offline ? "offline" : "online" };
+    case "backup": {
+      const [root, ...rest] = surface.backupMarks();
+      if (!root?.excluded) throw new Error(`backup: ${root?.name} is not excluded (${root?.excluded})`);
+      const marks = Object.fromEntries([root, ...rest].map((m) => [m.name, m.excluded]));
+      return { detail: Object.entries(marks).map(([name, v]) => `${name}=${v}`).join(" "), value: { text: "", props: marks } };
+    }
     case "cleanup":
       surface.cleanup();
       return { detail: "qa namespace removed" };

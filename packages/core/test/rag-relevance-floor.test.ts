@@ -39,27 +39,24 @@ function hitFor(f: Fixture, question: string, cosine: number): RetrievalHit {
   };
 }
 
-const ask = (f: Fixture, question: string, cosine: number, strict: boolean) =>
-  buildRagPrompt({ question, hits: [hitFor(f, question, cosine)], docs: new Map([[f.id, record(f)]]), strict, nCtx: 4096, nonce: "n", embedderId: "embed-nomic" });
+const ask = (f: Fixture, question: string, cosine: number) =>
+  buildRagPrompt({ question, hits: [hitFor(f, question, cosine)], docs: new Map([[f.id, record(f)]]), nCtx: 4096, nonce: "n", embedderId: "embed-nomic" });
 
 describe("F327 · the embedding half cannot cite a passage on its own", () => {
-  it("the 6T's own off-topic Japanese turn is no longer cited, in either mode", () => {
+  it("the 6T's own off-topic Japanese turn is no longer cited", () => {
     const f = byId("ja-device");
     const off = f.questions.find((q) => q.kind === "off")!;
     /* The exact turn of F282: the cosine cleared the old floor and no term of the question is in the passage. */
     expect(off.cosine).toBeGreaterThanOrEqual(NOMIC.corroborate);
     expect(hitFor(f, off.q, off.cosine).bm25Terms).toBe(0);
-    expect(ask(f, off.q, off.cosine, false).citations).toEqual([]);
-    expect(ask(f, off.q, off.cosine, false).messages[1]?.content ?? "").not.toContain(f.text);
-    expect(ask(f, off.q, off.cosine, true).noAnswer).toBe(true);
+    expect(ask(f, off.q, off.cosine)).toMatchObject({ noAnswer: true, messages: [], citations: [] });
   });
 
-  it("no off-topic question in any of the nine languages is cited, in either mode", () => {
+  it("no off-topic question in any of the nine languages is cited", () => {
     const cited: string[] = [];
     for (const f of FIXTURES)
       for (const q of f.questions.filter((x) => x.kind === "off"))
-        for (const strict of [false, true])
-          if (ask(f, q.q, q.cosine, strict).citations.length) cited.push(`${f.id} strict=${strict} ${q.q}`);
+        if (ask(f, q.q, q.cosine).citations.length) cited.push(`${f.id} ${q.q}`);
     expect(cited).toEqual([]);
   });
 
@@ -72,7 +69,7 @@ describe("F327 · the embedding half cannot cite a passage on its own", () => {
     const kept = new Set<string>();
     for (const f of FIXTURES)
       for (const q of f.questions.filter((x) => x.kind === "on"))
-        for (const strict of [false, true]) if (ask(f, q.q, q.cosine, strict).citations.length) kept.add(f.lang);
+        if (ask(f, q.q, q.cosine).citations.length) kept.add(f.lang);
     expect([...kept].sort()).toEqual(["en", "es", "he", "ja", "ko", "pt", "zh", "zh-Hant"]);
   });
 
@@ -87,12 +84,9 @@ describe("F327 · the embedding half cannot cite a passage on its own", () => {
     ] as const) {
       const f = byId(id);
       const q = f.questions.find((x) => x.q === question)!;
-      for (const strict of [false, true]) {
-        const p = ask(f, q.q, q.cosine, strict);
-        expect([id, strict, p.citations.length]).toEqual([id, strict, 1]);
-        expect(p.messages[1]!.content).toContain(f.text);
-      }
-      expect(ask(f, q.q, q.cosine, true).noAnswer).toBe(false);
+      const p = ask(f, q.q, q.cosine);
+      expect([id, p.noAnswer, p.citations.length]).toEqual([id, false, 1]);
+      expect(p.messages[1]!.content).toContain(f.text);
     }
   });
 

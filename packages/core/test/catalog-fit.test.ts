@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, FIT_LANGUAGES, USE_CASES, baseLanguageOf, distinctLanguageCodes, goodLanguagesOf, languageTierOf, useTierOf, validateFit, verifyManifest, CATALOG_PUBLIC_KEY, type CatalogModel, type ModelFit } from "../src/index";
+import { BUNDLED_MANIFEST, FIT_LANGUAGES, USE_CASES, baseLanguageOf, goodLanguagesOf, languageTierOf, useTierOf, validateFit, verifyManifest, CATALOG_PUBLIC_KEY, type CatalogModel, type ModelFit } from "../src/index";
 
 const chat = BUNDLED_MANIFEST.models.filter((m) => m.role === "chat");
 const byId = (id: string): CatalogModel => BUNDLED_MANIFEST.models.find((m) => m.id === id)!;
@@ -7,7 +7,7 @@ const fit = (id: string): ModelFit => byId(id).fit!;
 
 describe("catalog fit schema (spec §6.1 fit map)", () => {
   it("every chat model carries a complete, valid fit block and companions carry none", () => {
-    expect(chat.map((m) => m.id)).toEqual(["instant", "fast", "sharp", "sharp-phi"]);
+    expect(chat.map((m) => m.id)).toEqual(["instant", "fast", "sharp", "sharp-phi", "writer"]);
     for (const m of chat) expect(validateFit(m), m.id).toEqual([]);
     for (const m of BUNDLED_MANIFEST.models.filter((x) => x.role !== "chat")) expect(m.fit, m.id).toBeUndefined();
   });
@@ -21,8 +21,8 @@ describe("catalog fit schema (spec §6.1 fit map)", () => {
   it("goodLanguages is exactly the native + good codes of the fit block", () => {
     for (const m of chat) expect([...m.goodLanguages].sort(), m.id).toEqual(goodLanguagesOf(m.fit!).sort());
   });
-  it("the signed manifest (v8, round 127's measured tiers) still verifies with the fit blocks inside the signature", () => {
-    expect(BUNDLED_MANIFEST.version).toBe(8);
+  it("the signed manifest still verifies with the fit blocks inside the signature", () => {
+    expect(BUNDLED_MANIFEST.version).toBe(11);
     expect(verifyManifest(BUNDLED_MANIFEST, CATALOG_PUBLIC_KEY)).toBe(true);
     const tampered = { ...BUNDLED_MANIFEST, models: BUNDLED_MANIFEST.models.map((m) => (m.id === "instant" ? { ...m, fit: { ...m.fit!, languages: { ...m.fit!.languages, he: "native" as const } } } : m)) };
     expect(verifyManifest(tampered, CATALOG_PUBLIC_KEY)).toBe(false);
@@ -86,24 +86,8 @@ describe("catalog fit schema (spec §6.1 fit map)", () => {
   });
 });
 
-describe("distinctLanguageCodes (QA F31: one Chinese row, not three)", () => {
-  it("drops a script variant that repeats its plain language's tier", () => {
-    expect(distinctLanguageCodes({ zh: "native", "zh-Hans": "native", "zh-Hant": "native" })).toEqual(["zh"]);
-    expect(distinctLanguageCodes({ zh: "good", "zh-Hant": "good" })).toEqual(["zh"]);
-  });
-  it("keeps a script variant that disagrees, and every plain language", () => {
-    expect(distinctLanguageCodes({ zh: "good", "zh-Hant": "basic" })).toEqual(["zh", "zh-Hant"]);
-    expect(distinctLanguageCodes({ en: "native", he: "basic" })).toEqual(["en", "he"]);
-  });
-  it("keeps a script variant whose plain language is unrated", () => {
-    expect(distinctLanguageCodes({ "zh-Hant": "good" })).toEqual(["zh-Hant"]);
-  });
-  it("shows one Chinese row for every chat model in the shipping catalog, two only where the scripts measured apart", () => {
-    /* Instant: Simplified stays good, Traditional measured basic in round 127, so the second row carries information. */
-    for (const m of chat) expect(distinctLanguageCodes(fit(m.id).languages).filter((c) => c.startsWith("zh")), m.id).toEqual(m.id === "instant" ? ["zh", "zh-Hant"] : ["zh"]);
-  });
-
-  it("the tiers round 127 measured on tuning and held-out sets (docs/qa/v1-basics-baseline/ROUND-127.md)", () => {
+describe("measured language and use tiers", () => {
+  it("round 127 measured these on tuning and held-out sets (docs/qa/v1-basics-baseline/ROUND-127.md)", () => {
     expect(fit("instant").languages.ja).toBe("none");
     expect(fit("instant").languages.ko).toBe("none");
     expect(fit("instant").languages.pt).toBe("basic");

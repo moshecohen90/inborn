@@ -87,6 +87,12 @@ describe("the mode switch is honoured in one place", () => {
     expect(screenText(bad, false)).toEqual({ flagged: false });
     expect(screenText(bad, true).flagged).toBe(true);
   });
+  it("lets an answer repeat the hard words of the person's own papers, and nothing beyond them", () => {
+    const report = "Toxicology: the level is above the lethal dose of digoxin.";
+    expect(screenText("The level was above the lethal dose of digoxin.", true, report).flagged).toBe(false);
+    expect(screenText("The level was above the lethal dose of digoxin.", true, "Toxicology: digoxin 3.1.").flagged).toBe(true);
+    expect(screenText("The lethal dose of digoxin. She moaned with pleasure.", true, report)).toMatchObject({ flagged: true, category: "sexual" });
+  });
   it("screenText is clean on empty text either way", () => {
     expect(screenText("", true)).toEqual({ flagged: false });
   });
@@ -94,11 +100,10 @@ describe("the mode switch is honoured in one place", () => {
 
 describe("the system prompt carries the line only while the mode is on, and only where it is not narrated back (F437)", () => {
   it("a larger model's text turn gets the one short line", () => {
-    expect(familySafeLine({ familySafe: true, tier: "fast", photos: false })).toBe(FAMILY_SAFE_LINE);
-    expect(familySafeLine({ familySafe: false, tier: "fast", photos: false })).toBeUndefined();
+    expect(familySafeLine({ familySafe: true, tier: "fast" })).toBe(FAMILY_SAFE_LINE);
+    expect(familySafeLine({ familySafe: false, tier: "fast" })).toBeUndefined();
   });
-  it("Instant and every photo turn get none", () => {
-    expect(familySafeLine({ familySafe: true, tier: "instant", photos: false })).toBeUndefined();
-    expect(familySafeLine({ familySafe: true, tier: "sharp", photos: true })).toBeUndefined();
+  it("Instant gets none", () => {
+    expect(familySafeLine({ familySafe: true, tier: "instant" })).toBeUndefined();
   });
 });
