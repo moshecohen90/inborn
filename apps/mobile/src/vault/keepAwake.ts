@@ -9,8 +9,8 @@ export interface AwakeNative {
 }
 
 /**
- * Holds the screen awake while any model moves bytes. On iOS the auto-lock backgrounds the app and the in-process
- * download parks (F370), so a user who puts the phone down would come back to a paused 1.28 GB file.
+ * Holds the screen awake while any model moves bytes, or while an iPhone writes a recording up (`recordings/awake.ts`).
+ * On iOS the auto-lock backgrounds the app and the in-process download parks (F370), so a user who puts the phone down would come back to a paused 1.28 GB file.
  */
 export class DownloadAwake {
   private held = new Set<string>();

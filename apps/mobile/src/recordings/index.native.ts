@@ -9,7 +9,9 @@ import { clearOutgoing } from "../lib/share";
 import { getLicence, licenceIfStarted } from "../licence/licence";
 import { sentence } from "../lock/lockCopy";
 import { openKeyedDb } from "../storage/keyedDb";
+import { downloadAwake } from "../vault/keepAwake";
 import { getVault } from "../vault/store";
+import { awakeWhileWriting } from "./awake";
 import { setRecordings } from "./current";
 import { getEars } from "./ears";
 import { examples } from "./examples";
@@ -104,6 +106,7 @@ function connect(service: RecordingsService): () => void {
       if (!busy && AppState.currentState !== "active") service.poke();
     }),
     getVault().subscribe(service.poke),
+    ...(Platform.OS === "ios" ? [awakeWhileWriting(service, downloadAwake)] : []),
   ];
   const app = AppState.addEventListener("change", (s) => {
     if (s === "active") service.look();
