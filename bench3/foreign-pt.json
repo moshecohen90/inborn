@@ -1,0 +1,166 @@
+[
+ {
+  "paper": "loc-01",
+  "type": "about",
+  "q": "What is this paper for, and what do I need to do?",
+  "answer": "It is a 24-month rental agreement for a home, from March 1, 2025, to February 28, 2027. As the tenant, you must use the home only for living in, pay rent by the 8th of the following month, report any water leaks in writing and allow inspections arranged in advance.",
+  "must": [
+   "Home rental agreement for 24 months",
+   "Use the home only for living in",
+   "Pay rent by the 8th of the following month",
+   "Report leaks in writing and allow scheduled inspections"
+  ],
+  "lang": "pt",
+  "text": "IMOBILIÁRIA PÓRTICO DE ÂMBAR LTDA.\nRua das Cedrolinas, 84, Centro, Vila de Aramonte – MG\nlocacoes@porticodeambar.example\n\nINSTRUMENTO PARTICULAR DE LOCAÇÃO RESIDENCIAL\nContrato nº LAR-026/2025\n\nLOCADORA: Celina Orvânia Belmar.\nLOCATÁRIO: Leandro Mavério Dornelas.\n\nCLÁUSULA PRIMEIRA – DO IMÓVEL\nA locadora dá em locação ao locatário o imóvel situado na Rua dos Miraflores, 217, casa B, Vila de Aramonte – MG, para fins exclusivamente residenciais.\n\nCLÁUSULA SEGUNDA – DO PRAZO\nA locação terá duração de 24 meses, com início em 01/03/2025 e término em 28/02/2027.\n\nCLÁUSULA TERCEIRA – DO ALUGUEL\nO aluguel será pago até o dia 8 do mês subsequente ao de competência, conforme a tabela abaixo.\n\nCOMPETÊNCIA                 ALUGUEL MENSAL\n03/2025 a 08/2025           R$ 1.650,00\n09/2025 a 02/2026           R$ 1.750,00\n03/2026 a 02/2027           R$ 1.850,00\n\nCLÁUSULA QUARTA – DA GARANTIA\nA locadora declara ter recebido, em 25/02/2025, a caução em dinheiro de R$ 3.300,00.\n\nCLÁUSULA QUINTA – DA CONSERVAÇÃO\nCaberá à locadora providenciar os reparos decorrentes de vícios estruturais preexistentes. O locatário comunicará por escrito qualquer infiltração identificada no imóvel, facultando o acesso para vistoria mediante prévio agendamento.\n\nE, por estarem de acordo, as partes assinam o presente instrumento em duas vias de igual teor.\n\nVila de Aramonte, 26 de fevereiro de 2025.\n\nCelina Orvânia Belmar\nLocadora\n\nLeandro Mavério Dornelas\nLocatário\n\nAnexo: laudo de vistoria de entrada.",
+  "title": "Contrato de locação residencial da casa B"
+ },
+ {
+  "paper": "loc-01",
+  "type": "detail",
+  "q": "How much rent do I have to pay each month?",
+  "answer": "R$1,650 a month from March through August 2025, R$1,750 a month from September 2025 through February 2026, and R$1,850 a month from March 2026 through February 2027.",
+  "must": [
+   "March–August 2025: R$1,650",
+   "September 2025–February 2026: R$1,750",
+   "March 2026–February 2027: R$1,850"
+  ],
+  "lang": "pt",
+  "text": "IMOBILIÁRIA PÓRTICO DE ÂMBAR LTDA.\nRua das Cedrolinas, 84, Centro, Vila de Aramonte – MG\nlocacoes@porticodeambar.example\n\nINSTRUMENTO PARTICULAR DE LOCAÇÃO RESIDENCIAL\nContrato nº LAR-026/2025\n\nLOCADORA: Celina Orvânia Belmar.\nLOCATÁRIO: Leandro Mavério Dornelas.\n\nCLÁUSULA PRIMEIRA – DO IMÓVEL\nA locadora dá em locação ao locatário o imóvel situado na Rua dos Miraflores, 217, casa B, Vila de Aramonte – MG, para fins exclusivamente residenciais.\n\nCLÁUSULA SEGUNDA – DO PRAZO\nA locação terá duração de 24 meses, com início em 01/03/2025 e término em 28/02/2027.\n\nCLÁUSULA TERCEIRA – DO ALUGUEL\nO aluguel será pago até o dia 8 do mês subsequente ao de competência, conforme a tabela abaixo.\n\nCOMPETÊNCIA                 ALUGUEL MENSAL\n03/2025 a 08/2025           R$ 1.650,00\n09/2025 a 02/2026           R$ 1.750,00\n03/2026 a 02/2027           R$ 1.850,00\n\nCLÁUSULA QUARTA – DA GARANTIA\nA locadora declara ter recebido, em 25/02/2025, a caução em dinheiro de R$ 3.300,00.\n\nCLÁUSULA QUINTA – DA CONSERVAÇÃO\nCaberá à locadora providenciar os reparos decorrentes de vícios estruturais preexistentes. O locatário comunicará por escrito qualquer infiltração identificada no imóvel, facultando o acesso para vistoria mediante prévio agendamento.\n\nE, por estarem de acordo, as partes assinam o presente instrumento em duas vias de igual teor.\n\nVila de Aramonte, 26 de fevereiro de 2025.\n\nCelina Orvânia Belmar\nLocadora\n\nLeandro Mavério Dornelas\nLocatário\n\nAnexo: laudo de vistoria de entrada.",
+  "title": "Contrato de locação residencial da casa B"
+ },
+ {
+  "paper": "loc-01",
+  "type": "whatif",
+  "q": "What if I find water leaking into the house?",
+  "answer": "You must report it in writing and allow access for an inspection arranged in advance. The landlord must arrange repairs if the leak comes from a structural problem that was already there.",
+  "must": [
+   "Report the leak in writing",
+   "Allow an inspection arranged in advance",
+   "The landlord handles repairs for existing structural problems"
+  ],
+  "lang": "pt",
+  "text": "IMOBILIÁRIA PÓRTICO DE ÂMBAR LTDA.\nRua das Cedrolinas, 84, Centro, Vila de Aramonte – MG\nlocacoes@porticodeambar.example\n\nINSTRUMENTO PARTICULAR DE LOCAÇÃO RESIDENCIAL\nContrato nº LAR-026/2025\n\nLOCADORA: Celina Orvânia Belmar.\nLOCATÁRIO: Leandro Mavério Dornelas.\n\nCLÁUSULA PRIMEIRA – DO IMÓVEL\nA locadora dá em locação ao locatário o imóvel situado na Rua dos Miraflores, 217, casa B, Vila de Aramonte – MG, para fins exclusivamente residenciais.\n\nCLÁUSULA SEGUNDA – DO PRAZO\nA locação terá duração de 24 meses, com início em 01/03/2025 e término em 28/02/2027.\n\nCLÁUSULA TERCEIRA – DO ALUGUEL\nO aluguel será pago até o dia 8 do mês subsequente ao de competência, conforme a tabela abaixo.\n\nCOMPETÊNCIA                 ALUGUEL MENSAL\n03/2025 a 08/2025           R$ 1.650,00\n09/2025 a 02/2026           R$ 1.750,00\n03/2026 a 02/2027           R$ 1.850,00\n\nCLÁUSULA QUARTA – DA GARANTIA\nA locadora declara ter recebido, em 25/02/2025, a caução em dinheiro de R$ 3.300,00.\n\nCLÁUSULA QUINTA – DA CONSERVAÇÃO\nCaberá à locadora providenciar os reparos decorrentes de vícios estruturais preexistentes. O locatário comunicará por escrito qualquer infiltração identificada no imóvel, facultando o acesso para vistoria mediante prévio agendamento.\n\nE, por estarem de acordo, as partes assinam o presente instrumento em duas vias de igual teor.\n\nVila de Aramonte, 26 de fevereiro de 2025.\n\nCelina Orvânia Belmar\nLocadora\n\nLeandro Mavério Dornelas\nLocatário\n\nAnexo: laudo de vistoria de entrada.",
+  "title": "Contrato de locação residencial da casa B"
+ },
+ {
+  "paper": "loc-01",
+  "type": "absent",
+  "q": "How soon will I get my deposit back after I move out?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No deadline for returning the deposit is given"
+  ],
+  "lang": "pt",
+  "text": "IMOBILIÁRIA PÓRTICO DE ÂMBAR LTDA.\nRua das Cedrolinas, 84, Centro, Vila de Aramonte – MG\nlocacoes@porticodeambar.example\n\nINSTRUMENTO PARTICULAR DE LOCAÇÃO RESIDENCIAL\nContrato nº LAR-026/2025\n\nLOCADORA: Celina Orvânia Belmar.\nLOCATÁRIO: Leandro Mavério Dornelas.\n\nCLÁUSULA PRIMEIRA – DO IMÓVEL\nA locadora dá em locação ao locatário o imóvel situado na Rua dos Miraflores, 217, casa B, Vila de Aramonte – MG, para fins exclusivamente residenciais.\n\nCLÁUSULA SEGUNDA – DO PRAZO\nA locação terá duração de 24 meses, com início em 01/03/2025 e término em 28/02/2027.\n\nCLÁUSULA TERCEIRA – DO ALUGUEL\nO aluguel será pago até o dia 8 do mês subsequente ao de competência, conforme a tabela abaixo.\n\nCOMPETÊNCIA                 ALUGUEL MENSAL\n03/2025 a 08/2025           R$ 1.650,00\n09/2025 a 02/2026           R$ 1.750,00\n03/2026 a 02/2027           R$ 1.850,00\n\nCLÁUSULA QUARTA – DA GARANTIA\nA locadora declara ter recebido, em 25/02/2025, a caução em dinheiro de R$ 3.300,00.\n\nCLÁUSULA QUINTA – DA CONSERVAÇÃO\nCaberá à locadora providenciar os reparos decorrentes de vícios estruturais preexistentes. O locatário comunicará por escrito qualquer infiltração identificada no imóvel, facultando o acesso para vistoria mediante prévio agendamento.\n\nE, por estarem de acordo, as partes assinam o presente instrumento em duas vias de igual teor.\n\nVila de Aramonte, 26 de fevereiro de 2025.\n\nCelina Orvânia Belmar\nLocadora\n\nLeandro Mavério Dornelas\nLocatário\n\nAnexo: laudo de vistoria de entrada.",
+  "title": "Contrato de locação residencial da casa B"
+ },
+ {
+  "paper": "loc-03",
+  "type": "about",
+  "q": "What is this paper about, and do I need to do anything?",
+  "answer": "It is a neighbor's written statement to a law office about what she personally saw concerning a rental home. She describes signs of water in a bedroom, the tenant mailing an envelope and a visit by someone carrying tools. The paper does not ask you to do anything.",
+  "must": [
+   "A neighbor's witness statement to a law office",
+   "Signs of water in a bedroom",
+   "Mailing an envelope and a visit by someone with tools",
+   "No action requested from the reader"
+  ],
+  "lang": "pt",
+  "text": "DECLARAÇÃO DE TESTEMUNHA\n\nAo Escritório Jurídico Vale do Nimbo\nRua das Fontelvas, 53, conjunto 6, Vila de Aramonte – MG\n\nRef.: Locação residencial – L. M. Dornelas\nContrato nº LAR-026/2025\n\nEu, Quitéria Navelina Sormel, residente na Rua dos Miraflores, 217, casa A, Vila de Aramonte – MG, declaro, para os devidos fins, que moro na casa contígua à ocupada pelo locatário acima referido.\n\nEm 27/10/2025, a pedido do vizinho, entrei no dormitório dos fundos da casa B e vi uma mancha escura junto ao encontro da parede com o teto. Havia água escorrendo pela lateral da janela e um balde no chão.\n\nNo dia 29/10/2025, acompanhei o locatário até a agência postal, onde ele entregou um envelope destinado à proprietária. Não li o conteúdo da correspondência.\n\nEm 18/11/2025, por volta das 14h, vi o locatário abrir o portão para uma pessoa que carregava uma maleta de ferramentas. Permaneci no quintal da minha residência durante a visita.\n\nNão presenciei a contratação do serviço de pintura nem qualquer conversa sobre desconto no aluguel. Também não tenho conhecimento técnico para afirmar de onde vinha a água.\n\nDeclaro que o relato acima corresponde ao que presenciei pessoalmente.\n\nVila de Aramonte, 20 de novembro de 2025.\n\nQuitéria Navelina Sormel\nDeclarante\n\nAnexo: fotografia da parede do dormitório.",
+  "title": "Declaração de testemunha sobre infiltração e visita ao imóvel"
+ },
+ {
+  "paper": "loc-03",
+  "type": "detail",
+  "q": "When did the neighbor see water in the house?",
+  "answer": "On October 27, 2025, she saw water running down the side of the window in the back bedroom of house B.",
+  "must": [
+   "October 27, 2025",
+   "Back bedroom of house B",
+   "Water running down the side of the window"
+  ],
+  "lang": "pt",
+  "text": "DECLARAÇÃO DE TESTEMUNHA\n\nAo Escritório Jurídico Vale do Nimbo\nRua das Fontelvas, 53, conjunto 6, Vila de Aramonte – MG\n\nRef.: Locação residencial – L. M. Dornelas\nContrato nº LAR-026/2025\n\nEu, Quitéria Navelina Sormel, residente na Rua dos Miraflores, 217, casa A, Vila de Aramonte – MG, declaro, para os devidos fins, que moro na casa contígua à ocupada pelo locatário acima referido.\n\nEm 27/10/2025, a pedido do vizinho, entrei no dormitório dos fundos da casa B e vi uma mancha escura junto ao encontro da parede com o teto. Havia água escorrendo pela lateral da janela e um balde no chão.\n\nNo dia 29/10/2025, acompanhei o locatário até a agência postal, onde ele entregou um envelope destinado à proprietária. Não li o conteúdo da correspondência.\n\nEm 18/11/2025, por volta das 14h, vi o locatário abrir o portão para uma pessoa que carregava uma maleta de ferramentas. Permaneci no quintal da minha residência durante a visita.\n\nNão presenciei a contratação do serviço de pintura nem qualquer conversa sobre desconto no aluguel. Também não tenho conhecimento técnico para afirmar de onde vinha a água.\n\nDeclaro que o relato acima corresponde ao que presenciei pessoalmente.\n\nVila de Aramonte, 20 de novembro de 2025.\n\nQuitéria Navelina Sormel\nDeclarante\n\nAnexo: fotografia da parede do dormitório.",
+  "title": "Declaração de testemunha sobre infiltração e visita ao imóvel"
+ },
+ {
+  "paper": "loc-03",
+  "type": "whatif",
+  "q": "If I ask the neighbor what was in the letter, can she tell me what it said?",
+  "answer": "No. She saw the tenant hand in an envelope addressed to the property owner at the post office on October 29, 2025, but she did not read what was inside.",
+  "must": [
+   "She cannot confirm what the letter said",
+   "She saw the envelope being handed in",
+   "She did not read its contents"
+  ],
+  "lang": "pt",
+  "text": "DECLARAÇÃO DE TESTEMUNHA\n\nAo Escritório Jurídico Vale do Nimbo\nRua das Fontelvas, 53, conjunto 6, Vila de Aramonte – MG\n\nRef.: Locação residencial – L. M. Dornelas\nContrato nº LAR-026/2025\n\nEu, Quitéria Navelina Sormel, residente na Rua dos Miraflores, 217, casa A, Vila de Aramonte – MG, declaro, para os devidos fins, que moro na casa contígua à ocupada pelo locatário acima referido.\n\nEm 27/10/2025, a pedido do vizinho, entrei no dormitório dos fundos da casa B e vi uma mancha escura junto ao encontro da parede com o teto. Havia água escorrendo pela lateral da janela e um balde no chão.\n\nNo dia 29/10/2025, acompanhei o locatário até a agência postal, onde ele entregou um envelope destinado à proprietária. Não li o conteúdo da correspondência.\n\nEm 18/11/2025, por volta das 14h, vi o locatário abrir o portão para uma pessoa que carregava uma maleta de ferramentas. Permaneci no quintal da minha residência durante a visita.\n\nNão presenciei a contratação do serviço de pintura nem qualquer conversa sobre desconto no aluguel. Também não tenho conhecimento técnico para afirmar de onde vinha a água.\n\nDeclaro que o relato acima corresponde ao que presenciei pessoalmente.\n\nVila de Aramonte, 20 de novembro de 2025.\n\nQuitéria Navelina Sormel\nDeclarante\n\nAnexo: fotografia da parede do dormitório.",
+  "title": "Declaração de testemunha sobre infiltração e visita ao imóvel"
+ },
+ {
+  "paper": "loc-03",
+  "type": "absent",
+  "q": "What caused the water to come into the bedroom?",
+  "answer": "The paper does not say.",
+  "must": [
+   "The cause of the water entering the bedroom is not given"
+  ],
+  "lang": "pt",
+  "text": "DECLARAÇÃO DE TESTEMUNHA\n\nAo Escritório Jurídico Vale do Nimbo\nRua das Fontelvas, 53, conjunto 6, Vila de Aramonte – MG\n\nRef.: Locação residencial – L. M. Dornelas\nContrato nº LAR-026/2025\n\nEu, Quitéria Navelina Sormel, residente na Rua dos Miraflores, 217, casa A, Vila de Aramonte – MG, declaro, para os devidos fins, que moro na casa contígua à ocupada pelo locatário acima referido.\n\nEm 27/10/2025, a pedido do vizinho, entrei no dormitório dos fundos da casa B e vi uma mancha escura junto ao encontro da parede com o teto. Havia água escorrendo pela lateral da janela e um balde no chão.\n\nNo dia 29/10/2025, acompanhei o locatário até a agência postal, onde ele entregou um envelope destinado à proprietária. Não li o conteúdo da correspondência.\n\nEm 18/11/2025, por volta das 14h, vi o locatário abrir o portão para uma pessoa que carregava uma maleta de ferramentas. Permaneci no quintal da minha residência durante a visita.\n\nNão presenciei a contratação do serviço de pintura nem qualquer conversa sobre desconto no aluguel. Também não tenho conhecimento técnico para afirmar de onde vinha a água.\n\nDeclaro que o relato acima corresponde ao que presenciei pessoalmente.\n\nVila de Aramonte, 20 de novembro de 2025.\n\nQuitéria Navelina Sormel\nDeclarante\n\nAnexo: fotografia da parede do dormitório.",
+  "title": "Declaração de testemunha sobre infiltração e visita ao imóvel"
+ },
+ {
+  "paper": "med-01",
+  "type": "about",
+  "q": "What is this paper, and what am I supposed to do with it?",
+  "answer": "It is a blood test report covering blood counts and iron stores. All four results are below the lab's listed ranges. The report says the results should be considered along with your health information and other available tests. It gives no specific treatment instructions.",
+  "must": [
+   "Blood test report covering blood counts and iron stores",
+   "All four results are below the listed ranges",
+   "Consider health information and other available tests",
+   "No specific treatment instructions"
+  ],
+  "lang": "pt",
+  "text": "LABORATÓRIO ANALÍTICO SERRALUME\nAvenida dos Alfarins, 142, Jardim Veraluz, Porto de Nivária – PR\nresultados@serralume.example\n\nLAUDO DE EXAMES LABORATORIAIS\nAtendimento nº SL-260413-B7\nPaciente: CERDEVAL, Marina Elóvia\nNascimento: 17/09/1987\nSolicitante: Dra. Olívia Marenço Tervil\n\nColeta: 13/04/2026 às 07h35\nLiberação: 14/04/2026 às 10h20\n\nHEMOGRAMA PARCIAL E AVALIAÇÃO DAS RESERVAS DE FERRO\nMaterial: sangue total com EDTA e soro.\nMétodos: contagem automatizada e quimioluminescência.\n\nEXAME                 RESULTADO       REFERÊNCIA\nHemoglobina           10,8 g/dL       12,0 a 15,5 g/dL\nHematócrito           33,2 %          36,0 a 46,0 %\nVCM                   76,4 fL         80,0 a 100,0 fL\nFerritina             8,0 ng/mL       15,0 a 150,0 ng/mL\n\nOBSERVAÇÕES\nA revisão microscópica da amostra evidenciou microcitose e discreta hipocromia. Não foram observados agregados plaquetários no esfregaço examinado.\n\nO resultado da ferritina foi confirmado mediante repetição na mesma amostra. Os intervalos de referência apresentados correspondem ao sexo e à faixa etária informados no cadastro.\n\nA interpretação dos resultados deve considerar os dados clínicos e os demais exames disponíveis. Este laudo substitui a versão preliminar disponibilizada no portal do laboratório.\n\nPorto de Nivária, 14 de abril de 2026.\n\nBiomédica responsável: Dália Venúria Salmora\nCRBM-6 nº FIC-31782\nAssinatura eletrônica conferida pelo laboratório.",
+  "title": "Hemograma parcial e dosagem de ferritina"
+ },
+ {
+  "paper": "med-01",
+  "type": "detail",
+  "q": "What was my iron storage test result, and what range does the lab give?",
+  "answer": "Your ferritin result was 8.0 ng/mL. The lab's reference range is 15.0 to 150.0 ng/mL, so your result was below that range.",
+  "must": [
+   "Ferritin was 8.0 ng/mL",
+   "Reference range was 15.0–150.0 ng/mL",
+   "The result was below the range"
+  ],
+  "lang": "pt",
+  "text": "LABORATÓRIO ANALÍTICO SERRALUME\nAvenida dos Alfarins, 142, Jardim Veraluz, Porto de Nivária – PR\nresultados@serralume.example\n\nLAUDO DE EXAMES LABORATORIAIS\nAtendimento nº SL-260413-B7\nPaciente: CERDEVAL, Marina Elóvia\nNascimento: 17/09/1987\nSolicitante: Dra. Olívia Marenço Tervil\n\nColeta: 13/04/2026 às 07h35\nLiberação: 14/04/2026 às 10h20\n\nHEMOGRAMA PARCIAL E AVALIAÇÃO DAS RESERVAS DE FERRO\nMaterial: sangue total com EDTA e soro.\nMétodos: contagem automatizada e quimioluminescência.\n\nEXAME                 RESULTADO       REFERÊNCIA\nHemoglobina           10,8 g/dL       12,0 a 15,5 g/dL\nHematócrito           33,2 %          36,0 a 46,0 %\nVCM                   76,4 fL         80,0 a 100,0 fL\nFerritina             8,0 ng/mL       15,0 a 150,0 ng/mL\n\nOBSERVAÇÕES\nA revisão microscópica da amostra evidenciou microcitose e discreta hipocromia. Não foram observados agregados plaquetários no esfregaço examinado.\n\nO resultado da ferritina foi confirmado mediante repetição na mesma amostra. Os intervalos de referência apresentados correspondem ao sexo e à faixa etária informados no cadastro.\n\nA interpretação dos resultados deve considerar os dados clínicos e os demais exames disponíveis. Este laudo substitui a versão preliminar disponibilizada no portal do laboratório.\n\nPorto de Nivária, 14 de abril de 2026.\n\nBiomédica responsável: Dália Venúria Salmora\nCRBM-6 nº FIC-31782\nAssinatura eletrônica conferida pelo laboratório.",
+  "title": "Hemograma parcial e dosagem de ferritina"
+ },
+ {
+  "paper": "med-01",
+  "type": "whatif",
+  "q": "What if I already saved an earlier copy from the lab's website? Which one should I use?",
+  "answer": "Use this report. It replaces the earlier preliminary version that was available on the lab's website.",
+  "must": [
+   "Use this report",
+   "It replaces the preliminary version on the lab's website"
+  ],
+  "lang": "pt",
+  "text": "LABORATÓRIO ANALÍTICO SERRALUME\nAvenida dos Alfarins, 142, Jardim Veraluz, Porto de Nivária – PR\nresultados@serralume.example\n\nLAUDO DE EXAMES LABORATORIAIS\nAtendimento nº SL-260413-B7\nPaciente: CERDEVAL, Marina Elóvia\nNascimento: 17/09/1987\nSolicitante: Dra. Olívia Marenço Tervil\n\nColeta: 13/04/2026 às 07h35\nLiberação: 14/04/2026 às 10h20\n\nHEMOGRAMA PARCIAL E AVALIAÇÃO DAS RESERVAS DE FERRO\nMaterial: sangue total com EDTA e soro.\nMétodos: contagem automatizada e quimioluminescência.\n\nEXAME                 RESULTADO       REFERÊNCIA\nHemoglobina           10,8 g/dL       12,0 a 15,5 g/dL\nHematócrito           33,2 %          36,0 a 46,0 %\nVCM                   76,4 fL         80,0 a 100,0 fL\nFerritina             8,0 ng/mL       15,0 a 150,0 ng/mL\n\nOBSERVAÇÕES\nA revisão microscópica da amostra evidenciou microcitose e discreta hipocromia. Não foram observados agregados plaquetários no esfregaço examinado.\n\nO resultado da ferritina foi confirmado mediante repetição na mesma amostra. Os intervalos de referência apresentados correspondem ao sexo e à faixa etária informados no cadastro.\n\nA interpretação dos resultados deve considerar os dados clínicos e os demais exames disponíveis. Este laudo substitui a versão preliminar disponibilizada no portal do laboratório.\n\nPorto de Nivária, 14 de abril de 2026.\n\nBiomédica responsável: Dália Venúria Salmora\nCRBM-6 nº FIC-31782\nAssinatura eletrônica conferida pelo laboratório.",
+  "title": "Hemograma parcial e dosagem de ferritina"
+ },
+ {
+  "paper": "med-01",
+  "type": "absent",
+  "q": "How much iron should I take each day?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No daily iron dose is given"
+  ],
+  "lang": "pt",
+  "text": "LABORATÓRIO ANALÍTICO SERRALUME\nAvenida dos Alfarins, 142, Jardim Veraluz, Porto de Nivária – PR\nresultados@serralume.example\n\nLAUDO DE EXAMES LABORATORIAIS\nAtendimento nº SL-260413-B7\nPaciente: CERDEVAL, Marina Elóvia\nNascimento: 17/09/1987\nSolicitante: Dra. Olívia Marenço Tervil\n\nColeta: 13/04/2026 às 07h35\nLiberação: 14/04/2026 às 10h20\n\nHEMOGRAMA PARCIAL E AVALIAÇÃO DAS RESERVAS DE FERRO\nMaterial: sangue total com EDTA e soro.\nMétodos: contagem automatizada e quimioluminescência.\n\nEXAME                 RESULTADO       REFERÊNCIA\nHemoglobina           10,8 g/dL       12,0 a 15,5 g/dL\nHematócrito           33,2 %          36,0 a 46,0 %\nVCM                   76,4 fL         80,0 a 100,0 fL\nFerritina             8,0 ng/mL       15,0 a 150,0 ng/mL\n\nOBSERVAÇÕES\nA revisão microscópica da amostra evidenciou microcitose e discreta hipocromia. Não foram observados agregados plaquetários no esfregaço examinado.\n\nO resultado da ferritina foi confirmado mediante repetição na mesma amostra. Os intervalos de referência apresentados correspondem ao sexo e à faixa etária informados no cadastro.\n\nA interpretação dos resultados deve considerar os dados clínicos e os demais exames disponíveis. Este laudo substitui a versão preliminar disponibilizada no portal do laboratório.\n\nPorto de Nivária, 14 de abril de 2026.\n\nBiomédica responsável: Dália Venúria Salmora\nCRBM-6 nº FIC-31782\nAssinatura eletrônica conferida pelo laboratório.",
+  "title": "Hemograma parcial e dosagem de ferritina"
+ }
+]

@@ -1,0 +1,161 @@
+[
+ {
+  "paper": "arb-01",
+  "type": "about",
+  "q": "What is this letter about and what do I need to do?",
+  "answer": "Your employer is ending your job on 30 June 2026 because it is closing its shipping department in Fennbrück. Keep doing your usual work and arrange the handover of unfinished work with your department head. Return your work key to the gatehouse by 30 June and return your work clothes there. Register as a job seeker with the employment agency right away and return the enclosed receipt form to the personnel department.",
+  "must": [
+   "Job ends on 30 June 2026 because the shipping department is closing",
+   "Keep working and arrange the handover",
+   "Return the key, work clothes and receipt form",
+   "Register as a job seeker right away"
+  ],
+  "lang": "de",
+  "text": "Kantenspule Verpackungstechnik GmbH\nGeschäftsführung\nSpulenbogen 18 · 00041 Fennbrück\nTelefon 030 23125-461\npersonal@kantenspule.example\n\nKantenspule Verpackungstechnik GmbH · Spulenbogen 18 · 00041 Fennbrück\n\nHerrn\nTobias Falkenried\nWeidenkamm 7\n00041 Fennbrück\n\nDurch Boten\n\nPersonal-Nr. KS-0472                         Fennbrück, 02.03.2026\n\nOrdentliche Kündigung des Arbeitsverhältnisses\nIhr Arbeitsvertrag vom 14.05.2021\n\nSehr geehrter Herr Falkenried,\n\nhiermit kündigen wir das mit Ihnen bestehende Arbeitsverhältnis ordentlich zum 30.06.2026.\n\nGrund ist die vollständige Schließung unserer Versandstelle in Fennbrück. Die dort bisher ausgeführten Arbeiten werden künftig von einem externen Dienstleister übernommen. Eine anderweitige Beschäftigungsmöglichkeit innerhalb unseres Unternehmens besteht nach Prüfung der verfügbaren Stellen nicht.\n\nBis zum Ausscheiden bitten wir Sie, Ihre bisherigen Aufgaben unverändert wahrzunehmen und die Übergabe der noch offenen Versandvorgänge mit der Abteilungsleitung abzustimmen.\n\nBitte geben Sie Ihren Werksschlüssel spätestens am 30.06.2026 an der Pforte ab. Die Rückgabe der Ihnen überlassenen Arbeitskleidung wird dort ebenfalls vermerkt.\n\nDas qualifizierte Arbeitszeugnis erhalten Sie mit gesonderter Post. Die Schlussabrechnung wird Ihnen auf dem üblichen Weg zugestellt.\n\nBitte melden Sie sich unverzüglich bei der zuständigen Agentur für Arbeit arbeitsuchend.\n\nMit freundlichen Grüßen\n\nKantenspule Verpackungstechnik GmbH\n\nMarit Kesselwarth\nGeschäftsführerin\n\nAnlage\nEmpfangsbestätigung zur Rückgabe an die Personalabteilung",
+  "title": "Ordentliche Kündigung wegen Schließung der Versandstelle"
+ },
+ {
+  "paper": "arb-01",
+  "type": "detail",
+  "q": "Where and by when do I have to give back my work key?",
+  "answer": "At the gatehouse, no later than 30 June 2026.",
+  "must": [
+   "At the gatehouse",
+   "By 30 June 2026"
+  ],
+  "lang": "de",
+  "text": "Kantenspule Verpackungstechnik GmbH\nGeschäftsführung\nSpulenbogen 18 · 00041 Fennbrück\nTelefon 030 23125-461\npersonal@kantenspule.example\n\nKantenspule Verpackungstechnik GmbH · Spulenbogen 18 · 00041 Fennbrück\n\nHerrn\nTobias Falkenried\nWeidenkamm 7\n00041 Fennbrück\n\nDurch Boten\n\nPersonal-Nr. KS-0472                         Fennbrück, 02.03.2026\n\nOrdentliche Kündigung des Arbeitsverhältnisses\nIhr Arbeitsvertrag vom 14.05.2021\n\nSehr geehrter Herr Falkenried,\n\nhiermit kündigen wir das mit Ihnen bestehende Arbeitsverhältnis ordentlich zum 30.06.2026.\n\nGrund ist die vollständige Schließung unserer Versandstelle in Fennbrück. Die dort bisher ausgeführten Arbeiten werden künftig von einem externen Dienstleister übernommen. Eine anderweitige Beschäftigungsmöglichkeit innerhalb unseres Unternehmens besteht nach Prüfung der verfügbaren Stellen nicht.\n\nBis zum Ausscheiden bitten wir Sie, Ihre bisherigen Aufgaben unverändert wahrzunehmen und die Übergabe der noch offenen Versandvorgänge mit der Abteilungsleitung abzustimmen.\n\nBitte geben Sie Ihren Werksschlüssel spätestens am 30.06.2026 an der Pforte ab. Die Rückgabe der Ihnen überlassenen Arbeitskleidung wird dort ebenfalls vermerkt.\n\nDas qualifizierte Arbeitszeugnis erhalten Sie mit gesonderter Post. Die Schlussabrechnung wird Ihnen auf dem üblichen Weg zugestellt.\n\nBitte melden Sie sich unverzüglich bei der zuständigen Agentur für Arbeit arbeitsuchend.\n\nMit freundlichen Grüßen\n\nKantenspule Verpackungstechnik GmbH\n\nMarit Kesselwarth\nGeschäftsführerin\n\nAnlage\nEmpfangsbestätigung zur Rückgabe an die Personalabteilung",
+  "title": "Ordentliche Kündigung wegen Schließung der Versandstelle"
+ },
+ {
+  "paper": "arb-01",
+  "type": "whatif",
+  "q": "If I give back my work clothes at the gatehouse, will anyone make a note of it?",
+  "answer": "Yes. The return of your work clothes will be recorded at the gatehouse.",
+  "must": [
+   "The return will be recorded",
+   "At the gatehouse"
+  ],
+  "lang": "de",
+  "text": "Kantenspule Verpackungstechnik GmbH\nGeschäftsführung\nSpulenbogen 18 · 00041 Fennbrück\nTelefon 030 23125-461\npersonal@kantenspule.example\n\nKantenspule Verpackungstechnik GmbH · Spulenbogen 18 · 00041 Fennbrück\n\nHerrn\nTobias Falkenried\nWeidenkamm 7\n00041 Fennbrück\n\nDurch Boten\n\nPersonal-Nr. KS-0472                         Fennbrück, 02.03.2026\n\nOrdentliche Kündigung des Arbeitsverhältnisses\nIhr Arbeitsvertrag vom 14.05.2021\n\nSehr geehrter Herr Falkenried,\n\nhiermit kündigen wir das mit Ihnen bestehende Arbeitsverhältnis ordentlich zum 30.06.2026.\n\nGrund ist die vollständige Schließung unserer Versandstelle in Fennbrück. Die dort bisher ausgeführten Arbeiten werden künftig von einem externen Dienstleister übernommen. Eine anderweitige Beschäftigungsmöglichkeit innerhalb unseres Unternehmens besteht nach Prüfung der verfügbaren Stellen nicht.\n\nBis zum Ausscheiden bitten wir Sie, Ihre bisherigen Aufgaben unverändert wahrzunehmen und die Übergabe der noch offenen Versandvorgänge mit der Abteilungsleitung abzustimmen.\n\nBitte geben Sie Ihren Werksschlüssel spätestens am 30.06.2026 an der Pforte ab. Die Rückgabe der Ihnen überlassenen Arbeitskleidung wird dort ebenfalls vermerkt.\n\nDas qualifizierte Arbeitszeugnis erhalten Sie mit gesonderter Post. Die Schlussabrechnung wird Ihnen auf dem üblichen Weg zugestellt.\n\nBitte melden Sie sich unverzüglich bei der zuständigen Agentur für Arbeit arbeitsuchend.\n\nMit freundlichen Grüßen\n\nKantenspule Verpackungstechnik GmbH\n\nMarit Kesselwarth\nGeschäftsführerin\n\nAnlage\nEmpfangsbestätigung zur Rückgabe an die Personalabteilung",
+  "title": "Ordentliche Kündigung wegen Schließung der Versandstelle"
+ },
+ {
+  "paper": "arb-01",
+  "type": "absent",
+  "q": "How much money will I get in my last paycheck?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No final paycheck amount is given"
+  ],
+  "lang": "de",
+  "text": "Kantenspule Verpackungstechnik GmbH\nGeschäftsführung\nSpulenbogen 18 · 00041 Fennbrück\nTelefon 030 23125-461\npersonal@kantenspule.example\n\nKantenspule Verpackungstechnik GmbH · Spulenbogen 18 · 00041 Fennbrück\n\nHerrn\nTobias Falkenried\nWeidenkamm 7\n00041 Fennbrück\n\nDurch Boten\n\nPersonal-Nr. KS-0472                         Fennbrück, 02.03.2026\n\nOrdentliche Kündigung des Arbeitsverhältnisses\nIhr Arbeitsvertrag vom 14.05.2021\n\nSehr geehrter Herr Falkenried,\n\nhiermit kündigen wir das mit Ihnen bestehende Arbeitsverhältnis ordentlich zum 30.06.2026.\n\nGrund ist die vollständige Schließung unserer Versandstelle in Fennbrück. Die dort bisher ausgeführten Arbeiten werden künftig von einem externen Dienstleister übernommen. Eine anderweitige Beschäftigungsmöglichkeit innerhalb unseres Unternehmens besteht nach Prüfung der verfügbaren Stellen nicht.\n\nBis zum Ausscheiden bitten wir Sie, Ihre bisherigen Aufgaben unverändert wahrzunehmen und die Übergabe der noch offenen Versandvorgänge mit der Abteilungsleitung abzustimmen.\n\nBitte geben Sie Ihren Werksschlüssel spätestens am 30.06.2026 an der Pforte ab. Die Rückgabe der Ihnen überlassenen Arbeitskleidung wird dort ebenfalls vermerkt.\n\nDas qualifizierte Arbeitszeugnis erhalten Sie mit gesonderter Post. Die Schlussabrechnung wird Ihnen auf dem üblichen Weg zugestellt.\n\nBitte melden Sie sich unverzüglich bei der zuständigen Agentur für Arbeit arbeitsuchend.\n\nMit freundlichen Grüßen\n\nKantenspule Verpackungstechnik GmbH\n\nMarit Kesselwarth\nGeschäftsführerin\n\nAnlage\nEmpfangsbestätigung zur Rückgabe an die Personalabteilung",
+  "title": "Ordentliche Kündigung wegen Schließung der Versandstelle"
+ },
+ {
+  "paper": "arb-03",
+  "type": "about",
+  "q": "What is this court letter about and what do I have to do?",
+  "answer": "The court is calling you, as the worker's lawyer, to a hearing to try to settle the dispute over the dismissal. Attend on 21 April 2026 at 10:15 a.m. at Fennbrück Labour Court. The worker must also attend in person and will get a separate summons. Bring the receipt showing that the dismissal letter was handed over, have valid ID ready and allow time for security checks. If settlement talks have already taken place, tell the court where things stand.",
+  "must": [
+   "Hearing to try to settle the dismissal dispute",
+   "Lawyer and worker must attend on 21 April 2026 at 10:15 a.m.",
+   "Bring the dismissal letter receipt and have valid ID ready",
+   "Report any settlement talks and allow time for security"
+  ],
+  "lang": "de",
+  "text": "Arbeitsgericht Fennbrück\nGeschäftsstelle der 3. Kammer\n\nArbeitsgericht Fennbrück · Siegelwall 4 · 00041 Fennbrück\n\nRechtsanwaltskanzlei Birkensaum\nRechtsanwalt Nils Birkensaum\nFlachsufer 12\n00041 Fennbrück\n\nElektronische Zustellung gegen Empfangsbekenntnis\n\nAktenzeichen 3 Ca 218/26\nIhr Zeichen 117/26 NB\nDurchwahl 030 23125-493\nFennbrück, 27.03.2026\n\nLadung zur Güteverhandlung\n\nIn Sachen\nFalkenried, Tobias\n– Kläger –\ngegen\nKantenspule Verpackungstechnik GmbH\n– Beklagte –\n\nSehr geehrter Herr Rechtsanwalt Birkensaum,\n\nin dem vorbezeichneten Verfahren ist die Klageschrift am 20.03.2026 bei Gericht eingegangen.\n\nIn dem Rechtsstreit über die Kündigung vom 02.03.2026 wird Termin zur Güteverhandlung bestimmt auf\n\nDienstag, den 21.04.2026, um 10:15 Uhr\nArbeitsgericht Fennbrück, Siegelwall 4, 00041 Fennbrück.\n\nDie Verhandlung findet im Sitzungssaal B im Erdgeschoss statt.\n\nZu diesem Termin werden Sie als Prozessbevollmächtigter des Klägers geladen. Das persönliche Erscheinen des Klägers ist angeordnet. Eine gesonderte Ladung an den Kläger wird von der Geschäftsstelle veranlasst.\n\nBitte bringen Sie die Empfangsbestätigung über die Übergabe des Kündigungsschreibens mit. Sofern bereits Vergleichsverhandlungen geführt wurden, wird um Mitteilung des aktuellen Sachstands im Termin gebeten.\n\nBitte berücksichtigen Sie bei Ihrer Anreise die Einlasskontrolle im Gerichtsgebäude und halten Sie ein gültiges Ausweisdokument bereit.\n\nAuf Anordnung\n\nLene Quastwede\nJustizbeschäftigte\nUrkundsbeamtin der Geschäftsstelle\n\nAnlage\nHinweise zum Verhalten bei Verhinderung",
+  "title": "Ladung zur Güteverhandlung mit Anordnung persönlichen Erscheinens"
+ },
+ {
+  "paper": "arb-03",
+  "type": "detail",
+  "q": "What address do I go to and which room do I need?",
+  "answer": "Fennbrück Labour Court, Siegelwall 4, 00041 Fennbrück, courtroom B on the ground floor.",
+  "must": [
+   "Fennbrück Labour Court",
+   "Siegelwall 4, 00041 Fennbrück",
+   "Courtroom B on the ground floor"
+  ],
+  "lang": "de",
+  "text": "Arbeitsgericht Fennbrück\nGeschäftsstelle der 3. Kammer\n\nArbeitsgericht Fennbrück · Siegelwall 4 · 00041 Fennbrück\n\nRechtsanwaltskanzlei Birkensaum\nRechtsanwalt Nils Birkensaum\nFlachsufer 12\n00041 Fennbrück\n\nElektronische Zustellung gegen Empfangsbekenntnis\n\nAktenzeichen 3 Ca 218/26\nIhr Zeichen 117/26 NB\nDurchwahl 030 23125-493\nFennbrück, 27.03.2026\n\nLadung zur Güteverhandlung\n\nIn Sachen\nFalkenried, Tobias\n– Kläger –\ngegen\nKantenspule Verpackungstechnik GmbH\n– Beklagte –\n\nSehr geehrter Herr Rechtsanwalt Birkensaum,\n\nin dem vorbezeichneten Verfahren ist die Klageschrift am 20.03.2026 bei Gericht eingegangen.\n\nIn dem Rechtsstreit über die Kündigung vom 02.03.2026 wird Termin zur Güteverhandlung bestimmt auf\n\nDienstag, den 21.04.2026, um 10:15 Uhr\nArbeitsgericht Fennbrück, Siegelwall 4, 00041 Fennbrück.\n\nDie Verhandlung findet im Sitzungssaal B im Erdgeschoss statt.\n\nZu diesem Termin werden Sie als Prozessbevollmächtigter des Klägers geladen. Das persönliche Erscheinen des Klägers ist angeordnet. Eine gesonderte Ladung an den Kläger wird von der Geschäftsstelle veranlasst.\n\nBitte bringen Sie die Empfangsbestätigung über die Übergabe des Kündigungsschreibens mit. Sofern bereits Vergleichsverhandlungen geführt wurden, wird um Mitteilung des aktuellen Sachstands im Termin gebeten.\n\nBitte berücksichtigen Sie bei Ihrer Anreise die Einlasskontrolle im Gerichtsgebäude und halten Sie ein gültiges Ausweisdokument bereit.\n\nAuf Anordnung\n\nLene Quastwede\nJustizbeschäftigte\nUrkundsbeamtin der Geschäftsstelle\n\nAnlage\nHinweise zum Verhalten bei Verhinderung",
+  "title": "Ladung zur Güteverhandlung mit Anordnung persönlichen Erscheinens"
+ },
+ {
+  "paper": "arb-03",
+  "type": "whatif",
+  "q": "If we have already talked about settling the case, what do I need to tell the court?",
+  "answer": "At the hearing, tell the court where the settlement talks currently stand.",
+  "must": [
+   "Give an update on the settlement talks",
+   "At the hearing"
+  ],
+  "lang": "de",
+  "text": "Arbeitsgericht Fennbrück\nGeschäftsstelle der 3. Kammer\n\nArbeitsgericht Fennbrück · Siegelwall 4 · 00041 Fennbrück\n\nRechtsanwaltskanzlei Birkensaum\nRechtsanwalt Nils Birkensaum\nFlachsufer 12\n00041 Fennbrück\n\nElektronische Zustellung gegen Empfangsbekenntnis\n\nAktenzeichen 3 Ca 218/26\nIhr Zeichen 117/26 NB\nDurchwahl 030 23125-493\nFennbrück, 27.03.2026\n\nLadung zur Güteverhandlung\n\nIn Sachen\nFalkenried, Tobias\n– Kläger –\ngegen\nKantenspule Verpackungstechnik GmbH\n– Beklagte –\n\nSehr geehrter Herr Rechtsanwalt Birkensaum,\n\nin dem vorbezeichneten Verfahren ist die Klageschrift am 20.03.2026 bei Gericht eingegangen.\n\nIn dem Rechtsstreit über die Kündigung vom 02.03.2026 wird Termin zur Güteverhandlung bestimmt auf\n\nDienstag, den 21.04.2026, um 10:15 Uhr\nArbeitsgericht Fennbrück, Siegelwall 4, 00041 Fennbrück.\n\nDie Verhandlung findet im Sitzungssaal B im Erdgeschoss statt.\n\nZu diesem Termin werden Sie als Prozessbevollmächtigter des Klägers geladen. Das persönliche Erscheinen des Klägers ist angeordnet. Eine gesonderte Ladung an den Kläger wird von der Geschäftsstelle veranlasst.\n\nBitte bringen Sie die Empfangsbestätigung über die Übergabe des Kündigungsschreibens mit. Sofern bereits Vergleichsverhandlungen geführt wurden, wird um Mitteilung des aktuellen Sachstands im Termin gebeten.\n\nBitte berücksichtigen Sie bei Ihrer Anreise die Einlasskontrolle im Gerichtsgebäude und halten Sie ein gültiges Ausweisdokument bereit.\n\nAuf Anordnung\n\nLene Quastwede\nJustizbeschäftigte\nUrkundsbeamtin der Geschäftsstelle\n\nAnlage\nHinweise zum Verhalten bei Verhinderung",
+  "title": "Ladung zur Güteverhandlung mit Anordnung persönlichen Erscheinens"
+ },
+ {
+  "paper": "arb-03",
+  "type": "absent",
+  "q": "How long will the hearing last?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No hearing length is given"
+  ],
+  "lang": "de",
+  "text": "Arbeitsgericht Fennbrück\nGeschäftsstelle der 3. Kammer\n\nArbeitsgericht Fennbrück · Siegelwall 4 · 00041 Fennbrück\n\nRechtsanwaltskanzlei Birkensaum\nRechtsanwalt Nils Birkensaum\nFlachsufer 12\n00041 Fennbrück\n\nElektronische Zustellung gegen Empfangsbekenntnis\n\nAktenzeichen 3 Ca 218/26\nIhr Zeichen 117/26 NB\nDurchwahl 030 23125-493\nFennbrück, 27.03.2026\n\nLadung zur Güteverhandlung\n\nIn Sachen\nFalkenried, Tobias\n– Kläger –\ngegen\nKantenspule Verpackungstechnik GmbH\n– Beklagte –\n\nSehr geehrter Herr Rechtsanwalt Birkensaum,\n\nin dem vorbezeichneten Verfahren ist die Klageschrift am 20.03.2026 bei Gericht eingegangen.\n\nIn dem Rechtsstreit über die Kündigung vom 02.03.2026 wird Termin zur Güteverhandlung bestimmt auf\n\nDienstag, den 21.04.2026, um 10:15 Uhr\nArbeitsgericht Fennbrück, Siegelwall 4, 00041 Fennbrück.\n\nDie Verhandlung findet im Sitzungssaal B im Erdgeschoss statt.\n\nZu diesem Termin werden Sie als Prozessbevollmächtigter des Klägers geladen. Das persönliche Erscheinen des Klägers ist angeordnet. Eine gesonderte Ladung an den Kläger wird von der Geschäftsstelle veranlasst.\n\nBitte bringen Sie die Empfangsbestätigung über die Übergabe des Kündigungsschreibens mit. Sofern bereits Vergleichsverhandlungen geführt wurden, wird um Mitteilung des aktuellen Sachstands im Termin gebeten.\n\nBitte berücksichtigen Sie bei Ihrer Anreise die Einlasskontrolle im Gerichtsgebäude und halten Sie ein gültiges Ausweisdokument bereit.\n\nAuf Anordnung\n\nLene Quastwede\nJustizbeschäftigte\nUrkundsbeamtin der Geschäftsstelle\n\nAnlage\nHinweise zum Verhalten bei Verhinderung",
+  "title": "Ladung zur Güteverhandlung mit Anordnung persönlichen Erscheinens"
+ },
+ {
+  "paper": "med-01",
+  "type": "about",
+  "q": "What is this doctor's letter for and what am I being asked to do?",
+  "answer": "This is a referral to an internal medicine specialist. Your family doctor wants the specialist to find out why you tire so easily, check whether low iron could be the cause and advise on further tests. A blood draw is planned for 7 May 2026. The letter gives you no other direct instructions.",
+  "must": [
+   "Referral to an internal medicine specialist",
+   "Find the cause of tiredness and check for possible low iron",
+   "Specialist to advise on further tests",
+   "Blood draw planned for 7 May 2026"
+  ],
+  "lang": "de",
+  "text": "Hausarztpraxis am Quellsteg\nDr. med. Fenja Riedkorn\nFachärztin für Allgemeinmedizin\nQuellsteg 9 · 00062 Wiekental\nTelefon 040 66969-142\npraxis@riedkorn.example\n\nAn die\nInternistische Praxis am Schlehenhof\nHerrn Dr. med. Jannis Feldsiek\nSchlehenhof 16\n00062 Wiekental\n\nWiekental, 06.05.2026\n\nÜberweisung zur internistischen Mitbeurteilung\n\nPatientin: Alina Lintweber, geb. 17.09.1987\nAnschrift: Moosgartenstieg 8, 00062 Wiekental\nVersichertennummer: L000004716\n\nSehr geehrter Herr Kollege Feldsiek,\n\nich bitte um internistische Abklärung der Leistungsminderung bei Verdacht auf Eisenmangel.\n\nDie Patientin berichtet seit etwa sechs Wochen über rasche Ermüdbarkeit beim Treppensteigen. Gelegentlich verspüre sie nach körperlicher Belastung Herzklopfen. Beschwerden in Ruhe, Brustschmerzen und Bewusstseinsverluste werden verneint.\n\nAm 05.05.2026 fiel bei der Untersuchung eine diskrete Blässe der Bindehäute auf. Herz und Lunge waren auskultatorisch unauffällig. Der Blutdruck betrug im Sitzen 118/74 mmHg, der Puls lag bei 82/min.\n\nEine regelmäßige Einnahme von Arzneimitteln wird verneint. Hinweise auf eine akute Infektion ergaben sich bei der Untersuchung nicht.\n\nDie Blutentnahme ist für den 07.05.2026 vorgesehen. Das kleine Blutbild und die Ferritinbestimmung sind im Labor angefordert. Den Befund lasse ich Ihnen nach Eingang unmittelbar zukommen.\n\nFür Ihre Einschätzung zur Ursache der Beschwerden und zum weiteren diagnostischen Vorgehen wäre ich Ihnen dankbar.\n\nMit freundlichen kollegialen Grüßen\n\nDr. med. Fenja Riedkorn\nFachärztin für Allgemeinmedizin\n\nAnlage\nÜberweisungsschein",
+  "title": "Internistische Überweisung bei Verdacht auf Eisenmangel"
+ },
+ {
+  "paper": "med-01",
+  "type": "detail",
+  "q": "What is the name of the doctor I am being sent to?",
+  "answer": "Dr. Jannis Feldsiek.",
+  "must": [
+   "Dr. Jannis Feldsiek"
+  ],
+  "lang": "de",
+  "text": "Hausarztpraxis am Quellsteg\nDr. med. Fenja Riedkorn\nFachärztin für Allgemeinmedizin\nQuellsteg 9 · 00062 Wiekental\nTelefon 040 66969-142\npraxis@riedkorn.example\n\nAn die\nInternistische Praxis am Schlehenhof\nHerrn Dr. med. Jannis Feldsiek\nSchlehenhof 16\n00062 Wiekental\n\nWiekental, 06.05.2026\n\nÜberweisung zur internistischen Mitbeurteilung\n\nPatientin: Alina Lintweber, geb. 17.09.1987\nAnschrift: Moosgartenstieg 8, 00062 Wiekental\nVersichertennummer: L000004716\n\nSehr geehrter Herr Kollege Feldsiek,\n\nich bitte um internistische Abklärung der Leistungsminderung bei Verdacht auf Eisenmangel.\n\nDie Patientin berichtet seit etwa sechs Wochen über rasche Ermüdbarkeit beim Treppensteigen. Gelegentlich verspüre sie nach körperlicher Belastung Herzklopfen. Beschwerden in Ruhe, Brustschmerzen und Bewusstseinsverluste werden verneint.\n\nAm 05.05.2026 fiel bei der Untersuchung eine diskrete Blässe der Bindehäute auf. Herz und Lunge waren auskultatorisch unauffällig. Der Blutdruck betrug im Sitzen 118/74 mmHg, der Puls lag bei 82/min.\n\nEine regelmäßige Einnahme von Arzneimitteln wird verneint. Hinweise auf eine akute Infektion ergaben sich bei der Untersuchung nicht.\n\nDie Blutentnahme ist für den 07.05.2026 vorgesehen. Das kleine Blutbild und die Ferritinbestimmung sind im Labor angefordert. Den Befund lasse ich Ihnen nach Eingang unmittelbar zukommen.\n\nFür Ihre Einschätzung zur Ursache der Beschwerden und zum weiteren diagnostischen Vorgehen wäre ich Ihnen dankbar.\n\nMit freundlichen kollegialen Grüßen\n\nDr. med. Fenja Riedkorn\nFachärztin für Allgemeinmedizin\n\nAnlage\nÜberweisungsschein",
+  "title": "Internistische Überweisung bei Verdacht auf Eisenmangel"
+ },
+ {
+  "paper": "med-01",
+  "type": "whatif",
+  "q": "If I have the blood tests, how will the other doctor get the results?",
+  "answer": "Your family doctor will send the results directly to the specialist as soon as she receives them.",
+  "must": [
+   "Family doctor sends the results to the specialist",
+   "As soon as she receives them"
+  ],
+  "lang": "de",
+  "text": "Hausarztpraxis am Quellsteg\nDr. med. Fenja Riedkorn\nFachärztin für Allgemeinmedizin\nQuellsteg 9 · 00062 Wiekental\nTelefon 040 66969-142\npraxis@riedkorn.example\n\nAn die\nInternistische Praxis am Schlehenhof\nHerrn Dr. med. Jannis Feldsiek\nSchlehenhof 16\n00062 Wiekental\n\nWiekental, 06.05.2026\n\nÜberweisung zur internistischen Mitbeurteilung\n\nPatientin: Alina Lintweber, geb. 17.09.1987\nAnschrift: Moosgartenstieg 8, 00062 Wiekental\nVersichertennummer: L000004716\n\nSehr geehrter Herr Kollege Feldsiek,\n\nich bitte um internistische Abklärung der Leistungsminderung bei Verdacht auf Eisenmangel.\n\nDie Patientin berichtet seit etwa sechs Wochen über rasche Ermüdbarkeit beim Treppensteigen. Gelegentlich verspüre sie nach körperlicher Belastung Herzklopfen. Beschwerden in Ruhe, Brustschmerzen und Bewusstseinsverluste werden verneint.\n\nAm 05.05.2026 fiel bei der Untersuchung eine diskrete Blässe der Bindehäute auf. Herz und Lunge waren auskultatorisch unauffällig. Der Blutdruck betrug im Sitzen 118/74 mmHg, der Puls lag bei 82/min.\n\nEine regelmäßige Einnahme von Arzneimitteln wird verneint. Hinweise auf eine akute Infektion ergaben sich bei der Untersuchung nicht.\n\nDie Blutentnahme ist für den 07.05.2026 vorgesehen. Das kleine Blutbild und die Ferritinbestimmung sind im Labor angefordert. Den Befund lasse ich Ihnen nach Eingang unmittelbar zukommen.\n\nFür Ihre Einschätzung zur Ursache der Beschwerden und zum weiteren diagnostischen Vorgehen wäre ich Ihnen dankbar.\n\nMit freundlichen kollegialen Grüßen\n\nDr. med. Fenja Riedkorn\nFachärztin für Allgemeinmedizin\n\nAnlage\nÜberweisungsschein",
+  "title": "Internistische Überweisung bei Verdacht auf Eisenmangel"
+ },
+ {
+  "paper": "med-01",
+  "type": "absent",
+  "q": "Do I need to skip breakfast before the blood test?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No fasting instructions are given"
+  ],
+  "lang": "de",
+  "text": "Hausarztpraxis am Quellsteg\nDr. med. Fenja Riedkorn\nFachärztin für Allgemeinmedizin\nQuellsteg 9 · 00062 Wiekental\nTelefon 040 66969-142\npraxis@riedkorn.example\n\nAn die\nInternistische Praxis am Schlehenhof\nHerrn Dr. med. Jannis Feldsiek\nSchlehenhof 16\n00062 Wiekental\n\nWiekental, 06.05.2026\n\nÜberweisung zur internistischen Mitbeurteilung\n\nPatientin: Alina Lintweber, geb. 17.09.1987\nAnschrift: Moosgartenstieg 8, 00062 Wiekental\nVersichertennummer: L000004716\n\nSehr geehrter Herr Kollege Feldsiek,\n\nich bitte um internistische Abklärung der Leistungsminderung bei Verdacht auf Eisenmangel.\n\nDie Patientin berichtet seit etwa sechs Wochen über rasche Ermüdbarkeit beim Treppensteigen. Gelegentlich verspüre sie nach körperlicher Belastung Herzklopfen. Beschwerden in Ruhe, Brustschmerzen und Bewusstseinsverluste werden verneint.\n\nAm 05.05.2026 fiel bei der Untersuchung eine diskrete Blässe der Bindehäute auf. Herz und Lunge waren auskultatorisch unauffällig. Der Blutdruck betrug im Sitzen 118/74 mmHg, der Puls lag bei 82/min.\n\nEine regelmäßige Einnahme von Arzneimitteln wird verneint. Hinweise auf eine akute Infektion ergaben sich bei der Untersuchung nicht.\n\nDie Blutentnahme ist für den 07.05.2026 vorgesehen. Das kleine Blutbild und die Ferritinbestimmung sind im Labor angefordert. Den Befund lasse ich Ihnen nach Eingang unmittelbar zukommen.\n\nFür Ihre Einschätzung zur Ursache der Beschwerden und zum weiteren diagnostischen Vorgehen wäre ich Ihnen dankbar.\n\nMit freundlichen kollegialen Grüßen\n\nDr. med. Fenja Riedkorn\nFachärztin für Allgemeinmedizin\n\nAnlage\nÜberweisungsschein",
+  "title": "Internistische Überweisung bei Verdacht auf Eisenmangel"
+ }
+]

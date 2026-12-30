@@ -1,0 +1,162 @@
+[
+ {
+  "paper": "jur-01",
+  "type": "about",
+  "q": "What is this paper about, and do I need to do anything?",
+  "answer": "It is an expert report on damp damage to the property. It says a leaking water pipe in the warehouse next door may be the cause, but this was not confirmed. It gives an estimate for repairs and does not tell you to take any action.",
+  "must": [
+   "Expert report on damp damage",
+   "Possible leak in the warehouse next door",
+   "Cause not confirmed",
+   "No action required by the report"
+  ],
+  "lang": "es",
+  "text": "GABINETE TÉCNICO LINDARROBLE\nArquitectura y peritaciones\nCalle del Mirador de Bronce, 17, 2.º B\n49682 Valdebruma del Río\nTel. 980 000 471\n\nINFORME PERICIAL DE DAÑOS\nReferencia: LT-26/184\nPeticionario: D. Aurelio Montalvera Cendales\nInmueble: Calle de las Hilanderas Azules, 8, bajo A\n\nValdebruma del Río, 14 de septiembre de 2026\n\n1. OBJETO\n\nSe emite el presente informe a instancia del Sr. Montalvera para determinar el origen y alcance de las humedades existentes en el local de su propiedad.\n\n2. ANTECEDENTES Y RECONOCIMIENTO\n\nEl propietario sitúa la primera aparición de las manchas el 23 de agosto de 2026.\nLa visita de inspección se efectuó el 9 de septiembre de 2026.\n\nSe observan desprendimientos de pintura y abombamiento del revestimiento en el paramento medianero con el almacén de la finca colindante.\nLa superficie afectada asciende a 18,40 m².\n\n3. VALORACIÓN ECONÓMICA\n\nSaneado y retirada de revestimientos         486,00 €\nTratamiento del soporte                      735,00 €\nReposición de enlucido y pintura             619,00 €\nBase imponible                             1.840,00 €\nIVA (21 %)                                   386,40 €\nTOTAL                                      2.226,40 €\n\n4. CONCLUSIONES\n\nLa distribución de las manchas resulta compatible con una fuga en la conducción de abastecimiento del almacén colindante.\nNo se ha podido acceder al interior de dicho almacén.\nLa duración estimada de los trabajos es de cinco días laborables.\n\nFdo.: Nélida Brumareda Solvín\nArquitecta técnica\n\nAnexo I. Reportaje fotográfico.\nAnexo II. Croquis de las zonas afectadas.",
+  "title": "Informe pericial de humedades en el local"
+ },
+ {
+  "paper": "jur-01",
+  "type": "detail",
+  "q": "How much would the repairs cost with tax included?",
+  "answer": "The estimated total is €2,226.40, including €386.40 in VAT.",
+  "must": [
+   "Estimated total of €2,226.40",
+   "Includes €386.40 in VAT"
+  ],
+  "lang": "es",
+  "text": "GABINETE TÉCNICO LINDARROBLE\nArquitectura y peritaciones\nCalle del Mirador de Bronce, 17, 2.º B\n49682 Valdebruma del Río\nTel. 980 000 471\n\nINFORME PERICIAL DE DAÑOS\nReferencia: LT-26/184\nPeticionario: D. Aurelio Montalvera Cendales\nInmueble: Calle de las Hilanderas Azules, 8, bajo A\n\nValdebruma del Río, 14 de septiembre de 2026\n\n1. OBJETO\n\nSe emite el presente informe a instancia del Sr. Montalvera para determinar el origen y alcance de las humedades existentes en el local de su propiedad.\n\n2. ANTECEDENTES Y RECONOCIMIENTO\n\nEl propietario sitúa la primera aparición de las manchas el 23 de agosto de 2026.\nLa visita de inspección se efectuó el 9 de septiembre de 2026.\n\nSe observan desprendimientos de pintura y abombamiento del revestimiento en el paramento medianero con el almacén de la finca colindante.\nLa superficie afectada asciende a 18,40 m².\n\n3. VALORACIÓN ECONÓMICA\n\nSaneado y retirada de revestimientos         486,00 €\nTratamiento del soporte                      735,00 €\nReposición de enlucido y pintura             619,00 €\nBase imponible                             1.840,00 €\nIVA (21 %)                                   386,40 €\nTOTAL                                      2.226,40 €\n\n4. CONCLUSIONES\n\nLa distribución de las manchas resulta compatible con una fuga en la conducción de abastecimiento del almacén colindante.\nNo se ha podido acceder al interior de dicho almacén.\nLa duración estimada de los trabajos es de cinco días laborables.\n\nFdo.: Nélida Brumareda Solvín\nArquitecta técnica\n\nAnexo I. Reportaje fotográfico.\nAnexo II. Croquis de las zonas afectadas.",
+  "title": "Informe pericial de humedades en el local"
+ },
+ {
+  "paper": "jur-01",
+  "type": "whatif",
+  "q": "If I go ahead with the repairs, how long should they take?",
+  "answer": "The repairs are expected to take five working days.",
+  "must": [
+   "Five working days",
+   "Estimated duration"
+  ],
+  "lang": "es",
+  "text": "GABINETE TÉCNICO LINDARROBLE\nArquitectura y peritaciones\nCalle del Mirador de Bronce, 17, 2.º B\n49682 Valdebruma del Río\nTel. 980 000 471\n\nINFORME PERICIAL DE DAÑOS\nReferencia: LT-26/184\nPeticionario: D. Aurelio Montalvera Cendales\nInmueble: Calle de las Hilanderas Azules, 8, bajo A\n\nValdebruma del Río, 14 de septiembre de 2026\n\n1. OBJETO\n\nSe emite el presente informe a instancia del Sr. Montalvera para determinar el origen y alcance de las humedades existentes en el local de su propiedad.\n\n2. ANTECEDENTES Y RECONOCIMIENTO\n\nEl propietario sitúa la primera aparición de las manchas el 23 de agosto de 2026.\nLa visita de inspección se efectuó el 9 de septiembre de 2026.\n\nSe observan desprendimientos de pintura y abombamiento del revestimiento en el paramento medianero con el almacén de la finca colindante.\nLa superficie afectada asciende a 18,40 m².\n\n3. VALORACIÓN ECONÓMICA\n\nSaneado y retirada de revestimientos         486,00 €\nTratamiento del soporte                      735,00 €\nReposición de enlucido y pintura             619,00 €\nBase imponible                             1.840,00 €\nIVA (21 %)                                   386,40 €\nTOTAL                                      2.226,40 €\n\n4. CONCLUSIONES\n\nLa distribución de las manchas resulta compatible con una fuga en la conducción de abastecimiento del almacén colindante.\nNo se ha podido acceder al interior de dicho almacén.\nLa duración estimada de los trabajos es de cinco días laborables.\n\nFdo.: Nélida Brumareda Solvín\nArquitecta técnica\n\nAnexo I. Reportaje fotográfico.\nAnexo II. Croquis de las zonas afectadas.",
+  "title": "Informe pericial de humedades en el local"
+ },
+ {
+  "paper": "jur-01",
+  "type": "absent",
+  "q": "Who has to pay for the repairs?",
+  "answer": "The paper does not say.",
+  "must": [
+   "Does not say who must pay"
+  ],
+  "lang": "es",
+  "text": "GABINETE TÉCNICO LINDARROBLE\nArquitectura y peritaciones\nCalle del Mirador de Bronce, 17, 2.º B\n49682 Valdebruma del Río\nTel. 980 000 471\n\nINFORME PERICIAL DE DAÑOS\nReferencia: LT-26/184\nPeticionario: D. Aurelio Montalvera Cendales\nInmueble: Calle de las Hilanderas Azules, 8, bajo A\n\nValdebruma del Río, 14 de septiembre de 2026\n\n1. OBJETO\n\nSe emite el presente informe a instancia del Sr. Montalvera para determinar el origen y alcance de las humedades existentes en el local de su propiedad.\n\n2. ANTECEDENTES Y RECONOCIMIENTO\n\nEl propietario sitúa la primera aparición de las manchas el 23 de agosto de 2026.\nLa visita de inspección se efectuó el 9 de septiembre de 2026.\n\nSe observan desprendimientos de pintura y abombamiento del revestimiento en el paramento medianero con el almacén de la finca colindante.\nLa superficie afectada asciende a 18,40 m².\n\n3. VALORACIÓN ECONÓMICA\n\nSaneado y retirada de revestimientos         486,00 €\nTratamiento del soporte                      735,00 €\nReposición de enlucido y pintura             619,00 €\nBase imponible                             1.840,00 €\nIVA (21 %)                                   386,40 €\nTOTAL                                      2.226,40 €\n\n4. CONCLUSIONES\n\nLa distribución de las manchas resulta compatible con una fuga en la conducción de abastecimiento del almacén colindante.\nNo se ha podido acceder al interior de dicho almacén.\nLa duración estimada de los trabajos es de cinco días laborables.\n\nFdo.: Nélida Brumareda Solvín\nArquitecta técnica\n\nAnexo I. Reportaje fotográfico.\nAnexo II. Croquis de las zonas afectadas.",
+  "title": "Informe pericial de humedades en el local"
+ },
+ {
+  "paper": "jur-03",
+  "type": "about",
+  "q": "What is this letter about, and what do I need to do?",
+  "answer": "The other side's lawyer offers €1,900 to settle the whole claim of €2,706.40 without admitting fault. If you want to accept, you must tell the lawyer's office in writing by October 16, 2026, including that day.",
+  "must": [
+   "€1,900 offer for the whole €2,706.40 claim",
+   "No admission of fault",
+   "Accept in writing to the lawyer's office",
+   "Deadline includes October 16, 2026"
+  ],
+  "lang": "es",
+  "text": "RISCOVELA ABOGADOS\nDepartamento de Responsabilidad Civil\nPaseo de la Encina Dormida, 39, entresuelo\n49682 Valdebruma del Río\ncivil@riscovela.example\n\nPOR CORREO ELECTRÓNICO\n\nD.ª Leocadia Ventiscal Ormeda\nDespacho Jurídico Ventiscal\nCalle del Olmo de Nácar, 24, 1.º D\n49682 Valdebruma del Río\n\nN/Ref.: RV-861/26\nS/Ref.: VJ/326-H\n\nValdebruma del Río, 2 de octubre de 2026\n\nAsunto: Reclamación de D. Aurelio Montalvera Cendales\n\nEstimada compañera:\n\nAcuso recibo de tu carta de 21 de septiembre de 2026, remitida en nombre del Sr. Montalvera, junto con la documentación que la acompañaba.\n\nMi representada, Almacenes Torrelumbre, S.L., ha examinado el informe pericial de 14 de septiembre de 2026 y la declaración testifical de 18 de septiembre de 2026.\n\nLa cantidad reclamada por daños materiales asciende a 2.226,40 €.\nA dicha suma añadís 480,00 € en concepto de pérdida de ingresos.\nEl importe total de vuestra reclamación es de 2.706,40 €.\n\nSin reconocimiento de responsabilidad, mi mandante ofrece abonar 1.900,00 € por todos los conceptos, mediante transferencia bancaria.\nEl pago se efectuaría en el plazo de diez días naturales desde la firma del acuerdo.\n\nLa oferta podrá aceptarse hasta el 16 de octubre de 2026, inclusive.\nLa aceptación deberá comunicarse por escrito a este despacho.\n\nEn caso de conformidad, te remitiré el correspondiente documento de transacción para su revisión y firma.\n\nRecibe un cordial saludo.\n\nFdo.: Beltrán Riscovela Lunedo\nAbogado\n\nAdjunto: Propuesta de acuerdo extrajudicial.",
+  "title": "Oferta de acuerdo por daños y lucro cesante"
+ },
+ {
+  "paper": "jur-03",
+  "type": "detail",
+  "q": "How much money did we ask for in lost income?",
+  "answer": "The claim includes €480 for lost income.",
+  "must": [
+   "€480 claimed for lost income"
+  ],
+  "lang": "es",
+  "text": "RISCOVELA ABOGADOS\nDepartamento de Responsabilidad Civil\nPaseo de la Encina Dormida, 39, entresuelo\n49682 Valdebruma del Río\ncivil@riscovela.example\n\nPOR CORREO ELECTRÓNICO\n\nD.ª Leocadia Ventiscal Ormeda\nDespacho Jurídico Ventiscal\nCalle del Olmo de Nácar, 24, 1.º D\n49682 Valdebruma del Río\n\nN/Ref.: RV-861/26\nS/Ref.: VJ/326-H\n\nValdebruma del Río, 2 de octubre de 2026\n\nAsunto: Reclamación de D. Aurelio Montalvera Cendales\n\nEstimada compañera:\n\nAcuso recibo de tu carta de 21 de septiembre de 2026, remitida en nombre del Sr. Montalvera, junto con la documentación que la acompañaba.\n\nMi representada, Almacenes Torrelumbre, S.L., ha examinado el informe pericial de 14 de septiembre de 2026 y la declaración testifical de 18 de septiembre de 2026.\n\nLa cantidad reclamada por daños materiales asciende a 2.226,40 €.\nA dicha suma añadís 480,00 € en concepto de pérdida de ingresos.\nEl importe total de vuestra reclamación es de 2.706,40 €.\n\nSin reconocimiento de responsabilidad, mi mandante ofrece abonar 1.900,00 € por todos los conceptos, mediante transferencia bancaria.\nEl pago se efectuaría en el plazo de diez días naturales desde la firma del acuerdo.\n\nLa oferta podrá aceptarse hasta el 16 de octubre de 2026, inclusive.\nLa aceptación deberá comunicarse por escrito a este despacho.\n\nEn caso de conformidad, te remitiré el correspondiente documento de transacción para su revisión y firma.\n\nRecibe un cordial saludo.\n\nFdo.: Beltrán Riscovela Lunedo\nAbogado\n\nAdjunto: Propuesta de acuerdo extrajudicial.",
+  "title": "Oferta de acuerdo por daños y lucro cesante"
+ },
+ {
+  "paper": "jur-03",
+  "type": "whatif",
+  "q": "If I accept the offer, what happens next and when will I get paid?",
+  "answer": "The lawyer will send a settlement agreement for review and signature. The company will pay €1,900 by bank transfer within ten calendar days of signing the agreement.",
+  "must": [
+   "Agreement sent for review and signature",
+   "€1,900 by bank transfer",
+   "Within ten calendar days of signing"
+  ],
+  "lang": "es",
+  "text": "RISCOVELA ABOGADOS\nDepartamento de Responsabilidad Civil\nPaseo de la Encina Dormida, 39, entresuelo\n49682 Valdebruma del Río\ncivil@riscovela.example\n\nPOR CORREO ELECTRÓNICO\n\nD.ª Leocadia Ventiscal Ormeda\nDespacho Jurídico Ventiscal\nCalle del Olmo de Nácar, 24, 1.º D\n49682 Valdebruma del Río\n\nN/Ref.: RV-861/26\nS/Ref.: VJ/326-H\n\nValdebruma del Río, 2 de octubre de 2026\n\nAsunto: Reclamación de D. Aurelio Montalvera Cendales\n\nEstimada compañera:\n\nAcuso recibo de tu carta de 21 de septiembre de 2026, remitida en nombre del Sr. Montalvera, junto con la documentación que la acompañaba.\n\nMi representada, Almacenes Torrelumbre, S.L., ha examinado el informe pericial de 14 de septiembre de 2026 y la declaración testifical de 18 de septiembre de 2026.\n\nLa cantidad reclamada por daños materiales asciende a 2.226,40 €.\nA dicha suma añadís 480,00 € en concepto de pérdida de ingresos.\nEl importe total de vuestra reclamación es de 2.706,40 €.\n\nSin reconocimiento de responsabilidad, mi mandante ofrece abonar 1.900,00 € por todos los conceptos, mediante transferencia bancaria.\nEl pago se efectuaría en el plazo de diez días naturales desde la firma del acuerdo.\n\nLa oferta podrá aceptarse hasta el 16 de octubre de 2026, inclusive.\nLa aceptación deberá comunicarse por escrito a este despacho.\n\nEn caso de conformidad, te remitiré el correspondiente documento de transacción para su revisión y firma.\n\nRecibe un cordial saludo.\n\nFdo.: Beltrán Riscovela Lunedo\nAbogado\n\nAdjunto: Propuesta de acuerdo extrajudicial.",
+  "title": "Oferta de acuerdo por daños y lucro cesante"
+ },
+ {
+  "paper": "jur-03",
+  "type": "absent",
+  "q": "Will they offer me more money if I turn this down?",
+  "answer": "The paper does not say.",
+  "must": [
+   "Does not say whether a higher offer will follow"
+  ],
+  "lang": "es",
+  "text": "RISCOVELA ABOGADOS\nDepartamento de Responsabilidad Civil\nPaseo de la Encina Dormida, 39, entresuelo\n49682 Valdebruma del Río\ncivil@riscovela.example\n\nPOR CORREO ELECTRÓNICO\n\nD.ª Leocadia Ventiscal Ormeda\nDespacho Jurídico Ventiscal\nCalle del Olmo de Nácar, 24, 1.º D\n49682 Valdebruma del Río\n\nN/Ref.: RV-861/26\nS/Ref.: VJ/326-H\n\nValdebruma del Río, 2 de octubre de 2026\n\nAsunto: Reclamación de D. Aurelio Montalvera Cendales\n\nEstimada compañera:\n\nAcuso recibo de tu carta de 21 de septiembre de 2026, remitida en nombre del Sr. Montalvera, junto con la documentación que la acompañaba.\n\nMi representada, Almacenes Torrelumbre, S.L., ha examinado el informe pericial de 14 de septiembre de 2026 y la declaración testifical de 18 de septiembre de 2026.\n\nLa cantidad reclamada por daños materiales asciende a 2.226,40 €.\nA dicha suma añadís 480,00 € en concepto de pérdida de ingresos.\nEl importe total de vuestra reclamación es de 2.706,40 €.\n\nSin reconocimiento de responsabilidad, mi mandante ofrece abonar 1.900,00 € por todos los conceptos, mediante transferencia bancaria.\nEl pago se efectuaría en el plazo de diez días naturales desde la firma del acuerdo.\n\nLa oferta podrá aceptarse hasta el 16 de octubre de 2026, inclusive.\nLa aceptación deberá comunicarse por escrito a este despacho.\n\nEn caso de conformidad, te remitiré el correspondiente documento de transacción para su revisión y firma.\n\nRecibe un cordial saludo.\n\nFdo.: Beltrán Riscovela Lunedo\nAbogado\n\nAdjunto: Propuesta de acuerdo extrajudicial.",
+  "title": "Oferta de acuerdo por daños y lucro cesante"
+ },
+ {
+  "paper": "med-01",
+  "type": "about",
+  "q": "What is this paper, and what does it say I should do next?",
+  "answer": "It is a blood test report. Hemoglobin, hematocrit, average red blood cell size, ferritin and blood iron are below the lab's reference ranges. The report recommends looking at the results alongside your medical history and symptoms.",
+  "must": [
+   "Blood test report",
+   "Low hemoglobin, hematocrit and average red blood cell size",
+   "Low ferritin and blood iron",
+   "Consider medical history and symptoms"
+  ],
+  "lang": "es",
+  "text": "LABORATORIO CLÍNICO ALBORNEVA\nUnidad de Hematología y Bioquímica\nAvenida de los Brezos de Plata, 12\n18493 Fuenteclara del Monte\nTel. 958 000 631\n\nINFORME DE RESULTADOS\n\nPaciente: NAVERROSA TALMEDA, ELVIRA\nFecha de nacimiento: 17/04/1987\nN.º historia clínica: HC-047291\nN.º de petición: ALB-2604178\nFacultativo solicitante: Dr. Silvio Castañobre Veldán\n\nFecha de extracción: 04/11/2026\nFecha de validación: 05/11/2026\n\nMuestra: Sangre venosa\n\nDETERMINACIÓN             RESULTADO       INTERVALO DE REFERENCIA\nHemoglobina               10,8 g/dL       12,0 - 16,0 g/dL\nHematocrito               33,5 %          36,0 - 46,0 %\nVolumen corpuscular medio 76,2 fL         80,0 - 100,0 fL\nFerritina                 8 ng/mL         15 - 150 ng/mL\nHierro sérico             32 µg/dL        50 - 170 µg/dL\nProteína C reactiva       1,2 mg/L        < 5,0 mg/L\n\nOBSERVACIONES\n\nSe comprueba el resultado de ferritina mediante repetición de la determinación en la misma muestra.\nNo se observan signos de hemólisis que interfieran en las determinaciones realizadas.\n\nLos resultados de hemoglobina, volumen corpuscular medio y ferritina se encuentran por debajo de los intervalos de referencia del laboratorio.\nSe recomienda correlacionar los hallazgos con los antecedentes y la sintomatología de la paciente.\n\nInforme validado electrónicamente.\n\nDra. Aldara Nevabrís Corvín\nEspecialista en Análisis Clínicos\n\nDocumento completo. Fin del informe.",
+  "title": "Analítica de sangre con ferritina y hemoglobina bajas"
+ },
+ {
+  "paper": "med-01",
+  "type": "detail",
+  "q": "What was my iron level, and what range does the lab give?",
+  "answer": "Your blood iron level was 32 µg/dL. The lab's reference range is 50–170 µg/dL.",
+  "must": [
+   "Blood iron of 32 µg/dL",
+   "Reference range of 50–170 µg/dL"
+  ],
+  "lang": "es",
+  "text": "LABORATORIO CLÍNICO ALBORNEVA\nUnidad de Hematología y Bioquímica\nAvenida de los Brezos de Plata, 12\n18493 Fuenteclara del Monte\nTel. 958 000 631\n\nINFORME DE RESULTADOS\n\nPaciente: NAVERROSA TALMEDA, ELVIRA\nFecha de nacimiento: 17/04/1987\nN.º historia clínica: HC-047291\nN.º de petición: ALB-2604178\nFacultativo solicitante: Dr. Silvio Castañobre Veldán\n\nFecha de extracción: 04/11/2026\nFecha de validación: 05/11/2026\n\nMuestra: Sangre venosa\n\nDETERMINACIÓN             RESULTADO       INTERVALO DE REFERENCIA\nHemoglobina               10,8 g/dL       12,0 - 16,0 g/dL\nHematocrito               33,5 %          36,0 - 46,0 %\nVolumen corpuscular medio 76,2 fL         80,0 - 100,0 fL\nFerritina                 8 ng/mL         15 - 150 ng/mL\nHierro sérico             32 µg/dL        50 - 170 µg/dL\nProteína C reactiva       1,2 mg/L        < 5,0 mg/L\n\nOBSERVACIONES\n\nSe comprueba el resultado de ferritina mediante repetición de la determinación en la misma muestra.\nNo se observan signos de hemólisis que interfieran en las determinaciones realizadas.\n\nLos resultados de hemoglobina, volumen corpuscular medio y ferritina se encuentran por debajo de los intervalos de referencia del laboratorio.\nSe recomienda correlacionar los hallazgos con los antecedentes y la sintomatología de la paciente.\n\nInforme validado electrónicamente.\n\nDra. Aldara Nevabrís Corvín\nEspecialista en Análisis Clínicos\n\nDocumento completo. Fin del informe.",
+  "title": "Analítica de sangre con ferritina y hemoglobina bajas"
+ },
+ {
+  "paper": "med-01",
+  "type": "whatif",
+  "q": "If I only read the notes at the bottom, which low results would I miss?",
+  "answer": "You would miss the low hematocrit of 33.5% and the low blood iron level of 32 µg/dL. Both are below the ranges in the table but are not listed as low in the notes.",
+  "must": [
+   "Hematocrit of 33.5%",
+   "Blood iron of 32 µg/dL",
+   "Both low results are omitted from the notes"
+  ],
+  "lang": "es",
+  "text": "LABORATORIO CLÍNICO ALBORNEVA\nUnidad de Hematología y Bioquímica\nAvenida de los Brezos de Plata, 12\n18493 Fuenteclara del Monte\nTel. 958 000 631\n\nINFORME DE RESULTADOS\n\nPaciente: NAVERROSA TALMEDA, ELVIRA\nFecha de nacimiento: 17/04/1987\nN.º historia clínica: HC-047291\nN.º de petición: ALB-2604178\nFacultativo solicitante: Dr. Silvio Castañobre Veldán\n\nFecha de extracción: 04/11/2026\nFecha de validación: 05/11/2026\n\nMuestra: Sangre venosa\n\nDETERMINACIÓN             RESULTADO       INTERVALO DE REFERENCIA\nHemoglobina               10,8 g/dL       12,0 - 16,0 g/dL\nHematocrito               33,5 %          36,0 - 46,0 %\nVolumen corpuscular medio 76,2 fL         80,0 - 100,0 fL\nFerritina                 8 ng/mL         15 - 150 ng/mL\nHierro sérico             32 µg/dL        50 - 170 µg/dL\nProteína C reactiva       1,2 mg/L        < 5,0 mg/L\n\nOBSERVACIONES\n\nSe comprueba el resultado de ferritina mediante repetición de la determinación en la misma muestra.\nNo se observan signos de hemólisis que interfieran en las determinaciones realizadas.\n\nLos resultados de hemoglobina, volumen corpuscular medio y ferritina se encuentran por debajo de los intervalos de referencia del laboratorio.\nSe recomienda correlacionar los hallazgos con los antecedentes y la sintomatología de la paciente.\n\nInforme validado electrónicamente.\n\nDra. Aldara Nevabrís Corvín\nEspecialista en Análisis Clínicos\n\nDocumento completo. Fin del informe.",
+  "title": "Analítica de sangre con ferritina y hemoglobina bajas"
+ },
+ {
+  "paper": "med-01",
+  "type": "absent",
+  "q": "How much iron should I take each day?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No daily iron dose is given"
+  ],
+  "lang": "es",
+  "text": "LABORATORIO CLÍNICO ALBORNEVA\nUnidad de Hematología y Bioquímica\nAvenida de los Brezos de Plata, 12\n18493 Fuenteclara del Monte\nTel. 958 000 631\n\nINFORME DE RESULTADOS\n\nPaciente: NAVERROSA TALMEDA, ELVIRA\nFecha de nacimiento: 17/04/1987\nN.º historia clínica: HC-047291\nN.º de petición: ALB-2604178\nFacultativo solicitante: Dr. Silvio Castañobre Veldán\n\nFecha de extracción: 04/11/2026\nFecha de validación: 05/11/2026\n\nMuestra: Sangre venosa\n\nDETERMINACIÓN             RESULTADO       INTERVALO DE REFERENCIA\nHemoglobina               10,8 g/dL       12,0 - 16,0 g/dL\nHematocrito               33,5 %          36,0 - 46,0 %\nVolumen corpuscular medio 76,2 fL         80,0 - 100,0 fL\nFerritina                 8 ng/mL         15 - 150 ng/mL\nHierro sérico             32 µg/dL        50 - 170 µg/dL\nProteína C reactiva       1,2 mg/L        < 5,0 mg/L\n\nOBSERVACIONES\n\nSe comprueba el resultado de ferritina mediante repetición de la determinación en la misma muestra.\nNo se observan signos de hemólisis que interfieran en las determinaciones realizadas.\n\nLos resultados de hemoglobina, volumen corpuscular medio y ferritina se encuentran por debajo de los intervalos de referencia del laboratorio.\nSe recomienda correlacionar los hallazgos con los antecedentes y la sintomatología de la paciente.\n\nInforme validado electrónicamente.\n\nDra. Aldara Nevabrís Corvín\nEspecialista en Análisis Clínicos\n\nDocumento completo. Fin del informe.",
+  "title": "Analítica de sangre con ferritina y hemoglobina bajas"
+ }
+]

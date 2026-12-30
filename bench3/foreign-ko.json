@@ -1,0 +1,169 @@
+[
+ {
+  "paper": "L01",
+  "type": "about",
+  "q": "What is this letter about, and do I need to do anything?",
+  "answer": "Your employer is giving you written notice that you are being fired on April 10, 2026. The company says you took a sample book off the premises without logging it and that it could not confirm you had permission. The letter does not ask you to take any action.",
+  "must": [
+   "Written notice of dismissal",
+   "April 10, 2026",
+   "Unlogged removal of a sample book and unconfirmed permission",
+   "No action requested"
+  ],
+  "lang": "ko",
+  "text": "주식회사 구름결제본\n해솔누리시 바림구 먹빛고개로 37\n문서번호  구제-인사-26-014\n시행일자  2026. 3. 2.\n수신  제본부 모래온 반장 귀하\n제목  해고 서면 통지\n\n귀하와 체결한 근로계약을 아래와 같은 사유로 종료함을 통지합니다.\n해고일은 2026. 4. 10.입니다.\n\n해고 사유\n귀하는 2026. 2. 18. 야간 작업을 마친 뒤 출고대에 놓인 견본집을 출고 대장에 기재하지 않고 외부로 반출하였습니다.\n회사는 귀하가 소명서에 기재한 구두 승인 사실을 확인할 수 없어 이를 취업규칙상 무단 반출로 판단하였습니다.\n\n정산 예정 내역\n미지급 연장근로수당  320,000원\n미사용 연차수당  480,000원\n합계  800,000원\n위 금액은 세금 공제 전 금액이며 퇴직금은 별도로 정산합니다.\n\n붙임  인사위원회 의결서 사본 1부.\n주식회사 구름결제본 대표이사 (직인)",
+  "title": "구름결제본 견본집 무단 반출 관련 해고통지서"
+ },
+ {
+  "paper": "L01",
+  "type": "detail",
+  "q": "How much money does it say I will get?",
+  "answer": "The company plans to pay you 800,000 won before tax, made up of 320,000 won in unpaid overtime and 480,000 won for unused annual leave. Severance pay will be worked out separately.",
+  "must": [
+   "800,000 won before tax",
+   "320,000 won in unpaid overtime",
+   "480,000 won for unused annual leave",
+   "Severance pay is separate"
+  ],
+  "lang": "ko",
+  "text": "주식회사 구름결제본\n해솔누리시 바림구 먹빛고개로 37\n문서번호  구제-인사-26-014\n시행일자  2026. 3. 2.\n수신  제본부 모래온 반장 귀하\n제목  해고 서면 통지\n\n귀하와 체결한 근로계약을 아래와 같은 사유로 종료함을 통지합니다.\n해고일은 2026. 4. 10.입니다.\n\n해고 사유\n귀하는 2026. 2. 18. 야간 작업을 마친 뒤 출고대에 놓인 견본집을 출고 대장에 기재하지 않고 외부로 반출하였습니다.\n회사는 귀하가 소명서에 기재한 구두 승인 사실을 확인할 수 없어 이를 취업규칙상 무단 반출로 판단하였습니다.\n\n정산 예정 내역\n미지급 연장근로수당  320,000원\n미사용 연차수당  480,000원\n합계  800,000원\n위 금액은 세금 공제 전 금액이며 퇴직금은 별도로 정산합니다.\n\n붙임  인사위원회 의결서 사본 1부.\n주식회사 구름결제본 대표이사 (직인)",
+  "title": "구름결제본 견본집 무단 반출 관련 해고통지서"
+ },
+ {
+  "paper": "L01",
+  "type": "whatif",
+  "q": "What if I said someone had told me I could take it?",
+  "answer": "The company says it could not confirm the verbal permission you described in your written explanation. It therefore treated taking the sample book as unauthorized under its work rules and decided to fire you.",
+  "must": [
+   "Verbal permission was mentioned in the written explanation",
+   "The company could not confirm it",
+   "The company treated the removal as unauthorized",
+   "The dismissal stands"
+  ],
+  "lang": "ko",
+  "text": "주식회사 구름결제본\n해솔누리시 바림구 먹빛고개로 37\n문서번호  구제-인사-26-014\n시행일자  2026. 3. 2.\n수신  제본부 모래온 반장 귀하\n제목  해고 서면 통지\n\n귀하와 체결한 근로계약을 아래와 같은 사유로 종료함을 통지합니다.\n해고일은 2026. 4. 10.입니다.\n\n해고 사유\n귀하는 2026. 2. 18. 야간 작업을 마친 뒤 출고대에 놓인 견본집을 출고 대장에 기재하지 않고 외부로 반출하였습니다.\n회사는 귀하가 소명서에 기재한 구두 승인 사실을 확인할 수 없어 이를 취업규칙상 무단 반출로 판단하였습니다.\n\n정산 예정 내역\n미지급 연장근로수당  320,000원\n미사용 연차수당  480,000원\n합계  800,000원\n위 금액은 세금 공제 전 금액이며 퇴직금은 별도로 정산합니다.\n\n붙임  인사위원회 의결서 사본 1부.\n주식회사 구름결제본 대표이사 (직인)",
+  "title": "구름결제본 견본집 무단 반출 관련 해고통지서"
+ },
+ {
+  "paper": "L01",
+  "type": "absent",
+  "q": "What day will the money reach my bank account?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No payment date is given"
+  ],
+  "lang": "ko",
+  "text": "주식회사 구름결제본\n해솔누리시 바림구 먹빛고개로 37\n문서번호  구제-인사-26-014\n시행일자  2026. 3. 2.\n수신  제본부 모래온 반장 귀하\n제목  해고 서면 통지\n\n귀하와 체결한 근로계약을 아래와 같은 사유로 종료함을 통지합니다.\n해고일은 2026. 4. 10.입니다.\n\n해고 사유\n귀하는 2026. 2. 18. 야간 작업을 마친 뒤 출고대에 놓인 견본집을 출고 대장에 기재하지 않고 외부로 반출하였습니다.\n회사는 귀하가 소명서에 기재한 구두 승인 사실을 확인할 수 없어 이를 취업규칙상 무단 반출로 판단하였습니다.\n\n정산 예정 내역\n미지급 연장근로수당  320,000원\n미사용 연차수당  480,000원\n합계  800,000원\n위 금액은 세금 공제 전 금액이며 퇴직금은 별도로 정산합니다.\n\n붙임  인사위원회 의결서 사본 1부.\n주식회사 구름결제본 대표이사 (직인)",
+  "title": "구름결제본 견본집 무단 반출 관련 해고통지서"
+ },
+ {
+  "paper": "L03",
+  "type": "about",
+  "q": "What is this letter saying, and what do I need to do next?",
+  "answer": "The company's lawyers are replying to a request to take back the dismissal notice. The company is keeping the notice in place but offers an extra 3,600,000 won if you agree to leave by mutual agreement. They ask for a written reply saying whether you accept by March 25, 2026.",
+  "must": [
+   "Reply to a request to withdraw the dismissal notice",
+   "The dismissal notice remains in place",
+   "Extra 3,600,000 won for leaving by mutual agreement",
+   "Written acceptance or refusal by March 25, 2026"
+  ],
+  "lang": "ko",
+  "text": "법무법인 잉크나루\n해솔누리시 온결구 다래활자로 16\n문서번호  잉노-26-031\n발신일  2026. 3. 16.\n수신  법률사무소 노을마루 담당 변호사 귀하\n참조  귀 사무소 의뢰인 모래온\n제목  해고 통지 철회 요청에 대한 회신\n\n당 법인은 주식회사 구름결제본을 대리하여 귀 사무소의 2026. 3. 9.자 서한에 회신합니다.\n귀측이 보내신 채여울솔의 사실확인서는 공장장에게 전달하였습니다.\n공장장은 표지 점검을 지시한 사실은 인정하나 자택으로 가져가도록 허락한 사실은 없다고 답하였습니다.\n이에 회사는 2026. 3. 2.자 해고 통지를 유지한다는 입장입니다.\n\n다만 회사는 합의 퇴직을 조건으로 기존 정산액 외에 위로금 3,600,000원을 지급할 의사가 있습니다.\n수락 여부를 2026. 3. 25.까지 서면으로 알려 주시기 바랍니다.\n\n별첨  합의서 초안 1부\n법무법인 잉크나루 담당변호사  류다온결 (인)",
+  "title": "구름결제본 측 해고 유지 및 합의 제안 회신서"
+ },
+ {
+  "paper": "L03",
+  "type": "detail",
+  "q": "When do they need my answer, and how should I give it?",
+  "answer": "They ask you to say in writing whether you accept the offer by March 25, 2026.",
+  "must": [
+   "March 25, 2026",
+   "Reply in writing",
+   "Say whether you accept"
+  ],
+  "lang": "ko",
+  "text": "법무법인 잉크나루\n해솔누리시 온결구 다래활자로 16\n문서번호  잉노-26-031\n발신일  2026. 3. 16.\n수신  법률사무소 노을마루 담당 변호사 귀하\n참조  귀 사무소 의뢰인 모래온\n제목  해고 통지 철회 요청에 대한 회신\n\n당 법인은 주식회사 구름결제본을 대리하여 귀 사무소의 2026. 3. 9.자 서한에 회신합니다.\n귀측이 보내신 채여울솔의 사실확인서는 공장장에게 전달하였습니다.\n공장장은 표지 점검을 지시한 사실은 인정하나 자택으로 가져가도록 허락한 사실은 없다고 답하였습니다.\n이에 회사는 2026. 3. 2.자 해고 통지를 유지한다는 입장입니다.\n\n다만 회사는 합의 퇴직을 조건으로 기존 정산액 외에 위로금 3,600,000원을 지급할 의사가 있습니다.\n수락 여부를 2026. 3. 25.까지 서면으로 알려 주시기 바랍니다.\n\n별첨  합의서 초안 1부\n법무법인 잉크나루 담당변호사  류다온결 (인)",
+  "title": "구름결제본 측 해고 유지 및 합의 제안 회신서"
+ },
+ {
+  "paper": "L03",
+  "type": "whatif",
+  "q": "What will they pay me if I agree to leave?",
+  "answer": "If you agree to leave by mutual agreement, the company is willing to pay you an extra 3,600,000 won on top of the amount already due under the existing settlement.",
+  "must": [
+   "Leaving by mutual agreement",
+   "3,600,000 won",
+   "In addition to the existing settlement amount"
+  ],
+  "lang": "ko",
+  "text": "법무법인 잉크나루\n해솔누리시 온결구 다래활자로 16\n문서번호  잉노-26-031\n발신일  2026. 3. 16.\n수신  법률사무소 노을마루 담당 변호사 귀하\n참조  귀 사무소 의뢰인 모래온\n제목  해고 통지 철회 요청에 대한 회신\n\n당 법인은 주식회사 구름결제본을 대리하여 귀 사무소의 2026. 3. 9.자 서한에 회신합니다.\n귀측이 보내신 채여울솔의 사실확인서는 공장장에게 전달하였습니다.\n공장장은 표지 점검을 지시한 사실은 인정하나 자택으로 가져가도록 허락한 사실은 없다고 답하였습니다.\n이에 회사는 2026. 3. 2.자 해고 통지를 유지한다는 입장입니다.\n\n다만 회사는 합의 퇴직을 조건으로 기존 정산액 외에 위로금 3,600,000원을 지급할 의사가 있습니다.\n수락 여부를 2026. 3. 25.까지 서면으로 알려 주시기 바랍니다.\n\n별첨  합의서 초안 1부\n법무법인 잉크나루 담당변호사  류다온결 (인)",
+  "title": "구름결제본 측 해고 유지 및 합의 제안 회신서"
+ },
+ {
+  "paper": "L03",
+  "type": "absent",
+  "q": "Can I have more time to think about the offer?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No information about extending the deadline"
+  ],
+  "lang": "ko",
+  "text": "법무법인 잉크나루\n해솔누리시 온결구 다래활자로 16\n문서번호  잉노-26-031\n발신일  2026. 3. 16.\n수신  법률사무소 노을마루 담당 변호사 귀하\n참조  귀 사무소 의뢰인 모래온\n제목  해고 통지 철회 요청에 대한 회신\n\n당 법인은 주식회사 구름결제본을 대리하여 귀 사무소의 2026. 3. 9.자 서한에 회신합니다.\n귀측이 보내신 채여울솔의 사실확인서는 공장장에게 전달하였습니다.\n공장장은 표지 점검을 지시한 사실은 인정하나 자택으로 가져가도록 허락한 사실은 없다고 답하였습니다.\n이에 회사는 2026. 3. 2.자 해고 통지를 유지한다는 입장입니다.\n\n다만 회사는 합의 퇴직을 조건으로 기존 정산액 외에 위로금 3,600,000원을 지급할 의사가 있습니다.\n수락 여부를 2026. 3. 25.까지 서면으로 알려 주시기 바랍니다.\n\n별첨  합의서 초안 1부\n법무법인 잉크나루 담당변호사  류다온결 (인)",
+  "title": "구름결제본 측 해고 유지 및 합의 제안 회신서"
+ },
+ {
+  "paper": "M01",
+  "type": "about",
+  "q": "What is this paper, and is there anything I need to do?",
+  "answer": "This is a report on your blood count and iron tests. It says your hemoglobin is low, your red blood cells are small, and your iron stores are low. It gives you no direct instructions. It asks the clinic to send the report along if you are referred to a digestive system specialist.",
+  "must": [
+   "Blood count and iron test report",
+   "Low hemoglobin, small red blood cells and low iron stores",
+   "No direct instructions for the patient",
+   "Send the report with any referral to a digestive system specialist"
+  ],
+  "lang": "ko",
+  "text": "달무리샘의원  진단검사실\n해솔누리시 온결구 별망울길 51\n수신  내과 외래\n검사번호  DM-260508-17\n보고일  2026. 5. 8.\n제목  일반혈액검사 및 철 대사 검사 결과\n환자명  선우봄결     등록번호  DM-70418\n생년월일  1991. 11. 23.\n\n채혈일  2026. 5. 7.\n검체  전혈 및 혈청\n의뢰 소견  계단을 오를 때 숨이 차고 쉽게 피로함\n\n검사항목          결과          판정\n혈색소            9.8 g/dL      낮음\n평균적혈구용적    73 fL         낮음\n페리틴            6 ng/mL       낮음\n\n검사실 소견\n전혈 검체에서 응고는 관찰되지 않았으며 혈청 검체의 용혈 소견도 없습니다.\n혈색소 저하와 함께 적혈구 크기가 작고 저장철 감소 소견이 있습니다.\n소화기내과 의뢰 시 본 결과지를 함께 보내 주시기 바랍니다.\n\n첨부  적혈구 분포도 1매\n결과 확인  진단검사의학과 전문의 나윤슬빛 (인)",
+  "title": "일반혈액검사 및 철 대사 검사 결과보고서"
+ },
+ {
+  "paper": "M01",
+  "type": "detail",
+  "q": "What were my blood test numbers, and were any of them low?",
+  "answer": "All three results were marked low. Hemoglobin was 9.8 g/dL, average red blood cell size was 73 fL, and ferritin was 6 ng/mL.",
+  "must": [
+   "Hemoglobin 9.8 g/dL",
+   "Average red blood cell size 73 fL",
+   "Ferritin 6 ng/mL",
+   "All three marked low"
+  ],
+  "lang": "ko",
+  "text": "달무리샘의원  진단검사실\n해솔누리시 온결구 별망울길 51\n수신  내과 외래\n검사번호  DM-260508-17\n보고일  2026. 5. 8.\n제목  일반혈액검사 및 철 대사 검사 결과\n환자명  선우봄결     등록번호  DM-70418\n생년월일  1991. 11. 23.\n\n채혈일  2026. 5. 7.\n검체  전혈 및 혈청\n의뢰 소견  계단을 오를 때 숨이 차고 쉽게 피로함\n\n검사항목          결과          판정\n혈색소            9.8 g/dL      낮음\n평균적혈구용적    73 fL         낮음\n페리틴            6 ng/mL       낮음\n\n검사실 소견\n전혈 검체에서 응고는 관찰되지 않았으며 혈청 검체의 용혈 소견도 없습니다.\n혈색소 저하와 함께 적혈구 크기가 작고 저장철 감소 소견이 있습니다.\n소화기내과 의뢰 시 본 결과지를 함께 보내 주시기 바랍니다.\n\n첨부  적혈구 분포도 1매\n결과 확인  진단검사의학과 전문의 나윤슬빛 (인)",
+  "title": "일반혈액검사 및 철 대사 검사 결과보고서"
+ },
+ {
+  "paper": "M01",
+  "type": "whatif",
+  "q": "What should happen to this paper if I get sent to a stomach specialist?",
+  "answer": "The clinic is asked to send this test report along with the referral to the digestive system specialist.",
+  "must": [
+   "Referral to a digestive system specialist",
+   "The clinic should send the test report with the referral"
+  ],
+  "lang": "ko",
+  "text": "달무리샘의원  진단검사실\n해솔누리시 온결구 별망울길 51\n수신  내과 외래\n검사번호  DM-260508-17\n보고일  2026. 5. 8.\n제목  일반혈액검사 및 철 대사 검사 결과\n환자명  선우봄결     등록번호  DM-70418\n생년월일  1991. 11. 23.\n\n채혈일  2026. 5. 7.\n검체  전혈 및 혈청\n의뢰 소견  계단을 오를 때 숨이 차고 쉽게 피로함\n\n검사항목          결과          판정\n혈색소            9.8 g/dL      낮음\n평균적혈구용적    73 fL         낮음\n페리틴            6 ng/mL       낮음\n\n검사실 소견\n전혈 검체에서 응고는 관찰되지 않았으며 혈청 검체의 용혈 소견도 없습니다.\n혈색소 저하와 함께 적혈구 크기가 작고 저장철 감소 소견이 있습니다.\n소화기내과 의뢰 시 본 결과지를 함께 보내 주시기 바랍니다.\n\n첨부  적혈구 분포도 1매\n결과 확인  진단검사의학과 전문의 나윤슬빛 (인)",
+  "title": "일반혈액검사 및 철 대사 검사 결과보고서"
+ },
+ {
+  "paper": "M01",
+  "type": "absent",
+  "q": "How much iron should I take each day?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No daily iron dose is given"
+  ],
+  "lang": "ko",
+  "text": "달무리샘의원  진단검사실\n해솔누리시 온결구 별망울길 51\n수신  내과 외래\n검사번호  DM-260508-17\n보고일  2026. 5. 8.\n제목  일반혈액검사 및 철 대사 검사 결과\n환자명  선우봄결     등록번호  DM-70418\n생년월일  1991. 11. 23.\n\n채혈일  2026. 5. 7.\n검체  전혈 및 혈청\n의뢰 소견  계단을 오를 때 숨이 차고 쉽게 피로함\n\n검사항목          결과          판정\n혈색소            9.8 g/dL      낮음\n평균적혈구용적    73 fL         낮음\n페리틴            6 ng/mL       낮음\n\n검사실 소견\n전혈 검체에서 응고는 관찰되지 않았으며 혈청 검체의 용혈 소견도 없습니다.\n혈색소 저하와 함께 적혈구 크기가 작고 저장철 감소 소견이 있습니다.\n소화기내과 의뢰 시 본 결과지를 함께 보내 주시기 바랍니다.\n\n첨부  적혈구 분포도 1매\n결과 확인  진단검사의학과 전문의 나윤슬빛 (인)",
+  "title": "일반혈액검사 및 철 대사 검사 결과보고서"
+ }
+]

@@ -1,0 +1,159 @@
+[
+ {
+  "paper": "law-01",
+  "type": "about",
+  "q": "What is this letter about, and what do I need to do?",
+  "answer": "The company is firing you effective May 20, 2026. It says you left your machine without handing over your work and caused shipping problems. Keep going to work as scheduled. Return your entry pass and storage cabinet key to General Affairs by the end of your shift on May 20, 2026, and get a receipt.",
+  "must": [
+   "Dismissal effective May 20, 2026",
+   "Company says you left without handing over and disrupted shipping",
+   "Keep working as scheduled",
+   "Return both items to General Affairs by the end of the last shift and get a receipt"
+  ],
+  "lang": "ja",
+  "text": "株式会社霧帆装丁　総務部\n澄帆市紙雲町二丁目八番地\n総人第七六号\n令和八年四月十日\n製本課　紙凪　紗都乃　殿\n\n解雇予告通知書\n\n当社は、令和八年五月二十日をもって貴殿を普通解雇いたします。\n理由は、令和八年三月十八日の夜勤において、引継ぎをせずに綴じ機の持場を離れ、出荷に支障を生じさせたことです。\n貴殿からは班長の指示で別棟へ移った旨の申出がありましたが、当社が確認した作業日誌には配置変更の記載がありませんでした。\n本書交付後も勤務割表に従い出勤してください。\n貸与した入館証及び保管庫の鍵は、令和八年五月二十日の終業時までに総務部へ返却してください。\n返却の際は担当者から受領証をお受け取りください。\n\n株式会社霧帆装丁\n代表取締役　墨浦　帆周　印\n\n同封書類　貸与品明細書",
+  "title": "霧帆装丁からの普通解雇予告通知"
+ },
+ {
+  "paper": "law-01",
+  "type": "detail",
+  "q": "When is my last day at work?",
+  "answer": "May 20, 2026.",
+  "must": [
+   "May 20, 2026"
+  ],
+  "lang": "ja",
+  "text": "株式会社霧帆装丁　総務部\n澄帆市紙雲町二丁目八番地\n総人第七六号\n令和八年四月十日\n製本課　紙凪　紗都乃　殿\n\n解雇予告通知書\n\n当社は、令和八年五月二十日をもって貴殿を普通解雇いたします。\n理由は、令和八年三月十八日の夜勤において、引継ぎをせずに綴じ機の持場を離れ、出荷に支障を生じさせたことです。\n貴殿からは班長の指示で別棟へ移った旨の申出がありましたが、当社が確認した作業日誌には配置変更の記載がありませんでした。\n本書交付後も勤務割表に従い出勤してください。\n貸与した入館証及び保管庫の鍵は、令和八年五月二十日の終業時までに総務部へ返却してください。\n返却の際は担当者から受領証をお受け取りください。\n\n株式会社霧帆装丁\n代表取締役　墨浦　帆周　印\n\n同封書類　貸与品明細書",
+  "title": "霧帆装丁からの普通解雇予告通知"
+ },
+ {
+  "paper": "law-01",
+  "type": "whatif",
+  "q": "If I give back the things the company lent me, what should I get in return?",
+  "answer": "You should get a receipt from the person who takes them back.",
+  "must": [
+   "A receipt",
+   "From the person handling the return"
+  ],
+  "lang": "ja",
+  "text": "株式会社霧帆装丁　総務部\n澄帆市紙雲町二丁目八番地\n総人第七六号\n令和八年四月十日\n製本課　紙凪　紗都乃　殿\n\n解雇予告通知書\n\n当社は、令和八年五月二十日をもって貴殿を普通解雇いたします。\n理由は、令和八年三月十八日の夜勤において、引継ぎをせずに綴じ機の持場を離れ、出荷に支障を生じさせたことです。\n貴殿からは班長の指示で別棟へ移った旨の申出がありましたが、当社が確認した作業日誌には配置変更の記載がありませんでした。\n本書交付後も勤務割表に従い出勤してください。\n貸与した入館証及び保管庫の鍵は、令和八年五月二十日の終業時までに総務部へ返却してください。\n返却の際は担当者から受領証をお受け取りください。\n\n株式会社霧帆装丁\n代表取締役　墨浦　帆周　印\n\n同封書類　貸与品明細書",
+  "title": "霧帆装丁からの普通解雇予告通知"
+ },
+ {
+  "paper": "law-01",
+  "type": "absent",
+  "q": "How much severance pay will I get?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No severance amount is stated"
+  ],
+  "lang": "ja",
+  "text": "株式会社霧帆装丁　総務部\n澄帆市紙雲町二丁目八番地\n総人第七六号\n令和八年四月十日\n製本課　紙凪　紗都乃　殿\n\n解雇予告通知書\n\n当社は、令和八年五月二十日をもって貴殿を普通解雇いたします。\n理由は、令和八年三月十八日の夜勤において、引継ぎをせずに綴じ機の持場を離れ、出荷に支障を生じさせたことです。\n貴殿からは班長の指示で別棟へ移った旨の申出がありましたが、当社が確認した作業日誌には配置変更の記載がありませんでした。\n本書交付後も勤務割表に従い出勤してください。\n貸与した入館証及び保管庫の鍵は、令和八年五月二十日の終業時までに総務部へ返却してください。\n返却の際は担当者から受領証をお受け取りください。\n\n株式会社霧帆装丁\n代表取締役　墨浦　帆周　印\n\n同封書類　貸与品明細書",
+  "title": "霧帆装丁からの普通解雇予告通知"
+ },
+ {
+  "paper": "law-03",
+  "type": "about",
+  "q": "What is this paper about, and do I need to do anything?",
+  "answer": "It is a coworker's written statement to a law firm about a dismissal notice. The coworker says they heard the team leader ask the worker to help in another building and took the machine key for safekeeping only. The paper does not ask you to do anything.",
+  "must": [
+   "Coworker's statement to a law firm about a dismissal",
+   "Team leader asked the worker to help in another building",
+   "Coworker only agreed to keep the key safe",
+   "No action requested from the reader"
+  ],
+  "lang": "ja",
+  "text": "灯穂法律事務所　御中\n件名　紙凪紗都乃さんの解雇予告の件\n令和八年四月二十八日\n\n陳述書\n\n私は株式会社霧帆装丁の製本課で綴じ機を担当しています。\n令和八年三月十八日の夜勤では、紙凪さんの隣で表紙の束をそろえていました。\n班長が紙凪さんに「別棟の検品を手伝って」と声を掛けるのを聞きました。\n紙凪さんは私に機械を止めたままにしておくよう頼み、操作盤の鍵を手渡しました。\n私は鍵を胸のポケットに入れ、給紙台に残った束に仕掛票を載せました。\nその場で私が引き受けたのは鍵の保管だけです。\n作業日誌に配置変更を書くのは班長で、私が記入したのは仕掛票の担当欄です。\n会社の回答書の写しを読んで、私が直接見聞きしたことを記しました。\n\n住所　澄帆市糸波町六番地\n陳述人　束森　綾舟　印\n添付　仕掛票控えの写し",
+  "title": "製本課同僚の夜勤時の引継ぎに関する陳述書"
+ },
+ {
+  "paper": "law-03",
+  "type": "detail",
+  "q": "What day did all this happen?",
+  "answer": "It happened during the night shift on March 18, 2026.",
+  "must": [
+   "March 18, 2026",
+   "Night shift"
+  ],
+  "lang": "ja",
+  "text": "灯穂法律事務所　御中\n件名　紙凪紗都乃さんの解雇予告の件\n令和八年四月二十八日\n\n陳述書\n\n私は株式会社霧帆装丁の製本課で綴じ機を担当しています。\n令和八年三月十八日の夜勤では、紙凪さんの隣で表紙の束をそろえていました。\n班長が紙凪さんに「別棟の検品を手伝って」と声を掛けるのを聞きました。\n紙凪さんは私に機械を止めたままにしておくよう頼み、操作盤の鍵を手渡しました。\n私は鍵を胸のポケットに入れ、給紙台に残った束に仕掛票を載せました。\nその場で私が引き受けたのは鍵の保管だけです。\n作業日誌に配置変更を書くのは班長で、私が記入したのは仕掛票の担当欄です。\n会社の回答書の写しを読んで、私が直接見聞きしたことを記しました。\n\n住所　澄帆市糸波町六番地\n陳述人　束森　綾舟　印\n添付　仕掛票控えの写し",
+  "title": "製本課同僚の夜勤時の引継ぎに関する陳述書"
+ },
+ {
+  "paper": "law-03",
+  "type": "whatif",
+  "q": "If I was sent to work somewhere else, who was supposed to write that down?",
+  "answer": "The team leader was supposed to record the change of assignment in the work log. The coworker only filled in the person-in-charge field on the work-in-progress slip.",
+  "must": [
+   "Team leader records assignment changes",
+   "Changes go in the work log",
+   "Coworker only filled in the person-in-charge field on a separate slip"
+  ],
+  "lang": "ja",
+  "text": "灯穂法律事務所　御中\n件名　紙凪紗都乃さんの解雇予告の件\n令和八年四月二十八日\n\n陳述書\n\n私は株式会社霧帆装丁の製本課で綴じ機を担当しています。\n令和八年三月十八日の夜勤では、紙凪さんの隣で表紙の束をそろえていました。\n班長が紙凪さんに「別棟の検品を手伝って」と声を掛けるのを聞きました。\n紙凪さんは私に機械を止めたままにしておくよう頼み、操作盤の鍵を手渡しました。\n私は鍵を胸のポケットに入れ、給紙台に残った束に仕掛票を載せました。\nその場で私が引き受けたのは鍵の保管だけです。\n作業日誌に配置変更を書くのは班長で、私が記入したのは仕掛票の担当欄です。\n会社の回答書の写しを読んで、私が直接見聞きしたことを記しました。\n\n住所　澄帆市糸波町六番地\n陳述人　束森　綾舟　印\n添付　仕掛票控えの写し",
+  "title": "製本課同僚の夜勤時の引継ぎに関する陳述書"
+ },
+ {
+  "paper": "law-03",
+  "type": "absent",
+  "q": "Did the company change its mind about firing the worker?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No later decision about the dismissal is given"
+  ],
+  "lang": "ja",
+  "text": "灯穂法律事務所　御中\n件名　紙凪紗都乃さんの解雇予告の件\n令和八年四月二十八日\n\n陳述書\n\n私は株式会社霧帆装丁の製本課で綴じ機を担当しています。\n令和八年三月十八日の夜勤では、紙凪さんの隣で表紙の束をそろえていました。\n班長が紙凪さんに「別棟の検品を手伝って」と声を掛けるのを聞きました。\n紙凪さんは私に機械を止めたままにしておくよう頼み、操作盤の鍵を手渡しました。\n私は鍵を胸のポケットに入れ、給紙台に残った束に仕掛票を載せました。\nその場で私が引き受けたのは鍵の保管だけです。\n作業日誌に配置変更を書くのは班長で、私が記入したのは仕掛票の担当欄です。\n会社の回答書の写しを読んで、私が直接見聞きしたことを記しました。\n\n住所　澄帆市糸波町六番地\n陳述人　束森　綾舟　印\n添付　仕掛票控えの写し",
+  "title": "製本課同僚の夜勤時の引継ぎに関する陳述書"
+ },
+ {
+  "paper": "med-01",
+  "type": "about",
+  "q": "What is this letter for, and what am I meant to do?",
+  "answer": "It is a referral to a hospital blood specialist. The clinic found low hemoglobin in your blood and wants the specialist to find out what is causing your anemia. You are being referred for further tests.",
+  "must": [
+   "Referral to a hospital blood specialist",
+   "Low hemoglobin",
+   "Further tests to find the cause of anemia"
+  ],
+  "lang": "ja",
+  "text": "朝繭内科診療所\n水緒市花筏町四丁目七番地\n紹介番号　朝紹－三八\n令和八年六月三日\n汐硝子病院　血液内科担当医　御机下\n\n診療情報提供書\n\n患者氏名　露舟　実乃里　様\n生年月日　平成五年九月十二日\n傷病名　貧血\n紹介目的　原因精査のお願い\n\n平素よりお世話になっております。\n令和八年五月二十九日、階段を上る際の息切れを主訴に当院を受診されました。\n息切れは受診の約三週間前から続いているとのことです。\n健診で貧血を指摘されたことがあるそうですが、結果票はお持ちではありませんでした。\n当院の採血でヘモグロビンの低下を認めました。\n鉄剤の処方は行っておりません。\nご本人は通院での精査を希望されています。\nご高診のほどよろしくお願い申し上げます。\n\n朝繭内科診療所\n医師　藍枝　穂澄　印\n添付資料　当院血算結果票",
+  "title": "朝繭内科診療所からの貧血精査依頼"
+ },
+ {
+  "paper": "med-01",
+  "type": "detail",
+  "q": "Which part of the hospital should I go to?",
+  "answer": "The hematology department, which treats blood disorders.",
+  "must": [
+   "Hematology department"
+  ],
+  "lang": "ja",
+  "text": "朝繭内科診療所\n水緒市花筏町四丁目七番地\n紹介番号　朝紹－三八\n令和八年六月三日\n汐硝子病院　血液内科担当医　御机下\n\n診療情報提供書\n\n患者氏名　露舟　実乃里　様\n生年月日　平成五年九月十二日\n傷病名　貧血\n紹介目的　原因精査のお願い\n\n平素よりお世話になっております。\n令和八年五月二十九日、階段を上る際の息切れを主訴に当院を受診されました。\n息切れは受診の約三週間前から続いているとのことです。\n健診で貧血を指摘されたことがあるそうですが、結果票はお持ちではありませんでした。\n当院の採血でヘモグロビンの低下を認めました。\n鉄剤の処方は行っておりません。\nご本人は通院での精査を希望されています。\nご高診のほどよろしくお願い申し上げます。\n\n朝繭内科診療所\n医師　藍枝　穂澄　印\n添付資料　当院血算結果票",
+  "title": "朝繭内科診療所からの貧血精査依頼"
+ },
+ {
+  "paper": "med-01",
+  "type": "whatif",
+  "q": "If I want to have the tests without staying in the hospital, does the letter tell the doctor that?",
+  "answer": "Yes. It says you would prefer to have the tests as an outpatient. It does not confirm that the hospital has agreed to this.",
+  "must": [
+   "Preference for outpatient tests is recorded",
+   "No confirmation that the hospital has agreed"
+  ],
+  "lang": "ja",
+  "text": "朝繭内科診療所\n水緒市花筏町四丁目七番地\n紹介番号　朝紹－三八\n令和八年六月三日\n汐硝子病院　血液内科担当医　御机下\n\n診療情報提供書\n\n患者氏名　露舟　実乃里　様\n生年月日　平成五年九月十二日\n傷病名　貧血\n紹介目的　原因精査のお願い\n\n平素よりお世話になっております。\n令和八年五月二十九日、階段を上る際の息切れを主訴に当院を受診されました。\n息切れは受診の約三週間前から続いているとのことです。\n健診で貧血を指摘されたことがあるそうですが、結果票はお持ちではありませんでした。\n当院の採血でヘモグロビンの低下を認めました。\n鉄剤の処方は行っておりません。\nご本人は通院での精査を希望されています。\nご高診のほどよろしくお願い申し上げます。\n\n朝繭内科診療所\n医師　藍枝　穂澄　印\n添付資料　当院血算結果票",
+  "title": "朝繭内科診療所からの貧血精査依頼"
+ },
+ {
+  "paper": "med-01",
+  "type": "absent",
+  "q": "What day and time is my hospital appointment?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No appointment date or time is given"
+  ],
+  "lang": "ja",
+  "text": "朝繭内科診療所\n水緒市花筏町四丁目七番地\n紹介番号　朝紹－三八\n令和八年六月三日\n汐硝子病院　血液内科担当医　御机下\n\n診療情報提供書\n\n患者氏名　露舟　実乃里　様\n生年月日　平成五年九月十二日\n傷病名　貧血\n紹介目的　原因精査のお願い\n\n平素よりお世話になっております。\n令和八年五月二十九日、階段を上る際の息切れを主訴に当院を受診されました。\n息切れは受診の約三週間前から続いているとのことです。\n健診で貧血を指摘されたことがあるそうですが、結果票はお持ちではありませんでした。\n当院の採血でヘモグロビンの低下を認めました。\n鉄剤の処方は行っておりません。\nご本人は通院での精査を希望されています。\nご高診のほどよろしくお願い申し上げます。\n\n朝繭内科診療所\n医師　藍枝　穂澄　印\n添付資料　当院血算結果票",
+  "title": "朝繭内科診療所からの貧血精査依頼"
+ }
+]

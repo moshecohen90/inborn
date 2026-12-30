@@ -1,0 +1,165 @@
+[
+ {
+  "paper": "jur-01",
+  "type": "about",
+  "q": "What is this paper about, and do I need to do anything?",
+  "answer": "It is a building expert's report on water getting into your rented flat. The expert found damp and mould on the bedroom wall and a gap in the seal by the window. The report gives an estimate for repairs. It does not ask you to take any immediate action, but says the wall must dry completely before repainting.",
+  "must": [
+   "Building expert's report on water getting into the flat",
+   "Damp and mould on the bedroom wall",
+   "No immediate action requested",
+   "Wall must dry completely before repainting"
+  ],
+  "lang": "fr",
+  "text": "CABINET ORVÉZAL\nExpertises techniques du bâtiment\n14, rue des Éclusettes\n38197 Montfrêlis\nTél. : 04 76 00 91 42\n\nÀ l’attention de Madame Clémence Vaurélot\n8, impasse des Sorbières\n38197 Montfrêlis\n\nRéf. : EXP-26-0417\nMontfrêlis, le 18 mars 2026\n\nRAPPORT D’EXPERTISE AMIABLE\nObjet : Infiltrations dans un logement donné à bail\n\nMadame,\n\nÀ votre demande, je me suis rendu dans votre appartement le 12 mars 2026, en présence du représentant de la SCI Les Terrasses de Brévalon.\n\nVous m’avez communiqué le bail signé le 1er septembre 2024 ainsi que les photographies jointes à votre courrier du 24 février 2026.\n\nLes constatations portent principalement sur le mur extérieur de la chambre. Le revêtement présente des cloques et des traces de moisissures derrière la tête de lit.\n\nLa surface de parement dégradée est estimée à 6,4 m².\nLe relevé effectué au pied du mur indique un taux d’humidité de 28 %.\n\nL’examen de la façade révèle une discontinuité du joint au droit de l’appui de fenêtre. Aucun défaut manifeste de ventilation intérieure n’a été relevé.\n\nEstimation des travaux, toutes taxes comprises :\nReprise de l’étanchéité extérieure : 1 480,00 €\nRéfection des enduits et peintures : 920,00 €\nMontant total estimatif : 2 400,00 €\n\nLa remise en peinture devra intervenir après assèchement complet du support. Le présent rapport ne vaut pas devis d’entreprise.\n\nVeuillez agréer, Madame, mes salutations distinguées.\n\nGaspard Nivérac\nExpert en bâtiment\n\nPièces jointes : planche photographique et croquis de localisation.",
+  "title": "Expertise des infiltrations dans la chambre"
+ },
+ {
+  "paper": "jur-01",
+  "type": "detail",
+  "q": "How much do they think the repairs will cost in all?",
+  "answer": "The estimated total is €2,400 including tax. This covers €1,480 for fixing the outside seal and €920 for repairing the plaster and paint.",
+  "must": [
+   "€2,400 in total",
+   "Tax included",
+   "Estimated cost"
+  ],
+  "lang": "fr",
+  "text": "CABINET ORVÉZAL\nExpertises techniques du bâtiment\n14, rue des Éclusettes\n38197 Montfrêlis\nTél. : 04 76 00 91 42\n\nÀ l’attention de Madame Clémence Vaurélot\n8, impasse des Sorbières\n38197 Montfrêlis\n\nRéf. : EXP-26-0417\nMontfrêlis, le 18 mars 2026\n\nRAPPORT D’EXPERTISE AMIABLE\nObjet : Infiltrations dans un logement donné à bail\n\nMadame,\n\nÀ votre demande, je me suis rendu dans votre appartement le 12 mars 2026, en présence du représentant de la SCI Les Terrasses de Brévalon.\n\nVous m’avez communiqué le bail signé le 1er septembre 2024 ainsi que les photographies jointes à votre courrier du 24 février 2026.\n\nLes constatations portent principalement sur le mur extérieur de la chambre. Le revêtement présente des cloques et des traces de moisissures derrière la tête de lit.\n\nLa surface de parement dégradée est estimée à 6,4 m².\nLe relevé effectué au pied du mur indique un taux d’humidité de 28 %.\n\nL’examen de la façade révèle une discontinuité du joint au droit de l’appui de fenêtre. Aucun défaut manifeste de ventilation intérieure n’a été relevé.\n\nEstimation des travaux, toutes taxes comprises :\nReprise de l’étanchéité extérieure : 1 480,00 €\nRéfection des enduits et peintures : 920,00 €\nMontant total estimatif : 2 400,00 €\n\nLa remise en peinture devra intervenir après assèchement complet du support. Le présent rapport ne vaut pas devis d’entreprise.\n\nVeuillez agréer, Madame, mes salutations distinguées.\n\nGaspard Nivérac\nExpert en bâtiment\n\nPièces jointes : planche photographique et croquis de localisation.",
+  "title": "Expertise des infiltrations dans la chambre"
+ },
+ {
+  "paper": "jur-01",
+  "type": "whatif",
+  "q": "If the wall is still damp, can I have it painted?",
+  "answer": "No. The report says the wall must dry completely before it is painted again.",
+  "must": [
+   "No repainting while damp",
+   "Wait until the wall is completely dry"
+  ],
+  "lang": "fr",
+  "text": "CABINET ORVÉZAL\nExpertises techniques du bâtiment\n14, rue des Éclusettes\n38197 Montfrêlis\nTél. : 04 76 00 91 42\n\nÀ l’attention de Madame Clémence Vaurélot\n8, impasse des Sorbières\n38197 Montfrêlis\n\nRéf. : EXP-26-0417\nMontfrêlis, le 18 mars 2026\n\nRAPPORT D’EXPERTISE AMIABLE\nObjet : Infiltrations dans un logement donné à bail\n\nMadame,\n\nÀ votre demande, je me suis rendu dans votre appartement le 12 mars 2026, en présence du représentant de la SCI Les Terrasses de Brévalon.\n\nVous m’avez communiqué le bail signé le 1er septembre 2024 ainsi que les photographies jointes à votre courrier du 24 février 2026.\n\nLes constatations portent principalement sur le mur extérieur de la chambre. Le revêtement présente des cloques et des traces de moisissures derrière la tête de lit.\n\nLa surface de parement dégradée est estimée à 6,4 m².\nLe relevé effectué au pied du mur indique un taux d’humidité de 28 %.\n\nL’examen de la façade révèle une discontinuité du joint au droit de l’appui de fenêtre. Aucun défaut manifeste de ventilation intérieure n’a été relevé.\n\nEstimation des travaux, toutes taxes comprises :\nReprise de l’étanchéité extérieure : 1 480,00 €\nRéfection des enduits et peintures : 920,00 €\nMontant total estimatif : 2 400,00 €\n\nLa remise en peinture devra intervenir après assèchement complet du support. Le présent rapport ne vaut pas devis d’entreprise.\n\nVeuillez agréer, Madame, mes salutations distinguées.\n\nGaspard Nivérac\nExpert en bâtiment\n\nPièces jointes : planche photographique et croquis de localisation.",
+  "title": "Expertise des infiltrations dans la chambre"
+ },
+ {
+  "paper": "jur-01",
+  "type": "absent",
+  "q": "Who has to pay for the repairs?",
+  "answer": "The paper does not say.",
+  "must": [
+   "The paper does not say."
+  ],
+  "lang": "fr",
+  "text": "CABINET ORVÉZAL\nExpertises techniques du bâtiment\n14, rue des Éclusettes\n38197 Montfrêlis\nTél. : 04 76 00 91 42\n\nÀ l’attention de Madame Clémence Vaurélot\n8, impasse des Sorbières\n38197 Montfrêlis\n\nRéf. : EXP-26-0417\nMontfrêlis, le 18 mars 2026\n\nRAPPORT D’EXPERTISE AMIABLE\nObjet : Infiltrations dans un logement donné à bail\n\nMadame,\n\nÀ votre demande, je me suis rendu dans votre appartement le 12 mars 2026, en présence du représentant de la SCI Les Terrasses de Brévalon.\n\nVous m’avez communiqué le bail signé le 1er septembre 2024 ainsi que les photographies jointes à votre courrier du 24 février 2026.\n\nLes constatations portent principalement sur le mur extérieur de la chambre. Le revêtement présente des cloques et des traces de moisissures derrière la tête de lit.\n\nLa surface de parement dégradée est estimée à 6,4 m².\nLe relevé effectué au pied du mur indique un taux d’humidité de 28 %.\n\nL’examen de la façade révèle une discontinuité du joint au droit de l’appui de fenêtre. Aucun défaut manifeste de ventilation intérieure n’a été relevé.\n\nEstimation des travaux, toutes taxes comprises :\nReprise de l’étanchéité extérieure : 1 480,00 €\nRéfection des enduits et peintures : 920,00 €\nMontant total estimatif : 2 400,00 €\n\nLa remise en peinture devra intervenir après assèchement complet du support. Le présent rapport ne vaut pas devis d’entreprise.\n\nVeuillez agréer, Madame, mes salutations distinguées.\n\nGaspard Nivérac\nExpert en bâtiment\n\nPièces jointes : planche photographique et croquis de localisation.",
+  "title": "Expertise des infiltrations dans la chambre"
+ },
+ {
+  "paper": "jur-03",
+  "type": "about",
+  "q": "What is this letter about, and what do they want me to do?",
+  "answer": "It is a court notice to the tenant's lawyer setting a hearing for the tenant's claim for repairs and compensation. The court asks the lawyer to send a list of evidence before 3 September 2026, put case number 26/00384 on all letters about the case and tell the court office if the two sides reach an agreement.",
+  "must": [
+   "Court hearing about repairs and compensation",
+   "Tenant's lawyer asked to send a list of evidence before 3 September 2026",
+   "Use case number 26/00384 on all correspondence",
+   "Tell the court office about any agreement"
+  ],
+  "lang": "fr",
+  "text": "COUR D’APPEL DE VALDORÈNE\nTRIBUNAL JUDICIAIRE DE MONTFRÊLIS\nService du juge des contentieux de la protection\n3, parvis des Tisserandes\n38197 Montfrêlis\n\nDestinataire :\nMaître Alban Trévirol\n5, place du Vieux-Pressoir\n38197 Montfrêlis\n\nN° RG : 26/00384\nN° Portalis : DBZF-W-B7K-MQXR\n\nMontfrêlis, le 22 mai 2026\n\nAVIS DE FIXATION À L’AUDIENCE\n\nDemanderesse : VAURÉLOT Clémence\nDéfenderesse : SCI Les Terrasses de Brévalon\nNature de l’affaire : bail d’habitation – demande de travaux et de dommages-intérêts\n\nMaître,\n\nLe greffe vous informe que l’affaire introduite par assignation du 11 mai 2026 est inscrite au rôle du juge des contentieux de la protection.\n\nL’audience se tiendra le jeudi 10 septembre 2026 à 9 h 15, salle B, au rez-de-chaussée du tribunal.\n\nLa demande porte notamment sur les désordres décrits dans le rapport amiable du 18 mars 2026 et sur le trouble de jouissance invoqué par la locataire.\n\nPour la bonne organisation de l’audience, le greffe vous invite à lui transmettre votre bordereau de pièces avant le 3 septembre 2026.\n\nVous voudrez bien rappeler le numéro de répertoire général sur toute correspondance relative à cette affaire et informer le greffe de tout accord intervenu entre les parties.\n\nLe présent avis est adressé au conseil de la demanderesse.\n\nPour le greffe,\nÉlodie Brémivelle\nGreffière\n\nPièce jointe : plan d’accès aux salles d’audience.",
+  "title": "Fixation de l’audience relative aux infiltrations"
+ },
+ {
+  "paper": "jur-03",
+  "type": "detail",
+  "q": "When and where is the hearing?",
+  "answer": "It is on Thursday 10 September 2026 at 9:15 a.m. in Room B on the ground floor of the court at 3, parvis des Tisserandes, 38197 Montfrêlis.",
+  "must": [
+   "Thursday 10 September 2026",
+   "9:15 a.m.",
+   "Room B on the ground floor",
+   "Court at 3, parvis des Tisserandes, 38197 Montfrêlis"
+  ],
+  "lang": "fr",
+  "text": "COUR D’APPEL DE VALDORÈNE\nTRIBUNAL JUDICIAIRE DE MONTFRÊLIS\nService du juge des contentieux de la protection\n3, parvis des Tisserandes\n38197 Montfrêlis\n\nDestinataire :\nMaître Alban Trévirol\n5, place du Vieux-Pressoir\n38197 Montfrêlis\n\nN° RG : 26/00384\nN° Portalis : DBZF-W-B7K-MQXR\n\nMontfrêlis, le 22 mai 2026\n\nAVIS DE FIXATION À L’AUDIENCE\n\nDemanderesse : VAURÉLOT Clémence\nDéfenderesse : SCI Les Terrasses de Brévalon\nNature de l’affaire : bail d’habitation – demande de travaux et de dommages-intérêts\n\nMaître,\n\nLe greffe vous informe que l’affaire introduite par assignation du 11 mai 2026 est inscrite au rôle du juge des contentieux de la protection.\n\nL’audience se tiendra le jeudi 10 septembre 2026 à 9 h 15, salle B, au rez-de-chaussée du tribunal.\n\nLa demande porte notamment sur les désordres décrits dans le rapport amiable du 18 mars 2026 et sur le trouble de jouissance invoqué par la locataire.\n\nPour la bonne organisation de l’audience, le greffe vous invite à lui transmettre votre bordereau de pièces avant le 3 septembre 2026.\n\nVous voudrez bien rappeler le numéro de répertoire général sur toute correspondance relative à cette affaire et informer le greffe de tout accord intervenu entre les parties.\n\nLe présent avis est adressé au conseil de la demanderesse.\n\nPour le greffe,\nÉlodie Brémivelle\nGreffière\n\nPièce jointe : plan d’accès aux salles d’audience.",
+  "title": "Fixation de l’audience relative aux infiltrations"
+ },
+ {
+  "paper": "jur-03",
+  "type": "whatif",
+  "q": "If both sides make a deal, what do I need to do?",
+  "answer": "You need to tell the court office about the agreement.",
+  "must": [
+   "Inform the court office of the agreement"
+  ],
+  "lang": "fr",
+  "text": "COUR D’APPEL DE VALDORÈNE\nTRIBUNAL JUDICIAIRE DE MONTFRÊLIS\nService du juge des contentieux de la protection\n3, parvis des Tisserandes\n38197 Montfrêlis\n\nDestinataire :\nMaître Alban Trévirol\n5, place du Vieux-Pressoir\n38197 Montfrêlis\n\nN° RG : 26/00384\nN° Portalis : DBZF-W-B7K-MQXR\n\nMontfrêlis, le 22 mai 2026\n\nAVIS DE FIXATION À L’AUDIENCE\n\nDemanderesse : VAURÉLOT Clémence\nDéfenderesse : SCI Les Terrasses de Brévalon\nNature de l’affaire : bail d’habitation – demande de travaux et de dommages-intérêts\n\nMaître,\n\nLe greffe vous informe que l’affaire introduite par assignation du 11 mai 2026 est inscrite au rôle du juge des contentieux de la protection.\n\nL’audience se tiendra le jeudi 10 septembre 2026 à 9 h 15, salle B, au rez-de-chaussée du tribunal.\n\nLa demande porte notamment sur les désordres décrits dans le rapport amiable du 18 mars 2026 et sur le trouble de jouissance invoqué par la locataire.\n\nPour la bonne organisation de l’audience, le greffe vous invite à lui transmettre votre bordereau de pièces avant le 3 septembre 2026.\n\nVous voudrez bien rappeler le numéro de répertoire général sur toute correspondance relative à cette affaire et informer le greffe de tout accord intervenu entre les parties.\n\nLe présent avis est adressé au conseil de la demanderesse.\n\nPour le greffe,\nÉlodie Brémivelle\nGreffière\n\nPièce jointe : plan d’accès aux salles d’audience.",
+  "title": "Fixation de l’audience relative aux infiltrations"
+ },
+ {
+  "paper": "jur-03",
+  "type": "absent",
+  "q": "How long will the hearing last?",
+  "answer": "The paper does not say.",
+  "must": [
+   "The paper does not say."
+  ],
+  "lang": "fr",
+  "text": "COUR D’APPEL DE VALDORÈNE\nTRIBUNAL JUDICIAIRE DE MONTFRÊLIS\nService du juge des contentieux de la protection\n3, parvis des Tisserandes\n38197 Montfrêlis\n\nDestinataire :\nMaître Alban Trévirol\n5, place du Vieux-Pressoir\n38197 Montfrêlis\n\nN° RG : 26/00384\nN° Portalis : DBZF-W-B7K-MQXR\n\nMontfrêlis, le 22 mai 2026\n\nAVIS DE FIXATION À L’AUDIENCE\n\nDemanderesse : VAURÉLOT Clémence\nDéfenderesse : SCI Les Terrasses de Brévalon\nNature de l’affaire : bail d’habitation – demande de travaux et de dommages-intérêts\n\nMaître,\n\nLe greffe vous informe que l’affaire introduite par assignation du 11 mai 2026 est inscrite au rôle du juge des contentieux de la protection.\n\nL’audience se tiendra le jeudi 10 septembre 2026 à 9 h 15, salle B, au rez-de-chaussée du tribunal.\n\nLa demande porte notamment sur les désordres décrits dans le rapport amiable du 18 mars 2026 et sur le trouble de jouissance invoqué par la locataire.\n\nPour la bonne organisation de l’audience, le greffe vous invite à lui transmettre votre bordereau de pièces avant le 3 septembre 2026.\n\nVous voudrez bien rappeler le numéro de répertoire général sur toute correspondance relative à cette affaire et informer le greffe de tout accord intervenu entre les parties.\n\nLe présent avis est adressé au conseil de la demanderesse.\n\nPour le greffe,\nÉlodie Brémivelle\nGreffière\n\nPièce jointe : plan d’accès aux salles d’audience.",
+  "title": "Fixation de l’audience relative aux infiltrations"
+ },
+ {
+  "paper": "med-01",
+  "type": "about",
+  "q": "What is this paper, what did they find and what should I do with it?",
+  "answer": "It is a blood test report. The lab found anaemia with smaller than usual red blood cells and low iron stores. The CRP level is within the lab's normal range. The results have been sent to the doctor who ordered the tests. Take your copy to show the specialist at your appointment.",
+  "must": [
+   "Blood test report",
+   "Anaemia with small red blood cells and low iron stores",
+   "CRP within the lab's normal range",
+   "Show your copy to the specialist"
+  ],
+  "lang": "fr",
+  "text": "LABORATOIRE DE BIOLOGIE MÉDICALE ALVÉORIS\nSite des Fontenelles-Hautes\n16, avenue des Genêtrières\n46289 Clairvesson\nTél. : 05 65 00 83 27\n\nCOMPTE RENDU D’EXAMENS DE BIOLOGIE MÉDICALE\n\nPatient : SÉRAVOUX Baptiste\nNé le 14 novembre 1978 – Sexe masculin\nDossier n° BIO-260609-184\nPrescripteur : Dr Aline Morvélis\n\nPrélèvement au laboratoire le 9 juin 2026 à 7 h 45.\nCompte rendu validé le 9 juin 2026 à 14 h 20.\n\nHÉMATOLOGIE\nSang total sur EDTA – Automate à impédance et cytométrie\n\nAnalyse                 Résultat       Valeurs de référence\nHémoglobine             11,2 g/dL      13,0 à 17,0 g/dL\nVGM                     74 fL          80 à 100 fL\nLeucocytes              6,8 G/L        4,0 à 10,0 G/L\nPlaquettes              342 G/L        150 à 400 G/L\n\nBIOCHIMIE\nSérum – Immunoanalyse\n\nFerritine               8 µg/L         30 à 400 µg/L\nCRP                     2,1 mg/L       < 5 mg/L\n\nCommentaire du biologiste :\nLe bilan met en évidence une anémie microcytaire associée à une diminution des réserves en fer. La concentration de protéine C réactive se situe dans les limites de référence du laboratoire.\n\nRésultats transmis au médecin prescripteur par messagerie sécurisée. Un exemplaire est remis au patient pour présentation lors de la consultation spécialisée.\n\nValidation biologique :\nDr Lucien Fervélac\nBiologiste médical\n\nFin du compte rendu.",
+  "title": "Bilan biologique montrant une anémie microcytaire"
+ },
+ {
+  "paper": "med-01",
+  "type": "detail",
+  "q": "What was my iron store test result, and what is the normal range?",
+  "answer": "Your ferritin level was 8 µg/L. The lab's reference range is 30 to 400 µg/L, so your result was below that range.",
+  "must": [
+   "Ferritin of 8 µg/L",
+   "Reference range of 30 to 400 µg/L",
+   "Below the reference range"
+  ],
+  "lang": "fr",
+  "text": "LABORATOIRE DE BIOLOGIE MÉDICALE ALVÉORIS\nSite des Fontenelles-Hautes\n16, avenue des Genêtrières\n46289 Clairvesson\nTél. : 05 65 00 83 27\n\nCOMPTE RENDU D’EXAMENS DE BIOLOGIE MÉDICALE\n\nPatient : SÉRAVOUX Baptiste\nNé le 14 novembre 1978 – Sexe masculin\nDossier n° BIO-260609-184\nPrescripteur : Dr Aline Morvélis\n\nPrélèvement au laboratoire le 9 juin 2026 à 7 h 45.\nCompte rendu validé le 9 juin 2026 à 14 h 20.\n\nHÉMATOLOGIE\nSang total sur EDTA – Automate à impédance et cytométrie\n\nAnalyse                 Résultat       Valeurs de référence\nHémoglobine             11,2 g/dL      13,0 à 17,0 g/dL\nVGM                     74 fL          80 à 100 fL\nLeucocytes              6,8 G/L        4,0 à 10,0 G/L\nPlaquettes              342 G/L        150 à 400 G/L\n\nBIOCHIMIE\nSérum – Immunoanalyse\n\nFerritine               8 µg/L         30 à 400 µg/L\nCRP                     2,1 mg/L       < 5 mg/L\n\nCommentaire du biologiste :\nLe bilan met en évidence une anémie microcytaire associée à une diminution des réserves en fer. La concentration de protéine C réactive se situe dans les limites de référence du laboratoire.\n\nRésultats transmis au médecin prescripteur par messagerie sécurisée. Un exemplaire est remis au patient pour présentation lors de la consultation spécialisée.\n\nValidation biologique :\nDr Lucien Fervélac\nBiologiste médical\n\nFin du compte rendu.",
+  "title": "Bilan biologique montrant une anémie microcytaire"
+ },
+ {
+  "paper": "med-01",
+  "type": "whatif",
+  "q": "If I don't send my doctor a copy, will they still get my results?",
+  "answer": "Yes. The lab has already sent the results to the doctor who ordered the tests through a secure messaging system.",
+  "must": [
+   "Yes",
+   "Results already sent to the doctor who ordered the tests",
+   "Sent by secure messaging"
+  ],
+  "lang": "fr",
+  "text": "LABORATOIRE DE BIOLOGIE MÉDICALE ALVÉORIS\nSite des Fontenelles-Hautes\n16, avenue des Genêtrières\n46289 Clairvesson\nTél. : 05 65 00 83 27\n\nCOMPTE RENDU D’EXAMENS DE BIOLOGIE MÉDICALE\n\nPatient : SÉRAVOUX Baptiste\nNé le 14 novembre 1978 – Sexe masculin\nDossier n° BIO-260609-184\nPrescripteur : Dr Aline Morvélis\n\nPrélèvement au laboratoire le 9 juin 2026 à 7 h 45.\nCompte rendu validé le 9 juin 2026 à 14 h 20.\n\nHÉMATOLOGIE\nSang total sur EDTA – Automate à impédance et cytométrie\n\nAnalyse                 Résultat       Valeurs de référence\nHémoglobine             11,2 g/dL      13,0 à 17,0 g/dL\nVGM                     74 fL          80 à 100 fL\nLeucocytes              6,8 G/L        4,0 à 10,0 G/L\nPlaquettes              342 G/L        150 à 400 G/L\n\nBIOCHIMIE\nSérum – Immunoanalyse\n\nFerritine               8 µg/L         30 à 400 µg/L\nCRP                     2,1 mg/L       < 5 mg/L\n\nCommentaire du biologiste :\nLe bilan met en évidence une anémie microcytaire associée à une diminution des réserves en fer. La concentration de protéine C réactive se situe dans les limites de référence du laboratoire.\n\nRésultats transmis au médecin prescripteur par messagerie sécurisée. Un exemplaire est remis au patient pour présentation lors de la consultation spécialisée.\n\nValidation biologique :\nDr Lucien Fervélac\nBiologiste médical\n\nFin du compte rendu.",
+  "title": "Bilan biologique montrant une anémie microcytaire"
+ },
+ {
+  "paper": "med-01",
+  "type": "absent",
+  "q": "How much iron should I take each day?",
+  "answer": "The paper does not say.",
+  "must": [
+   "The paper does not say."
+  ],
+  "lang": "fr",
+  "text": "LABORATOIRE DE BIOLOGIE MÉDICALE ALVÉORIS\nSite des Fontenelles-Hautes\n16, avenue des Genêtrières\n46289 Clairvesson\nTél. : 05 65 00 83 27\n\nCOMPTE RENDU D’EXAMENS DE BIOLOGIE MÉDICALE\n\nPatient : SÉRAVOUX Baptiste\nNé le 14 novembre 1978 – Sexe masculin\nDossier n° BIO-260609-184\nPrescripteur : Dr Aline Morvélis\n\nPrélèvement au laboratoire le 9 juin 2026 à 7 h 45.\nCompte rendu validé le 9 juin 2026 à 14 h 20.\n\nHÉMATOLOGIE\nSang total sur EDTA – Automate à impédance et cytométrie\n\nAnalyse                 Résultat       Valeurs de référence\nHémoglobine             11,2 g/dL      13,0 à 17,0 g/dL\nVGM                     74 fL          80 à 100 fL\nLeucocytes              6,8 G/L        4,0 à 10,0 G/L\nPlaquettes              342 G/L        150 à 400 G/L\n\nBIOCHIMIE\nSérum – Immunoanalyse\n\nFerritine               8 µg/L         30 à 400 µg/L\nCRP                     2,1 mg/L       < 5 mg/L\n\nCommentaire du biologiste :\nLe bilan met en évidence une anémie microcytaire associée à une diminution des réserves en fer. La concentration de protéine C réactive se situe dans les limites de référence du laboratoire.\n\nRésultats transmis au médecin prescripteur par messagerie sécurisée. Un exemplaire est remis au patient pour présentation lors de la consultation spécialisée.\n\nValidation biologique :\nDr Lucien Fervélac\nBiologiste médical\n\nFin du compte rendu.",
+  "title": "Bilan biologique montrant une anémie microcytaire"
+ }
+]
