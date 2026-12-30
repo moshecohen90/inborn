@@ -1,7 +1,7 @@
 name: bench
 on:
   push:
-    branches: [relaunch-bench14]
+    branches: [relaunch-bench15]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"s":"bench3","m":"e4b","r":"explain","d":"h0","p":"0/1","n":"gh","f":"boat|business|divorce|employment","w":"more-"},{"s":"bench3","m":"e4b","r":"explain","d":"h1","p":"0/1","n":"gh","f":"lease|loan|machine|policy","w":"more-"},{"s":"bench3","m":"e4b","r":"points","d":"h0","p":"0/1","n":"gh","f":"boat|business|divorce|employment|intake","w":"more-"},{"s":"bench3","m":"e4b","r":"points","d":"h1","p":"0/1","n":"gh","f":"lease|loan|machine|policy|preauth","w":"more-"},{"s":"bench3","m":"e4b","r":"five","d":"h0","p":"0/1","n":"gh","f":"boat|business|divorce|employment|intake","w":"more-"},{"s":"bench3","m":"e4b","r":"five","d":"h1","p":"0/1","n":"gh","f":"lease|loan|machine|policy|preauth","w":"more-"}]
+        include: [{"s":"bench3","m":"e4b","r":"explain2","d":"h0","p":"0/1","n":"gh","f":"^c[1-5]$","w":"more-"},{"s":"bench3","m":"e4b","r":"explain2","d":"h1","p":"0/1","n":"gh","f":"^c([6-9]|10)$","w":"more-"},{"s":"bench3","m":"e4b","r":"explain2","d":"h2","p":"0/1","n":"gh","f":"^c1[1-4]$","w":"more-"},{"s":"bench3","m":"e4b","r":"explain2","d":"h3","p":"0/1","n":"gh","f":"^c1[5-8]$","w":"more-"},{"s":"bench3","m":"e4b","r":"explain2","d":"h4","p":"0/1","n":"gh","f":"boat|business|divorce|employment|lease|loan|machine|policy","w":"more-"}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

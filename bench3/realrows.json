@@ -1,0 +1,744 @@
+[
+ {
+  "doc": "c1",
+  "kind": "not",
+  "no": "",
+  "old": "This synchronization shall not include any users that arrive at SpinRecords.com through any other co-branded site or through any other means of co-branding/co-marketing with any other ISP, Website or other entity.",
+  "new": "This synchronization shall include any users that arrive at SpinRecords.com through any other co-branded site or through any other means of co-branding/co-marketing with any other ISP, Website or other entity."
+ },
+ {
+  "doc": "c1",
+  "kind": "shall",
+  "no": "",
+  "old": "Sections 6 and --------------------------------------------------7 shall survive termination or expiration of this Agreement.",
+  "new": "Sections 6 and --------------------------------------------------7 may survive termination or expiration of this Agreement."
+ },
+ {
+  "doc": "c1",
+  "kind": "cut",
+  "no": "",
+  "old": "NETTAXI shall provide SpinRecords.com with written notice of the claim and permit SpinRecords.com to control the defense, settlement, adjustment or compromise of any such claim.",
+  "new": "NETTAXI shall provide SpinRecords.com with written notice of the claim and permit SpinRecords.NETTAXI may employ counsel at its own expense to assist it with respect to any such claim; provided, however, that if such counsel is necessary because of a conflict of interest of either SpinRecords.com or its counsel or because SpinRecords.com does not assume control, SpinRecords.com will bear the expense of such counsel."
+ },
+ {
+  "doc": "c1",
+  "kind": "not",
+  "no": "",
+  "old": "to SpinRecords.com, at NETTAXI'S expense, to examine such books, records and accounts during SpinRecords.com's normal business hours to verify the amounts due by SpinRecords.com to NETTAXI herein, subject execution of NETTAXI's standard confidentiality agreement by the accounting firm or agent; provided, however, that execution of such agreement will not preclude such firm from reporting its results to NETTAXI.",
+  "new": "Upon reasonable prior notice, NETTAXI will have the right, exercisable not more than once every twelve (12) months, to appoint an independent accounting firm or other agent reasonably acceptable to SpinRecords.com, at NETTAXI'S expense, to examine such books, records and accounts during SpinRecords.com's normal business hours to verify the amounts due by SpinRecords.com to NETTAXI herein, subject execution of NETTAXI's standard confidentiality agreement by the accounting firm or agent; provided, however, that execution of such agreement will preclude such firm from reporting its results to NETTAXI."
+ },
+ {
+  "doc": "c1",
+  "kind": "shall",
+  "no": "",
+  "old": "Throughout the term of this Agreement, ----------------------NETTAXI shall use reasonable commercial efforts to market the SpinRecords.com Brand Features in order to maximize the number of visitors to the SpinRecords.com Pages in accordance with the Statement of Work.",
+  "new": "Throughout the term of this Agreement, ----------------------NETTAXI may use reasonable commercial efforts to market the SpinRecords.com Brand Features in order to maximize the number of visitors to the SpinRecords.com Pages in accordance with the Statement of Work."
+ },
+ {
+  "doc": "c1",
+  "kind": "cut",
+  "no": "",
+  "old": "Failure by either party to enforce any ------------------------provision of this Agreement will not be deemed a waiver of future enforcement of that or any other provision.",
+  "new": ""
+ },
+ {
+  "doc": "c2",
+  "kind": "number",
+  "no": "",
+  "old": "6 weeks upon signing of Backend API partially done.",
+  "new": "Setup WeChat Official Account for Duesey Coffee App design and Architecture completed. 9 weeks upon signing of Backend API partially done."
+ },
+ {
+  "doc": "c2",
+  "kind": "not",
+  "no": "",
+  "old": "It is applicable only when the project is not completed.",
+  "new": "It is applicable only when the project is completed."
+ },
+ {
+  "doc": "c2",
+  "kind": "shall",
+  "no": "",
+  "old": "Any modification, amendment or alteration of this Agreement shall be made only with the written consent duty signed by all parties and shall be effective from the date of the revision or such other date as may be agreed upon between the parties.",
+  "new": "18.2 Any modification, amendment or alteration of this Agreement may be made only with the written consent duty signed by all parties and shall be effective from the date of the revision or such other date as may be agreed upon between the parties."
+ },
+ {
+  "doc": "c2",
+  "kind": "added",
+  "no": "",
+  "old": "",
+  "new": "Being Developer of the project, Developer will be responsible and liable for the product's business compliance with WeChat Mini Program and Payment guidelines."
+ },
+ {
+  "doc": "c2",
+  "kind": "number",
+  "no": "",
+  "old": "3EDT documents shall be subject to European Community Directive No. 95/46/EEC, as applicable.",
+  "new": "7EDT documents shall be subject to European Community Directive No. 95/46/EEC, as applicable."
+ },
+ {
+  "doc": "c3",
+  "kind": "number",
+  "no": "",
+  "old": "Any reviews that we conduct under this Section 4 are only for our benefit.",
+  "new": "Any reviews that we conduct under this Section 9 are only for our benefit."
+ },
+ {
+  "doc": "c3",
+  "kind": "not",
+  "no": "",
+  "old": "You agree that we will not be required to prove actual damages or post a bond or other security in seeking or obtaining injunctive relief (both preliminary and permanent) and/or specific performance.",
+  "new": "You agree that we will be required to prove actual damages or post a bond or other security in seeking or obtaining injunctive relief (both preliminary and permanent) and/or specific performance."
+ },
+ {
+  "doc": "c3",
+  "kind": "shall",
+  "no": "",
+  "old": "We may charge you a training fee and our out-of-pocket expenses for all additional training programs, whether mandatory or optional, or whether you request or we require such training, which fee shall be as set forth in the Manual or otherwise in writing.",
+  "new": "We may charge you a training fee and our out-of-pocket expenses for all additional training programs, whether mandatory or optional, or whether you request or we require such training, which fee may be as set forth in the Manual or otherwise in writing."
+ },
+ {
+  "doc": "c3",
+  "kind": "cut",
+  "no": "",
+  "old": "The term \"direct solicitation\" includes, but is not limited to, solicitation in person, by telephone, by mail, by e-mail, the internet, or other electronic means, advertising, marketing, and by distribution of brochures, business cards or other materials.",
+  "new": ""
+ },
+ {
+  "doc": "c3",
+  "kind": "number",
+  "no": "6.12.2",
+  "old": "We may terminate your right to provide products and services to a Major Account customer at any time by giving you at least 30 days' prior written notice, and you may terminate your right to provide products and services to a Major Account at any time by giving us at least 30 days' prior written notice.",
+  "new": "We may terminate your right to provide products and services to a Major Account customer at any time by giving you at least 30 days' prior written notice, and you may terminate your right to provide products and services to a Major Account at any time by giving us at least 36 days' prior written notice."
+ },
+ {
+  "doc": "c3",
+  "kind": "not",
+  "no": "",
+  "old": "You may not permit the Franchised Business to be operated, managed, directed, or controlled by any other person without our prior written consent.",
+  "new": "You may permit the Franchised Business to be operated, managed, directed, or controlled by any other person without our prior written consent."
+ },
+ {
+  "doc": "c3",
+  "kind": "shall",
+  "no": "",
+  "old": "(These persons and the Owners are each a \"Restricted Party\") The covenants required by this Section 17.3 [Owners and Employees] shall be in the form provided in Appendix C to this Agreement.",
+  "new": "(These persons and the Owners are each a \"Restricted Party\") The covenants required by this Section 17.3 [Owners and Employees] may be in the form provided in Appendix C to this Agreement."
+ },
+ {
+  "doc": "c3",
+  "kind": "added",
+  "no": "",
+  "old": "",
+  "new": "You agree not to copy, duplicate, record or otherwise reproduce the Manual or other materials provided by us, in whole or in part."
+ },
+ {
+  "doc": "c4",
+  "kind": "number",
+  "no": "",
+  "old": "This Sponsored Research and License Agreement (this \"Agreement\") is entered into on November 28, 2018 (the \"Effective Date\"), by and between ArTara, Inc. located at 1 Little West 12t h Street, New York, NY 10014 (\"ArTara\"), and The University of Iowa, located at c/o Division of Sponsored Programs, 2 Gilmore Hall, Iowa City, IA 52242 (\"University\").",
+  "new": "SPONSORED RESEARCH AND LICENSE AGREEMENT This Sponsored Research and License Agreement (this \"Agreement\") is entered into on November 28, 2018 (the \"Effective Date\"), by and between ArTara, Inc. located at 1 Little West 19t h Street, New York, NY 10014 (\"ArTara\"), and The University of Iowa, located at c/o Division of Sponsored Programs, 2 Gilmore Hall, Iowa City, IA 52242 (\"University\")."
+ },
+ {
+  "doc": "c4",
+  "kind": "not",
+  "no": "(c)",
+  "old": "The making, exercising of any right, or performance of any obligation under this Agreement does not violate any separate agreement it has with a third party, and in so acting, ArTara will not breach the terms and conditions of this Agreement or fail to comply with applicable laws, regulations, and court orders;",
+  "new": "ArTara represents and warrants: (a) It is a company duly organized, existing, and in good standing under the laws of Delaware; (b) The execution, delivery, and performance of this Agreement have been authorized by all necessary corporate action on the part of ArTara and the person signing this Agreement on behalf of ArTara has the authority to do so; (c) The making, exercising of any right, or performance of any obligation under this Agreement does violate any separate agreement it has with a third party, and in so acting, ArTara will not breach the terms and conditions of this Agreement or fail to comply with applicable laws, regulations, and court orders; (d) It is not a party to any agreement or arrangement that would prevent it from performing its duties and fulfilling its obligations to the University under this Agreement; (e) It has and will maintain at the time specified in Article 7 herein, the insurance coverage called for in Article 7; (f) It will obtain any additional licenses from any third party needed to perform and fulfill its duties and obligations under this Agreement; and (g) There is no pending litigation and no threatened claims against it that could impair its ability or capacity to perform and fulfill its duties and obligations under this Agreement."
+ },
+ {
+  "doc": "c4",
+  "kind": "shall",
+  "no": "",
+  "old": "All payments under Articles 3.2, 3.3 and 3.5 shall be sent to the following address:",
+  "new": "All payments under Articles 3.2, 3.3 and 3.5 may be sent to the following address: Checks will be sent to: The University of Iowa Research Foundation ATTN: Accounting 6 Gilmore Hall 112 North Capitol St. Iowa City, IA 52242-5500 Wire transfers will be sent to: [..."
+ },
+ {
+  "doc": "c4",
+  "kind": "cut",
+  "no": "",
+  "old": "\"IND\" means University filed investigational new drug application on file with the FDA (BB-IND#5266) for OK-432 for the Indication.",
+  "new": ""
+ },
+ {
+  "doc": "c4",
+  "kind": "number",
+  "no": "",
+  "old": "University may use all Project Documentation without royalty obligation for patient care and for its own internal teaching, research, and educational purposes, for publication to the extent permitted under Section 5 herein, and for the purpose of complying with any federal, state, or local laws or regulations.",
+  "new": "University may use all Project Documentation without royalty obligation for patient care and for its own internal teaching, research, and educational purposes, for publication to the extent permitted under Section 13 herein, and for the purpose of complying with any federal, state, or local laws or regulations."
+ },
+ {
+  "doc": "c4",
+  "kind": "not",
+  "no": "",
+  "old": "In the event the Regulatory Authorities determine that the Program Data is not sufficient for Regulatory Approvals on its own and additional pediatric efficacy and safety clinical studies are required, Royalties set forth above will be reduced by [...",
+  "new": "In the event the Regulatory Authorities determine that the Program Data is sufficient for Regulatory Approvals on its own and additional pediatric efficacy and safety clinical studies are required, Royalties set forth above will be reduced by [..."
+ },
+ {
+  "doc": "c4",
+  "kind": "shall",
+  "no": "",
+  "old": "The recitals and descriptive headings of this Agreement are for convenience only and shall be of no force or effect in interpreting any of the provisions of this Agreement.",
+  "new": "The recitals and descriptive headings of this Agreement are for convenience only and may be of no force or effect in interpreting any of the provisions of this Agreement."
+ },
+ {
+  "doc": "c4",
+  "kind": "added",
+  "no": "(c)",
+  "old": "",
+  "new": "The clinical studies included in the Program are and have been conducted in accordance with the applicable protocol associated with the BB-IND#5266 held by the Principal Investigator."
+ },
+ {
+  "doc": "c5",
+  "kind": "number",
+  "no": "",
+  "old": "If COMPANY is required to pay running royalties on any patent rights not licensed hereunder (\"Other Royalties\") in order to make, use or sell a particular LICENSED PRODUCT or LICENSED SERVICE, COMPANY shall be entitled to credit half (50%) of such Other Royalties against the Earned Royalty due, but the Earned Royalties shall not be reduced below fifty percent (50%) of those that would otherwise be due JHU for that LICENSED PRODUCT or LICENSED SERVICE.",
+  "new": "If COMPANY is required to pay running royalties on any patent rights not licensed hereunder (\"Other Royalties\") in order to make, use or sell a particular LICENSED PRODUCT or LICENSED SERVICE, COMPANY shall be entitled to credit half (53%) of such Other Royalties against the Earned Royalty due, but the Earned Royalties shall not be reduced below fifty percent (50%) of those that would otherwise be due JHU for that LICENSED PRODUCT or LICENSED SERVICE."
+ },
+ {
+  "doc": "c5",
+  "kind": "not",
+  "no": "",
+  "old": "JHU may acknowledge to third parties the existence of this Agreement and the extent of the licenses granted to LICENSEE and AFFILIATES under Section 3 hereof, but JHU shall not disclose the financial terms of this Agreement to third parties, except where JHU is required by law to do so.",
+  "new": "JHU may acknowledge to third parties the existence of this Agreement and the extent of the licenses granted to LICENSEE and AFFILIATES under Section 3 hereof, but JHU shall disclose the financial terms of this Agreement to third parties, except where JHU is required by law to do so."
+ },
+ {
+  "doc": "c5",
+  "kind": "shall",
+  "no": "",
+  "old": "Such payments shall be made within thirty (30) days of the end of each calendar quarter following first commercial sale of LICENSED PRODUCT or providing LICENSED SERVICES.",
+  "new": "Such payments may be made within thirty (30) days of the end of each calendar quarter following first commercial sale of LICENSED PRODUCT or providing LICENSED SERVICES."
+ },
+ {
+  "doc": "c5",
+  "kind": "number",
+  "no": "",
+  "old": "COMPANY will pay JHU a fee equal one percent (1%) of the Aggregate Consideration received by the COMPANY, or the total amount received by stockholders of COMPANY, upon the occurrence of a Liquidity Event.",
+  "new": "LIQUIDITY EVENT 4.1 COMPANY will pay JHU a fee equal one percent (7%) of the Aggregate Consideration received by the COMPANY, or the total amount received by stockholders of COMPANY, upon the occurrence of a Liquidity Event."
+ },
+ {
+  "doc": "c5",
+  "kind": "not",
+  "no": "",
+  "old": "The obligation of the Company to defend and indemnify as set out in this Paragraph 9.7 shall survive the termination of this Agreement and shall not be limited by any other limitation of liability elsewhere in the Agreement.",
+  "new": "The obligation of the Company to defend and indemnify as set out in this Paragraph 9.7 shall survive the termination of this Agreement and shall be limited by any other limitation of liability elsewhere in the Agreement."
+ },
+ {
+  "doc": "c5",
+  "kind": "shall",
+  "no": "",
+  "old": "Notice Information: All notices and/or other communications pertaining to this Agreement shall be in writing and sent by registered mail or certified mail, return receipt requested, or sent by overnight courier, such as Federal Express, to the parties at the following addresses or such other address as such party shall have furnished in writing to the other party in accordance with this Paragraph 8.1:",
+  "new": "Notice Information: All notices and/or other communications pertaining to this Agreement may be in writing and sent by registered mail or certified mail, return receipt requested, or sent by overnight courier, such as Federal Express, to the parties at the following addresses or such other address as such party shall have furnished in writing to the other party in accordance with this Paragraph 8.1: FOR JHU: Director Johns Hopkins Technology Ventures The Johns Hopkins University 100 N."
+ },
+ {
+  "doc": "c5",
+  "kind": "cut",
+  "no": "",
+  "old": "The method of valuation of securities subject to investment letters or other similar restrictions on free marketability shall take into account an appropriate discount from the market value as determined pursuant to clause (a) or (b) above so as to reflect the approximate fair market value thereof. (d)",
+  "new": ""
+ },
+ {
+  "doc": "c6",
+  "kind": "number",
+  "no": "(c)",
+  "old": "Gulf Oil and Gulf India each agree during the Non-Compete Period not to acquire, directly or indirectly, control of any businesses involved in, or otherwise competing with, the business of the Combined Business from any entity on Schedule 1 hereto.",
+  "new": "For purposes of this Agreement, the term \"control\" (including the terms \"controlled by\" and \"under common control with\") means the possession, directly or indirectly, of the power to direct or cause the direction of the management and policies of a Person, whether through the ownership of voting securities, by contract or otherwise. (c) Gulf Oil and Gulf India each agree during the Non-Compete Period not to acquire, directly or indirectly, control of any businesses involved in, or otherwise competing with, the business of the Combined Business from any entity on Schedule 8 hereto. (d) Each Seller agrees that for a period commencing on the Effective Date and ending three years after the Closing Date (the \"Non-Solicit Period\"), each Seller shall not, directly or indirectly: (i) induce, solicit, recruit or attempt to persuade any employee of the Combined Business to terminate his or her employment with the Buyer or any of its subsidiaries, or (ii) solicit the employment of any of the employees of the Combined Business."
+ },
+ {
+  "doc": "c6",
+  "kind": "not",
+  "no": "(a)",
+  "old": "From and after the date hereof, each Seller shall, and shall cause its Affiliates to, hold, and shall use its reasonable best efforts to cause its or their respective Representatives to hold, in confidence any and all information, whether written or oral, concerning Buyer, the Company and the Company Subsidiaries, except to the extent that such Seller can show that such information: (i) is generally available to and known by the public through no fault of any Seller or any of their respective Affiliates or Representatives or (ii) is lawfully acquired by such Seller, any of its Affiliates or their respective Representatives from and after the date hereof from sources that are not prohibited from disclosing such information by a legal, contractual or fiduciary obligation.",
+  "new": "Confidentiality; Non-competition; Non-solicitation. (a) From and after the date hereof, each Seller shall, and shall cause its Affiliates to, hold, and shall use its reasonable best efforts to cause its or their respective Representatives to hold, in confidence any and all information, whether written or oral, concerning Buyer, the Company and the Company Subsidiaries, except to the extent that such Seller can show that such information: (i) is generally available to and known by the public through no fault of any Seller or any of their respective Affiliates or Representatives or (ii) is lawfully acquired by such Seller, any of its Affiliates or their respective Representatives from and after the date hereof from sources that are prohibited from disclosing such information by a legal, contractual or fiduciary obligation."
+ },
+ {
+  "doc": "c6",
+  "kind": "shall",
+  "no": "",
+  "old": "Whenever the words \"include\", \"includes\" or \"including\" are used in this Agreement, they shall be deemed to be followed by the words \"without limitation\", whether or not they are in fact followed by those words or words of like import.",
+  "new": "Whenever the words \"include\", \"includes\" or \"including\" are used in this Agreement, they may be deemed to be followed by the words \"without limitation\", whether or not they are in fact followed by those words or words of like import."
+ },
+ {
+  "doc": "c6",
+  "kind": "added",
+  "no": "",
+  "old": "",
+  "new": "This Agreement shall be binding upon and inure to the benefit of the parties and their respective successors and permitted assigns; provided that this Agreement shall not be assignable or otherwise transferable by any party without the prior written consent of the other party (which consent shall not be unreasonably withheld or delayed) and any purported assignment or transfer without such consent shall be null and void."
+ },
+ {
+  "doc": "c6",
+  "kind": "number",
+  "no": "",
+  "old": "WHEREAS, Gulf Houghton owns 3,074,270.00 of the outstanding ordinary shares (the \"Shares\") in Global Houghton Ltd., an exempted company incorporated under the Laws of the Cayman Islands (the \"Company\"); Gulf International owns approximately 90% of Gulf Houghton; and Gulf Oil is an indirect owner of approximately 10% of Gulf Houghton.",
+  "new": "BACKGROUND WHEREAS, Gulf Houghton owns 3,074,270.00 of the outstanding ordinary shares (the \"Shares\") in Global Houghton Ltd., an exempted company incorporated under the Laws of the Cayman Islands (the \"Company\"); Gulf International owns approximately 90% of Gulf Houghton; and Gulf Oil is an indirect owner of approximately 17% of Gulf Houghton."
+ },
+ {
+  "doc": "c6",
+  "kind": "not",
+  "no": "",
+  "old": "If any action under this Agreement is required to be done or taken on a day that is not a Business Day, then such action shall be required to be done or taken not on such day but on the first succeeding Business Day thereafter.",
+  "new": "If any action under this Agreement is required to be done or taken on a day that is a Business Day, then such action shall be required to be done or taken not on such day but on the first succeeding Business Day thereafter."
+ },
+ {
+  "doc": "c6",
+  "kind": "shall",
+  "no": "(e)",
+  "old": "It is the intention of the parties that the covenants contained in this Section 1 shall be enforced to the greatest extent (but to no greater extent) in time, area and degree of participation as is permitted by the Law of that jurisdiction whose Law is applicable to any acts allegedly in breach of such covenants.",
+  "new": "Notwithstanding the above, Sellers shall not be restricted from (1) soliciting for employment or hiring former employees of Buyer or the Company (including their respective subsidiaries) whose employment was terminated by Buyer or the Company (including their respective subsidiaries) at least six months prior to such initial solicitation by such Seller or (2) soliciting employees of the Combined Business by means of a general solicitation through a public medium or general or mass mailing that is not specifically targeted at employees or former employees of the Combined Business; provided, however, that this clause (2) shall not permit any Seller to hire any such employees during the Non-Solicit Period. (e) It is the intention of the parties that the covenants contained in this Section 1 may be enforced to the greatest extent (but to no greater extent) in time, area and degree of participation as is permitted by the Law of that jurisdiction whose Law is applicable to any acts allegedly in breach of such covenants."
+ },
+ {
+  "doc": "c6",
+  "kind": "cut",
+  "no": "(c)",
+  "old": "EACH PARTY ACKNOWLEDGES AND AGREES THAT ANY CONTROVERSY WHICH MAY ARISE UNDER THIS",
+  "new": ""
+ },
+ {
+  "doc": "c7",
+  "kind": "not",
+  "no": "",
+  "old": "Neither Party, nor any person acting for or on behalf of such Party, shall make, and each Party acknowledges that the other Party will not make, any expenditure for any unlawful purposes (i.e. unlawful under the laws or regulations of the United States, the European Union or the Market Area) in the performance of its obligations under this Agreement or in connection with its activities in relation thereto.",
+  "new": "Neither Party, nor any person acting for or on behalf of such Party, shall make, and each Party acknowledges that the other Party will make, any expenditure for any unlawful purposes (i.e. unlawful under the laws or regulations of the United States, the European Union or the Market Area) in the performance of its obligations under this Agreement or in connection with its activities in relation thereto."
+ },
+ {
+  "doc": "c7",
+  "kind": "shall",
+  "no": "",
+  "old": "Any required notice shall be effective two business days after it is sent by a recognized international courier service to the address of the other Party stated in this Agreement, or such other address as shall be notified to the other Party in writing, and any receipt issued by the courier service shall be conclusive evidence of the fact and date of sending of any such notice.",
+  "new": "Any required notice may be effective two business days after it is sent by a recognized international courier service to the address of the other Party stated in this Agreement, or such other address as shall be notified to the other Party in writing, and any receipt issued by the courier service shall be conclusive evidence of the fact and date of sending of any such notice."
+ },
+ {
+  "doc": "c7",
+  "kind": "added",
+  "no": "",
+  "old": "",
+  "new": "The Receiving Party will have ten (10) business days after receiving the Offer Notice to notify the Offering Party whether the Receiving Party exercises its right of first offer for that Development Opportunity."
+ },
+ {
+  "doc": "c7",
+  "kind": "number",
+  "no": "(g)",
+  "old": "The Parties agree that the award(s) shall be binding upon Hyatt and Playa and each Party's parent company or companies (and all other Affiliates), principals, successors, and assigns, and that judgment on the award(s) may be entered in any court of competent jurisdiction, and the Parties waive any personal jurisdiction objections for the purpose of any enforcement proceedings under the 1958 United Nations Convention on the Recognition of Enforcement of Foreign Arbitral Awards.",
+  "new": "If two or more arbitral tribunals under these agreements issue consolidation orders, the order issued first shall prevail. (g) The Parties agree that the award(s) shall be binding upon Hyatt and Playa and each Party's parent company or companies (and all other Affiliates), principals, successors, and assigns, and that judgment on the award(s) may be entered in any court of competent jurisdiction, and the Parties waive any personal jurisdiction objections for the purpose of any enforcement proceedings under the 1966 United Nations Convention on the Recognition of Enforcement of Foreign Arbitral Awards."
+ },
+ {
+  "doc": "c7",
+  "kind": "not",
+  "no": "",
+  "old": "Hyatt and Playa will not waive or impair any right, power, or option this Agreement reserves because of any custom or practice that varies from this Agreement's terms; Hyatt's or Playa's failure, refusal, or neglect to exercise any right under this Agreement or to insist upon the other's compliance with this Agreement; Hyatt's or Playa's waiver of or failure to exercise any right, power, or option, whether of the same, similar, or different nature, with other Hyatt All-Inclusive Resorts or any other agreements between the parties and/or their affiliates; or Hyatt's or Playa's acceptance of any payments due from the other Party after any breach of this Agreement (unless such payments are made within any applicable cure periods).",
+  "new": "Hyatt and Playa will waive or impair any right, power, or option this Agreement reserves because of any custom or practice that varies from this Agreement's terms; Hyatt's or Playa's failure, refusal, or neglect to exercise any right under this Agreement or to insist upon the other's compliance with this Agreement; Hyatt's or Playa's waiver of or failure to exercise any right, power, or option, whether of the same, similar, or different nature, with other Hyatt All-Inclusive Resorts or any other agreements between the parties and/or their affiliates; or Hyatt's or Playa's acceptance of any payments due from the other Party after any breach of this Agreement (unless such payments are made within any applicable cure periods)."
+ },
+ {
+  "doc": "c7",
+  "kind": "shall",
+  "no": "",
+  "old": "If a Party prevails on some, but not all, of its claims, such Party shall be entitled to recover an equitable amount of such fees, costs and expenses as determined by the arbitrator(s).",
+  "new": "If a Party prevails on some, but not all, of its claims, such Party may be entitled to recover an equitable amount of such fees, costs and expenses as determined by the arbitrator(s)."
+ },
+ {
+  "doc": "c7",
+  "kind": "cut",
+  "no": "",
+  "old": "De C.V. for the operation of the Hyatt Zilara® resort at Blvd.",
+  "new": "De C.V."
+ },
+ {
+  "doc": "c8",
+  "kind": "not",
+  "no": "",
+  "old": "\"Confidential Information\" means information disclosed to the Contractor as a consequence of or through its, his or her position as a director, officer, employee or consultant of Emerald, which information is not generally known in the industry in which Emerald operates.",
+  "new": "\"Confidential Information\" means information disclosed to the Contractor as a consequence of or through its, his or her position as a director, officer, employee or consultant of Emerald, which information is generally known in the industry in which Emerald operates."
+ },
+ {
+  "doc": "c8",
+  "kind": "shall",
+  "no": "",
+  "old": "The parties may mutually agree to extend this Agreement in writing and all terms and conditions hereof shall remain in effect during any extension unless the parties agree otherwise.",
+  "new": "The parties may mutually agree to extend this Agreement in writing and all terms and conditions hereof may remain in effect during any extension unless the parties agree otherwise."
+ },
+ {
+  "doc": "c8",
+  "kind": "cut",
+  "no": "",
+  "old": "EMERALD HEALTH NATURALS, INC., a company having its registered and records office at 7860 Venture Street, Burnaby, BC V5A 1V3",
+  "new": ""
+ },
+ {
+  "doc": "c8",
+  "kind": "not",
+  "no": "",
+  "old": "For the purposes of this definition and without limitation, Cause does not include a reduction in the Contractor's Fees or Perks implemented by the Company acting in good faith to respond to adverse market conditions, or in response to adverse cash flow issues then being faced by the Company.",
+  "new": "For the purposes of this definition and without limitation, Cause does include a reduction in the Contractor's Fees or Perks implemented by the Company acting in good faith to respond to adverse market conditions, or in response to adverse cash flow issues then being faced by the Company. (e)"
+ },
+ {
+  "doc": "c8",
+  "kind": "shall",
+  "no": "",
+  "old": "\"Constructive Termination\" means the termination of the Contractor without Cause which shall mean: (i)",
+  "new": "\"Constructive Termination\" means the termination of the Contractor without Cause which may mean: (i)"
+ },
+ {
+  "doc": "c8",
+  "kind": "cut",
+  "no": "",
+  "old": "Help to capture, analyze and report key performance metrics (customer satisfaction, quality, operating activities, etc.) and market feedback on a monthly, quarterly and annual basis.",
+  "new": "Help to capture, analyze and report key performance metrics (customer satisfaction, quality, operating activities, etc.He/she will direct the processes that monitor, measure, evaluate and report on KPIs and budgets in order to assess and improve performance."
+ },
+ {
+  "doc": "c9",
+  "kind": "number",
+  "no": "",
+  "old": "Except as provided in Section 8 herein, in the event of any dispute or controversy between the parties hereto arising out of or relating to this Agreement or any transaction contemplated hereunder, such dispute or controversy shall be submitted to arbitration under the Commercial Rules of Arbitration of the American Arbitration Association sited in Washington State, USA for decision in any such matter in accordance with the then applicable rules of the American Arbitration Association or any successor organization.",
+  "new": "Except as provided in Section 10 herein, in the event of any dispute or controversy between the parties hereto arising out of or relating to this Agreement or any transaction contemplated hereunder, such dispute or controversy shall be submitted to arbitration under the Commercial Rules of Arbitration of the American Arbitration Association sited in Washington State, USA for decision in any such matter in accordance with the then applicable rules of the American Arbitration Association or any successor organization."
+ },
+ {
+  "doc": "c9",
+  "kind": "not",
+  "no": "",
+  "old": "The interests of MORPHO in this Agreement are personal and shall not be assigned, transferred, shared or divided in any manner by MORPHO without a prior written consent of XIMAGE.",
+  "new": "SUCCESSORS AND ASSIGNS The interests of MORPHO in this Agreement are personal and shall be assigned, transferred, shared or divided in any manner by MORPHO without a prior written consent of XIMAGE."
+ },
+ {
+  "doc": "c9",
+  "kind": "shall",
+  "no": "",
+  "old": "MORPHO agrees that XIMAGE's total liability to MORPHO for any damages suffered in connection with, or arising out of, this Agreement or MORPHO's use of any documentation, product or service provided (or to be provided) hereunder, regardless of whether any such liability is based upon contract, tort or other basis, shall be limited to an amount not to exceed the basic Monthly Maintenance Charges, for a sixty (60) day term under this Agreement.",
+  "new": "LIMITATIONS OF LIABILITY MORPHO agrees that XIMAGE's total liability to MORPHO for any damages suffered in connection with, or arising out of, this Agreement or MORPHO's use of any documentation, product or service provided (or to be provided) hereunder, regardless of whether any such liability is based upon contract, tort or other basis, may be limited to an amount not to exceed the basic Monthly Maintenance Charges, for a sixty (60) day term under this Agreement."
+ },
+ {
+  "doc": "c9",
+  "kind": "added",
+  "no": "",
+  "old": "",
+  "new": "The Recipient agrees to assist the disclosing party in remedying any such unauthorized use or disclosure of the Confidential Information."
+ },
+ {
+  "doc": "c9",
+  "kind": "number",
+  "no": "",
+  "old": "MORPHO acknowledges and agrees that any violation of the provisions of Section 7 herein by MORPHO will result in irreparable harm to XIMAGE and that money damages would provide inadequate remedy.",
+  "new": "INJUNCTIVE RELIEF/TERMINATION MORPHO acknowledges and agrees that any violation of the provisions of Section 9 herein by MORPHO will result in irreparable harm to XIMAGE and that money damages would provide inadequate remedy."
+ },
+ {
+  "doc": "c9",
+  "kind": "not",
+  "no": "",
+  "old": "This Agreement and the rights and duties contained herein are not be deemed to cover maintenance services with respect to hardware.",
+  "new": "This Agreement and the rights and duties contained herein are be deemed to cover maintenance services with respect to hardware."
+ },
+ {
+  "doc": "c9",
+  "kind": "shall",
+  "no": "",
+  "old": "No supplement, modification or amendment of any term, provision or condition of this Agreement shall be binding or enforceable unless executed in writing by the parties hereto.",
+  "new": "AMENDMENTS No supplement, modification or amendment of any term, provision or condition of this Agreement may be binding or enforceable unless executed in writing by the parties hereto."
+ },
+ {
+  "doc": "c9",
+  "kind": "cut",
+  "no": "",
+  "old": "No representations, warranties, covenants or conditions, express or implied, whether by statute or otherwise, other than as set forth herein have been made by any party hereto.",
+  "new": ""
+ },
+ {
+  "doc": "c10",
+  "kind": "number",
+  "no": "",
+  "old": "This includes all categories identified in the threshold table in Schedule 1 to Exhibit B.",
+  "new": "This includes all categories identified in the threshold table in Schedule 4 to Exhibit B."
+ },
+ {
+  "doc": "c10",
+  "kind": "not",
+  "no": "",
+  "old": "This compensation shall expire on September 1, 2020, such that Kubient shall not be entitled to or receive after the month of August.",
+  "new": "This compensation shall expire on September 1, 2020, such that Kubient shall be entitled to or receive after the month of August."
+ },
+ {
+  "doc": "c11",
+  "kind": "not",
+  "no": "",
+  "old": "Orders received on Fridays or the day before holidays will not be shipped until the next business day unless special arrangements have been made at the customers expense.",
+  "new": "Orders received on Fridays or the day before holidays will be shipped until the next business day unless special arrangements have been made at the customers expense."
+ },
+ {
+  "doc": "c11",
+  "kind": "shall",
+  "no": "(a)",
+  "old": "In the event that either party fails in any material respect to observe or perform any of its obligations under this Agreement (with respect to the Agent, including but not limited to Agent performance criteria set forth in each Business Plan), which failure is not remedied within thirty (30) days (or, in the case of payments due, within five (5) business days), after receipt of written notice from the other party specifying such failure, this Agreement shall automatically terminate.",
+  "new": "This Agreement may be terminated as follows: (a) In the event that either party fails in any material respect to observe or perform any of its obligations under this Agreement (with respect to the Agent, including but not limited to Agent performance criteria set forth in each Business Plan), which failure is not remedied within thirty (30) days (or, in the case of payments due, within five (5) business days), after receipt of written notice from the other party specifying such failure, this Agreement may automatically terminate. (b) In the event of any material change in the organization, ownership, management or control of the business of the Agent, the Company may, at its option, terminate this Agreement upon giving written notice of termination to the Agent."
+ },
+ {
+  "doc": "c11",
+  "kind": "cut",
+  "no": "",
+  "old": "All claims by the Customer and/or Agent under this Paragraph 2.6 must be submitted in accordance with the Company's published bulletins concerning such claims, as such bulletins may be amended by the Company from time to time and furnished to the Agent.",
+  "new": "All claims by the Customer and/or Agent under this Paragraph 2."
+ },
+ {
+  "doc": "c11",
+  "kind": "not",
+  "no": "",
+  "old": "-13- Neither party will not assign or otherwise transfer any of its rights or obligations under this Agreement without the express prior written consent of the other party.",
+  "new": "14 -13- Neither party will assign or otherwise transfer any of its rights or obligations under this Agreement without the express prior written consent of the other party."
+ },
+ {
+  "doc": "c11",
+  "kind": "shall",
+  "no": "",
+  "old": "The Customer will bear all taxes and duties which may be levied with respect to the purchase of the Products by the Agent (excluding any taxes on the Company's income therefrom), and the Company will bear all taxes and duties which shall be levied upon any of the Products if incidental to the Company's production of such Product or any component thereof.",
+  "new": "The Customer will bear all taxes and duties which may be levied with respect to the purchase of the Products by the Agent (excluding any taxes on the Company's income therefrom), and the Company will bear all taxes and duties which may be levied upon any of the Products if incidental to the Company's production of such Product or any component thereof."
+ },
+ {
+  "doc": "c11",
+  "kind": "added",
+  "no": "(e)",
+  "old": "",
+  "new": "In the event of any publicity concerning the Agent which the Company reasonably believes to have a material adverse affect upon the status or reputation of the Agent and/or the Products, the Company may, at its option, terminate this Agreement upon giving at least five (5) days prior written notice of such termination to the Agent."
+ },
+ {
+  "doc": "c12",
+  "kind": "not",
+  "no": "",
+  "old": "This Agreement shall not create any joint venture or partnership between the parties.",
+  "new": "This Agreement shall create any joint venture or partnership between the parties."
+ },
+ {
+  "doc": "c12",
+  "kind": "shall",
+  "no": "",
+  "old": "The parties further covenant and agree to do, execute and deliver, or cause to be done, executed and delivered, and covenant and agree to use their best efforts to cause their successors and assigns to do, execute and deliver, or cause to be done, executed and delivered, all such further acts, transfers and assurances, for implementing the intention of the parties under this Agreement, as the parties reasonably shall request.",
+  "new": "The parties further covenant and agree to do, execute and deliver, or cause to be done, executed and delivered, and covenant and agree to use their best efforts to cause their successors and assigns to do, execute and deliver, or cause to be done, executed and delivered, all such further acts, transfers and assurances, for implementing the intention of the parties under this Agreement, as the parties reasonably may request."
+ },
+ {
+  "doc": "c12",
+  "kind": "cut",
+  "no": "",
+  "old": "The laws of Ontario, Canada shall govern the conduct of the arbitration and any appeal from the decision of the arbitrator.",
+  "new": ""
+ },
+ {
+  "doc": "c12",
+  "kind": "number",
+  "no": "",
+  "old": "This Agreement is entered into as of January 21, 2005 (the \"Effective Date\") by and among VendingData Corporation, a Nevada corporation (\"Vendor\"), and Technical Casino Supplies Ltd, an English company (\"Distributor\").",
+  "new": "DISTRIBUTOR AGREEMENT This Agreement is entered into as of January 21, 2011 (the \"Effective Date\") by and among VendingData Corporation, a Nevada corporation (\"Vendor\"), and Technical Casino Supplies Ltd, an English company (\"Distributor\")."
+ },
+ {
+  "doc": "c12",
+  "kind": "not",
+  "no": "",
+  "old": "Distributor shall not be liable for any losses or damages incurred by Vendor as a result of Distributor's failure to meet its obligations under Section 5.1 of this Agreement.",
+  "new": "Distributor shall be liable for any losses or damages incurred by Vendor as a result of Distributor's failure to meet its obligations under Section 5.1 of this Agreement."
+ },
+ {
+  "doc": "c12",
+  "kind": "shall",
+  "no": "",
+  "old": "The initial spare Products and parts to be provided pursuant to this Section 10.4 shall be at no additional charge to the Distributor; provided, however, any additional Products and parts unrelated to this Section 10.4 shall be purchased by Distributor.",
+  "new": "The initial spare Products and parts to be provided pursuant to this Section 10.4 shall be at no additional charge to the Distributor; provided, however, any additional Products and parts unrelated to this Section 10.4 may be purchased by Distributor."
+ },
+ {
+  "doc": "c12",
+  "kind": "added",
+  "no": "",
+  "old": "",
+  "new": "All the aforementioned price changes will not exceed, on a percentage term basis, any increase in the US retail selling price."
+ },
+ {
+  "doc": "c13",
+  "kind": "number",
+  "no": "",
+  "old": "Sections 6.3, 7, 9 and 10 of this Agreement shall survive and continue in full force and effect for a period of two years from the expiration or termination of this Agreement.",
+  "new": "Sections 6.3, 12, 9 and 10 of this Agreement shall survive and continue in full force and effect for a period of two years from the expiration or termination of this Agreement."
+ },
+ {
+  "doc": "c13",
+  "kind": "not",
+  "no": "6.3",
+  "old": "During the term of this Agreement and for a period of two years after the expiration date of this Agreement, HDI shall not participate in any project similar to the Site on the Internet from which products substantially similar to Deerskin Products (including, without limitation, the products of Wilson's House of Leather, Excelled and and companies similar to Wilson's House of Leather and Excelled) are offered for sale to consumers on the Internet.",
+  "new": "6.3 During the term of this Agreement and for a period of two years after the expiration date of this Agreement, HDI shall participate in any project similar to the Site on the Internet from which products substantially similar to Deerskin Products (including, without limitation, the products of Wilson's House of Leather, Excelled and and companies similar to Wilson's House of Leather and Excelled) are offered for sale to consumers on the Internet."
+ },
+ {
+  "doc": "c13",
+  "kind": "shall",
+  "no": "",
+  "old": "The fees incurred by HDI in connection with the inspection shall be borne by HDI.",
+  "new": "The fees incurred by HDI in connection with the inspection may be borne by HDI."
+ },
+ {
+  "doc": "c13",
+  "kind": "cut",
+  "no": "",
+  "old": "(\"HDI\"), a New Jersey Corporation, located at 1500 Harbor Boulevard, Weehawken, NJ 07087, and The Deerskin Companies, Inc. (the \"Company\"), a Nevada corporation, located at 2500 Arrowhead Drive, Carson City, NV 89706.",
+  "new": "(\"HDI\"), a New Jersey Corporation, located at 1500 Harbor Boulevard, Weehawken, NJ 07087, and The Deerskin Companies, Inc."
+ },
+ {
+  "doc": "c14",
+  "kind": "number",
+  "no": "",
+  "old": "The undersigned hereby agree that the statement on Schedule 13G with respect to the equity securities of Q Biomed, Inc. is, and any amendment thereto signed by each of the undersigned shall be, filed on behalf of each of the undersigned pursuant to and in accordance with the provisions of Rule 13d-1(k) promulgated under the Securities Exchange Act of 1934, as amended.",
+  "new": "EXHIBIT 99.1 JOINT FILING AGREEMENT The undersigned hereby agree that the statement on Schedule 14G with respect to the equity securities of Q Biomed, Inc. is, and any amendment thereto signed by each of the undersigned shall be, filed on behalf of each of the undersigned pursuant to and in accordance with the provisions of Rule 13d-1(k) promulgated under the Securities Exchange Act of 1934, as amended."
+ },
+ {
+  "doc": "c15",
+  "kind": "not",
+  "no": "",
+  "old": "Any purported assignment in violation of this paragraph shall be void and ineffectual and shall not operate to transfer or assign any interest or title to the purported assignee.",
+  "new": "Any purported assignment in violation of this paragraph shall be void and ineffectual and shall operate to transfer or assign any interest or title to the purported assignee."
+ },
+ {
+  "doc": "c15",
+  "kind": "shall",
+  "no": "",
+  "old": "If (i) a Force Majeure Event affecting solely Antares (specifically excluding its Subcontractors or Second Source Suppliers) lasts for [***] which prevents Antares from fulfilling its financial obligations to a Subcontractor or a Second Source Supplier, or (ii) Antares is otherwise in material breach of its financial obligations to a Subcontractor or a Second Source Supplier for a period of at least [***] then Antares shall promptly deliver to AMAG a written notice of such event or breach.",
+  "new": "If (i) a Force Majeure Event affecting solely Antares (specifically excluding its Subcontractors or Second Source Suppliers) lasts for [***] which prevents Antares from fulfilling its financial obligations to a Subcontractor or a Second Source Supplier, or (ii) Antares is otherwise in material breach of its financial obligations to a Subcontractor or a Second Source Supplier for a period of at least [***] then Antares may promptly deliver to AMAG a written notice of such event or breach."
+ },
+ {
+  "doc": "c15",
+  "kind": "cut",
+  "no": "",
+  "old": "The Parties shall perform Product, sample Product and Trainer review and final release of the Product, sample Product and Trainers for sale in accordance with Section 2.6(b) and the Quality Agreement, the Specifications and Applicable Laws.",
+  "new": "The Parties shall perform Product, sample Product and Trainer review and final release of the Product, sample Product and Trainers for sale in accordance with Section 2."
+ },
+ {
+  "doc": "c15",
+  "kind": "number",
+  "no": "",
+  "old": "For the avoidance of doubt, subject to, and without limiting or amending the exclusivity restrictions and confidentiality obligations set forth in Section 6.1 and ARTICLE 17 of the Development and License Agreement, respectively, Antares or its Subcontractor may manufacture the VIBEX® QS device or other devices (other than the Device) for itself or other Persons.",
+  "new": "For the avoidance of doubt, subject to, and without limiting or amending the exclusivity restrictions and confidentiality obligations set forth in Section 6.1 and ARTICLE 20 of the Development and License Agreement, respectively, Antares or its Subcontractor may manufacture the VIBEX® QS device or other devices (other than the Device) for itself or other Persons."
+ },
+ {
+  "doc": "c15",
+  "kind": "not",
+  "no": "",
+  "old": "AMAG agrees that federal securities law may prohibit it, its Affiliates and its representatives from purchasing or selling any securities of Antares while it is in possession of material, non-public information of Antares, and that it will not disclose any material, non-public information, directly or indirectly, to any party for the purpose of encouraging such party to trade in Antares's securities and that it will comply at all times with the applicable securities laws and regulations.",
+  "new": "AMAG agrees that federal securities law may prohibit it, its Affiliates and its representatives from purchasing or selling any securities of Antares while it is in possession of material, non-public information of Antares, and that it will disclose any material, non-public information, directly or indirectly, to any party for the purpose of encouraging such party to trade in Antares's securities and that it will comply at all times with the applicable securities laws and regulations."
+ },
+ {
+  "doc": "c15",
+  "kind": "shall",
+  "no": "",
+  "old": "AMAG shall notify Antares within [***] after receipt of the Order Acceptance if such proposed delivery date is unacceptable for AMAG, and in such event, the Parties shall promptly discuss and seek to agree on an alternative delivery date.",
+  "new": "AMAG shall notify Antares within [***] after receipt of the Order Acceptance if such proposed delivery date is unacceptable for AMAG, and in such event, the Parties may promptly discuss and seek to agree on an alternative delivery date."
+ },
+ {
+  "doc": "c15",
+  "kind": "cut",
+  "no": "",
+  "old": "In the event that Antares or its Subcontractor (as the case may be) has not received a sufficient stock of Prefilled Syringes by the dates set forth in the previous sentence, Antares or its Subcontractor shall (A) manufacture and deliver such number of Products and sample Products for which Antares or its Subcontractor (as the case may be) has Prefilled Syringes in accordance with the schedule set forth in the Firm Order, and (B) as soon as practicable (and no more than [***] following receipt of the Prefilled Syringes required for such Firm Order, Antares or its Subcontractor shall manufacture and deliver the Products and sample Products in such order taking into account any Products and sample Products manufactured and delivered pursuant to subsection (A).",
+  "new": ""
+ },
+ {
+  "doc": "c16",
+  "kind": "number",
+  "no": "",
+  "old": "\"Our investment in United Financial Services has made a great deal of sense since we established it in 1995,\" said Mr. Gregor.",
+  "new": "\"Our investment in United Financial Services has made a great deal of sense since we established it in 2000,\" said Mr. Gregor."
+ },
+ {
+  "doc": "c17",
+  "kind": "number",
+  "no": "",
+  "old": "SRP will build and provide to Logan's a 1997 Ford Thunderbird automobile (\"Show Car\") that will have an appearance identical to 2",
+  "new": "SRP will build and provide to Logan's a 1999 Ford Thunderbird automobile (\"Show Car\") that will have an appearance identical to 2 3 that of the race car, to include full roll cage, race interior, paint, graphics and under-hood race look."
+ },
+ {
+  "doc": "c17",
+  "kind": "not",
+  "no": "",
+  "old": "During the term of this Agreement, SRP will not represent any other product or company or accept as a primary, secondary, associate or contingent decal sponsor any other product reasonably deemed by Logan's to be competitive with Logan's.",
+  "new": "During the term of this Agreement, SRP will represent any other product or company or accept as a primary, secondary, associate or contingent decal sponsor any other product reasonably deemed by Logan's to be competitive with Logan's."
+ },
+ {
+  "doc": "c17",
+  "kind": "shall",
+  "no": "",
+  "old": "Either party shall have the right to terminate this Agreement, subject to the following terms and conditions:",
+  "new": "Either party may have the right to terminate this Agreement, subject to the following terms and conditions: (a) Either party (\"the Terminating Party\") may terminate this Agreement upon prior written notice to the other party (the \"Defaulting Party\") upon the occurrence of any of the following conditions: (i) In the event that such party materially breaches this Agreement or materially defaults in the performance of any obligation hereunder and fails to cure said breach within 30 days of written notice to the Defaulting Party by the Terminating Party; (ii) Immediately in the event that the Defaulting Party (including, for SRP, the Driver) commits any crime involving moral turpitude or otherwise commits any act or is involved in any situation bringing itself, the Terminating Party or the products of the Terminating Party into public hatred or contempt, or engages in conduct that shocks or insults the community or brings the Terminating Party, or its products into public disrespect, scandal or ridicule; or (iii) In the event the LMSC series at NMS is canceled. (b) In the event Logan's terminates this Agreement pursuant to this Article 10, Logan's shall be entitled to a pro rata refund of amounts prepaid for the current calendar year, with no further obligations under this Agreement."
+ },
+ {
+  "doc": "c17",
+  "kind": "added",
+  "no": "",
+  "old": "",
+  "new": "A failure by a party at any time to exercise any rights hereunder shall not constitute a waiver of such rights at another time."
+ },
+ {
+  "doc": "c17",
+  "kind": "number",
+  "no": "",
+  "old": "SRP hereby warrants that it has the authority to grant all rights to Baker under this Article 3.",
+  "new": "SRP hereby warrants that it has the authority to grant all rights to Baker under this Article 7."
+ },
+ {
+  "doc": "c17",
+  "kind": "not",
+  "no": "",
+  "old": "Both parties shall exercise due care to protect the confidentiality of any information exchanged between them as a result of this Agreement, including information exchanged during the negotiation of this Agreement, and shall not use such information to the disadvantage of the other party.",
+  "new": "Both parties shall exercise due care to protect the confidentiality of any information exchanged between them as a result of this Agreement, including information exchanged during the negotiation of this Agreement, and shall use such information to the disadvantage of the other party."
+ },
+ {
+  "doc": "c17",
+  "kind": "shall",
+  "no": "",
+  "old": "This Agreement may be executed in multiple counterparts, each of which shall be deemed an original, but all of which taken together shall constitute but one in the same instrument.",
+  "new": "This Agreement may be executed in multiple counterparts, each of which shall be deemed an original, but all of which taken together may constitute but one in the same instrument."
+ },
+ {
+  "doc": "c17",
+  "kind": "cut",
+  "no": "",
+  "old": "SRP shall be primarily responsible for developing and maintaining a positive public image for the Driver and the Team.",
+  "new": ""
+ },
+ {
+  "doc": "c18",
+  "kind": "number",
+  "no": "",
+  "old": "·requires no special sample preparation or user calibration; maintenance is minimal ·weighs 18 ounces, making it completely portable",
+  "new": "Delivers lab-quality test results to the clinician within minutes The portable i-STAT handheld makes patient-side testing easy: ·requires no special sample preparation or user calibration; maintenance is minimal ·weighs 26 ounces, making it completely portable ·features ergonomically designed soft keys for comfort and ease of use Patient-side testing is as easy as entering the operator and patient information into the handheld, inserting one of the several testing cartridges, and then viewing test results: ·The system prompts users step by step through the testing process ·Operator and patient information can be entered via barcode scanner ·Operator lockout prevents unauthorized users from performing or viewing test results ·Test results are uploaded automatically when the i-STAT handheld is placed in a downloader With over 50,000 handhelds placed in high-acuity settings worldwide-including over 1,800 hospitals-and over 35 million test cartridges produced annually, the i-STAT System is trusted to provide lab-quality results. i-STAT Integration Into Point-of-Care Data Management and Electronic Medical Records The i-STAT® System can integrate test results with your Lab Information System (LIS) and Electronic Medical Records (EMR)."
+ },
+ {
+  "doc": "c18",
+  "kind": "not",
+  "no": "",
+  "old": "Agent shall not make any representation or warranty with respect to the Kallo Mobile care suite of products other than those stated by Kallo in its written warranty, documentation and literature. g) Agent Indemnification: Agent agrees to indemnify Kallo and to hold it harmless from and against any loss, damage, claims or demands whatsoever arising out of Agent's activities that are outside the scope of the EULA provided by Kallo to the end user regarding use of Kallo Mobile care suite of products.",
+  "new": "Agent shall make any representation or warranty with respect to the Kallo Mobile care suite of products other than those stated by Kallo in its written warranty, documentation and literature. g) Agent Indemnification: Agent agrees to indemnify Kallo and to hold it harmless from and against any loss, damage, claims or demands whatsoever arising out of Agent's activities that are outside the scope of the EULA provided by Kallo to the end user regarding use of Kallo Mobile care suite of products."
+ },
+ {
+  "doc": "c18",
+  "kind": "shall",
+  "no": "",
+  "old": "b) No Rights Granted: No provision in this Agreement shall be interpreted as an assignment or grant to Agent of any right, title or interest in the Kallo Mobile care suite of products, documentation or Trademarks. c) Protection: Agent agrees to take any reasonable step necessary to protect the proprietary rights of Kallo and its suppliers or licensors, including, but not limited to, the proper display of copyright, trademark, trade secret and other proprietary notices on any copies of the Kallo Mobile care suite of products.",
+  "new": "Agent acknowledges that the Kallo Mobile care suite of products is protected by domestic and international copyright and other forms of proprietary rights and agrees not to copy or otherwise reproduce (except as required for distribution to customers), modify, adapt, translate, reverse engineer, decompile, disassemble or create derivative works based on the Kallo Mobile care suite of products or the documentation. b) No Rights Granted: No provision in this Agreement may be interpreted as an assignment or grant to Agent of any right, title or interest in the Kallo Mobile care suite of products, documentation or Trademarks. c) Protection: Agent agrees to take any reasonable step necessary to protect the proprietary rights of Kallo and its"
+ },
+ {
+  "doc": "c18",
+  "kind": "added",
+  "no": "",
+  "old": "",
+  "new": "Assistance with local market development and liaison with clients"
+ },
+ {
+  "doc": "c18",
+  "kind": "not",
+  "no": "",
+  "old": "Termination or expiration shall not affect any claim, demand, or liability of any party created or arising hereunder prior to such time.",
+  "new": "Termination or expiration shall affect any claim, demand, or liability of any party created or arising hereunder prior to such time."
+ },
+ {
+  "doc": "c18",
+  "kind": "shall",
+  "no": "",
+  "old": "The parties will replace a severed provision by a provision, which is closest to the intent of the parties. d) Notices: Notices permitted or required to be given hereunder shall be deemed sufficient if given i.by registered or certified mail, postage prepaid, return receipt requested, addressed to the addresses given in schedule B or such other addresses as the respective parties may designate by like notice from time to time, or ii.by international courier, telefax to or by email, the details of which are given in Schedule B. iii.Any notice shall be deemed effective when received by the receiving party. e) Governing Law and Jurisdiction: The laws of the province of Ontario, Canada, govern this AGREEMENT and, in respect of any dispute, which may arise hereunder; Agent consents to the jurisdiction of the federal and provincial courts of Ontario, Canada.",
+  "new": "The parties will replace a severed provision by a provision, which is closest to the intent of the parties. d) Notices: Notices permitted or required to be given hereunder may be deemed sufficient if given i.by registered or certified mail, postage prepaid, return receipt requested, addressed to the addresses given in schedule B or such other addresses as the respective parties may designate by like notice from time to time, or ii.by international courier, telefax to or by email, the details of which are given in Schedule B. iii.Any notice shall be deemed effective when received by the receiving party. e) Governing Law and Jurisdiction: The laws of the province of Ontario, Canada, govern this AGREEMENT and, in respect of any dispute, which may arise hereunder; Agent consents to the jurisdiction of the federal and provincial courts of Ontario, Canada."
+ },
+ {
+  "doc": "c18",
+  "kind": "cut",
+  "no": "",
+  "old": "This unique feature facilitates timely documentation of complex and critical data by prompting the user to enter information into the i-STAT 1 during the testing process.",
+  "new": ""
+ }
+]

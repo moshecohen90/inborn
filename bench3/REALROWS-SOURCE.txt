@@ -1,0 +1,1 @@
+realrows.json: sentences of 18 public company contracts from the Contract Understanding Atticus Dataset (CUAD v1, The Atticus Project, CC BY 4.0), one word, number or sentence changed by code for a test.
