@@ -1,7 +1,7 @@
 name: bench
 on:
   push:
-    branches: [relaunch-bench7]
+    branches: [relaunch-bench8]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"s":"bench2n","m":"e4b","r":"app3","d":"all","p":"0/3","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"e4b","r":"app3","d":"all","p":"1/3","n":1,"f":".","w":"fresh-"},{"s":"bench2n","m":"e4b","r":"app3","d":"all","p":"2/3","n":2,"f":".","w":"fresh-"},{"s":"bench2n","m":"e4b","r":"whole3","d":"all","p":"0/3","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"e4b","r":"whole3","d":"all","p":"1/3","n":1,"f":".","w":"fresh-"},{"s":"bench2n","m":"e4b","r":"whole3","d":"all","p":"2/3","n":2,"f":".","w":"fresh-"},{"s":"bench2n","m":"4b","r":"app","d":"all","p":"0/3","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"4b","r":"app","d":"all","p":"1/3","n":1,"f":".","w":"fresh-"},{"s":"bench2n","m":"4b","r":"app","d":"all","p":"2/3","n":2,"f":".","w":"fresh-"},{"s":"bench2","m":"e4b","r":"app3","d":"all","p":"0/6","n":0,"f":".","w":""},{"s":"bench2","m":"e4b","r":"app3","d":"all","p":"1/6","n":1,"f":".","w":""},{"s":"bench2","m":"e4b","r":"app3","d":"all","p":"2/6","n":2,"f":".","w":""},{"s":"bench2","m":"e4b","r":"app3","d":"all","p":"3/6","n":3,"f":".","w":""},{"s":"bench2","m":"e4b","r":"app3","d":"all","p":"4/6","n":4,"f":".","w":""},{"s":"bench2","m":"e4b","r":"app3","d":"all","p":"5/6","n":5,"f":".","w":""},{"s":"bench2","m":"e4b","r":"whole3","d":"all","p":"0/6","n":0,"f":".","w":""},{"s":"bench2","m":"e4b","r":"whole3","d":"all","p":"2/6","n":2,"f":".","w":""},{"s":"bench2","m":"e4b","r":"whole3","d":"all","p":"4/6","n":4,"f":".","w":""},{"s":"bench2","m":"e4b","r":"private-app","d":"private","p":"0/2","n":0,"f":"x","w":""},{"s":"bench2","m":"e4b","r":"private-app","d":"private","p":"1/2","n":1,"f":"x","w":""},{"s":"bench2","m":"e4b","r":"private-mind","d":"private","p":"0/2","n":0,"f":"x","w":""},{"s":"bench2","m":"e4b","r":"private-mind","d":"private","p":"1/2","n":1,"f":"x","w":""}]
+        include: [{"s":"bench2n","m":"4b","r":"app3","d":"all","p":"0/3","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"4b","r":"app3","d":"all","p":"1/3","n":1,"f":".","w":"fresh-"},{"s":"bench2n","m":"4b","r":"app3","d":"all","p":"2/3","n":2,"f":".","w":"fresh-"},{"s":"bench2n","m":"e2b","r":"app3","d":"all","p":"0/3","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"e2b","r":"app3","d":"all","p":"1/3","n":1,"f":".","w":"fresh-"},{"s":"bench2n","m":"e2b","r":"app3","d":"all","p":"2/3","n":2,"f":".","w":"fresh-"},{"s":"bench2","m":"e2b","r":"private-app","d":"private-new","p":"0/1","n":0,"f":"x","w":"","q":"private-new.json"},{"s":"bench2","m":"e2b","r":"private-app","d":"private","p":"0/2","n":0,"f":"x","w":""},{"s":"bench2","m":"e2b","r":"private-app","d":"private","p":"1/2","n":1,"f":"x","w":""}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
