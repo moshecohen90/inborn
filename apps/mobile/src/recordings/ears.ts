@@ -59,7 +59,8 @@ const stopIfAborted = (signal: AbortSignal): void => {
 };
 
 async function finished<R>(run: Transcribing<R>, signal: AbortSignal): Promise<R> {
-  const ended = stopUntilEnded(signal, () => void run.stop().catch(() => undefined));
+  /* llama.rn's stop gives nothing back, though its type promises a promise. */
+  const ended = stopUntilEnded(signal, () => void Promise.resolve(run.stop()).catch(() => undefined));
   try {
     return await run.promise;
   } finally {
