@@ -784,7 +784,7 @@
   "item.file.now": "Télécharger maintenant",
   "item.file.noPlay": "Cette copie d'Inborn ne vient pas de Google Play, donc le fichier ne peut pas arriver. Tout le reste fonctionne.",
   "item.speech.title": "De meilleures transcriptions",
-  "item.speech.offer": "Un téléchargement. Les prochains enregistrements seront mieux transcrits, et celui-ci pourra l'être à nouveau.",
+  "item.speech.offer": "Moins de chiffres erronés et moins de phrases manquantes dans la transcription. Un téléchargement, et cet enregistrement pourra être transcrit à nouveau.",
   "item.speech.arriving": "Les enregistrements seront mieux transcrits quand le fichier sera là.",
   "item.speech.here": "Le fichier est arrivé. Transcrire à nouveau cet enregistrement avec lui ?",
   "item.speech.again": "Transcrire à nouveau",

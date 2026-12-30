@@ -6,9 +6,10 @@ import { WriterCard } from "./WriterCard";
 import type { ItemStatus } from "./status";
 
 /** What is still being done to this item, or what stands in the way. */
-export function StatusCard({ status, onRetry, onWrite, onStop }: { status: ItemStatus; onRetry: () => void; onWrite: () => void; onStop: () => void }) {
+export function StatusCard({ status, stopping, onRetry, onWrite, onStop }: { status: ItemStatus; stopping: boolean; onRetry: () => void; onWrite: () => void; onStop: () => void }) {
   const { t } = useTranslation();
-  const stop = <Button testID="item-stop" variant="link" title={t("recorder.stop")} onPress={onStop} />;
+  /* The model ends the step it is in before it stops, up to a minute on an old phone. */
+  const stop = <Button testID="item-stop" variant="link" title={t("recorder.stop")} disabled={stopping} onPress={onStop} />;
   const leave = t(Platform.OS === "ios" ? "item.status.whileOpen" : "item.status.inBackground");
   switch (status.kind) {
     case "transcribing":
