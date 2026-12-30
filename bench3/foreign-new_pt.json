@@ -1,0 +1,169 @@
+[
+ {
+  "paper": "loc-02",
+  "type": "about",
+  "q": "What is this letter about and what do I need to do?",
+  "answer": "Your landlord's lawyer says the landlord did not approve the painting cost you took off October's rent. Pay the remaining R$600 by November 21, 2025, in the usual way. Confirm by November 17, 2025, that someone can get in to check the leak on November 18, 2025, at 2:00 p.m.",
+  "must": [
+   "Landlord did not approve the painting deduction",
+   "Pay R$600 by November 21, 2025, in the usual way",
+   "Confirm access by November 17, 2025",
+   "Inspection on November 18, 2025, at 2:00 p.m."
+  ],
+  "lang": "pt",
+  "text": "VARELUME & SÓCIOS ADVOGADOS\nAlameda das Brumél fictícias, 36, sala 4, Vila de Aramonte – MG\ncontato@varelume.example\n\nVila de Aramonte, 12 de novembro de 2025.\n\nAo Sr. Dornelas\nRua dos Miraflores, 217, casa B, Vila de Aramonte – MG\n\nRef.: Contrato de locação nº LAR-026/2025\nAssunto: cobrança de diferença de aluguel e acesso ao imóvel\n\nPrezado Senhor,\n\nNa qualidade de procuradora de Celina Orvânia Belmar, acuso o recebimento de sua carta de 29 de outubro de 2025, na qual relata infiltração no dormitório dos fundos e solicita o abatimento de despesas com pintura.\n\nO aluguel de outubro de 2025, no valor de R$ 1.750,00, venceu em 08/11/2025. Consta em nossos registros o pagamento parcial de R$ 1.150,00 em 07/11/2025.\n\nMinha constituinte não autorizou o desconto de R$ 600,00 referente ao serviço de pintura. Solicitamos a quitação do saldo de R$ 600,00 até 21/11/2025, mediante o procedimento habitual de pagamento.\n\nQuanto à infiltração, foi agendada vistoria para 18/11/2025, às 14h. Solicito que confirme a disponibilidade de acesso ao imóvel até 17/11/2025.\n\nO agendamento da vistoria não implica reconhecimento de responsabilidade pelos danos alegados. Eventuais comprovantes de despesas poderão ser encaminhados a este escritório para apreciação da proprietária.\n\nAtenciosamente,\n\nNair Belóvia Varelume\nAdvogada da locadora\nOAB/MG nº FIC-80421\n\nAnexo: demonstrativo de pagamentos da locação.",
+  "title": "Cobrança de saldo de aluguel e agendamento de vistoria"
+ },
+ {
+  "paper": "loc-02",
+  "type": "detail",
+  "q": "How much rent do they say I already paid and when?",
+  "answer": "They say you paid R$1,150 on November 7, 2025, toward October's rent.",
+  "must": [
+   "R$1,150",
+   "November 7, 2025",
+   "October's rent"
+  ],
+  "lang": "pt",
+  "text": "VARELUME & SÓCIOS ADVOGADOS\nAlameda das Brumél fictícias, 36, sala 4, Vila de Aramonte – MG\ncontato@varelume.example\n\nVila de Aramonte, 12 de novembro de 2025.\n\nAo Sr. Dornelas\nRua dos Miraflores, 217, casa B, Vila de Aramonte – MG\n\nRef.: Contrato de locação nº LAR-026/2025\nAssunto: cobrança de diferença de aluguel e acesso ao imóvel\n\nPrezado Senhor,\n\nNa qualidade de procuradora de Celina Orvânia Belmar, acuso o recebimento de sua carta de 29 de outubro de 2025, na qual relata infiltração no dormitório dos fundos e solicita o abatimento de despesas com pintura.\n\nO aluguel de outubro de 2025, no valor de R$ 1.750,00, venceu em 08/11/2025. Consta em nossos registros o pagamento parcial de R$ 1.150,00 em 07/11/2025.\n\nMinha constituinte não autorizou o desconto de R$ 600,00 referente ao serviço de pintura. Solicitamos a quitação do saldo de R$ 600,00 até 21/11/2025, mediante o procedimento habitual de pagamento.\n\nQuanto à infiltração, foi agendada vistoria para 18/11/2025, às 14h. Solicito que confirme a disponibilidade de acesso ao imóvel até 17/11/2025.\n\nO agendamento da vistoria não implica reconhecimento de responsabilidade pelos danos alegados. Eventuais comprovantes de despesas poderão ser encaminhados a este escritório para apreciação da proprietária.\n\nAtenciosamente,\n\nNair Belóvia Varelume\nAdvogada da locadora\nOAB/MG nº FIC-80421\n\nAnexo: demonstrativo de pagamentos da locação.",
+  "title": "Cobrança de saldo de aluguel e agendamento de vistoria"
+ },
+ {
+  "paper": "loc-02",
+  "type": "whatif",
+  "q": "If I send them my receipts, what will they do with them?",
+  "answer": "You can send the receipts to the lawyer's office for the landlord to review. The letter does not promise that the landlord will pay you back.",
+  "must": [
+   "Send receipts to the lawyer's office",
+   "Landlord can review them",
+   "No promise of repayment"
+  ],
+  "lang": "pt",
+  "text": "VARELUME & SÓCIOS ADVOGADOS\nAlameda das Brumél fictícias, 36, sala 4, Vila de Aramonte – MG\ncontato@varelume.example\n\nVila de Aramonte, 12 de novembro de 2025.\n\nAo Sr. Dornelas\nRua dos Miraflores, 217, casa B, Vila de Aramonte – MG\n\nRef.: Contrato de locação nº LAR-026/2025\nAssunto: cobrança de diferença de aluguel e acesso ao imóvel\n\nPrezado Senhor,\n\nNa qualidade de procuradora de Celina Orvânia Belmar, acuso o recebimento de sua carta de 29 de outubro de 2025, na qual relata infiltração no dormitório dos fundos e solicita o abatimento de despesas com pintura.\n\nO aluguel de outubro de 2025, no valor de R$ 1.750,00, venceu em 08/11/2025. Consta em nossos registros o pagamento parcial de R$ 1.150,00 em 07/11/2025.\n\nMinha constituinte não autorizou o desconto de R$ 600,00 referente ao serviço de pintura. Solicitamos a quitação do saldo de R$ 600,00 até 21/11/2025, mediante o procedimento habitual de pagamento.\n\nQuanto à infiltração, foi agendada vistoria para 18/11/2025, às 14h. Solicito que confirme a disponibilidade de acesso ao imóvel até 17/11/2025.\n\nO agendamento da vistoria não implica reconhecimento de responsabilidade pelos danos alegados. Eventuais comprovantes de despesas poderão ser encaminhados a este escritório para apreciação da proprietária.\n\nAtenciosamente,\n\nNair Belóvia Varelume\nAdvogada da locadora\nOAB/MG nº FIC-80421\n\nAnexo: demonstrativo de pagamentos da locação.",
+  "title": "Cobrança de saldo de aluguel e agendamento de vistoria"
+ },
+ {
+  "paper": "loc-02",
+  "type": "absent",
+  "q": "How much extra will I have to pay if I pay late?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No late payment charge is stated"
+  ],
+  "lang": "pt",
+  "text": "VARELUME & SÓCIOS ADVOGADOS\nAlameda das Brumél fictícias, 36, sala 4, Vila de Aramonte – MG\ncontato@varelume.example\n\nVila de Aramonte, 12 de novembro de 2025.\n\nAo Sr. Dornelas\nRua dos Miraflores, 217, casa B, Vila de Aramonte – MG\n\nRef.: Contrato de locação nº LAR-026/2025\nAssunto: cobrança de diferença de aluguel e acesso ao imóvel\n\nPrezado Senhor,\n\nNa qualidade de procuradora de Celina Orvânia Belmar, acuso o recebimento de sua carta de 29 de outubro de 2025, na qual relata infiltração no dormitório dos fundos e solicita o abatimento de despesas com pintura.\n\nO aluguel de outubro de 2025, no valor de R$ 1.750,00, venceu em 08/11/2025. Consta em nossos registros o pagamento parcial de R$ 1.150,00 em 07/11/2025.\n\nMinha constituinte não autorizou o desconto de R$ 600,00 referente ao serviço de pintura. Solicitamos a quitação do saldo de R$ 600,00 até 21/11/2025, mediante o procedimento habitual de pagamento.\n\nQuanto à infiltração, foi agendada vistoria para 18/11/2025, às 14h. Solicito que confirme a disponibilidade de acesso ao imóvel até 17/11/2025.\n\nO agendamento da vistoria não implica reconhecimento de responsabilidade pelos danos alegados. Eventuais comprovantes de despesas poderão ser encaminhados a este escritório para apreciação da proprietária.\n\nAtenciosamente,\n\nNair Belóvia Varelume\nAdvogada da locadora\nOAB/MG nº FIC-80421\n\nAnexo: demonstrativo de pagamentos da locação.",
+  "title": "Cobrança de saldo de aluguel e agendamento de vistoria"
+ },
+ {
+  "paper": "med-02",
+  "type": "about",
+  "q": "What is this paper for and what do I need to do next?",
+  "answer": "Your doctor is referring you to a blood specialist because you have anemia with unusually small red blood cells and low iron stores. The doctor wants you to see the specialist by April 30, 2026, if possible, for advice on further tests and how to take iron. A visit to a gynecologist has also been requested to look into your heavier periods.",
+  "must": [
+   "Referral for anemia and low iron stores",
+   "See a blood specialist by April 30, 2026, if possible",
+   "Advice on further tests and iron treatment",
+   "Gynecology follow-up requested for heavier periods"
+  ],
+  "lang": "pt",
+  "text": "CLÍNICA MÉDICA JARDINS DE NÍVORA\nRua das Orvalinas, 408, Centro, Porto de Nivária – PR\nrecepcao@jardinsdenivora.example\n\nPorto de Nivária, 16 de abril de 2026.\n\nAo Serviço de Hematologia do Instituto Vértice de Lúmina\nAvenida do Cedro Azulino, 92, Porto de Nivária – PR\n\nENCAMINHAMENTO PARA AVALIAÇÃO ESPECIALIZADA\nPaciente: Marina Elóvia Cerdeval\nProntuário nº JN-4826-C\n\nPrezado colega,\n\nEncaminho a paciente para avaliação de anemia microcítica associada à redução das reservas de ferro. Na consulta de 10/04/2026, relatou cansaço aos esforços habituais e dificuldade de concentração havia cerca de 3 meses.\n\nRefere aumento do fluxo menstrual nos últimos 6 meses. Nega sangramento digestivo aparente e não informa uso regular de anti-inflamatórios.\n\nO laudo liberado em 14/04/2026 registra hemoglobina de 10,8 g/dL e ferritina de 8,0 ng/mL. A paciente ainda não iniciou reposição de ferro.\n\nSolicito parecer quanto à investigação complementar e à escolha da via de reposição. Já foi solicitado acompanhamento ginecológico para esclarecimento da alteração do fluxo menstrual.\n\nPeço, se possível, avaliação hematológica até 30/04/2026 e envio da contrarreferência para continuidade do cuidado nesta unidade.\n\nAtenciosamente,\n\nDra. Olívia Marenço Tervil\nClínica médica\nCRM-PR nº FIC-58231\n\nAnexo: laudo laboratorial nº SL-260413-B7.",
+  "title": "Encaminhamento à hematologia por anemia microcítica"
+ },
+ {
+  "paper": "med-02",
+  "type": "detail",
+  "q": "Where am I supposed to go to see the specialist?",
+  "answer": "The Hematology Department at Instituto Vértice de Lúmina, Avenida do Cedro Azulino, 92, Porto de Nivária, Paraná, Brazil.",
+  "must": [
+   "Hematology Department at Instituto Vértice de Lúmina",
+   "Avenida do Cedro Azulino, 92",
+   "Porto de Nivária, Paraná"
+  ],
+  "lang": "pt",
+  "text": "CLÍNICA MÉDICA JARDINS DE NÍVORA\nRua das Orvalinas, 408, Centro, Porto de Nivária – PR\nrecepcao@jardinsdenivora.example\n\nPorto de Nivária, 16 de abril de 2026.\n\nAo Serviço de Hematologia do Instituto Vértice de Lúmina\nAvenida do Cedro Azulino, 92, Porto de Nivária – PR\n\nENCAMINHAMENTO PARA AVALIAÇÃO ESPECIALIZADA\nPaciente: Marina Elóvia Cerdeval\nProntuário nº JN-4826-C\n\nPrezado colega,\n\nEncaminho a paciente para avaliação de anemia microcítica associada à redução das reservas de ferro. Na consulta de 10/04/2026, relatou cansaço aos esforços habituais e dificuldade de concentração havia cerca de 3 meses.\n\nRefere aumento do fluxo menstrual nos últimos 6 meses. Nega sangramento digestivo aparente e não informa uso regular de anti-inflamatórios.\n\nO laudo liberado em 14/04/2026 registra hemoglobina de 10,8 g/dL e ferritina de 8,0 ng/mL. A paciente ainda não iniciou reposição de ferro.\n\nSolicito parecer quanto à investigação complementar e à escolha da via de reposição. Já foi solicitado acompanhamento ginecológico para esclarecimento da alteração do fluxo menstrual.\n\nPeço, se possível, avaliação hematológica até 30/04/2026 e envio da contrarreferência para continuidade do cuidado nesta unidade.\n\nAtenciosamente,\n\nDra. Olívia Marenço Tervil\nClínica médica\nCRM-PR nº FIC-58231\n\nAnexo: laudo laboratorial nº SL-260413-B7.",
+  "title": "Encaminhamento à hematologia por anemia microcítica"
+ },
+ {
+  "paper": "med-02",
+  "type": "whatif",
+  "q": "If I see the specialist, what does my doctor want them to send back?",
+  "answer": "Your doctor wants the specialist to send back a report with advice on further tests and how to give you iron, so your clinic can continue your care.",
+  "must": [
+   "A report back to the referring clinic",
+   "Advice on further tests",
+   "Advice on how to give iron",
+   "Continued care at the clinic"
+  ],
+  "lang": "pt",
+  "text": "CLÍNICA MÉDICA JARDINS DE NÍVORA\nRua das Orvalinas, 408, Centro, Porto de Nivária – PR\nrecepcao@jardinsdenivora.example\n\nPorto de Nivária, 16 de abril de 2026.\n\nAo Serviço de Hematologia do Instituto Vértice de Lúmina\nAvenida do Cedro Azulino, 92, Porto de Nivária – PR\n\nENCAMINHAMENTO PARA AVALIAÇÃO ESPECIALIZADA\nPaciente: Marina Elóvia Cerdeval\nProntuário nº JN-4826-C\n\nPrezado colega,\n\nEncaminho a paciente para avaliação de anemia microcítica associada à redução das reservas de ferro. Na consulta de 10/04/2026, relatou cansaço aos esforços habituais e dificuldade de concentração havia cerca de 3 meses.\n\nRefere aumento do fluxo menstrual nos últimos 6 meses. Nega sangramento digestivo aparente e não informa uso regular de anti-inflamatórios.\n\nO laudo liberado em 14/04/2026 registra hemoglobina de 10,8 g/dL e ferritina de 8,0 ng/mL. A paciente ainda não iniciou reposição de ferro.\n\nSolicito parecer quanto à investigação complementar e à escolha da via de reposição. Já foi solicitado acompanhamento ginecológico para esclarecimento da alteração do fluxo menstrual.\n\nPeço, se possível, avaliação hematológica até 30/04/2026 e envio da contrarreferência para continuidade do cuidado nesta unidade.\n\nAtenciosamente,\n\nDra. Olívia Marenço Tervil\nClínica médica\nCRM-PR nº FIC-58231\n\nAnexo: laudo laboratorial nº SL-260413-B7.",
+  "title": "Encaminhamento à hematologia por anemia microcítica"
+ },
+ {
+  "paper": "med-02",
+  "type": "absent",
+  "q": "What phone number should I call to book the visit?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No booking phone number is given"
+  ],
+  "lang": "pt",
+  "text": "CLÍNICA MÉDICA JARDINS DE NÍVORA\nRua das Orvalinas, 408, Centro, Porto de Nivária – PR\nrecepcao@jardinsdenivora.example\n\nPorto de Nivária, 16 de abril de 2026.\n\nAo Serviço de Hematologia do Instituto Vértice de Lúmina\nAvenida do Cedro Azulino, 92, Porto de Nivária – PR\n\nENCAMINHAMENTO PARA AVALIAÇÃO ESPECIALIZADA\nPaciente: Marina Elóvia Cerdeval\nProntuário nº JN-4826-C\n\nPrezado colega,\n\nEncaminho a paciente para avaliação de anemia microcítica associada à redução das reservas de ferro. Na consulta de 10/04/2026, relatou cansaço aos esforços habituais e dificuldade de concentração havia cerca de 3 meses.\n\nRefere aumento do fluxo menstrual nos últimos 6 meses. Nega sangramento digestivo aparente e não informa uso regular de anti-inflamatórios.\n\nO laudo liberado em 14/04/2026 registra hemoglobina de 10,8 g/dL e ferritina de 8,0 ng/mL. A paciente ainda não iniciou reposição de ferro.\n\nSolicito parecer quanto à investigação complementar e à escolha da via de reposição. Já foi solicitado acompanhamento ginecológico para esclarecimento da alteração do fluxo menstrual.\n\nPeço, se possível, avaliação hematológica até 30/04/2026 e envio da contrarreferência para continuidade do cuidado nesta unidade.\n\nAtenciosamente,\n\nDra. Olívia Marenço Tervil\nClínica médica\nCRM-PR nº FIC-58231\n\nAnexo: laudo laboratorial nº SL-260413-B7.",
+  "title": "Encaminhamento à hematologia por anemia microcítica"
+ },
+ {
+  "paper": "med-03",
+  "type": "about",
+  "q": "What does this paper say is wrong with me and what should I do?",
+  "answer": "The blood specialist says the findings fit anemia caused by low iron. Take ferrous sulfate by mouth, providing 40 mg of elemental iron once a day for 8 weeks. You said you planned to start on April 25, 2026. Get another blood count after 4 weeks of treatment and have the results ready for your follow-up on June 22, 2026, at 9:30 a.m. Keep seeing the gynecologist to look into whether heavier periods are the cause.",
+  "must": [
+   "Findings fit iron deficiency anemia",
+   "Oral ferrous sulfate providing 40 mg of elemental iron daily for 8 weeks",
+   "Blood count after 4 weeks and results ready for June 22, 2026, at 9:30 a.m.",
+   "Continue gynecology follow-up for possible menstrual blood loss"
+  ],
+  "lang": "pt",
+  "text": "INSTITUTO VÉRTICE DE LÚMINA\nServiço de Hematologia Clínica\nAvenida do Cedro Azulino, 92, Porto de Nivária – PR\nhematologia@verticedelumina.example\n\nRELATÓRIO DE CONTRARREFERÊNCIA\nRegistro ambulatorial nº VL-26-804C\nPaciente: M. E. Cerdeval\n\nÀ Dra. Olívia Marenço Tervil\nClínica Médica Jardins de Nívora\n\nPorto de Nivária, 24 de abril de 2026.\n\nPrezada colega,\n\nEm atenção ao encaminhamento de 16/04/2026, informo que examinei a paciente em 23/04/2026. Apresentava palidez discreta das conjuntivas, sem dispneia em repouso ou sinais de instabilidade circulatória.\n\nRevisei o laudo nº SL-260413-B7, com ferritina de 8,0 ng/mL e hemoglobina de 10,8 g/dL. O conjunto dos achados é compatível com anemia ferropriva. A hipótese de perda menstrual aumentada permanece em investigação.\n\nFoi prescrita reposição oral com sulfato ferroso, na dose de 40 mg de ferro elementar uma vez ao dia, por 8 semanas. A paciente informou que iniciaria o tratamento em 25/04/2026.\n\nSolicitei novo hemograma após 4 semanas de tratamento. O retorno ao ambulatório ficou agendado para 22/06/2026, às 09h30, com os resultados disponíveis.\n\nRecomendo manter o acompanhamento ginecológico já solicitado. A necessidade de prolongar a reposição será avaliada conforme a resposta clínica e laboratorial.\n\nCordialmente,\n\nDr. Caetano Belviro Norel\nHematologista\nCRM-PR nº FIC-67304\n\nAnexos: receita médica e requisição de hemograma.",
+  "title": "Parecer hematológico e tratamento da anemia ferropriva"
+ },
+ {
+  "paper": "med-03",
+  "type": "detail",
+  "q": "How much medicine should I take, how often and for how long?",
+  "answer": "Take ferrous sulfate by mouth in a dose that provides 40 mg of elemental iron once a day for 8 weeks.",
+  "must": [
+   "Ferrous sulfate by mouth",
+   "40 mg of elemental iron per dose",
+   "Once a day",
+   "8 weeks"
+  ],
+  "lang": "pt",
+  "text": "INSTITUTO VÉRTICE DE LÚMINA\nServiço de Hematologia Clínica\nAvenida do Cedro Azulino, 92, Porto de Nivária – PR\nhematologia@verticedelumina.example\n\nRELATÓRIO DE CONTRARREFERÊNCIA\nRegistro ambulatorial nº VL-26-804C\nPaciente: M. E. Cerdeval\n\nÀ Dra. Olívia Marenço Tervil\nClínica Médica Jardins de Nívora\n\nPorto de Nivária, 24 de abril de 2026.\n\nPrezada colega,\n\nEm atenção ao encaminhamento de 16/04/2026, informo que examinei a paciente em 23/04/2026. Apresentava palidez discreta das conjuntivas, sem dispneia em repouso ou sinais de instabilidade circulatória.\n\nRevisei o laudo nº SL-260413-B7, com ferritina de 8,0 ng/mL e hemoglobina de 10,8 g/dL. O conjunto dos achados é compatível com anemia ferropriva. A hipótese de perda menstrual aumentada permanece em investigação.\n\nFoi prescrita reposição oral com sulfato ferroso, na dose de 40 mg de ferro elementar uma vez ao dia, por 8 semanas. A paciente informou que iniciaria o tratamento em 25/04/2026.\n\nSolicitei novo hemograma após 4 semanas de tratamento. O retorno ao ambulatório ficou agendado para 22/06/2026, às 09h30, com os resultados disponíveis.\n\nRecomendo manter o acompanhamento ginecológico já solicitado. A necessidade de prolongar a reposição será avaliada conforme a resposta clínica e laboratorial.\n\nCordialmente,\n\nDr. Caetano Belviro Norel\nHematologista\nCRM-PR nº FIC-67304\n\nAnexos: receita médica e requisição de hemograma.",
+  "title": "Parecer hematológico e tratamento da anemia ferropriva"
+ },
+ {
+  "paper": "med-03",
+  "type": "whatif",
+  "q": "If I finish the full course of medicine, how will they decide if I need more?",
+  "answer": "The doctor will decide whether to extend the iron treatment based on how you are doing and what your blood tests show.",
+  "must": [
+   "Further treatment will be assessed",
+   "How you are doing",
+   "Blood test results"
+  ],
+  "lang": "pt",
+  "text": "INSTITUTO VÉRTICE DE LÚMINA\nServiço de Hematologia Clínica\nAvenida do Cedro Azulino, 92, Porto de Nivária – PR\nhematologia@verticedelumina.example\n\nRELATÓRIO DE CONTRARREFERÊNCIA\nRegistro ambulatorial nº VL-26-804C\nPaciente: M. E. Cerdeval\n\nÀ Dra. Olívia Marenço Tervil\nClínica Médica Jardins de Nívora\n\nPorto de Nivária, 24 de abril de 2026.\n\nPrezada colega,\n\nEm atenção ao encaminhamento de 16/04/2026, informo que examinei a paciente em 23/04/2026. Apresentava palidez discreta das conjuntivas, sem dispneia em repouso ou sinais de instabilidade circulatória.\n\nRevisei o laudo nº SL-260413-B7, com ferritina de 8,0 ng/mL e hemoglobina de 10,8 g/dL. O conjunto dos achados é compatível com anemia ferropriva. A hipótese de perda menstrual aumentada permanece em investigação.\n\nFoi prescrita reposição oral com sulfato ferroso, na dose de 40 mg de ferro elementar uma vez ao dia, por 8 semanas. A paciente informou que iniciaria o tratamento em 25/04/2026.\n\nSolicitei novo hemograma após 4 semanas de tratamento. O retorno ao ambulatório ficou agendado para 22/06/2026, às 09h30, com os resultados disponíveis.\n\nRecomendo manter o acompanhamento ginecológico já solicitado. A necessidade de prolongar a reposição será avaliada conforme a resposta clínica e laboratorial.\n\nCordialmente,\n\nDr. Caetano Belviro Norel\nHematologista\nCRM-PR nº FIC-67304\n\nAnexos: receita médica e requisição de hemograma.",
+  "title": "Parecer hematológico e tratamento da anemia ferropriva"
+ },
+ {
+  "paper": "med-03",
+  "type": "absent",
+  "q": "Should I take the medicine with food or on an empty stomach?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No instructions about taking the medicine with food are given"
+  ],
+  "lang": "pt",
+  "text": "INSTITUTO VÉRTICE DE LÚMINA\nServiço de Hematologia Clínica\nAvenida do Cedro Azulino, 92, Porto de Nivária – PR\nhematologia@verticedelumina.example\n\nRELATÓRIO DE CONTRARREFERÊNCIA\nRegistro ambulatorial nº VL-26-804C\nPaciente: M. E. Cerdeval\n\nÀ Dra. Olívia Marenço Tervil\nClínica Médica Jardins de Nívora\n\nPorto de Nivária, 24 de abril de 2026.\n\nPrezada colega,\n\nEm atenção ao encaminhamento de 16/04/2026, informo que examinei a paciente em 23/04/2026. Apresentava palidez discreta das conjuntivas, sem dispneia em repouso ou sinais de instabilidade circulatória.\n\nRevisei o laudo nº SL-260413-B7, com ferritina de 8,0 ng/mL e hemoglobina de 10,8 g/dL. O conjunto dos achados é compatível com anemia ferropriva. A hipótese de perda menstrual aumentada permanece em investigação.\n\nFoi prescrita reposição oral com sulfato ferroso, na dose de 40 mg de ferro elementar uma vez ao dia, por 8 semanas. A paciente informou que iniciaria o tratamento em 25/04/2026.\n\nSolicitei novo hemograma após 4 semanas de tratamento. O retorno ao ambulatório ficou agendado para 22/06/2026, às 09h30, com os resultados disponíveis.\n\nRecomendo manter o acompanhamento ginecológico já solicitado. A necessidade de prolongar a reposição será avaliada conforme a resposta clínica e laboratorial.\n\nCordialmente,\n\nDr. Caetano Belviro Norel\nHematologista\nCRM-PR nº FIC-67304\n\nAnexos: receita médica e requisição de hemograma.",
+  "title": "Parecer hematológico e tratamento da anemia ferropriva"
+ }
+]

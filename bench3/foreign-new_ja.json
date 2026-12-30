@@ -1,0 +1,161 @@
+[
+ {
+  "paper": "law-02",
+  "type": "about",
+  "q": "What is this letter about, and what do I need to do?",
+  "answer": "The company's lawyer says the company will not take back its notice of dismissal. It offers 600,000 yen if you agree to leave your job by mutual agreement. You need to send a written reply stating your decision so it arrives by May 8, 2026.",
+  "must": [
+   "The company stands by the dismissal notice.",
+   "600,000 yen is offered for leaving by mutual agreement.",
+   "Reply in writing.",
+   "The reply must arrive by May 8, 2026."
+  ],
+  "lang": "ja",
+  "text": "霞綴法律事務所\n澄帆市薄舟通三丁目五番地\n当職整理番号　霞労－四六\n令和八年四月二十四日\n灯穂法律事務所\n紙凪紗都乃氏代理人弁護士　殿\n\n株式会社霧帆装丁代理人\n弁護士　折汐　文路　印\n\n解雇予告に関するご回答\n\n前略　貴職の令和八年四月十七日付照会書に対し、次のとおり回答いたします。\n当社は、令和八年四月十日付解雇予告通知書を撤回する意向はありません。\n紙凪氏が別棟へ入ったこと自体は争いません。\n争点は、同氏が綴じ機の運転を誰に引き継いだかという点です。\n当社は、合意退職を条件に、解決金として金六十万円を提示します。\n内訳は退職加算金四十五万円及び再就職支援金十五万円です。\n未払賃金の有無については別途協議を希望します。\nご意向は令和八年五月八日必着で書面にてお知らせください。\n草々\n\n同封　作業日誌写し（製本課分）",
+  "title": "会社代理人の解雇予告回答及び解決金提示"
+ },
+ {
+  "paper": "law-02",
+  "type": "detail",
+  "q": "How much money are they offering, and what is it for?",
+  "answer": "They offer 600,000 yen in total, made up of 450,000 yen in extra pay for leaving the job and 150,000 yen to help you find another job.",
+  "must": [
+   "600,000 yen in total.",
+   "450,000 yen in extra leaving pay.",
+   "150,000 yen for help finding another job."
+  ],
+  "lang": "ja",
+  "text": "霞綴法律事務所\n澄帆市薄舟通三丁目五番地\n当職整理番号　霞労－四六\n令和八年四月二十四日\n灯穂法律事務所\n紙凪紗都乃氏代理人弁護士　殿\n\n株式会社霧帆装丁代理人\n弁護士　折汐　文路　印\n\n解雇予告に関するご回答\n\n前略　貴職の令和八年四月十七日付照会書に対し、次のとおり回答いたします。\n当社は、令和八年四月十日付解雇予告通知書を撤回する意向はありません。\n紙凪氏が別棟へ入ったこと自体は争いません。\n争点は、同氏が綴じ機の運転を誰に引き継いだかという点です。\n当社は、合意退職を条件に、解決金として金六十万円を提示します。\n内訳は退職加算金四十五万円及び再就職支援金十五万円です。\n未払賃金の有無については別途協議を希望します。\nご意向は令和八年五月八日必着で書面にてお知らせください。\n草々\n\n同封　作業日誌写し（製本課分）",
+  "title": "会社代理人の解雇予告回答及び解決金提示"
+ },
+ {
+  "paper": "law-02",
+  "type": "whatif",
+  "q": "If I agree to leave my job, does the offer cover any wages I am still owed?",
+  "answer": "No. The company wants to discuss separately whether any unpaid wages are owed.",
+  "must": [
+   "Unpaid wages are separate from the offer.",
+   "Whether any wages are owed is still to be discussed."
+  ],
+  "lang": "ja",
+  "text": "霞綴法律事務所\n澄帆市薄舟通三丁目五番地\n当職整理番号　霞労－四六\n令和八年四月二十四日\n灯穂法律事務所\n紙凪紗都乃氏代理人弁護士　殿\n\n株式会社霧帆装丁代理人\n弁護士　折汐　文路　印\n\n解雇予告に関するご回答\n\n前略　貴職の令和八年四月十七日付照会書に対し、次のとおり回答いたします。\n当社は、令和八年四月十日付解雇予告通知書を撤回する意向はありません。\n紙凪氏が別棟へ入ったこと自体は争いません。\n争点は、同氏が綴じ機の運転を誰に引き継いだかという点です。\n当社は、合意退職を条件に、解決金として金六十万円を提示します。\n内訳は退職加算金四十五万円及び再就職支援金十五万円です。\n未払賃金の有無については別途協議を希望します。\nご意向は令和八年五月八日必着で書面にてお知らせください。\n草々\n\n同封　作業日誌写し（製本課分）",
+  "title": "会社代理人の解雇予告回答及び解決金提示"
+ },
+ {
+  "paper": "law-02",
+  "type": "absent",
+  "q": "When will they pay me if I accept the offer?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No payment date is given."
+  ],
+  "lang": "ja",
+  "text": "霞綴法律事務所\n澄帆市薄舟通三丁目五番地\n当職整理番号　霞労－四六\n令和八年四月二十四日\n灯穂法律事務所\n紙凪紗都乃氏代理人弁護士　殿\n\n株式会社霧帆装丁代理人\n弁護士　折汐　文路　印\n\n解雇予告に関するご回答\n\n前略　貴職の令和八年四月十七日付照会書に対し、次のとおり回答いたします。\n当社は、令和八年四月十日付解雇予告通知書を撤回する意向はありません。\n紙凪氏が別棟へ入ったこと自体は争いません。\n争点は、同氏が綴じ機の運転を誰に引き継いだかという点です。\n当社は、合意退職を条件に、解決金として金六十万円を提示します。\n内訳は退職加算金四十五万円及び再就職支援金十五万円です。\n未払賃金の有無については別途協議を希望します。\nご意向は令和八年五月八日必着で書面にてお知らせください。\n草々\n\n同封　作業日誌写し（製本課分）",
+  "title": "会社代理人の解雇予告回答及び解決金提示"
+ },
+ {
+  "paper": "med-02",
+  "type": "about",
+  "q": "What is this paper about, and does it tell me to do anything?",
+  "answer": "It is a blood test report for a closer check of possible anemia. All four results are below the hospital's normal ranges. The report gives no instructions about what to do next.",
+  "must": [
+   "Blood test report.",
+   "Tests to investigate anemia.",
+   "All four results are low.",
+   "No next steps are given."
+  ],
+  "lang": "ja",
+  "text": "汐硝子病院　中央検査室\n水緒市硝子浦一丁目九番地\n検体受付番号　硝血－八二六\n報告日　令和八年六月五日\n血液内科　外来　御中\n\n血液検査報告書\n\n患者名　露舟実乃里\n患者番号　ＳＧ－三一七\n採取日　令和八年六月四日\n依頼目的　朝繭内科診療所からの紹介による貧血精査\n\n検査項目　　　　　　結果　　　　判定\nヘモグロビン　　　　9.8 g/dL　　 L\n平均赤血球容積　　　74 fL　　　　L\n血清フェリチン　　　6 ng/mL　　　L\n血清鉄　　　　　　　28 μg/dL　　 L\n\n判定欄のＬは当院採用の基準範囲下限を下回ることを示します。\n血算には抗凝固剤入り採血管の全血を使用しました。\n血清鉄及び血清フェリチンは同一採血時の血清で測定しました。\n検体に肉眼的な溶血は認めませんでした。\n紹介元の検査値は本票には転記していません。\n\n結果確認者　臨床検査技師　波栞　千紘\n別紙　なし",
+  "title": "汐硝子病院の血算及び鉄代謝検査結果"
+ },
+ {
+  "paper": "med-02",
+  "type": "detail",
+  "q": "When was my blood taken, and when was the report written?",
+  "answer": "Your blood was taken on June 4, 2026, and the report was issued on June 5, 2026.",
+  "must": [
+   "Blood taken on June 4, 2026.",
+   "Report issued on June 5, 2026."
+  ],
+  "lang": "ja",
+  "text": "汐硝子病院　中央検査室\n水緒市硝子浦一丁目九番地\n検体受付番号　硝血－八二六\n報告日　令和八年六月五日\n血液内科　外来　御中\n\n血液検査報告書\n\n患者名　露舟実乃里\n患者番号　ＳＧ－三一七\n採取日　令和八年六月四日\n依頼目的　朝繭内科診療所からの紹介による貧血精査\n\n検査項目　　　　　　結果　　　　判定\nヘモグロビン　　　　9.8 g/dL　　 L\n平均赤血球容積　　　74 fL　　　　L\n血清フェリチン　　　6 ng/mL　　　L\n血清鉄　　　　　　　28 μg/dL　　 L\n\n判定欄のＬは当院採用の基準範囲下限を下回ることを示します。\n血算には抗凝固剤入り採血管の全血を使用しました。\n血清鉄及び血清フェリチンは同一採血時の血清で測定しました。\n検体に肉眼的な溶血は認めませんでした。\n紹介元の検査値は本票には転記していません。\n\n結果確認者　臨床検査技師　波栞　千紘\n別紙　なし",
+  "title": "汐硝子病院の血算及び鉄代謝検査結果"
+ },
+ {
+  "paper": "med-02",
+  "type": "whatif",
+  "q": "If I want to compare these results with the tests from my first clinic, can I do that using this paper alone?",
+  "answer": "No. The test results from the clinic that referred you were not copied into this report.",
+  "must": [
+   "A comparison cannot be made from this report alone.",
+   "The referring clinic's results are not included."
+  ],
+  "lang": "ja",
+  "text": "汐硝子病院　中央検査室\n水緒市硝子浦一丁目九番地\n検体受付番号　硝血－八二六\n報告日　令和八年六月五日\n血液内科　外来　御中\n\n血液検査報告書\n\n患者名　露舟実乃里\n患者番号　ＳＧ－三一七\n採取日　令和八年六月四日\n依頼目的　朝繭内科診療所からの紹介による貧血精査\n\n検査項目　　　　　　結果　　　　判定\nヘモグロビン　　　　9.8 g/dL　　 L\n平均赤血球容積　　　74 fL　　　　L\n血清フェリチン　　　6 ng/mL　　　L\n血清鉄　　　　　　　28 μg/dL　　 L\n\n判定欄のＬは当院採用の基準範囲下限を下回ることを示します。\n血算には抗凝固剤入り採血管の全血を使用しました。\n血清鉄及び血清フェリチンは同一採血時の血清で測定しました。\n検体に肉眼的な溶血は認めませんでした。\n紹介元の検査値は本票には転記していません。\n\n結果確認者　臨床検査技師　波栞　千紘\n別紙　なし",
+  "title": "汐硝子病院の血算及び鉄代謝検査結果"
+ },
+ {
+  "paper": "med-02",
+  "type": "absent",
+  "q": "How much iron should I take each day?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No daily iron dose is given."
+  ],
+  "lang": "ja",
+  "text": "汐硝子病院　中央検査室\n水緒市硝子浦一丁目九番地\n検体受付番号　硝血－八二六\n報告日　令和八年六月五日\n血液内科　外来　御中\n\n血液検査報告書\n\n患者名　露舟実乃里\n患者番号　ＳＧ－三一七\n採取日　令和八年六月四日\n依頼目的　朝繭内科診療所からの紹介による貧血精査\n\n検査項目　　　　　　結果　　　　判定\nヘモグロビン　　　　9.8 g/dL　　 L\n平均赤血球容積　　　74 fL　　　　L\n血清フェリチン　　　6 ng/mL　　　L\n血清鉄　　　　　　　28 μg/dL　　 L\n\n判定欄のＬは当院採用の基準範囲下限を下回ることを示します。\n血算には抗凝固剤入り採血管の全血を使用しました。\n血清鉄及び血清フェリチンは同一採血時の血清で測定しました。\n検体に肉眼的な溶血は認めませんでした。\n紹介元の検査値は本票には転記していません。\n\n結果確認者　臨床検査技師　波栞　千紘\n別紙　なし",
+  "title": "汐硝子病院の血算及び鉄代謝検査結果"
+ },
+ {
+  "paper": "med-03",
+  "type": "about",
+  "q": "What is this letter about, and what do I need to do next?",
+  "answer": "The hospital is telling the doctor who referred you that you have iron deficiency anemia. The source of bleeding has not been found. You and the hospital agreed to continue tests as an outpatient. Your next visit to the hospital's blood disorders department is on June 22, 2026.",
+  "must": [
+   "Iron deficiency anemia was diagnosed.",
+   "The source of bleeding is still unknown.",
+   "Further outpatient tests are planned.",
+   "The next hospital visit is June 22, 2026."
+  ],
+  "lang": "ja",
+  "text": "汐硝子病院　血液内科\n水緒市硝子浦一丁目九番地\n地域連携室控　硝返－九一\n令和八年六月八日\n朝繭内科診療所\n藍枝　穂澄　先生御侍史\n\n受診結果のご報告\n\n患者　露舟実乃里様\n当院患者番号　ＳＧ－三一七\n\n令和八年六月三日付の診療情報提供書を拝受しました。\n露舟様は令和八年六月四日に当科を受診されました。\nご紹介の際にお知らせいただいた労作時の息切れは、平地歩行時には出現しないとのことでした。\n当院での血算及び鉄代謝検査の結果から、鉄欠乏性貧血と診断しました。\n出血源については現時点では特定できていません。\nご本人と相談の上、当科で引き続き外来精査を行うこととしました。\n次回の当科受診日は令和八年六月二十二日です。\n貴院での健診結果が見つかりましたら、ご送付いただければ幸いです。\n\n汐硝子病院　血液内科\n医師　雪汀　理帆　印\n同封　血液検査報告書写し",
+  "title": "血液内科の鉄欠乏性貧血診断及び精査方針"
+ },
+ {
+  "paper": "med-03",
+  "type": "detail",
+  "q": "When is my next appointment, and which department should I go to?",
+  "answer": "Your next appointment is on June 22, 2026, at the hospital's hematology department, which treats blood disorders.",
+  "must": [
+   "June 22, 2026.",
+   "The hospital's hematology department."
+  ],
+  "lang": "ja",
+  "text": "汐硝子病院　血液内科\n水緒市硝子浦一丁目九番地\n地域連携室控　硝返－九一\n令和八年六月八日\n朝繭内科診療所\n藍枝　穂澄　先生御侍史\n\n受診結果のご報告\n\n患者　露舟実乃里様\n当院患者番号　ＳＧ－三一七\n\n令和八年六月三日付の診療情報提供書を拝受しました。\n露舟様は令和八年六月四日に当科を受診されました。\nご紹介の際にお知らせいただいた労作時の息切れは、平地歩行時には出現しないとのことでした。\n当院での血算及び鉄代謝検査の結果から、鉄欠乏性貧血と診断しました。\n出血源については現時点では特定できていません。\nご本人と相談の上、当科で引き続き外来精査を行うこととしました。\n次回の当科受診日は令和八年六月二十二日です。\n貴院での健診結果が見つかりましたら、ご送付いただければ幸いです。\n\n汐硝子病院　血液内科\n医師　雪汀　理帆　印\n同封　血液検査報告書写し",
+  "title": "血液内科の鉄欠乏性貧血診断及び精査方針"
+ },
+ {
+  "paper": "med-03",
+  "type": "whatif",
+  "q": "If my clinic finds my old checkup results, what should it do with them?",
+  "answer": "The hospital asks the clinic to send the checkup results to the hospital.",
+  "must": [
+   "The clinic is asked to send the results to the hospital."
+  ],
+  "lang": "ja",
+  "text": "汐硝子病院　血液内科\n水緒市硝子浦一丁目九番地\n地域連携室控　硝返－九一\n令和八年六月八日\n朝繭内科診療所\n藍枝　穂澄　先生御侍史\n\n受診結果のご報告\n\n患者　露舟実乃里様\n当院患者番号　ＳＧ－三一七\n\n令和八年六月三日付の診療情報提供書を拝受しました。\n露舟様は令和八年六月四日に当科を受診されました。\nご紹介の際にお知らせいただいた労作時の息切れは、平地歩行時には出現しないとのことでした。\n当院での血算及び鉄代謝検査の結果から、鉄欠乏性貧血と診断しました。\n出血源については現時点では特定できていません。\nご本人と相談の上、当科で引き続き外来精査を行うこととしました。\n次回の当科受診日は令和八年六月二十二日です。\n貴院での健診結果が見つかりましたら、ご送付いただければ幸いです。\n\n汐硝子病院　血液内科\n医師　雪汀　理帆　印\n同封　血液検査報告書写し",
+  "title": "血液内科の鉄欠乏性貧血診断及び精査方針"
+ },
+ {
+  "paper": "med-03",
+  "type": "absent",
+  "q": "Do I need to stop eating before my next visit?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No instructions about fasting are given."
+  ],
+  "lang": "ja",
+  "text": "汐硝子病院　血液内科\n水緒市硝子浦一丁目九番地\n地域連携室控　硝返－九一\n令和八年六月八日\n朝繭内科診療所\n藍枝　穂澄　先生御侍史\n\n受診結果のご報告\n\n患者　露舟実乃里様\n当院患者番号　ＳＧ－三一七\n\n令和八年六月三日付の診療情報提供書を拝受しました。\n露舟様は令和八年六月四日に当科を受診されました。\nご紹介の際にお知らせいただいた労作時の息切れは、平地歩行時には出現しないとのことでした。\n当院での血算及び鉄代謝検査の結果から、鉄欠乏性貧血と診断しました。\n出血源については現時点では特定できていません。\nご本人と相談の上、当科で引き続き外来精査を行うこととしました。\n次回の当科受診日は令和八年六月二十二日です。\n貴院での健診結果が見つかりましたら、ご送付いただければ幸いです。\n\n汐硝子病院　血液内科\n医師　雪汀　理帆　印\n同封　血液検査報告書写し",
+  "title": "血液内科の鉄欠乏性貧血診断及び精査方針"
+ }
+]

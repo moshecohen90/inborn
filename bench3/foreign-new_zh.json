@@ -1,0 +1,161 @@
+[
+ {
+  "paper": "L02",
+  "type": "about",
+  "q": "What is this paper about, and what needs to be done?",
+  "answer": "It is an architect's report on water marks on the back wall of a shop's prep room. Rainwater likely got in through damaged sealant along the bottom of the window frame. The report recommends removing the loose sealant, sealing the gap again and testing for leaks before fixing the inside wall.",
+  "must": [
+   "Architect's report on water marks",
+   "Rain likely entered through damaged window sealant",
+   "Remove loose sealant and reseal",
+   "Check for leaks before fixing the wall"
+  ],
+  "lang": "zh",
+  "text": "疊沐建築師事務所\n建築物局部滲水勘查報告書\n所址：澄嶼市禾屏區墨灣路86號3樓\n報告編號：疊勘字第115丙號\n出具日期：民國115年3月12日\n委託單位：霧穗印藝有限公司\n會勘人員：承租人邱小姐、出租人管理部代表\n勘查地點：澄嶼市苔港區絮帆街27號1樓\n案由：釐清店面點交照片所示備料間後牆水痕來源。\n一、現場紀錄\n本所於民國115年3月9日會同雙方到場勘查。\n水痕自窗臺右下角向牆腳延伸，漆膜局部浮起，牆面未見新設管線或鑽孔。\n二、試水經過\n先以膠布遮蔽窗框接縫，僅向玻璃面灑水，室內未見水珠。\n移除膠布後沿下框接縫灑水約8分鐘，內側窗臺即出現水珠。\n三、研判及建議\n出水位置與點交照片相符，研判雨水由外窗下框填縫破損處滲入。\n建議剔除鬆脫填縫材，重新施作後再行試水，確認無滲漏再修補內牆。\n本次未拆卸窗框，無從判斷框背防水層是否完整。\n附件：現場照片及試水位置示意圖\n建築師　郁岫澄（簽章）",
+  "title": "絮帆街店面後牆滲水勘查報告"
+ },
+ {
+  "paper": "L02",
+  "type": "detail",
+  "q": "When did they come to look at the place?",
+  "answer": "They inspected the place on March 9, 2026.",
+  "must": [
+   "March 9, 2026"
+  ],
+  "lang": "zh",
+  "text": "疊沐建築師事務所\n建築物局部滲水勘查報告書\n所址：澄嶼市禾屏區墨灣路86號3樓\n報告編號：疊勘字第115丙號\n出具日期：民國115年3月12日\n委託單位：霧穗印藝有限公司\n會勘人員：承租人邱小姐、出租人管理部代表\n勘查地點：澄嶼市苔港區絮帆街27號1樓\n案由：釐清店面點交照片所示備料間後牆水痕來源。\n一、現場紀錄\n本所於民國115年3月9日會同雙方到場勘查。\n水痕自窗臺右下角向牆腳延伸，漆膜局部浮起，牆面未見新設管線或鑽孔。\n二、試水經過\n先以膠布遮蔽窗框接縫，僅向玻璃面灑水，室內未見水珠。\n移除膠布後沿下框接縫灑水約8分鐘，內側窗臺即出現水珠。\n三、研判及建議\n出水位置與點交照片相符，研判雨水由外窗下框填縫破損處滲入。\n建議剔除鬆脫填縫材，重新施作後再行試水，確認無滲漏再修補內牆。\n本次未拆卸窗框，無從判斷框背防水層是否完整。\n附件：現場照片及試水位置示意圖\n建築師　郁岫澄（簽章）",
+  "title": "絮帆街店面後牆滲水勘查報告"
+ },
+ {
+  "paper": "L02",
+  "type": "whatif",
+  "q": "If I want to fix the wall, what needs to happen first?",
+  "answer": "The report recommends removing the loose sealant around the bottom of the window frame, sealing it again and testing it with water. The wall should only be fixed once the test confirms there is no leak.",
+  "must": [
+   "Remove loose sealant",
+   "Reseal the window frame",
+   "Test with water",
+   "Confirm there is no leak first"
+  ],
+  "lang": "zh",
+  "text": "疊沐建築師事務所\n建築物局部滲水勘查報告書\n所址：澄嶼市禾屏區墨灣路86號3樓\n報告編號：疊勘字第115丙號\n出具日期：民國115年3月12日\n委託單位：霧穗印藝有限公司\n會勘人員：承租人邱小姐、出租人管理部代表\n勘查地點：澄嶼市苔港區絮帆街27號1樓\n案由：釐清店面點交照片所示備料間後牆水痕來源。\n一、現場紀錄\n本所於民國115年3月9日會同雙方到場勘查。\n水痕自窗臺右下角向牆腳延伸，漆膜局部浮起，牆面未見新設管線或鑽孔。\n二、試水經過\n先以膠布遮蔽窗框接縫，僅向玻璃面灑水，室內未見水珠。\n移除膠布後沿下框接縫灑水約8分鐘，內側窗臺即出現水珠。\n三、研判及建議\n出水位置與點交照片相符，研判雨水由外窗下框填縫破損處滲入。\n建議剔除鬆脫填縫材，重新施作後再行試水，確認無滲漏再修補內牆。\n本次未拆卸窗框，無從判斷框背防水層是否完整。\n附件：現場照片及試水位置示意圖\n建築師　郁岫澄（簽章）",
+  "title": "絮帆街店面後牆滲水勘查報告"
+ },
+ {
+  "paper": "L02",
+  "type": "absent",
+  "q": "Who has to pay for the repairs?",
+  "answer": "The paper does not say.",
+  "must": [
+   "Who pays is not stated"
+  ],
+  "lang": "zh",
+  "text": "疊沐建築師事務所\n建築物局部滲水勘查報告書\n所址：澄嶼市禾屏區墨灣路86號3樓\n報告編號：疊勘字第115丙號\n出具日期：民國115年3月12日\n委託單位：霧穗印藝有限公司\n會勘人員：承租人邱小姐、出租人管理部代表\n勘查地點：澄嶼市苔港區絮帆街27號1樓\n案由：釐清店面點交照片所示備料間後牆水痕來源。\n一、現場紀錄\n本所於民國115年3月9日會同雙方到場勘查。\n水痕自窗臺右下角向牆腳延伸，漆膜局部浮起，牆面未見新設管線或鑽孔。\n二、試水經過\n先以膠布遮蔽窗框接縫，僅向玻璃面灑水，室內未見水珠。\n移除膠布後沿下框接縫灑水約8分鐘，內側窗臺即出現水珠。\n三、研判及建議\n出水位置與點交照片相符，研判雨水由外窗下框填縫破損處滲入。\n建議剔除鬆脫填縫材，重新施作後再行試水，確認無滲漏再修補內牆。\n本次未拆卸窗框，無從判斷框背防水層是否完整。\n附件：現場照片及試水位置示意圖\n建築師　郁岫澄（簽章）",
+  "title": "絮帆街店面後牆滲水勘查報告"
+ },
+ {
+  "paper": "M02",
+  "type": "about",
+  "q": "What is this paper telling me, and do I need to do anything?",
+  "answer": "It is a chest CT scan report. It shows a small lump with calcium in it in the lower part of the right lung. It matches the shadow on the earlier X-ray and looks most like an old granuloma, a small lump left by past inflammation. The report gives no instructions on what to do next.",
+  "must": [
+   "Chest CT scan report",
+   "Calcium-containing lump in the lower right lung",
+   "Matches the earlier shadow and likely an old granuloma",
+   "No next steps given"
+  ],
+  "lang": "zh",
+  "text": "汐棠紀念醫院　放射診斷科\n胸部電腦斷層檢查報告\n院址：澄嶼市蘆沙區棠塔路65號\n受檢者：葉澐栩　病歷號：ST-9M27\n檢查序號：CT-Q7F39\n申請科別：胸腔內科\n檢查日期：民國115年9月7日\n報告日期：民國115年9月8日\n臨床摘要：乾咳，外院胸部平片右下肺野圓形陰影。\n比較影像：民國115年9月1日蘆岬家庭醫學科診所胸部正面片。\n檢查方式：未施打靜脈顯影劑，於吸氣末自肺尖掃描至兩側肋膈角，另作冠狀面及矢狀面重組。\n影像所見：\n右肺下葉外側基底段見實質性結節，邊緣平整，中央有粗大鈣化。\n測量項目｜測量值｜測量平面\n結節長徑｜7毫米｜軸位\n結節短徑｜5毫米｜軸位\n其餘肺野未見明顯實變，氣管及兩側主支氣管通暢。\n縱膈腔及兩側肺門未見明顯腫大淋巴結，亦無肋膜積液。\n結論：右肺下葉鈣化結節，位置與外院平片陰影相符，影像較支持陳舊性肉芽腫。\n附件：關鍵影像列印頁\n判讀醫師　房芷洵（簽章）",
+  "title": "胸部電腦斷層右肺下葉鈣化結節報告"
+ },
+ {
+  "paper": "M02",
+  "type": "detail",
+  "q": "How big is the spot they found?",
+  "answer": "The spot measures 7 millimeters by 5 millimeters.",
+  "must": [
+   "7 millimeters long",
+   "5 millimeters across"
+  ],
+  "lang": "zh",
+  "text": "汐棠紀念醫院　放射診斷科\n胸部電腦斷層檢查報告\n院址：澄嶼市蘆沙區棠塔路65號\n受檢者：葉澐栩　病歷號：ST-9M27\n檢查序號：CT-Q7F39\n申請科別：胸腔內科\n檢查日期：民國115年9月7日\n報告日期：民國115年9月8日\n臨床摘要：乾咳，外院胸部平片右下肺野圓形陰影。\n比較影像：民國115年9月1日蘆岬家庭醫學科診所胸部正面片。\n檢查方式：未施打靜脈顯影劑，於吸氣末自肺尖掃描至兩側肋膈角，另作冠狀面及矢狀面重組。\n影像所見：\n右肺下葉外側基底段見實質性結節，邊緣平整，中央有粗大鈣化。\n測量項目｜測量值｜測量平面\n結節長徑｜7毫米｜軸位\n結節短徑｜5毫米｜軸位\n其餘肺野未見明顯實變，氣管及兩側主支氣管通暢。\n縱膈腔及兩側肺門未見明顯腫大淋巴結，亦無肋膜積液。\n結論：右肺下葉鈣化結節，位置與外院平片陰影相符，影像較支持陳舊性肉芽腫。\n附件：關鍵影像列印頁\n判讀醫師　房芷洵（簽章）",
+  "title": "胸部電腦斷層右肺下葉鈣化結節報告"
+ },
+ {
+  "paper": "M02",
+  "type": "whatif",
+  "q": "If I compare this scan with my earlier X-ray, do the spots line up?",
+  "answer": "Yes. The lump in the lower part of the right lung is in the same place as the shadow on the earlier X-ray.",
+  "must": [
+   "Yes, the locations match",
+   "Lower part of the right lung"
+  ],
+  "lang": "zh",
+  "text": "汐棠紀念醫院　放射診斷科\n胸部電腦斷層檢查報告\n院址：澄嶼市蘆沙區棠塔路65號\n受檢者：葉澐栩　病歷號：ST-9M27\n檢查序號：CT-Q7F39\n申請科別：胸腔內科\n檢查日期：民國115年9月7日\n報告日期：民國115年9月8日\n臨床摘要：乾咳，外院胸部平片右下肺野圓形陰影。\n比較影像：民國115年9月1日蘆岬家庭醫學科診所胸部正面片。\n檢查方式：未施打靜脈顯影劑，於吸氣末自肺尖掃描至兩側肋膈角，另作冠狀面及矢狀面重組。\n影像所見：\n右肺下葉外側基底段見實質性結節，邊緣平整，中央有粗大鈣化。\n測量項目｜測量值｜測量平面\n結節長徑｜7毫米｜軸位\n結節短徑｜5毫米｜軸位\n其餘肺野未見明顯實變，氣管及兩側主支氣管通暢。\n縱膈腔及兩側肺門未見明顯腫大淋巴結，亦無肋膜積液。\n結論：右肺下葉鈣化結節，位置與外院平片陰影相符，影像較支持陳舊性肉芽腫。\n附件：關鍵影像列印頁\n判讀醫師　房芷洵（簽章）",
+  "title": "胸部電腦斷層右肺下葉鈣化結節報告"
+ },
+ {
+  "paper": "M02",
+  "type": "absent",
+  "q": "When should I get another scan?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No timing for another scan is given"
+  ],
+  "lang": "zh",
+  "text": "汐棠紀念醫院　放射診斷科\n胸部電腦斷層檢查報告\n院址：澄嶼市蘆沙區棠塔路65號\n受檢者：葉澐栩　病歷號：ST-9M27\n檢查序號：CT-Q7F39\n申請科別：胸腔內科\n檢查日期：民國115年9月7日\n報告日期：民國115年9月8日\n臨床摘要：乾咳，外院胸部平片右下肺野圓形陰影。\n比較影像：民國115年9月1日蘆岬家庭醫學科診所胸部正面片。\n檢查方式：未施打靜脈顯影劑，於吸氣末自肺尖掃描至兩側肋膈角，另作冠狀面及矢狀面重組。\n影像所見：\n右肺下葉外側基底段見實質性結節，邊緣平整，中央有粗大鈣化。\n測量項目｜測量值｜測量平面\n結節長徑｜7毫米｜軸位\n結節短徑｜5毫米｜軸位\n其餘肺野未見明顯實變，氣管及兩側主支氣管通暢。\n縱膈腔及兩側肺門未見明顯腫大淋巴結，亦無肋膜積液。\n結論：右肺下葉鈣化結節，位置與外院平片陰影相符，影像較支持陳舊性肉芽腫。\n附件：關鍵影像列印頁\n判讀醫師　房芷洵（簽章）",
+  "title": "胸部電腦斷層右肺下葉鈣化結節報告"
+ },
+ {
+  "paper": "M03",
+  "type": "about",
+  "q": "What is this letter about, and what am I meant to do next?",
+  "answer": "It is a reply from the hospital's lung specialist to the clinic that sent you there. The lung spot is most likely an old granuloma, a small lump left by past inflammation. The specialist could not say it caused your cough. No biopsy was scheduled. Your clinic is asked to keep checking on your cough. If you get older images from another hospital, give them to the lung department for comparison.",
+  "must": [
+   "Specialist's reply to the referring clinic",
+   "Likely old granuloma, not confirmed as the cause of the cough",
+   "No biopsy scheduled and clinic to follow the cough",
+   "Give older images to the lung department if available"
+  ],
+  "lang": "zh",
+  "text": "汐棠紀念醫院　胸腔內科轉診回覆函\n院址：澄嶼市蘆沙區棠塔路65號\n受文者：蘆岬家庭醫學科診所　卓苒嶼醫師\n發文日期：民國115年9月11日\n回覆文號：汐胸字第115酉號\n原轉診單號：蘆轉字第115秋甲號\n病人：葉女士　病歷號：ST-9M27\n主旨：敬復貴所轉介乾咳合併右下肺野陰影個案之診察結果。\n說明：\n一、病人於民國115年9月4日至本科初診，已調閱隨附光碟，因陰影與肋骨重疊，安排胸部電腦斷層檢查。\n二、民國115年9月7日電腦斷層顯示右肺下葉結節中央有明顯鈣化，與平片所見位置一致。\n三、本次回診時病人自述乾咳已明顯減輕，仍偶有鼻涕倒流感，夜間未再因咳嗽醒來。\n四、綜合影像及病史，結節以陳舊性肉芽腫可能性較高，目前無法認定為此次乾咳之原因。\n五、已向病人說明檢查結果，未安排切片，請貴所接續追蹤咳嗽情形。如取得外院舊片，請交由本科比對。\n附件：放射診斷科報告影本\n胸腔內科主治醫師　曲禾澗（簽章）",
+  "title": "胸腔內科肺結節評估及追蹤回覆函"
+ },
+ {
+  "paper": "M03",
+  "type": "detail",
+  "q": "When did I first see the lung specialist?",
+  "answer": "Your first visit to the lung department was on September 4, 2026.",
+  "must": [
+   "September 4, 2026"
+  ],
+  "lang": "zh",
+  "text": "汐棠紀念醫院　胸腔內科轉診回覆函\n院址：澄嶼市蘆沙區棠塔路65號\n受文者：蘆岬家庭醫學科診所　卓苒嶼醫師\n發文日期：民國115年9月11日\n回覆文號：汐胸字第115酉號\n原轉診單號：蘆轉字第115秋甲號\n病人：葉女士　病歷號：ST-9M27\n主旨：敬復貴所轉介乾咳合併右下肺野陰影個案之診察結果。\n說明：\n一、病人於民國115年9月4日至本科初診，已調閱隨附光碟，因陰影與肋骨重疊，安排胸部電腦斷層檢查。\n二、民國115年9月7日電腦斷層顯示右肺下葉結節中央有明顯鈣化，與平片所見位置一致。\n三、本次回診時病人自述乾咳已明顯減輕，仍偶有鼻涕倒流感，夜間未再因咳嗽醒來。\n四、綜合影像及病史，結節以陳舊性肉芽腫可能性較高，目前無法認定為此次乾咳之原因。\n五、已向病人說明檢查結果，未安排切片，請貴所接續追蹤咳嗽情形。如取得外院舊片，請交由本科比對。\n附件：放射診斷科報告影本\n胸腔內科主治醫師　曲禾澗（簽章）",
+  "title": "胸腔內科肺結節評估及追蹤回覆函"
+ },
+ {
+  "paper": "M03",
+  "type": "whatif",
+  "q": "If I get my old scans from another hospital, what should I do with them?",
+  "answer": "Give them to the hospital's lung department so the doctors can compare them with your recent images.",
+  "must": [
+   "Give them to the lung department",
+   "For comparison with recent images"
+  ],
+  "lang": "zh",
+  "text": "汐棠紀念醫院　胸腔內科轉診回覆函\n院址：澄嶼市蘆沙區棠塔路65號\n受文者：蘆岬家庭醫學科診所　卓苒嶼醫師\n發文日期：民國115年9月11日\n回覆文號：汐胸字第115酉號\n原轉診單號：蘆轉字第115秋甲號\n病人：葉女士　病歷號：ST-9M27\n主旨：敬復貴所轉介乾咳合併右下肺野陰影個案之診察結果。\n說明：\n一、病人於民國115年9月4日至本科初診，已調閱隨附光碟，因陰影與肋骨重疊，安排胸部電腦斷層檢查。\n二、民國115年9月7日電腦斷層顯示右肺下葉結節中央有明顯鈣化，與平片所見位置一致。\n三、本次回診時病人自述乾咳已明顯減輕，仍偶有鼻涕倒流感，夜間未再因咳嗽醒來。\n四、綜合影像及病史，結節以陳舊性肉芽腫可能性較高，目前無法認定為此次乾咳之原因。\n五、已向病人說明檢查結果，未安排切片，請貴所接續追蹤咳嗽情形。如取得外院舊片，請交由本科比對。\n附件：放射診斷科報告影本\n胸腔內科主治醫師　曲禾澗（簽章）",
+  "title": "胸腔內科肺結節評估及追蹤回覆函"
+ },
+ {
+  "paper": "M03",
+  "type": "absent",
+  "q": "When is my next visit to the clinic?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No next visit date is given"
+  ],
+  "lang": "zh",
+  "text": "汐棠紀念醫院　胸腔內科轉診回覆函\n院址：澄嶼市蘆沙區棠塔路65號\n受文者：蘆岬家庭醫學科診所　卓苒嶼醫師\n發文日期：民國115年9月11日\n回覆文號：汐胸字第115酉號\n原轉診單號：蘆轉字第115秋甲號\n病人：葉女士　病歷號：ST-9M27\n主旨：敬復貴所轉介乾咳合併右下肺野陰影個案之診察結果。\n說明：\n一、病人於民國115年9月4日至本科初診，已調閱隨附光碟，因陰影與肋骨重疊，安排胸部電腦斷層檢查。\n二、民國115年9月7日電腦斷層顯示右肺下葉結節中央有明顯鈣化，與平片所見位置一致。\n三、本次回診時病人自述乾咳已明顯減輕，仍偶有鼻涕倒流感，夜間未再因咳嗽醒來。\n四、綜合影像及病史，結節以陳舊性肉芽腫可能性較高，目前無法認定為此次乾咳之原因。\n五、已向病人說明檢查結果，未安排切片，請貴所接續追蹤咳嗽情形。如取得外院舊片，請交由本科比對。\n附件：放射診斷科報告影本\n胸腔內科主治醫師　曲禾澗（簽章）",
+  "title": "胸腔內科肺結節評估及追蹤回覆函"
+ }
+]

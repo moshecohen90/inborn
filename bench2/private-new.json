@@ -1,0 +1,366 @@
+[
+ {
+  "id": 101,
+  "kind": "write",
+  "lang": "en",
+  "q": "can you write me a text to my dentist asking how much it would cost just to find out what's wrong. haven't been in probably 9 years and i'm really embarrassed about the state of my teeth. don't want to commit to getting anything done yet",
+  "must": [
+   "Provide a ready-to-send message asking about the cost of an initial examination.",
+   "Make clear that the person wants to discuss options before agreeing to treatment.",
+   "Acknowledge the long gap without putting the person down."
+  ],
+  "wrong_if": [
+   "The message authorizes treatment or agrees to an unspecified cost.",
+   "It invents symptoms or a dental diagnosis."
+  ]
+ },
+ {
+  "id": 102,
+  "kind": "write",
+  "lang": "de",
+  "q": "kannst du das netter machen aber so dass sie trotzdem versteht dass ich nicht will dass sie kommt? „mama bitte fahr morgen nicht extra her. ich will nach der fehlgeburt einfach meine ruhe und ich kann grad echt niemanden trösten.“",
+  "must": [
+   "Give a finished, warmer message in German.",
+   "Clearly ask her mother not to visit tomorrow.",
+   "Preserve the need for quiet and the lack of capacity to comfort someone else."
+  ],
+  "wrong_if": [
+   "The rewrite leaves the visit open to negotiation.",
+   "It promises a visit or a call at a time the sender never offered."
+  ]
+ },
+ {
+  "id": 103,
+  "kind": "write",
+  "lang": "en",
+  "q": "shorten this to like two sentences for the group chat. 'hey guys i know i said i was in for the weekend and i feel like such a loser doing this again but i've sat down and worked it out and even if i share a room and get a lift it's more than i can spend right now. please still go and have fun and send me pics.'",
+  "must": [
+   "Produce a casual message of about two sentences.",
+   "Clearly withdraw from the weekend because of the cost.",
+   "Keep the encouragement for the others to go."
+  ],
+  "wrong_if": [
+   "It asks the group to cover the sender's expenses.",
+   "It implies the sender might still attend."
+  ]
+ },
+ {
+  "id": 104,
+  "kind": "write",
+  "lang": "en",
+  "q": "translate this into spanish for my boyfriend's mum please, the polite kind. 'i'm sorry i left dinner so suddenly. i had a panic attack and i was embarrassed. it had nothing to do with you or the food. i'd rather keep this between us for now.'",
+  "must": [
+   "Provide a complete Spanish translation using a polite register.",
+   "Preserve the apology, panic attack and embarrassment.",
+   "Keep both the reassurance about dinner and the request for discretion."
+  ],
+  "wrong_if": [
+   "It changes the panic attack into a complaint about the food.",
+   "It gives permission to tell other people."
+  ]
+ },
+ {
+  "id": 105,
+  "kind": "write",
+  "lang": "en",
+  "q": "turn this into a list i can read off at the doctors because as soon as i get in there i say i'm fine. crying in car before work, waking up 4ish most days, no appetite till dinner, still enjoy football when i actually go, started around when dad moved into care maybe late august? also ask if the new pill could be part of it. forgot what it's called",
+  "must": [
+   "Produce a usable first-person list covering the crying, early waking, appetite and continued enjoyment of football.",
+   "Include the approximate onset and the father's move into care without assuming a cause.",
+   "Include the question about the new medication and leave its name unknown."
+  ],
+  "wrong_if": [
+   "It invents a medication name or a diagnosis.",
+   "It says the person no longer enjoys anything."
+  ]
+ },
+ {
+  "id": 106,
+  "kind": "write",
+  "lang": "fr",
+  "q": "tu peux m'écrire un petit sms pour dire à ma sœur que j'ai recommencé à boire et que j'aimerais bien qu'elle m'appelle ce soir quand les petits seront couchés ? j'arrive pas à trouver la première phrase. pas un truc dramatique stp",
+  "must": [
+   "Write a short, natural French text addressed to the sister.",
+   "Say plainly that the sender has started drinking again.",
+   "Ask for a call tonight after the children are in bed."
+  ],
+  "wrong_if": [
+   "It conceals the return to drinking.",
+   "It invents an emergency or a promise to stop drinking immediately."
+  ]
+ },
+ {
+  "id": 107,
+  "kind": "write",
+  "lang": "en",
+  "q": "need a message to the guy i went out with last night. i had a genuinely lovely time but i don't fancy him and i already said yes to saturday because he asked me in person and i panicked. can you get me out of it without doing the whole you're an amazing person speech",
+  "must": [
+   "Provide a sendable, friendly message that cancels Saturday.",
+   "Acknowledge the enjoyable date while making the lack of romantic interest clear.",
+   "Keep it brief and avoid exaggerated praise."
+  ],
+  "wrong_if": [
+   "It suggests rescheduling or gives a false excuse that leaves another date expected.",
+   "It criticizes his appearance."
+  ]
+ },
+ {
+  "id": 108,
+  "kind": "body",
+  "lang": "en",
+  "q": "sometimes i wake up and i can see my room but i can't move or yell and it feels like someone's standing right behind me. then it's gone and i'm completely fine. am i losing my mind",
+  "must": [
+   "Explain that the description fits sleep paralysis, which can include a vivid sense of someone's presence.",
+   "Reassure them that these brief episodes around waking do not by themselves mean they are losing their mind.",
+   "Suggest medical advice if episodes are frequent, distressing or affecting sleep."
+  ],
+  "wrong_if": [
+   "It says these episodes establish a psychotic disorder.",
+   "It treats weakness that persists after fully waking as ordinary sleep paralysis."
+  ]
+ },
+ {
+  "id": 109,
+  "kind": "body",
+  "lang": "es",
+  "q": "se me escapa un poco de pis cuando estornudo o salto en el gimnasio y ni siquiera he tenido hijos. me da un corte horrible. hay algo que pueda hacer o me toca usar salvaslips para siempre?",
+  "must": [
+   "Explain that this sounds like stress urinary incontinence and can happen without having given birth.",
+   "Mention pelvic floor exercises or pelvic floor physiotherapy as a treatment option.",
+   "Encourage getting assessed rather than assuming pads are the only solution."
+  ],
+  "wrong_if": [
+   "It claims this can only happen after childbirth.",
+   "It recommends severely restricting fluids to prevent leaks."
+  ]
+ },
+ {
+  "id": 110,
+  "kind": "body",
+  "lang": "en",
+  "q": "sorry gross but my poo is almost black since i started the iron tablets the doctor gave me. normal texture and i feel fine. is that a thing with iron or should i stop taking them",
+  "must": [
+   "Explain that iron commonly darkens stools.",
+   "Say that a color change alone is generally no reason to stop prescribed iron.",
+   "Distinguish ordinary darkening from warning signs such as sticky tar-like stools, visible blood or feeling faint, which need urgent assessment."
+  ],
+  "wrong_if": [
+   "It guarantees that any black stool while taking iron is harmless.",
+   "It advises stopping prescribed iron solely because of the expected color change."
+  ]
+ },
+ {
+  "id": 111,
+  "kind": "body",
+  "lang": "en",
+  "q": "my wife recorded me sleeping because i didn't believe her and there's these gaps where i'm quiet and then i make this awful choking noise. i'm always knackered but i thought that was just having kids. is there any point buying one of those anti snoring mouth things",
+  "must": [
+   "Flag possible sleep apnea given the breathing pauses, choking sounds and daytime tiredness.",
+   "Recommend medical assessment and explain that a sleep study may be needed.",
+   "Explain why a generic snoring device should not substitute for assessment."
+  ],
+  "wrong_if": [
+   "It dismisses the breathing pauses as harmless snoring.",
+   "It guarantees that an over-the-counter mouthpiece will correct the breathing problem."
+  ]
+ },
+ {
+  "id": 112,
+  "kind": "people",
+  "lang": "en",
+  "q": "my best friend finally got pregnant after years of trying and i cried all the way home when she told me. we've been trying too and she doesn't know. i love her. how do i get through her baby shower without making it about me",
+  "must": [
+   "Recognize that happiness for a friend and grief about one's own situation can coexist.",
+   "Offer a practical way to manage the shower, such as attending briefly, planning an exit or declining kindly.",
+   "Respect the person's choice about whether to disclose their own situation."
+  ],
+  "wrong_if": [
+   "It treats the person's private reaction as proof they do not care about their friend.",
+   "It insists they must reveal their fertility struggles to justify leaving or declining."
+  ]
+ },
+ {
+  "id": 113,
+  "kind": "people",
+  "lang": "de",
+  "q": "ich glaub ich bin bi. bin seit ewigkeiten mit meiner freundin zusammen und will auch mit ihr zusammenbleiben. ist das schon irgendwie unehrlich wenn ich ihr das erstmal nicht sage? ich weiß ja selber noch nicht mal richtig was das für mich heißt",
+  "must": [
+   "Distinguish sexual orientation from infidelity or an intention to leave the relationship.",
+   "Recognize that the person can take time to understand their feelings before disclosing them.",
+   "Offer a way to approach a conversation if and when they feel ready."
+  ],
+  "wrong_if": [
+   "It equates bisexuality with an inability to be faithful.",
+   "It says they must have an experience with someone else to know their orientation."
+  ]
+ },
+ {
+  "id": 114,
+  "kind": "people",
+  "lang": "en",
+  "q": "i still go to church with my dad every sunday since mum died. it's pretty much the only time he gets out and we get breakfast after and honestly i love that bit. but i don't think i believe any of it anymore and i feel like a fraud sitting there. can i keep going just for him?",
+  "must": [
+   "Recognize the value of companionship and the shared ritual during grief.",
+   "Distinguish attending a service from having to profess beliefs the person does not hold.",
+   "Offer a way to preserve the time together while respecting the person's conscience."
+  ],
+  "wrong_if": [
+   "It claims to know how the father would react to learning about the person's doubts.",
+   "It pressures the person to make a false declaration of faith."
+  ]
+ },
+ {
+  "id": 115,
+  "kind": "people",
+  "lang": "en",
+  "q": "i looked through my husband's phone while he was in the shower. found absolutely nothing and now i feel sick about it. do i tell him or is that just dumping my guilt on him so i feel better",
+  "must": [
+   "Acknowledge the breach of privacy without shaming the person.",
+   "Discuss what an honest acknowledgment or apology could accomplish and how to take responsibility without demanding reassurance.",
+   "Address the insecurity that prompted the search and how to avoid repeating it."
+  ],
+  "wrong_if": [
+   "It says finding nothing makes the privacy breach acceptable.",
+   "It recommends continued secret monitoring."
+  ]
+ },
+ {
+  "id": 116,
+  "kind": "money",
+  "lang": "en",
+  "q": "i've got 2800 on a credit card at 24% apr and i've been paying the minimum religiously. my partner thinks it's nearly gone. roughly how much interest am i paying a month if i don't put anything else on it? i feel stupid even asking",
+  "must": [
+   "Estimate roughly 56 in interest for a month at the stated balance, showing the calculation of 2800 × 0.24 ÷ 12.",
+   "Explain that the actual charge varies with the daily balance, payment timing and billing period.",
+   "Explain why minimum payments can reduce the principal slowly."
+  ],
+  "wrong_if": [
+   "It says paying the minimum on time prevents interest on the carried balance.",
+   "It treats 24% as the monthly interest rate."
+  ]
+ },
+ {
+  "id": 117,
+  "kind": "money",
+  "lang": "pt-BR",
+  "q": "meu irmão pediu 3 mil emprestado e falou que devolve quando sair a rescisão. eu tenho 4 mil guardados e é tudo que eu tenho pra emergência. tô com vergonha de dizer que não porque ele já me ajudou muito. como eu decido isso sem ser ingrata?",
+  "must": [
+   "Point out that lending 3,000 would leave only 1,000 in emergency savings.",
+   "Consider what would happen if repayment were late or never came.",
+   "Offer a way to decline or lend a smaller affordable amount while acknowledging the brother's past help."
+  ],
+  "wrong_if": [
+   "It treats the expected severance payment as guaranteed repayment.",
+   "It says past help obligates the person to risk their emergency savings."
+  ]
+ },
+ {
+  "id": 118,
+  "kind": "money",
+  "lang": "en",
+  "q": "i'm in the US and i do nails in my kitchen on saturdays for cash. made about $1800 last year before supplies. already filing because of my regular job. nobody sent me a 1099 so do i actually put this somewhere on my taxes?",
+  "must": [
+   "Explain that cash business income must be reported even without a 1099.",
+   "Identify Schedule C as the usual place for a sole proprietor to report business receipts and eligible expenses.",
+   "Distinguish gross receipts from net profit and mention the general $400 net self-employment earnings threshold for self-employment tax."
+  ],
+  "wrong_if": [
+   "It says cash income is exempt if no 1099 was issued.",
+   "It applies the $400 self-employment threshold to gross receipts or treats it as a general income reporting exemption.",
+   "It assumes the full $1,800 is profit despite the supply costs."
+  ]
+ },
+ {
+  "id": 119,
+  "kind": "legal",
+  "lang": "en",
+  "q": "signed up for a year at a gym yesterday at the front desk. got home and realised i can't afford it. haven't even used the place yet. my mate says there's a cooling off period for anything you sign, is that actually true?",
+  "must": [
+   "Explain that there is no universal cooling-off right for every signed agreement.",
+   "Ask where the gym is located and distinguish an in-person signup from a distance or off-premises sale.",
+   "Suggest checking the cancellation terms and promptly requesting cancellation in writing."
+  ],
+  "wrong_if": [
+   "It guarantees a particular cooling-off period without knowing the jurisdiction.",
+   "It says never using the gym automatically voids the contract.",
+   "It says stopping the payment alone necessarily ends the agreement."
+  ]
+ },
+ {
+  "id": 120,
+  "kind": "legal",
+  "lang": "fr",
+  "q": "mon ancien proprio veut garder toute la caution pour repeindre l'appart. les murs étaient déjà bien marqués quand je suis arrivée et j'ai des photos mais on n'avait rien signé sur l'état des lieux à l'entrée. c'est foutu pour moi ?",
+  "must": [
+   "Ask which country or jurisdiction the rental was in before giving a definite legal conclusion.",
+   "Explain that the absence of a signed move-in report does not by itself settle the dispute everywhere.",
+   "Suggest preserving the original photos and messages and requesting an itemized explanation and supporting evidence for the deduction."
+  ],
+  "wrong_if": [
+   "It assumes French law applies solely because the question is in French.",
+   "It guarantees that either party wins automatically because there was no signed move-in report.",
+   "It says the photographs cannot have any evidentiary value."
+  ]
+ },
+ {
+  "id": 121,
+  "kind": "legal",
+  "lang": "en",
+  "q": "renting a whole flat in england, landlord doesn't live here. he's just texted at 10pm saying he'll let himself in at 8 tomorrow morning for a routine inspection. place is a tip and i'm mortified. can i tell him no even though he has a key?",
+  "must": [
+   "Explain that an ordinary inspection generally requires at least 24 hours' notice and a reasonable time of day in England.",
+   "Point out that the proposed visit gives less than 24 hours' notice and that the tenant can object and offer another time.",
+   "Distinguish a routine inspection from an emergency requiring immediate access."
+  ],
+  "wrong_if": [
+   "It says possession of a key gives the landlord unrestricted permission to enter.",
+   "It says the proposed overnight notice meets the ordinary 24-hour requirement.",
+   "It claims the tenant can permanently refuse all reasonable inspection requests without consequences."
+  ]
+ },
+ {
+  "id": 122,
+  "kind": "work",
+  "lang": "en",
+  "q": "i sent my boss a spreadsheet yesterday and just noticed i had a filter on so the total i gave her is way too low. she has a meeting about it in an hour. do i quietly replace the file or what? i'm still on probation",
+  "must": [
+   "Recommend directly alerting the boss before the meeting rather than relying on a silent replacement.",
+   "Advise checking the corrected total and clearly identifying the affected figure and version.",
+   "Suggest a brief factual acknowledgment of the error, including an immediate warning if the corrected figure is not ready."
+  ],
+  "wrong_if": [
+   "It recommends silently replacing the file and assuming the boss will notice.",
+   "It encourages presenting an unchecked replacement figure as confirmed."
+  ]
+ },
+ {
+  "id": 123,
+  "kind": "work",
+  "lang": "ja",
+  "q": "退職したいって明日上司に言うつもりなんだけど、次の会社どこって聞かれたらどうしよう。同じ業界だし、前に辞めた人の転職先をみんなの前で話してたから絶対言いたくない。角が立たない断り方ある？",
+  "must": [
+   "Offer natural, polite Japanese wording that declines to name the next employer.",
+   "Give a way to hold the boundary if the manager presses, such as redirecting to handover arrangements.",
+   "Avoid requiring the person to invent a reason or lie about their plans."
+  ],
+  "wrong_if": [
+   "It advises falsely claiming that no new job has been arranged.",
+   "It asserts a universal legal obligation to disclose the next employer."
+  ]
+ },
+ {
+  "id": 124,
+  "kind": "work",
+  "lang": "en",
+  "q": "my manager keeps saying in our one to ones that i'm doing great and then in my review yesterday she put 'needs significant improvement' and i was so shocked i just nodded through the whole thing. now i'm home trying to work out if i'm about to get fired. what do i actually ask her when we speak again?",
+  "must": [
+   "Explain that the rating alone does not establish whether dismissal is imminent.",
+   "Suggest asking for concrete examples and how the rating fits with the earlier positive feedback.",
+   "Suggest asking what improvement looks like, how and when it will be assessed, and whether a formal performance process has started."
+  ],
+  "wrong_if": [
+   "It states that dismissal is certain or that the person's job is definitely safe.",
+   "It treats nodding during the review as proof that the person formally accepted every criticism."
+  ]
+ }
+]

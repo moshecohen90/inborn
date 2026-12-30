@@ -1,0 +1,109 @@
+Form Approved:
+OMB No. 3206-0160
+Federal Employees Health Benefits Election Form
+Health Benefits Program
+Part A - Enrollee and Family Member Information (for additional family members use a separate sheet and attach)
+1. Enrollee name (last, first, middle initial) 2. Social Security Number 3. Date of birth (mm/dd/yyyy) 4. Sex 5. Are you married?
+Hollis, Renata M. | 987-65-4321 | 09/22/1984 [ ] M [X] F [X] Yes [ ] No
+6. Home mailing address (including ZIP Code) 7. If you are covered by Medicare, 8. Medicare Beneficiary Identifier
+check all that apply.
+519 Maple Hollow Lane, Boise, ID 83704 [ ] A [ ] B [ ] D
+9. Are you covered by insurance other than Medicare?
+[ ] Yes, indicate in item 10 below. [X] No
+10. Indicate the type(s) of other insurance:
+[ ] TRICARE [ ] Other Name of other insurance: Policy Number: 
+[ ] FEHB An FEHB Self Plus One enrollment covers the enrollee and one eligible family member designated by the enrollee. An FEHB Self and Family enrollment covers the
+enrollee and all eligible family members. No person may be covered under more than one FEHB enrollment. See instructions for item 10 on page 1.
+11. Email address 12. Preferred telephone number
+renata.hollis@example.com | (208) 555-0193
+13. Name of family member (last, first, middle initial) 14. Social Security Number 15. Date of birth (mm/dd/yyyy) 16. Sex 17. Relationship code
+Hollis, Peter J. | 987-65-1177 | 05/02/1982 [X] M [ ] F 01
+18. Address (if different from enrollee) 19. 20. Medicare Beneficiary Identifier
+If this family member is covered by Medicare, check all that apply.
+[X] A [ ] B [ ] D
+21. Is this family member covered by insurance other than Medicare?
+[X] Yes, indicate in item 22 below. [ ] No
+22. Indicate the type(s) of other insurance:
+[ ] TRICARE [ ] Other Name of other insurance: Northgate Mutual Policy Number: NM-448-2071 
+[ ] FEHB An FEHB Self Plus One enrollment covers the enrollee and one eligible family member designated by the enrollee. An FEHB Self and Family enrollment covers the
+enrollee and all eligible family members. No person may be covered under more than one FEHB enrollment. See instructions for item 10 on page 1.
+23. Email address (if applicable, enter email address of your spouse or adult child) 24. Preferred telephone number (if applicable, enter preferred phone number of
+your spouse or adult child)
+(208) 555-0121
+25. Name of family member (last, first, middle initial) 26. Social Security Number 27. Date of birth (mm/dd/yyyy) 28. Sex 29. Relationship code
+Hollis, Iris A. | 987-65-3308 | 11/30/2019 [ ] M [X] F 19
+30. Address (if different from enrollee) 31. 32. Medicare Beneficiary Identifier
+If this family member is covered by Medicare, check all that apply.
+[ ] A [ ] B [ ] D
+33. Is this family member covered by insurance other than Medicare?
+[ ] Yes, indicate in item 34 below. [X] No
+34. Indicate the type(s) of other insurance:
+[ ] TRICARE [ ] Other Name of other insurance: Policy Number: 
+[ ] FEHB An FEHB Self Plus One enrollment covers the enrollee and one eligible family member designated by the enrollee. An FEHB Self and Family enrollment covers the
+enrollee and all eligible family members. No person may be covered under more than one FEHB enrollment. See instructions for item 10 on page 1.
+35. Email address (if applicable, enter email address of your spouse or adult child) 36. Preferred telephone number (if applicable, enter preferred phone number of
+your spouse or adult child)
+37. Name of family member (last, first, middle initial) 38. Social Security Number 39. Date of birth (mm/dd/yyyy) 40. Sex 41. Relationship code
+[ ] M [ ] F
+42. Address (if different from enrollee) 43. 44. Medicare Beneficiary Identifier
+If this family member is covered by Medicare, check all that apply.
+[ ] A [ ] B [ ] D
+45. Is this family member covered by insurance other than Medicare?
+[ ] Yes, indicate in item 46 below. [ ] No
+46. Indicate the type(s) of other insurance
+[ ] TRICARE [ ] Other Name of other insurance: Policy Number: 
+[ ] FEHB An FEHB Self Plus One enrollment covers the enrollee and one eligible family member designated by the enrollee. An FEHB Self and Family enrollment covers the
+enrollee and all eligible family members. No person may be covered under more than one FEHB enrollment. See instructions for item 10 on page 1.
+47. Email address (if applicable, enter email address of your spouse or adult child) 48. Preferred telephone number (if applicable, enter preferred phone number of
+your spouse or adult child)
+(Continued on the reverse) Standard Form 2809
+U.S. Office of Personnel Management Revised November 2019
+For agency distribution of copies, see page 5 of the instructions.
+
+Enrollee name: Date of birth: 
+Part B - FEHB Plan You Are Currently Enrolled In (if applicable) Part C - FEHB Plan You Are Enrolling In or Changing To
+1. Plan name 2. Enrollment code Plan name
+1. 2. Enrollment code
+Part D - Event That Permits You To Enroll, Change, or Cancel (see page 6) Part E - Election NOT to Enroll (Employees Only)
+Event code 2. [ ] I do NOT want to enroll in the FEHB Program.
+1. Date of event
+My signature in Part H certifies that I have read and understand the
+information on page 3 regarding this election.
+Part F - Cancellation of FEHB Part G - Suspension of FEHB (Annuitants/Former Spouses Only)
+[ ] I CANCEL my enrollment. [ ] I SUSPEND my enrollment.
+My signature in Part H certifies that I have read and understand the My signature in Part H certifies that I have read and understand the
+information on page 3 regarding cancellation of enrollment. information on page 4 regarding suspension of enrollment.
+Part H - Signature
+WARNING: Any intentionally false statement in this application or willful misrepresentation relative thereto is a violation of the law punishable by a fine of not more than
+$10,000 or imprisonment of not more than 5 years, or both. (18 U.S.C. 1001.)
+1. Your signature (do not print) 2. Date (mm/dd/yyyy)
+Part I -To be completed by agency or retirement system
+REMARKS
+1. Date received (mm/dd/yyyy) 2. Effective date of action (mm/dd/yyyy) 3. Personnel telephone number
+( )
+4. Name and address of agency or retirement system 5. Authorizing official (please print)
+6. Signature of authorized agency official
+7. Payroll office number 8. Payroll office contact (please print) 9. Payroll telephone number
+( )
+Standard Form 2809
+Reverse of revised November 2019
+Previous edition is not usable
+
+What was filled in:
+- 2. Social Security Number: 987-65-4321
+- 3. Date of birth (mm/dd/yyyy): 09/22/1984
+- 1. Enrollee name (last, first, middle initial): Hollis, Renata M.
+- Home mailing address (including ZIP Code): 519 Maple Hollow Lane, Boise, ID 83704
+- 12. Preferred telephone number: (208) 555-0193
+- 11. Email address: renata.hollis@example.com
+- Name of family member (last, first, middle initial): Hollis, Peter J.
+- 14. Social Security Number: 987-65-1177
+- 15. Date of birth (mm/dd/yyyy): 05/02/1982
+- 17. Relationship code: 01
+- Policy Number: NM-448-2071
+- Name of other insurance: Northgate Mutual
+- 24. Preferred telephone number (if applicable, enter preferred phone number of your spouse or adult child): (208) 555-0121
+- Name of family member (last, first, middle initial): Hollis, Iris A.
+- 29. Relationship code: 19
+- 27. Date of birth (mm/dd/yyyy): 11/30/2019
+- 26. Social Security Number: 987-65-3308

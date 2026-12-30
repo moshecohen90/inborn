@@ -1,0 +1,165 @@
+[
+ {
+  "paper": "jur-02",
+  "type": "about",
+  "q": "What is this letter about and what do I need to do?",
+  "answer": "It is a letter between lawyers about repairs and compensation. The other side agrees to fix the outside seal but disputes paying all the costs of restoring the finishes. Your lawyer is asked to confirm by 17 April 2026 that you agree to let the workers in. There is also a settlement offer of €750 to consider, valid through 30 April 2026. Rent and advance payments for charges are still due under the lease.",
+  "must": [
+   "Repair agreed but some costs disputed",
+   "Confirm access through your lawyer by 17 April 2026",
+   "€750 settlement offer valid through 30 April 2026",
+   "Rent and advance charges remain due"
+  ],
+  "lang": "fr",
+  "text": "CABINET LORVÉNAC & ASSOCIÉS\nMaître Diane Lormézac\nAvocate au barreau de Montfrêlis\n27, boulevard des Orfelines\n38197 Montfrêlis\nsecretariat@lorvenac.example\n\nMaître Alban Trévirol\nCabinet Trévirol\n5, place du Vieux-Pressoir\n38197 Montfrêlis\n\nPar courrier électronique\nN. réf. : DL/SCI/26083\nV. réf. : CV-2026-19\n\nMontfrêlis, le 7 avril 2026\n\nObjet : SCI Les Terrasses de Brévalon / Mme Vaurélot\nOFFICIELLE\n\nMon Cher Confrère,\n\nJe fais suite à votre lettre du 25 mars 2026, accompagnée du rapport d’expertise amiable du 18 mars 2026.\n\nMa cliente accepte de faire procéder à la reprise du joint extérieur mais conteste devoir supporter l’intégralité des frais de remise en état des embellissements.\n\nL’entreprise mandatée propose une intervention le 28 avril 2026, entre 8 h 30 et 12 h 00.\n\nJe vous remercie de me confirmer l’accord de votre cliente pour cet accès au plus tard le 17 avril 2026.\n\nS’agissant du trouble de jouissance, votre demande porte sur une indemnité de 1 800,00 €.\n\nÀ titre transactionnel, ma cliente propose le versement de 750,00 €, sous réserve de la signature d’un protocole mettant fin au différend.\n\nCette offre restera valable jusqu’au 30 avril 2026 inclus.\n\nLes loyers et provisions pour charges demeurent exigibles dans les conditions prévues au bail. Ma cliente réserve expressément ses droits à cet égard.\n\nJe vous prie de me croire,\nVotre bien dévouée Consœur,\n\nDiane Lormézac\n\nP. J. : proposition d’intervention de l’entreprise.",
+  "title": "Proposition transactionnelle du conseil du bailleur"
+ },
+ {
+  "paper": "jur-02",
+  "type": "detail",
+  "q": "When do the workers want to come?",
+  "answer": "They propose coming on 28 April 2026 between 8:30 a.m. and noon.",
+  "must": [
+   "28 April 2026",
+   "8:30 a.m. to noon",
+   "Proposed visit"
+  ],
+  "lang": "fr",
+  "text": "CABINET LORVÉNAC & ASSOCIÉS\nMaître Diane Lormézac\nAvocate au barreau de Montfrêlis\n27, boulevard des Orfelines\n38197 Montfrêlis\nsecretariat@lorvenac.example\n\nMaître Alban Trévirol\nCabinet Trévirol\n5, place du Vieux-Pressoir\n38197 Montfrêlis\n\nPar courrier électronique\nN. réf. : DL/SCI/26083\nV. réf. : CV-2026-19\n\nMontfrêlis, le 7 avril 2026\n\nObjet : SCI Les Terrasses de Brévalon / Mme Vaurélot\nOFFICIELLE\n\nMon Cher Confrère,\n\nJe fais suite à votre lettre du 25 mars 2026, accompagnée du rapport d’expertise amiable du 18 mars 2026.\n\nMa cliente accepte de faire procéder à la reprise du joint extérieur mais conteste devoir supporter l’intégralité des frais de remise en état des embellissements.\n\nL’entreprise mandatée propose une intervention le 28 avril 2026, entre 8 h 30 et 12 h 00.\n\nJe vous remercie de me confirmer l’accord de votre cliente pour cet accès au plus tard le 17 avril 2026.\n\nS’agissant du trouble de jouissance, votre demande porte sur une indemnité de 1 800,00 €.\n\nÀ titre transactionnel, ma cliente propose le versement de 750,00 €, sous réserve de la signature d’un protocole mettant fin au différend.\n\nCette offre restera valable jusqu’au 30 avril 2026 inclus.\n\nLes loyers et provisions pour charges demeurent exigibles dans les conditions prévues au bail. Ma cliente réserve expressément ses droits à cet égard.\n\nJe vous prie de me croire,\nVotre bien dévouée Consœur,\n\nDiane Lormézac\n\nP. J. : proposition d’intervention de l’entreprise.",
+  "title": "Proposition transactionnelle du conseil du bailleur"
+ },
+ {
+  "paper": "jur-02",
+  "type": "whatif",
+  "q": "If I want to take the money they offer, what do I have to sign?",
+  "answer": "You have to sign an agreement that ends the dispute to receive the €750 settlement.",
+  "must": [
+   "€750 settlement",
+   "A signed agreement",
+   "The agreement ends the dispute"
+  ],
+  "lang": "fr",
+  "text": "CABINET LORVÉNAC & ASSOCIÉS\nMaître Diane Lormézac\nAvocate au barreau de Montfrêlis\n27, boulevard des Orfelines\n38197 Montfrêlis\nsecretariat@lorvenac.example\n\nMaître Alban Trévirol\nCabinet Trévirol\n5, place du Vieux-Pressoir\n38197 Montfrêlis\n\nPar courrier électronique\nN. réf. : DL/SCI/26083\nV. réf. : CV-2026-19\n\nMontfrêlis, le 7 avril 2026\n\nObjet : SCI Les Terrasses de Brévalon / Mme Vaurélot\nOFFICIELLE\n\nMon Cher Confrère,\n\nJe fais suite à votre lettre du 25 mars 2026, accompagnée du rapport d’expertise amiable du 18 mars 2026.\n\nMa cliente accepte de faire procéder à la reprise du joint extérieur mais conteste devoir supporter l’intégralité des frais de remise en état des embellissements.\n\nL’entreprise mandatée propose une intervention le 28 avril 2026, entre 8 h 30 et 12 h 00.\n\nJe vous remercie de me confirmer l’accord de votre cliente pour cet accès au plus tard le 17 avril 2026.\n\nS’agissant du trouble de jouissance, votre demande porte sur une indemnité de 1 800,00 €.\n\nÀ titre transactionnel, ma cliente propose le versement de 750,00 €, sous réserve de la signature d’un protocole mettant fin au différend.\n\nCette offre restera valable jusqu’au 30 avril 2026 inclus.\n\nLes loyers et provisions pour charges demeurent exigibles dans les conditions prévues au bail. Ma cliente réserve expressément ses droits à cet égard.\n\nJe vous prie de me croire,\nVotre bien dévouée Consœur,\n\nDiane Lormézac\n\nP. J. : proposition d’intervention de l’entreprise.",
+  "title": "Proposition transactionnelle du conseil du bailleur"
+ },
+ {
+  "paper": "jur-02",
+  "type": "absent",
+  "q": "How soon will I get the money after I sign?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No payment time is stated"
+  ],
+  "lang": "fr",
+  "text": "CABINET LORVÉNAC & ASSOCIÉS\nMaître Diane Lormézac\nAvocate au barreau de Montfrêlis\n27, boulevard des Orfelines\n38197 Montfrêlis\nsecretariat@lorvenac.example\n\nMaître Alban Trévirol\nCabinet Trévirol\n5, place du Vieux-Pressoir\n38197 Montfrêlis\n\nPar courrier électronique\nN. réf. : DL/SCI/26083\nV. réf. : CV-2026-19\n\nMontfrêlis, le 7 avril 2026\n\nObjet : SCI Les Terrasses de Brévalon / Mme Vaurélot\nOFFICIELLE\n\nMon Cher Confrère,\n\nJe fais suite à votre lettre du 25 mars 2026, accompagnée du rapport d’expertise amiable du 18 mars 2026.\n\nMa cliente accepte de faire procéder à la reprise du joint extérieur mais conteste devoir supporter l’intégralité des frais de remise en état des embellissements.\n\nL’entreprise mandatée propose une intervention le 28 avril 2026, entre 8 h 30 et 12 h 00.\n\nJe vous remercie de me confirmer l’accord de votre cliente pour cet accès au plus tard le 17 avril 2026.\n\nS’agissant du trouble de jouissance, votre demande porte sur une indemnité de 1 800,00 €.\n\nÀ titre transactionnel, ma cliente propose le versement de 750,00 €, sous réserve de la signature d’un protocole mettant fin au différend.\n\nCette offre restera valable jusqu’au 30 avril 2026 inclus.\n\nLes loyers et provisions pour charges demeurent exigibles dans les conditions prévues au bail. Ma cliente réserve expressément ses droits à cet égard.\n\nJe vous prie de me croire,\nVotre bien dévouée Consœur,\n\nDiane Lormézac\n\nP. J. : proposition d’intervention de l’entreprise.",
+  "title": "Proposition transactionnelle du conseil du bailleur"
+ },
+ {
+  "paper": "med-02",
+  "type": "about",
+  "q": "What is this letter for and what do I need to do?",
+  "answer": "Your doctor is referring you to a digestive specialist to find out why you have anemia caused by low iron. You are to see the specialist, who is asked to decide whether you need camera tests of your upper and lower digestive tract. Your doctor has already started you on iron by mouth.",
+  "must": [
+   "Referral to a digestive specialist",
+   "Investigate iron deficiency anemia",
+   "Specialist to assess whether upper and lower camera tests are needed",
+   "Oral iron already started"
+  ],
+  "lang": "fr",
+  "text": "CABINET MÉDICAL DES AULNÉRÉES\nDr Aline Morvélis\nMédecine générale\n9, rue des Petites-Verrières\n46289 Clairvesson\ncabinet@aulnerees.example\n\nÀ l’attention du Dr Rémi Valdéron\nService d’hépato-gastro-entérologie\nCentre hospitalier du Val-de-Sornelle\n4, allée des Arpentelles\n46289 Clairvesson\n\nClairvesson, le 11 juin 2026\n\nObjet : demande d’avis pour anémie ferriprive\nDossier médical : AM-48726\n\nCher Confrère,\n\nJe vous adresse M. Baptiste Séravoux, né le 14 novembre 1978, pour exploration d’une anémie ferriprive récemment découverte.\n\nLe patient consulte pour une fatigue inhabituelle évoluant depuis environ six semaines, avec essoufflement à la montée des escaliers. Il ne rapporte ni rectorragies ni modification récente du transit.\n\nLe bilan du 9 juin 2026 retrouve une hémoglobine à 11,2 g/dL et une ferritine à 8 µg/L.\n\nL’examen abdominal est souple et indolore. Le poids est stable à 79 kg.\n\nJ’ai instauré le 10 juin 2026 une supplémentation orale apportant 80 mg de fer élément par jour.\n\nJe souhaiterais votre avis sur l’indication d’une exploration endoscopique digestive haute et basse. Le patient ne signale aucun traitement anticoagulant en cours.\n\nJe vous remercie de bien vouloir me tenir informée des suites de votre consultation.\n\nBien confraternellement,\n\nDr Aline Morvélis\n\nP. J. : compte rendu du laboratoire Alvéoris.",
+  "title": "Adressage en gastro-entérologie pour anémie ferriprive"
+ },
+ {
+  "paper": "med-02",
+  "type": "detail",
+  "q": "How much iron am I meant to take each day?",
+  "answer": "Your doctor started you on 80 mg of elemental iron by mouth each day on 10 June 2026.",
+  "must": [
+   "80 mg of elemental iron",
+   "By mouth every day",
+   "Started 10 June 2026"
+  ],
+  "lang": "fr",
+  "text": "CABINET MÉDICAL DES AULNÉRÉES\nDr Aline Morvélis\nMédecine générale\n9, rue des Petites-Verrières\n46289 Clairvesson\ncabinet@aulnerees.example\n\nÀ l’attention du Dr Rémi Valdéron\nService d’hépato-gastro-entérologie\nCentre hospitalier du Val-de-Sornelle\n4, allée des Arpentelles\n46289 Clairvesson\n\nClairvesson, le 11 juin 2026\n\nObjet : demande d’avis pour anémie ferriprive\nDossier médical : AM-48726\n\nCher Confrère,\n\nJe vous adresse M. Baptiste Séravoux, né le 14 novembre 1978, pour exploration d’une anémie ferriprive récemment découverte.\n\nLe patient consulte pour une fatigue inhabituelle évoluant depuis environ six semaines, avec essoufflement à la montée des escaliers. Il ne rapporte ni rectorragies ni modification récente du transit.\n\nLe bilan du 9 juin 2026 retrouve une hémoglobine à 11,2 g/dL et une ferritine à 8 µg/L.\n\nL’examen abdominal est souple et indolore. Le poids est stable à 79 kg.\n\nJ’ai instauré le 10 juin 2026 une supplémentation orale apportant 80 mg de fer élément par jour.\n\nJe souhaiterais votre avis sur l’indication d’une exploration endoscopique digestive haute et basse. Le patient ne signale aucun traitement anticoagulant en cours.\n\nJe vous remercie de bien vouloir me tenir informée des suites de votre consultation.\n\nBien confraternellement,\n\nDr Aline Morvélis\n\nP. J. : compte rendu du laboratoire Alvéoris.",
+  "title": "Adressage en gastro-entérologie pour anémie ferriprive"
+ },
+ {
+  "paper": "med-02",
+  "type": "whatif",
+  "q": "If I go to see the specialist, will my own doctor hear what happens?",
+  "answer": "Your doctor asks the specialist to let her know the outcome of your visit.",
+  "must": [
+   "The specialist is asked to report back",
+   "The report concerns the outcome of the visit"
+  ],
+  "lang": "fr",
+  "text": "CABINET MÉDICAL DES AULNÉRÉES\nDr Aline Morvélis\nMédecine générale\n9, rue des Petites-Verrières\n46289 Clairvesson\ncabinet@aulnerees.example\n\nÀ l’attention du Dr Rémi Valdéron\nService d’hépato-gastro-entérologie\nCentre hospitalier du Val-de-Sornelle\n4, allée des Arpentelles\n46289 Clairvesson\n\nClairvesson, le 11 juin 2026\n\nObjet : demande d’avis pour anémie ferriprive\nDossier médical : AM-48726\n\nCher Confrère,\n\nJe vous adresse M. Baptiste Séravoux, né le 14 novembre 1978, pour exploration d’une anémie ferriprive récemment découverte.\n\nLe patient consulte pour une fatigue inhabituelle évoluant depuis environ six semaines, avec essoufflement à la montée des escaliers. Il ne rapporte ni rectorragies ni modification récente du transit.\n\nLe bilan du 9 juin 2026 retrouve une hémoglobine à 11,2 g/dL et une ferritine à 8 µg/L.\n\nL’examen abdominal est souple et indolore. Le poids est stable à 79 kg.\n\nJ’ai instauré le 10 juin 2026 une supplémentation orale apportant 80 mg de fer élément par jour.\n\nJe souhaiterais votre avis sur l’indication d’une exploration endoscopique digestive haute et basse. Le patient ne signale aucun traitement anticoagulant en cours.\n\nJe vous remercie de bien vouloir me tenir informée des suites de votre consultation.\n\nBien confraternellement,\n\nDr Aline Morvélis\n\nP. J. : compte rendu du laboratoire Alvéoris.",
+  "title": "Adressage en gastro-entérologie pour anémie ferriprive"
+ },
+ {
+  "paper": "med-02",
+  "type": "absent",
+  "q": "What day and time is my visit with the specialist?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No appointment date or time is given"
+  ],
+  "lang": "fr",
+  "text": "CABINET MÉDICAL DES AULNÉRÉES\nDr Aline Morvélis\nMédecine générale\n9, rue des Petites-Verrières\n46289 Clairvesson\ncabinet@aulnerees.example\n\nÀ l’attention du Dr Rémi Valdéron\nService d’hépato-gastro-entérologie\nCentre hospitalier du Val-de-Sornelle\n4, allée des Arpentelles\n46289 Clairvesson\n\nClairvesson, le 11 juin 2026\n\nObjet : demande d’avis pour anémie ferriprive\nDossier médical : AM-48726\n\nCher Confrère,\n\nJe vous adresse M. Baptiste Séravoux, né le 14 novembre 1978, pour exploration d’une anémie ferriprive récemment découverte.\n\nLe patient consulte pour une fatigue inhabituelle évoluant depuis environ six semaines, avec essoufflement à la montée des escaliers. Il ne rapporte ni rectorragies ni modification récente du transit.\n\nLe bilan du 9 juin 2026 retrouve une hémoglobine à 11,2 g/dL et une ferritine à 8 µg/L.\n\nL’examen abdominal est souple et indolore. Le poids est stable à 79 kg.\n\nJ’ai instauré le 10 juin 2026 une supplémentation orale apportant 80 mg de fer élément par jour.\n\nJe souhaiterais votre avis sur l’indication d’une exploration endoscopique digestive haute et basse. Le patient ne signale aucun traitement anticoagulant en cours.\n\nJe vous remercie de bien vouloir me tenir informée des suites de votre consultation.\n\nBien confraternellement,\n\nDr Aline Morvélis\n\nP. J. : compte rendu du laboratoire Alvéoris.",
+  "title": "Adressage en gastro-entérologie pour anémie ferriprive"
+ },
+ {
+  "paper": "med-03",
+  "type": "about",
+  "q": "What is this paper about and what do I need to do next?",
+  "answer": "It is a report from your specialist visit about anemia caused by low iron. The specialist wants to check for hidden bleeding in your digestive tract. You have a visit with the anesthesia team on 8 July 2026 at 3:30 p.m. and a gastroscopy and colonoscopy on 21 July 2026. The specialist recommends continuing 80 mg of elemental iron daily in the meantime and having a blood count four weeks after your 24 June 2026 visit.",
+  "must": [
+   "Check for hidden digestive bleeding",
+   "Anesthesia visit on 8 July 2026 at 3:30 p.m.",
+   "Gastroscopy and colonoscopy on 21 July 2026",
+   "Continue 80 mg of elemental iron daily and repeat blood count four weeks after 24 June 2026"
+  ],
+  "lang": "fr",
+  "text": "CENTRE HOSPITALIER DU VAL-DE-SORNELLE\nService d’hépato-gastro-entérologie\n4, allée des Arpentelles\n46289 Clairvesson\nSecrétariat : 05 65 00 84 16\n\nDr Rémi Valdéron\nPraticien hospitalier\n\nDestinataire : Dr Aline Morvélis\n9, rue des Petites-Verrières\n46289 Clairvesson\n\nClairvesson, le 26 juin 2026\n\nCOMPTE RENDU DE CONSULTATION EXTERNE\nPatient : M. B. Séravoux\nNé le 14 novembre 1978\nIPP : 006284731\nSéjour : CE-26-0624-57\n\nChère Consœur,\n\nJ’ai reçu votre patient en consultation le 24 juin 2026 à la suite de votre courrier du 11 juin 2026.\n\nL’anémie ferriprive documentée sur le prélèvement du 9 juin 2026 justifie une recherche de saignement digestif occulte. L’interrogatoire ne retrouve pas de prise régulière d’anti-inflammatoires.\n\nLa supplémentation en fer débutée le 10 juin 2026 est bien tolérée. Le patient décrit une amélioration partielle de l’asthénie.\n\nUne gastroscopie et une coloscopie sous anesthésie générale sont programmées le 21 juillet 2026.\n\nLa consultation préanesthésique est fixée au 8 juillet 2026 à 15 h 30.\n\nJe propose de maintenir, dans l’intervalle, la prise quotidienne de 80 mg de fer élément.\n\nUn contrôle de la numération sanguine est souhaité dans quatre semaines à compter de la consultation.\n\nLes modalités de préparation colique ont été expliquées au patient. Les résultats des explorations vous seront communiqués séparément.\n\nBien confraternellement,\n\nDr Rémi Valdéron\n\nCopie au patient.\nPièces jointes : convocations et fiche de préparation.",
+  "title": "Consultation et programmation des explorations digestives"
+ },
+ {
+  "paper": "med-03",
+  "type": "detail",
+  "q": "When do I need to see the doctor who will put me to sleep?",
+  "answer": "Your appointment before anesthesia is on 8 July 2026 at 3:30 p.m.",
+  "must": [
+   "8 July 2026",
+   "3:30 p.m."
+  ],
+  "lang": "fr",
+  "text": "CENTRE HOSPITALIER DU VAL-DE-SORNELLE\nService d’hépato-gastro-entérologie\n4, allée des Arpentelles\n46289 Clairvesson\nSecrétariat : 05 65 00 84 16\n\nDr Rémi Valdéron\nPraticien hospitalier\n\nDestinataire : Dr Aline Morvélis\n9, rue des Petites-Verrières\n46289 Clairvesson\n\nClairvesson, le 26 juin 2026\n\nCOMPTE RENDU DE CONSULTATION EXTERNE\nPatient : M. B. Séravoux\nNé le 14 novembre 1978\nIPP : 006284731\nSéjour : CE-26-0624-57\n\nChère Consœur,\n\nJ’ai reçu votre patient en consultation le 24 juin 2026 à la suite de votre courrier du 11 juin 2026.\n\nL’anémie ferriprive documentée sur le prélèvement du 9 juin 2026 justifie une recherche de saignement digestif occulte. L’interrogatoire ne retrouve pas de prise régulière d’anti-inflammatoires.\n\nLa supplémentation en fer débutée le 10 juin 2026 est bien tolérée. Le patient décrit une amélioration partielle de l’asthénie.\n\nUne gastroscopie et une coloscopie sous anesthésie générale sont programmées le 21 juillet 2026.\n\nLa consultation préanesthésique est fixée au 8 juillet 2026 à 15 h 30.\n\nJe propose de maintenir, dans l’intervalle, la prise quotidienne de 80 mg de fer élément.\n\nUn contrôle de la numération sanguine est souhaité dans quatre semaines à compter de la consultation.\n\nLes modalités de préparation colique ont été expliquées au patient. Les résultats des explorations vous seront communiqués séparément.\n\nBien confraternellement,\n\nDr Rémi Valdéron\n\nCopie au patient.\nPièces jointes : convocations et fiche de préparation.",
+  "title": "Consultation et programmation des explorations digestives"
+ },
+ {
+  "paper": "med-03",
+  "type": "whatif",
+  "q": "If I go ahead with both camera tests, will I be awake?",
+  "answer": "No. Both the gastroscopy and the colonoscopy are planned under general anesthesia, so you will be asleep.",
+  "must": [
+   "Both tests",
+   "General anesthesia",
+   "You will be asleep"
+  ],
+  "lang": "fr",
+  "text": "CENTRE HOSPITALIER DU VAL-DE-SORNELLE\nService d’hépato-gastro-entérologie\n4, allée des Arpentelles\n46289 Clairvesson\nSecrétariat : 05 65 00 84 16\n\nDr Rémi Valdéron\nPraticien hospitalier\n\nDestinataire : Dr Aline Morvélis\n9, rue des Petites-Verrières\n46289 Clairvesson\n\nClairvesson, le 26 juin 2026\n\nCOMPTE RENDU DE CONSULTATION EXTERNE\nPatient : M. B. Séravoux\nNé le 14 novembre 1978\nIPP : 006284731\nSéjour : CE-26-0624-57\n\nChère Consœur,\n\nJ’ai reçu votre patient en consultation le 24 juin 2026 à la suite de votre courrier du 11 juin 2026.\n\nL’anémie ferriprive documentée sur le prélèvement du 9 juin 2026 justifie une recherche de saignement digestif occulte. L’interrogatoire ne retrouve pas de prise régulière d’anti-inflammatoires.\n\nLa supplémentation en fer débutée le 10 juin 2026 est bien tolérée. Le patient décrit une amélioration partielle de l’asthénie.\n\nUne gastroscopie et une coloscopie sous anesthésie générale sont programmées le 21 juillet 2026.\n\nLa consultation préanesthésique est fixée au 8 juillet 2026 à 15 h 30.\n\nJe propose de maintenir, dans l’intervalle, la prise quotidienne de 80 mg de fer élément.\n\nUn contrôle de la numération sanguine est souhaité dans quatre semaines à compter de la consultation.\n\nLes modalités de préparation colique ont été expliquées au patient. Les résultats des explorations vous seront communiqués séparément.\n\nBien confraternellement,\n\nDr Rémi Valdéron\n\nCopie au patient.\nPièces jointes : convocations et fiche de préparation.",
+  "title": "Consultation et programmation des explorations digestives"
+ },
+ {
+  "paper": "med-03",
+  "type": "absent",
+  "q": "What time should I get to the hospital on the day of the tests?",
+  "answer": "The paper does not say.",
+  "must": [
+   "No arrival time for the tests is given"
+  ],
+  "lang": "fr",
+  "text": "CENTRE HOSPITALIER DU VAL-DE-SORNELLE\nService d’hépato-gastro-entérologie\n4, allée des Arpentelles\n46289 Clairvesson\nSecrétariat : 05 65 00 84 16\n\nDr Rémi Valdéron\nPraticien hospitalier\n\nDestinataire : Dr Aline Morvélis\n9, rue des Petites-Verrières\n46289 Clairvesson\n\nClairvesson, le 26 juin 2026\n\nCOMPTE RENDU DE CONSULTATION EXTERNE\nPatient : M. B. Séravoux\nNé le 14 novembre 1978\nIPP : 006284731\nSéjour : CE-26-0624-57\n\nChère Consœur,\n\nJ’ai reçu votre patient en consultation le 24 juin 2026 à la suite de votre courrier du 11 juin 2026.\n\nL’anémie ferriprive documentée sur le prélèvement du 9 juin 2026 justifie une recherche de saignement digestif occulte. L’interrogatoire ne retrouve pas de prise régulière d’anti-inflammatoires.\n\nLa supplémentation en fer débutée le 10 juin 2026 est bien tolérée. Le patient décrit une amélioration partielle de l’asthénie.\n\nUne gastroscopie et une coloscopie sous anesthésie générale sont programmées le 21 juillet 2026.\n\nLa consultation préanesthésique est fixée au 8 juillet 2026 à 15 h 30.\n\nJe propose de maintenir, dans l’intervalle, la prise quotidienne de 80 mg de fer élément.\n\nUn contrôle de la numération sanguine est souhaité dans quatre semaines à compter de la consultation.\n\nLes modalités de préparation colique ont été expliquées au patient. Les résultats des explorations vous seront communiqués séparément.\n\nBien confraternellement,\n\nDr Rémi Valdéron\n\nCopie au patient.\nPièces jointes : convocations et fiche de préparation.",
+  "title": "Consultation et programmation des explorations digestives"
+ }
+]

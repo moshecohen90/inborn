@@ -6757,3 +6757,4 @@ var RedactionSession = class {
 };
 //#endregion
 export { AUTO_PAGES, FORMS, FREE_DOCUMENTS, FREE_GRACE_MS, FREE_WRITTEN_MS, PAGE_MS, RECORDINGS_SCHEMA_SQL, RECORDING_TABLES, RedactionSession, SALUTATION, SqlRecordingStore, UNPLACED, allowance, amountsOf, appendLines, applyWords, asPrinted, askOpening, askPlan, carryOver, cleanByCode, cleanLines, clock, closeUp, compactGrammar, daysIn, detect, documentsLeft, exportRecording, findOnPage, formOf, isDictated, isPaper, isPhantom, isThick, isUntold, joinRows, learnable, leftOut, lineAt, lineKey, linesFromSlice, monthOf, nextMonth, numbersOf, pageAt, pageSource, paperItems, paperLines, paperParagraphs, paperText, paperTitle, paragraphs, pauseIn, placeByName, placeDictation, placeSchema, plainTidy, planNotes, readAnswer, readForm, readJson, setsDeadline, talkItems, titleFrom, titleMessages, unloop, withWord, worthLearning, writeNotes, writePaperNotes, writtenLimit };
+export { detectLanguage, languageNameOf };
