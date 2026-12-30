@@ -902,7 +902,7 @@
   "item.status.form": "{form} · {percent} %",
   "item.writer.formArriving": "Se escribirá cuando llegue el archivo.",
   "item.clean.check": "Comprueba con la grabación las líneas subrayadas.",
-  "item.clean.hint": "Toca una frase para oírla. Mantenla pulsada para corregirla.",
+  "item.clean.hint": "Compara nombres, fechas y números con la grabación. Toca una frase para oírla. Mantenla pulsada para corregirla.",
   "item.takeOut": "Quitar",
   "item.form.review": "Esto es un borrador. Comprueba con tu dictado cada nombre, fecha, número e indicación antes de archivarlo.",
   "item.form.hint": "Toca una frase para oírla. Mantenla pulsada para corregirla o moverla.",

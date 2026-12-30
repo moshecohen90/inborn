@@ -902,7 +902,7 @@
   "item.status.form": "[{form} · {percent}%~~]",
   "item.writer.formArriving": "[Ît ïs wrïttéñ ôñçé thé fïlé ïs héré.~~~~~~~~~~~~~~~]",
   "item.clean.check": "[Chéçk thé üñdérlïñéd lïñés àgàïñst thé réçôrdïñg.~~~~~~~~~~~~~~~~~~~~]",
-  "item.clean.hint": "[Tàp à séñtéñçé tô héàr ït. Hôld ït tô çôrréçt ït.~~~~~~~~~~~~~~~~~~~~]",
+  "item.clean.hint": "[Chéçk ñàmés, dàtés àñd ñümbérs àgàïñst thé réçôrdïñg. Tàp à séñtéñçé tô héàr ït. Hôld ït tô çôrréçt ït.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "item.takeOut": "[Tàké ït ôüt~~~~~]",
   "item.form.review": "[Thïs ïs à dràft. Chéçk évérÿ ñàmé, dàté, ñümbér àñd ïñstrüçtïôñ àgàïñst ÿôür dïçtàtïôñ béfôré ÿôü fïlé ït.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
   "item.form.hint": "[Tàp à séñtéñçé tô héàr ït. Hôld ït tô çôrréçt ôr môvé ït.~~~~~~~~~~~~~~~~~~~~~~~]",

@@ -902,7 +902,7 @@
   "item.status.form": "{form} · {percent}%",
   "item.writer.formArriving": "Será escrito assim que o arquivo chegar.",
   "item.clean.check": "Confira as linhas sublinhadas com a gravação.",
-  "item.clean.hint": "Toque em uma frase para ouvir. Segure para corrigir.",
+  "item.clean.hint": "Confira nomes, datas e números com a gravação. Toque em uma frase para ouvir. Segure para corrigir.",
   "item.takeOut": "Retirar",
   "item.form.review": "Isto é um rascunho. Confira cada nome, data, número e orientação com o seu ditado antes de arquivar.",
   "item.form.hint": "Toque em uma frase para ouvir. Segure para corrigir ou mover.",

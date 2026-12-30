@@ -902,7 +902,7 @@
   "item.status.form": "{form} · {percent} %",
   "item.writer.formArriving": "La rédaction commencera quand le fichier sera là.",
   "item.clean.check": "Vérifiez les lignes soulignées avec l'enregistrement.",
-  "item.clean.hint": "Touchez une phrase pour l'écouter. Maintenez-la pour la corriger.",
+  "item.clean.hint": "Vérifiez les noms, les dates et les chiffres avec l'enregistrement. Touchez une phrase pour l'écouter. Maintenez-la pour la corriger.",
   "item.takeOut": "Retirer",
   "item.form.review": "Ceci est un brouillon. Vérifiez chaque nom, date, chiffre et consigne avec votre dictée avant de le classer.",
   "item.form.hint": "Touchez une phrase pour l'écouter. Maintenez-la pour la corriger ou la déplacer.",
