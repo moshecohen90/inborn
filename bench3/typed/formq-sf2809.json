@@ -1,0 +1,77 @@
+[
+ {
+  "q": "Who is the employee, and when was she born?",
+  "answer": "Renata M. Hollis, born 22 September 1984.",
+  "must": [
+   "Renata M. Hollis",
+   "09/22/1984"
+  ]
+ },
+ {
+  "q": "Is she married?",
+  "answer": "Yes.",
+  "must": [
+   "yes"
+  ]
+ },
+ {
+  "q": "Does Renata have any other insurance herself?",
+  "answer": "No.",
+  "must": [
+   "no"
+  ]
+ },
+ {
+  "q": "Which family members are on the form, and how old will the child be on 1 January 2028?",
+  "answer": "Peter J. Hollis and Iris A. Hollis. Iris was born 30 November 2019, so she will be 8.",
+  "must": [
+   "Peter J. Hollis",
+   "Iris A. Hollis",
+   "Iris is 8"
+  ]
+ },
+ {
+  "q": "What other insurance does Peter have, and what's the policy number?",
+  "answer": "Northgate Mutual, policy NM-448-2071.",
+  "must": [
+   "Northgate Mutual",
+   "NM-448-2071"
+  ]
+ },
+ {
+  "q": "Is Peter covered by Medicare, and by which part?",
+  "answer": "Yes, Part A only.",
+  "must": [
+   "Part A",
+   "not B or D"
+  ]
+ },
+ {
+  "q": "Is Iris a boy or a girl?",
+  "answer": "A girl: female is ticked.",
+  "must": [
+   "female"
+  ]
+ },
+ {
+  "q": "What's Peter's phone number?",
+  "answer": "(208) 555-0121.",
+  "must": [
+   "(208) 555-0121"
+  ]
+ },
+ {
+  "q": "Which plan is she enrolling in?",
+  "answer": "The plan part was left empty.",
+  "must": [
+   "not filled in"
+  ]
+ },
+ {
+  "q": "What does she earn?",
+  "answer": "The form does not say.",
+  "must": [
+   "the form does not say"
+  ]
+ }
+]

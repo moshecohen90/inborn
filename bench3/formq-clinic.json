@@ -1,0 +1,84 @@
+[
+ {
+  "q": "What's the patient's full name and date of birth?",
+  "answer": "Claire E. Bennett, born July 18, 1989.",
+  "must": [
+   "Claire E. Bennett",
+   "July 18, 1989"
+  ]
+ },
+ {
+  "q": "Which health conditions did Claire check yes for?",
+  "answer": "Asthma, a thyroid disorder and acid reflux.",
+  "must": [
+   "Asthma",
+   "Thyroid disorder",
+   "Acid reflux or GERD"
+  ]
+ },
+ {
+  "q": "Did she say she has diabetes or high blood pressure?",
+  "answer": "No, she checked no for both.",
+  "must": [
+   "No diabetes",
+   "No high blood pressure"
+  ]
+ },
+ {
+  "q": "What dose of levothyroxine did she settle on after correcting it?",
+  "answer": "She crossed out 50 mcg and replaced it with 75 mcg.",
+  "must": [
+   "75 mcg is the corrected dose",
+   "50 mcg was crossed out"
+  ]
+ },
+ {
+  "q": "Did she give a home phone number as well as a mobile number?",
+  "answer": "No. She left the home phone field blank and gave (508) 555-0168 as her mobile number.",
+  "must": [
+   "Home phone left blank",
+   "Mobile number is (508) 555-0168"
+  ]
+ },
+ {
+  "q": "Did Claire agree to the dental exam and any necessary X-rays?",
+  "answer": "Yes, she checked the consent box for both.",
+  "must": [
+   "Consent to the dental examination",
+   "Consent to necessary diagnostic X-rays"
+  ]
+ },
+ {
+  "q": "Did she sign up for emails about special offers?",
+  "answer": "No, she left the promotional email box empty.",
+  "must": [
+   "Promotional email consent was left unchecked"
+  ]
+ },
+ {
+  "q": "What is she allergic to, and what happens when she takes it?",
+  "answer": "She's allergic to penicillin, which gives her hives.",
+  "must": [
+   "Penicillin",
+   "Hives"
+  ]
+ },
+ {
+  "q": "Who should the clinic call in an emergency?",
+  "answer": "Her brother, Daniel Bennett, at (508) 555-0137.",
+  "must": [
+   "Daniel Bennett",
+   "Brother",
+   "(508) 555-0137"
+  ]
+ },
+ {
+  "q": "How much of her asthma inhaler does she use, and how often?",
+  "answer": "She takes two puffs of albuterol as needed.",
+  "must": [
+   "Albuterol",
+   "Two puffs",
+   "As needed"
+  ]
+ }
+]

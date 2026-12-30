@@ -1,0 +1,81 @@
+[
+ {
+  "q": "Which business are these expenses for, and what month do they cover?",
+  "answer": "Willow & Finch Studio, March 2026.",
+  "must": [
+   "Willow & Finch Studio",
+   "March 2026"
+  ]
+ },
+ {
+  "q": "How much was spent altogether, including tax?",
+  "answer": "£538.80.",
+  "must": [
+   "£538.80"
+  ]
+ },
+ {
+  "q": "Which purchases were paid for in cash?",
+  "answer": "Pine St. Parking, Swift Parcel and Foxglove Packaging.",
+  "must": [
+   "Pine St. Parking",
+   "Swift Parcel",
+   "Foxglove Packaging"
+  ]
+ },
+ {
+  "q": "How many expenses were paid by card?",
+  "answer": "Four.",
+  "must": [
+   "4 card payments"
+  ]
+ },
+ {
+  "q": "Who was paid by bank transfer?",
+  "answer": "North Mill Print and Birchwood IT.",
+  "must": [
+   "North Mill Print",
+   "Birchwood IT"
+  ]
+ },
+ {
+  "q": "What amount was crossed out for Oakline Supplies, and what was it changed to?",
+  "answer": "£52.20 was crossed out and replaced with £55.20.",
+  "must": [
+   "Original amount £52.20",
+   "Corrected amount £55.20"
+  ]
+ },
+ {
+  "q": "Are all the receipts attached?",
+  "answer": "No. The parking receipt is missing, and a copy has been requested.",
+  "must": [
+   "Missing receipts box is ticked",
+   "Parking receipt is missing",
+   "A copy was requested"
+  ]
+ },
+ {
+  "q": "Has the person submitting the expenses signed the form?",
+  "answer": "No, the signature line is blank.",
+  "must": [
+   "No signature"
+  ]
+ },
+ {
+  "q": "Has anyone marked the expenses as checked against the bank statement?",
+  "answer": "No, that box is empty.",
+  "must": [
+   "Bank statement check box is unticked"
+  ]
+ },
+ {
+  "q": "What was the biggest expense, and how was it paid?",
+  "answer": "Birchwood IT, £150.00, paid by bank transfer.",
+  "must": [
+   "Birchwood IT",
+   "£150.00",
+   "Bank transfer"
+  ]
+ }
+]

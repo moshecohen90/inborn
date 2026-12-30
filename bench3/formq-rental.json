@@ -1,0 +1,84 @@
+[
+ {
+  "q": "What's the right phone number to call Clara on?",
+  "answer": "(503) 555-0147. She crossed out (503) 555-0142.",
+  "must": [
+   "Correct number is (503) 555-0147",
+   "The number ending in 0142 was crossed out"
+  ]
+ },
+ {
+  "q": "How long does she want to rent the place for?",
+  "answer": "She checked the 12-month lease option.",
+  "must": [
+   "12 months"
+  ]
+ },
+ {
+  "q": "Is she bringing any pets?",
+  "answer": "Yes, one indoor cat weighing 9 pounds.",
+  "must": [
+   "Yes",
+   "One indoor cat",
+   "9 pounds"
+  ]
+ },
+ {
+  "q": "Will anyone living there be a smoker?",
+  "answer": "No, she checked No for smoking.",
+  "must": [
+   "No smokers"
+  ]
+ },
+ {
+  "q": "Which documents did she include with her application?",
+  "answer": "A copy of her photo ID, her two most recent pay stubs and a landlord reference letter.",
+  "must": [
+   "Copy of photo ID",
+   "Two most recent pay stubs",
+   "Landlord reference letter"
+  ]
+ },
+ {
+  "q": "Which documents didn't she mark as attached?",
+  "answer": "Bank statements, an employer reference letter and pet vaccination records.",
+  "must": [
+   "Bank statements",
+   "Employer reference letter",
+   "Pet vaccination records"
+  ]
+ },
+ {
+  "q": "Did she give a second phone number or list any extra income?",
+  "answer": "No. She left the alternate phone number and both other-income fields blank.",
+  "must": [
+   "Alternate telephone left blank",
+   "No other income source or amount entered"
+  ]
+ },
+ {
+  "q": "Which apartment is she applying for, and when does she want to move in?",
+  "answer": "Unit 4B at 184 Willowmere Ave., Portland, on March 1, 2026.",
+  "must": [
+   "184 Willowmere Ave., Portland",
+   "Unit 4B",
+   "March 1, 2026"
+  ]
+ },
+ {
+  "q": "Where does Clara work and how much does she earn before taxes each month?",
+  "answer": "She works at Juniper Ridge Studio and earns $5,400 a month before taxes.",
+  "must": [
+   "Juniper Ridge Studio",
+   "$5,400 gross monthly income"
+  ]
+ },
+ {
+  "q": "Why is she leaving her current apartment, and how much rent does she pay there?",
+  "answer": "She needs a little more space and currently pays $1,475 a month.",
+  "must": [
+   "Needs more space",
+   "$1,475 per month"
+  ]
+ }
+]

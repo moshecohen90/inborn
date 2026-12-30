@@ -1,0 +1,83 @@
+[
+ {
+  "q": "Which day did the visit get missed?",
+  "answer": "Thursday, 10 September.",
+  "must": [
+   "Thursday",
+   "10 September"
+  ]
+ },
+ {
+  "q": "Did nobody answer the door, or did Nora cancel the visit herself?",
+  "answer": "Nora cancelled it herself because her daughter was taking her to the eye clinic.",
+  "must": [
+   "Client cancelled",
+   "Eye clinic appointment"
+  ]
+ },
+ {
+  "q": "Which days did someone change the linen?",
+  "answer": "Monday and Friday.",
+  "must": [
+   "Monday",
+   "Friday"
+  ]
+ },
+ {
+  "q": "How many times did Nora go for a walk with the aide, and on which days?",
+  "answer": "Four times, on Tuesday, Friday, Saturday and Sunday.",
+  "must": [
+   "Four walks",
+   "Tuesday and Friday",
+   "Saturday and Sunday"
+  ]
+ },
+ {
+  "q": "What was Friday's blood pressure reading after the mistake was corrected?",
+  "answer": "124/76 mmHg. The original reading of 142/76 was crossed out.",
+  "must": [
+   "Corrected reading of 124/76",
+   "142/76 crossed out"
+  ]
+ },
+ {
+  "q": "Why didn't the aide remind Nora to take her medicine on Saturday?",
+  "answer": "Nora had already taken her medicine before the aide arrived.",
+  "must": [
+   "Medication reminder omitted",
+   "Medicine already taken"
+  ]
+ },
+ {
+  "q": "Has the supervisor signed off on the week yet?",
+  "answer": "No. Both the supervisor's signature and the date beside it are blank.",
+  "must": [
+   "No supervisor signature",
+   "No supervisor date"
+  ]
+ },
+ {
+  "q": "Who looked after Nora on Wednesday and Friday?",
+  "answer": "R. Shaw, who initialled both visits RS.",
+  "must": [
+   "R. Shaw",
+   "RS"
+  ]
+ },
+ {
+  "q": "Did the aides ask for a review or decide to carry on with the current plan?",
+  "answer": "They ticked Continue plan and left Request review empty.",
+  "must": [
+   "Continue plan ticked",
+   "Request review unticked"
+  ]
+ },
+ {
+  "q": "Where should the next aide look for clean sheets?",
+  "answer": "On the top shelf of the hall cupboard.",
+  "must": [
+   "Hall cupboard",
+   "Top shelf"
+  ]
+ }
+]

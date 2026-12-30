@@ -1,0 +1,86 @@
+[
+ {
+  "q": "Which four activities did Nell pick?",
+  "answer": "Canoeing, woodland shelter building, pond dipping and campfire cooking.",
+  "must": [
+   "Canoeing and woodland shelter building",
+   "Pond dipping",
+   "Campfire cooking"
+  ]
+ },
+ {
+  "q": "Did Nell pick archery or the climbing wall?",
+  "answer": "Neither. Both boxes are empty.",
+  "must": [
+   "Archery is unticked",
+   "Climbing wall is unticked"
+  ]
+ },
+ {
+  "q": "How far can Nell swim on her own?",
+  "answer": "At least 10 metres but less than 25 metres.",
+  "must": [
+   "At least 10 metres",
+   "Less than 25 metres"
+  ]
+ },
+ {
+  "q": "How much money did the family send this time?",
+  "answer": "£16 to cover the balance after the deposit.",
+  "must": [
+   "£16",
+   "Balance after deposit"
+  ]
+ },
+ {
+  "q": "Who’s picking Nell up after the trip?",
+  "answer": "Her uncle Kit Bell. Jo Carver’s name was crossed out.",
+  "must": [
+   "Kit Bell",
+   "Her uncle",
+   "Jo Carver was crossed out"
+  ]
+ },
+ {
+  "q": "Is anyone else listed as a backup for pickup?",
+  "answer": "No, the alternative collector’s name and phone number are both blank.",
+  "must": [
+   "No alternative collector named",
+   "No backup phone number"
+  ]
+ },
+ {
+  "q": "What medicine should Nell get and when?",
+  "answer": "5 ml of Lindenleaf syrup after lunch.",
+  "must": [
+   "Lindenleaf syrup",
+   "5 ml",
+   "After lunch"
+  ]
+ },
+ {
+  "q": "What makes Nell’s hay fever worse?",
+  "answer": "Being near cut grass.",
+  "must": [
+   "Cut grass"
+  ]
+ },
+ {
+  "q": "Who should the school call in an emergency?",
+  "answer": "Nell’s mum, Jo Carver, on 07700 900 284.",
+  "must": [
+   "Jo Carver",
+   "Her mother",
+   "07700 900 284"
+  ]
+ },
+ {
+  "q": "Where and when should Kit meet Nell after the trip?",
+  "answer": "At the school gates at 4.45 pm on 18 June 2027.",
+  "must": [
+   "School gates",
+   "4.45 pm",
+   "18 June 2027"
+  ]
+ }
+]

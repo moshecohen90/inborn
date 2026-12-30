@@ -1,0 +1,82 @@
+[
+ {
+  "q": "What time did the accident actually happen, according to the correction?",
+  "answer": "17:40, or 5:40 pm. The original time of 17:20 was crossed out.",
+  "must": [
+   "17:40",
+   "17:20 was crossed out"
+  ]
+ },
+ {
+  "q": "Which car was parked when the accident happened?",
+  "answer": "Vehicle A, the Toyota Corolla, was stationary in a marked parking space.",
+  "must": [
+   "Vehicle A",
+   "Stationary in a marked parking space"
+  ]
+ },
+ {
+  "q": "What was the Honda doing when it hit the other car?",
+  "answer": "It was reversing out of a parking space.",
+  "must": [
+   "Reversing",
+   "Leaving a parking space"
+  ]
+ },
+ {
+  "q": "Did either driver mark that they were turning into another street?",
+  "answer": "No. Neither driver has that box checked.",
+  "must": [
+   "Neither vehicle was marked as turning"
+  ]
+ },
+ {
+  "q": "Did both drivers sign the form?",
+  "answer": "No. Daniel Mercer signed for vehicle A. Laura Bennett's signature and signing date were left blank.",
+  "must": [
+   "Only Daniel Mercer signed",
+   "Driver B's signature is blank"
+  ]
+ },
+ {
+  "q": "Was a police report number provided?",
+  "answer": "No. The police report number field was left empty.",
+  "must": [
+   "No police report number was entered"
+  ]
+ },
+ {
+  "q": "How many witnesses are listed, and who are they?",
+  "answer": "One witness, Peter Walsh of Willow Street Bakery. The second witness section was left empty.",
+  "must": [
+   "One witness",
+   "Peter Walsh",
+   "No second witness listed"
+  ]
+ },
+ {
+  "q": "Where and when did the accident take place?",
+  "answer": "Outside 86 Willow Street, near Mill Road in Elmbrook, Oregon, on October 14, 2026, at 5:40 pm.",
+  "must": [
+   "86 Willow Street near Mill Road, Elmbrook",
+   "October 14, 2026",
+   "5:40 pm"
+  ]
+ },
+ {
+  "q": "What damage did the Toyota suffer?",
+  "answer": "Its left rear door was dented and the paint was scraped along the trim.",
+  "must": [
+   "Dent in the left rear door",
+   "Scraped paint along the trim"
+  ]
+ },
+ {
+  "q": "How much is Daniel claiming, and how much would the Honda cost to repair?",
+  "answer": "Daniel is claiming $1,480. The Honda's estimated repair cost is $360.",
+  "must": [
+   "$1,480 claimed by Daniel",
+   "$360 estimated repairs for vehicle B"
+  ]
+ }
+]

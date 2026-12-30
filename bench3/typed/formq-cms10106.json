@@ -1,0 +1,82 @@
+[
+ {
+  "q": "What's the patient's name, date of birth and Medicare number?",
+  "answer": "Marianne Louise Okafor, born 14 March 1951, Medicare number 4TK8WN2RC71.",
+  "must": [
+   "Marianne Louise Okafor",
+   "03/14/1951",
+   "4TK8WN2RC71"
+  ]
+ },
+ {
+  "q": "Who is allowed to get her information?",
+  "answer": "Daniel Okafor and Brightwell Senior Law Clinic.",
+  "must": [
+   "Daniel Okafor",
+   "Brightwell Senior Law Clinic"
+  ]
+ },
+ {
+  "q": "Did she allow everything to be shared, or only part of it? Which part?",
+  "answer": "Only limited information: Medicare claims, premium payments, and other: the bills from the March 2027 hospital stay only.",
+  "must": [
+   "limited, not everything",
+   "Medicare claims",
+   "premium payments",
+   "other: bills from the March 2027 hospital stay only"
+  ]
+ },
+ {
+  "q": "Can they tell her son about her eligibility and her drug plan enrollment?",
+  "answer": "No. Neither Medicare eligibility nor health and drug plan enrollment is ticked.",
+  "must": [
+   "no",
+   "eligibility not ticked",
+   "health and drug plan enrollment not ticked"
+  ]
+ },
+ {
+  "q": "Until when is this permission good?",
+  "answer": "From 04/2027 to 10/2027.",
+  "must": [
+   "ends October 2027"
+  ]
+ },
+ {
+  "q": "Can information about alcohol treatment or HIV be shared?",
+  "answer": "No, she ticked that she does not give permission.",
+  "must": [
+   "no"
+  ]
+ },
+ {
+  "q": "Why is she giving the permission?",
+  "answer": "Her son helps her sort out bills and the clinic is appealing one denied claim.",
+  "must": [
+   "son helps sort out bills",
+   "the clinic is appealing a denied claim"
+  ]
+ },
+ {
+  "q": "Was the form filled in by a personal representative?",
+  "answer": "No. The box is empty and that part was left blank.",
+  "must": [
+   "no"
+  ]
+ },
+ {
+  "q": "If the clinic calls in December 2027, can they still be told about her claims?",
+  "answer": "No, the permission ends in October 2027.",
+  "must": [
+   "no",
+   "it ends 10/2027"
+  ]
+ },
+ {
+  "q": "Which medicines does she take?",
+  "answer": "The form does not say.",
+  "must": [
+   "the form does not say"
+  ]
+ }
+]

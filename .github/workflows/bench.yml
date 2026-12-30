@@ -1,7 +1,7 @@
 name: bench
 on:
   push:
-    branches: [relaunch-bench4]
+    branches: [relaunch-bench5]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"s":"bench2","m":"4b","r":"plain","d":"boat","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"plain","d":"business","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"plain","d":"divorce","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"plain","d":"employment","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"plain","d":"intake","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"plain","d":"lease","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"plain","d":"loan","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"plain","d":"machine","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"plain","d":"policy","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"plain","d":"preauth","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter","d":"de","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter-en","d":"de","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter","d":"es","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter-en","d":"es","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter","d":"fr","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter-en","d":"fr","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter","d":"ja","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter-en","d":"ja","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter","d":"ko","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter-en","d":"ko","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter","d":"pt","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter-en","d":"pt","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter","d":"zh","p":"0/1","n":0},{"s":"bench3","m":"4b","r":"letter-en","d":"zh","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"private","d":"private","p":"0/2","n":0},{"s":"bench2","m":"4b","r":"private","d":"private","p":"1/2","n":1},{"s":"bench2","m":"4b","r":"app","d":"boat","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"app","d":"divorce","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"app","d":"intake","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"app","d":"lease","p":"0/1","n":0},{"s":"bench2","m":"4b","r":"think","d":"intake","p":"0/3","n":0},{"s":"bench2","m":"4b","r":"think","d":"intake","p":"1/3","n":1},{"s":"bench2","m":"4b","r":"think","d":"intake","p":"2/3","n":2},{"s":"bench2","m":"4b","r":"think","d":"loan","p":"0/3","n":0},{"s":"bench2","m":"4b","r":"think","d":"loan","p":"1/3","n":1},{"s":"bench2","m":"4b","r":"think","d":"loan","p":"2/3","n":2},{"s":"bench2","m":"4b","r":"think","d":"policy","p":"0/3","n":0},{"s":"bench2","m":"4b","r":"think","d":"policy","p":"1/3","n":1},{"s":"bench2","m":"4b","r":"think","d":"policy","p":"2/3","n":2},{"s":"bench2","m":"4b","r":"think","d":"preauth","p":"0/3","n":0},{"s":"bench2","m":"4b","r":"think","d":"preauth","p":"1/3","n":1},{"s":"bench2","m":"4b","r":"think","d":"preauth","p":"2/3","n":2},{"s":"bench2","m":"4b","r":"private-think","d":"private","p":"0/3","n":0},{"s":"bench2","m":"4b","r":"private-think","d":"private","p":"1/3","n":1},{"s":"bench2","m":"4b","r":"private-think","d":"private","p":"2/3","n":2}]
+        include: [{"s":"bench2","m":"e4b","r":"private","d":"private","p":"0/2","n":0,"f":"^private$"},{"s":"bench2","m":"e4b","r":"private","d":"private","p":"1/2","n":1,"f":"^private$"},{"s":"bench2","m":"e4bm","r":"private","d":"private","p":"0/2","n":0,"f":"^private$"},{"s":"bench2","m":"e4bm","r":"private","d":"private","p":"1/2","n":1,"f":"^private$"},{"s":"bench2","m":"e2b","r":"private","d":"private","p":"0/2","n":0,"f":"^private$"},{"s":"bench2","m":"e2b","r":"private","d":"private","p":"1/2","n":1,"f":"^private$"},{"s":"bench3","m":"e4b","r":"form-see","d":"forms","p":"0/1","n":0,"f":".","see":1},{"s":"bench3/typed","m":"e4b","r":"typed","d":"typed","p":"0/1","n":0,"f":"^typed$"},{"s":"bench3/typed","m":"4b","r":"typed","d":"typed","p":"0/1","n":0,"f":"^typed$"},{"s":"bench2","m":"e4b","r":"app","d":"all","p":"0/9","n":0,"f":"."},{"s":"bench2","m":"e4b","r":"app","d":"all","p":"3/9","n":3,"f":"."},{"s":"bench2","m":"e4b","r":"app","d":"all","p":"6/9","n":6,"f":"."},{"s":"bench3","m":"e4b","r":"letter","d":"de","p":"0/1","n":0,"f":"^de$"},{"s":"bench3","m":"e4b","r":"letter","d":"ja","p":"0/1","n":0,"f":"^ja$"},{"s":"bench3","m":"e4b","r":"letter","d":"es","p":"0/1","n":0,"f":"^es$"},{"s":"bench3","m":"e4b","r":"letter","d":"fr","p":"0/1","n":0,"f":"^fr$"},{"s":"bench3","m":"e4b","r":"letter","d":"ko","p":"0/1","n":0,"f":"^ko$"},{"s":"bench3","m":"e4b","r":"letter","d":"pt","p":"0/1","n":0,"f":"^pt$"},{"s":"bench3","m":"e4b","r":"letter","d":"zh","p":"0/1","n":0,"f":"^zh$"},{"s":"bench2","m":"q35","r":"private","d":"private","p":"0/2","n":0,"f":"^private$"},{"s":"bench2","m":"q35","r":"private","d":"private","p":"1/2","n":1,"f":"^private$"},{"s":"bench2","m":"9b","r":"private","d":"private","p":"0/2","n":0,"f":"^private$"},{"s":"bench2","m":"9b","r":"private","d":"private","p":"1/2","n":1,"f":"^private$"},{"s":"bench2","m":"4b","r":"app","d":"boat","p":"0/1","n":0,"f":"^boat$"},{"s":"bench2","m":"4b","r":"app","d":"divorce","p":"0/1","n":0,"f":"^divorce$"},{"s":"bench2","m":"4b","r":"app","d":"lease","p":"0/1","n":0,"f":"^lease$"},{"s":"bench2","m":"4b","r":"app","d":"intake","p":"0/1","n":0,"f":"^intake$"},{"s":"bench2","m":"e4bm","r":"app","d":"all","p":"0/9","n":0,"f":"."},{"s":"bench2","m":"e4bm","r":"app","d":"all","p":"3/9","n":3,"f":"."},{"s":"bench2","m":"e4bm","r":"app","d":"all","p":"6/9","n":6,"f":"."}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,18 +20,26 @@ jobs:
           case "${{ matrix.m }}" in
             4b) M=prism-ml/Ternary-Bonsai-2-4B-gguf/resolve/main/Ternary-Bonsai-2-4B-Q2_0.gguf; H=64a5183b44921bdb5ac4a6f5f92007821d6ebe5c66997d3c147fd214ab9433d4;;
             9b) M=prism-ml/Ternary-Bonsai-2-9B-gguf/resolve/main/Ternary-Bonsai-2-9B-Q2_0.gguf; H=1f884aa56aacd2bbbb2e4b7abaead2b1102b74a9c75a23fc33dab916813a384d;;
+            e4b) M=unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf; H=df0fd4ee07072c607c29a0a1cb4f98918426cca12f45a2776bdd6ee6d09a4de3;;
+            e4bm) M=unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q2_K_XL.gguf; H=79dde517866cfbb5c00230b530de17910fc7fc78f8827554d0e14281ce5faf03;;
+            e2b) M=unsloth/gemma-4-E2B-it-qat-GGUF/resolve/main/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf; H=e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889;;
+            q35) M=unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf; H=00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4;;
             mini) M=openbmb/MiniCPM5-15B-A2.5B-GGUF/resolve/main/MiniCPM5-15B-A2.5B-Q4_K_M.gguf; H=658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523;;
           esac
           curl -fsSL --retry 5 -o engine.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13705/llama-b13705-bin-ubuntu-arm64.tar.gz
           curl -fsSL --retry 5 -o model.gguf "https://huggingface.co/$M"
           echo "452325ec171304cba5061144e8d1bc087adddf2ed7eb944f1fef8c21ad386192  engine.tgz" | sha256sum -c
           echo "$H  model.gguf" | sha256sum -c
+          if [ -n "${{ matrix.see }}" ]; then
+            curl -fsSL --retry 5 -o eyes.gguf https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/mmproj-gemma-4-E4B-it-Q8_0.gguf
+            echo "9257f21a0f5358204b4a612cff83fad2e56412f4f607f0049331ce60c0cf9d34  eyes.gguf" | sha256sum -c
+          fi
           mkdir engine && tar -xzf engine.tgz -C engine --strip-components=1
       - timeout-minutes: 280
         run: |
-          ./engine/llama-server -m model.gguf -c 16384 -np 1 --jinja --reasoning-format deepseek --host 127.0.0.1 --port 8391 > server.log 2>&1 &
+          ./engine/llama-server -m model.gguf ${{ matrix.see && '--mmproj eyes.gguf' || '' }} -c 16384 -np 1 --jinja --reasoning-format deepseek --host 127.0.0.1 --port 8391 > server.log 2>&1 &
           for _ in $(seq 180); do curl -fs http://127.0.0.1:8391/health && break; sleep 2; done
-          cd ${{ matrix.s }} && PAR=1 PART=${{ matrix.p }} node ${{ matrix.s == 'bench2' && 'run2.mjs' || 'run3.mjs' }} ${{ matrix.r }} out-${{ matrix.m }}-${{ matrix.r }}-${{ matrix.d }}-${{ matrix.n }}.jsonl '^${{ matrix.d }}$'
+          cd ${{ matrix.s }} && PORT=8391 PAR=1 PART=${{ matrix.p }} node ${{ matrix.s == 'bench2' && 'run2.mjs' || 'run3.mjs' }} ${{ matrix.r }} out-${{ matrix.m }}-${{ matrix.r }}-${{ matrix.d }}-${{ matrix.n }}.jsonl '${{ matrix.f }}'
       - if: always()
         run: grep -E "eval time" server.log | tail -4; tail -3 server.log
       - if: always()
@@ -41,5 +49,6 @@ jobs:
           path: |
             bench2/out-*.jsonl
             bench3/out-*.jsonl
+            bench3/typed/out-*.jsonl
             bench3/translated.jsonl
           retention-days: 7
