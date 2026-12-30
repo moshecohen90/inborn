@@ -26,6 +26,11 @@ as P/L/T. Judgements still sourced from a model card are marked as such.
 shipped GGUFs through the app's own prompt code, 4 native prompts per launch language plus 12 English prompts, graded 0–2,
 on a tuning set and a held-out set. A tier moved only where both sets agreed; rows below cite it as tuning / held-out.
 
+**Catalog v10 (25.12.2026) added the writer** and said where each model is offered: the iOS and Android app offers the
+writer and the two speech models, the browser and the desktop shell keep the rest. The writer's rows come from one Mac
+measurement with the exact GGUF: 20 tasks to find in talks, papers to read and one native prompt per language, each answer
+read and scored 0-2 on three items, one sample per item. A language that was not run is `basic`, never better.
+
 ## Instant · Qwen3.5-0.8B Q4_K_M (533 MB)
 
 | Dimension | Tier | Source of the judgement |
@@ -93,6 +98,26 @@ on a tuning set and a held-out set. A tier moved only where both sets agreed; ro
 | es, fr, de, pt, it | good | Card lists 23 supported languages; multilingual MMLU 49.3 / MGSM 63.9 hold for the large European languages. |
 | zh, ja, ko, ru, ar, he | basic | Listed as supported by the card, but the card itself warns of lower quality outside English; Hebrew is on the list, hence basic rather than none. Phi was not in the 20.9 run, so every row here is still a model-card judgement. |
 | vision | – | No image input (`vision: false`). |
+
+## Summaries and answers · Ternary-Bonsai-2-4B Q2_0 (1.21 GB)
+
+Scores are task / chat: the short job instruction at temperature 0.2 the notes use, then the open chat prompt.
+
+| Dimension | Tier | Source of the judgement |
+|---|---|---|
+| summarize | best | 47 of 62 on the task set against 35 for Fast and 11 for Instant; 19 of 20 tasks in the English talks found with their sentence, one wrong (models run, 24.12.2026). |
+| documents | best | The same run's papers: the ask, the amount and the date read from the page; a question the page does not answer is refused when the instruction asks for it. |
+| chat | best | The only text model the phone app offers; answers short everyday questions correctly in English. |
+| writing, translate, voice | good | Fluent in the languages rated good below; a longer draft still needs a read. |
+| code, math | weak | Not measured; a two-bit 4B model is not relied on for either. |
+| en | native | 23 of 32 on the English tasks, the best of the ten models run. |
+| es | good | 2/1/2 task, 2/0/1 chat. |
+| pt | good | 2/1/2 task, 1/0/1 chat. Tasks found in a Portuguese talk were weak (6 of 24, 10 false) with an English instruction, so the instruction follows the talk's language. |
+| de | good | 2/0/2 task, 2/0/0 chat. |
+| fr | good | 2/1/2 task, 1/0/1 chat. |
+| ja | good | 2/1/2 task, 0/0/0 chat: rated for notes and papers, the job it is offered for. |
+| it, zh, zh-Hans, zh-Hant, ko, ru, ar | basic | Not measured. |
+| he | none | Not measured; the base model does not list it, and nothing here offers it for Hebrew. |
 
 ## Sharp · Hebrew spot check (15.9.2026, round 11b)
 

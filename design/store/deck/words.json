@@ -1,0 +1,401 @@
+{
+  "en": {
+    "kept": "1050 pounds",
+    "said": "She paid a deposit of 1100, no, sorry, 1050 pounds by bank transfer.",
+    "answer": "He is keeping the deposit for professional",
+    "quote": "Replacement blind, bedroom: £330.00",
+    "paper": "I have looked over the flat",
+    "top": "Check-out inventory",
+    "client": "Helen Carter",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        5.45,
+        7.75
+      ],
+      "change": 5,
+      "window": [
+        18.13,
+        21.6
+      ],
+      "words": [
+        [
+          18.43,
+          "1100,"
+        ],
+        [
+          19.27,
+          "no, sorry,"
+        ],
+        [
+          20.45,
+          "1050 pounds"
+        ]
+      ],
+      "fill": [
+        [
+          5,
+          "1050 pounds"
+        ],
+        [
+          8,
+          "within 30 days"
+        ],
+        [
+          13,
+          "the 13th of November"
+        ]
+      ]
+    }
+  },
+  "ja": {
+    "kept": "17万円",
+    "said": "敷金は15万円、失礼しました、17万円です。",
+    "answer": "部屋ごとの金額は、居間の",
+    "quote": "洋室のクロス交換：66,000円",
+    "paper": "退去後に部屋を確認しました",
+    "top": "退去時の確認書",
+    "nothing": "インターネットへの送",
+    "client": "佐藤美咲",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        6.2,
+        7.62
+      ],
+      "change": 7,
+      "window": [
+        27.45,
+        30.55
+      ],
+      "words": [
+        [
+          27.74,
+          "15万円、"
+        ],
+        [
+          28.7,
+          "失礼しました、"
+        ],
+        [
+          29.4,
+          "17万円です"
+        ]
+      ],
+      "fill": [
+        [
+          7,
+          "17万円"
+        ],
+        [
+          13,
+          "全額の返還"
+        ],
+        [
+          14,
+          "11月13日まで"
+        ]
+      ]
+    }
+  },
+  "de": {
+    "kept": "2.800 Euro",
+    "said": "verdient 2.700, nein, Entschuldigung, 2.800 Euro brutto im Monat.",
+    "answer": "Das Arbeitsverhältnis wird zum 28. Februar",
+    "quote": "Ihnen stehen noch 9 Tage Resturlaub zu.",
+    "paper": "Sehr geehrte Frau Krüger",
+    "top": "Zwischenzeugnis 2024",
+    "start": "Frau Krüger arbeitet dort seit April",
+    "client": "Sabine Krüger",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        2.0,
+        7.0
+      ],
+      "change": 6,
+      "window": [
+        21.6,
+        26.2
+      ],
+      "words": [
+        [
+          21.8,
+          "2.700,"
+        ],
+        [
+          23.12,
+          "nein,\nEntschuldigung,"
+        ],
+        [
+          24.8,
+          "2.800 Euro"
+        ]
+      ],
+      "fill": [
+        [
+          6,
+          "2.800 Euro"
+        ],
+        [
+          9,
+          "26. November"
+        ],
+        [
+          13,
+          "19. November"
+        ]
+      ]
+    }
+  },
+  "fr": {
+    "kept": "680 euros",
+    "said": "Elle a versé un dépôt de garantie de 700, pardon, 680 euros.",
+    "answer": "Il retient 410 €",
+    "quote": "Peinture de la chambre : 270 €",
+    "paper": "Après votre départ",
+    "top": "Quittance de loyer, août",
+    "client": "Claire Lambert",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        5.26,
+        8.45
+      ],
+      "change": 6,
+      "window": [
+        22.7,
+        25.45
+      ],
+      "words": [
+        [
+          23.0,
+          "700,"
+        ],
+        [
+          23.62,
+          "pardon,"
+        ],
+        [
+          24.28,
+          "680 euros"
+        ]
+      ],
+      "fill": [
+        [
+          6,
+          "680 euros"
+        ],
+        [
+          10,
+          "10 % du loyer"
+        ],
+        [
+          14,
+          "le 13 novembre"
+        ]
+      ]
+    }
+  },
+  "es": {
+    "kept": "el 5 de noviembre",
+    "said": "despidieron el 3, no, perdón, el 5 de noviembre, de palabra,",
+    "answer": "Le ofrecen un finiquito",
+    "quote": "La propuesta es válida hasta el 20 de noviembre de 2026.",
+    "paper": "Estimada señora Morales",
+    "top": "Contrato de trabajo, marzo de 2019",
+    "client": "Patricia Morales",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        5.6,
+        7.65
+      ],
+      "change": 5,
+      "window": [
+        19.95,
+        23.5
+      ],
+      "words": [
+        [
+          20.24,
+          "el 3,"
+        ],
+        [
+          20.86,
+          "no, perdón,"
+        ],
+        [
+          22.14,
+          "el 5 de noviembre"
+        ]
+      ],
+      "fill": [
+        [
+          5,
+          "el 5 de noviembre"
+        ],
+        [
+          6,
+          "dos meses"
+        ],
+        [
+          11,
+          "el 13 de noviembre"
+        ]
+      ]
+    }
+  },
+  "pt-BR": {
+    "kept": "no dia 14 de",
+    "said": "dispensada sem justa causa no dia 12, desculpa, no dia 14 de outubro, sem aviso prévio.",
+    "question": "Qual é o valor total e em quantas parcelas",
+    "answer": "O valor total é de",
+    "quote": "Propomos pagar as verbas rescisórias no valor total de R$ 6.940,00, em 4 parcelas de R$ 1.735,00.",
+    "paper": "Prezada senhora Oliveira",
+    "top": "Carteira de trabalho",
+    "client": "Márcia Oliveira",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        5.0,
+        7.06
+      ],
+      "change": 5,
+      "window": [
+        19.62,
+        22.95
+      ],
+      "words": [
+        [
+          19.92,
+          "no dia 12,"
+        ],
+        [
+          20.82,
+          "desculpa,"
+        ],
+        [
+          21.52,
+          "no dia 14 de outubro"
+        ]
+      ],
+      "fill": [
+        [
+          5,
+          "14 de outubro"
+        ],
+        [
+          8,
+          "multa de 40%"
+        ],
+        [
+          12,
+          "13 de novembro"
+        ]
+      ]
+    },
+    "title": "Atendimento da Sra. Márcia Oliveira"
+  },
+  "ko": {
+    "kept": "5천만 원",
+    "said": "보증금은 3천만 원, 아니 5천만 원이고 월세는 60만 원입니다.",
+    "answer": [
+      "3천만 원과 2027년 2월 28일 2천만 원입니다",
+      "2027년 1월 15일과 2027년"
+    ],
+    "quote": "2027년 2월 28일: 2천만 원",
+    "paper": "보증금 반환이 늦어져 죄송합니다",
+    "top": "임대차 계약서",
+    "client": "한지영",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        2.55,
+        6.9
+      ],
+      "change": 6,
+      "window": [
+        23.5,
+        27.2
+      ],
+      "words": [
+        [
+          23.82,
+          "3천만 원,"
+        ],
+        [
+          25.27,
+          "아니"
+        ],
+        [
+          26.05,
+          "5천만 원"
+        ]
+      ],
+      "fill": [
+        [
+          6,
+          "5천만 원"
+        ],
+        [
+          9,
+          "임차권 등기"
+        ],
+        [
+          13,
+          "11월 13일까지"
+        ]
+      ]
+    }
+  },
+  "zh-Hant": {
+    "kept": "三萬六千元",
+    "said": "押金是三萬四千元，抱歉，三萬六千元。",
+    "answer": "客廳粉刷費用為",
+    "quote": "臥室粉刷：14,000元",
+    "paper": "您搬離後，我檢查了房屋",
+    "top": "點交清單",
+    "client": "黃淑芬",
+    "voice": {
+      "note": 2,
+      "noteAt": [
+        3.2,
+        4.75
+      ],
+      "change": 7,
+      "window": [
+        25.1,
+        29.2
+      ],
+      "words": [
+        [
+          25.38,
+          "三萬四千元，"
+        ],
+        [
+          27.04,
+          "抱歉，"
+        ],
+        [
+          28.1,
+          "三萬六千元"
+        ]
+      ],
+      "fill": [
+        [
+          7,
+          "三萬六千元"
+        ],
+        [
+          11,
+          "必須拿出收據"
+        ],
+        [
+          14,
+          "11月13號以前"
+        ]
+      ]
+    }
+  }
+}

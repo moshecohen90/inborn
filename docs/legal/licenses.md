@@ -14,6 +14,7 @@ Rule from the spec: anything we bundle or serve from our CDN makes us a distribu
 |---|---|---|---|---|---|
 | T0 Instant (bundled) | Qwen3.5-0.8B (GGUF Q4_K_M) | Apache-2.0 | Alibaba Cloud / Qwen team. https://huggingface.co/Qwen/Qwen3.5-0.8B | Include LICENSE + NOTICE text; attribution; no use restrictions passed on | shipped |
 | T1 Fast | Qwen3.5-2B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-2B | same | catalogue |
+| Writer (phones) | Ternary Bonsai 2 4B (GGUF, Q2_0) | Apache-2.0 | Prism ML. https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf | LICENSE + attribution | catalogue |
 | T2 Sharp | Qwen3.5-4B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-4B | same | catalogue |
 | T2 alt | Phi-4-mini-instruct 3.8B | MIT | Microsoft. https://huggingface.co/microsoft/Phi-4-mini-instruct/blob/main/LICENSE | Copyright notice on the Licences screen | catalogue |
 | T2 alt | SmolLM3-3B | Apache-2.0 | Hugging Face TB. https://huggingface.co/HuggingFaceTB/SmolLM3-3B | LICENSE + attribution | catalogue |
@@ -24,10 +25,10 @@ Rule from the spec: anything we bundle or serve from our CDN makes us a distribu
 | Embeddings (document index) | multilingual-e5-large-instruct (GGUF Q6_K) | MIT | Microsoft. https://huggingface.co/intfloat/multilingual-e5-large-instruct | Copyright notice on the Licences screen | shipped |
 | Embeddings (Pro) | Qwen3-Embedding-0.6B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-Embedding-0.6B | same | catalogue |
 | Embeddings (low-end) | all-MiniLM-L6-v2 | Apache-2.0 | sentence-transformers / UKPLab | same | catalogue |
-| Speech-to-text | whisper base / small (ggml) | MIT | OpenAI (weights and code). https://github.com/openai/whisper/blob/main/LICENSE | Copyright notice | catalogue |
-| Speech-to-text (alt) | Parakeet (Core ML) | CC-BY-4.0 (NVIDIA) | NVIDIA | Attribution with the CC-BY text; **CC-BY is fine for a closed app** (attribution only) | planned |
+| Speech-to-text | whisper base / small (ggml) | MIT | OpenAI (weights and code). https://github.com/openai/whisper/blob/main/LICENSE | Copyright notice | base ships in the app, small in the catalogue |
+| Speech-to-text (14 languages) | Cohere Transcribe 2.0 nano (decoder and encoder, GGUF) | Apache-2.0 | Cohere. https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano | LICENSE + attribution; the attribution line says the file is a converted and quantized build published by ggml-org | catalogue |
 | TTS (desktop Pro) | Kokoro-82M (ONNX) | Apache-2.0 | hexgrad | Attribution. **Do not ship espeak-ng (GPL-3) as G2P**; use misaki (MIT) or another permissive G2P | planned |
-| VAD | Silero VAD | MIT | Silero team | Copyright notice | planned |
+| VAD | Silero VAD | MIT | Silero team | Copyright notice | ships in the app |
 | Platform | Apple Foundation Models | Apple platform terms | Apple | Not redistributed; Acceptable Use Requirements apply (no medical/legal/financial autonomous outputs, no adult content, no dependency loops). Not used in Work medical/legal flows | not shipped in 1.0 (adapter exists for the iOS 26 simulator only; declared cut) |
 | Platform | Gemini Nano (AICore) | Google platform terms | Google | Not redistributed; foreground only | planned |
 
@@ -37,22 +38,37 @@ Not in the default catalogue and why (spec §11.4): Gemma ≤3 / 3n / EmbeddingG
 
 | Component | Version | Licence | Attribution | Notes |
 |---|---|---|---|---|
-| llama.cpp / ggml | vendored by llama.rn 0.12.9 and wllama 3.6.1 | MIT | Copyright (c) 2023-2026 The ggml authors (Georgi Gerganov) | LICENSE text on the Licences screen |
-| llama.rn | 0.12.9 | MIT | Copyright (c) 2023 Jhen-Jie Hong (mybigday). https://github.com/mybigday/llama.rn | No privacy manifest shipped by the pod; see `app-privacy-details.md` |
+| llama.cpp / ggml | vendored by llama.rn 0.13.1 and wllama 3.6.1 | MIT | Copyright (c) 2023-2026 The ggml authors (Georgi Gerganov) | LICENSE text on the Licences screen |
+| llama.rn | 0.13.1 | MIT | Copyright (c) 2023 Jhen-Jie Hong (mybigday). https://github.com/mybigday/llama.rn | No privacy manifest shipped by the pod; see `app-privacy-details.md` |
 | wllama (+ wllama-compat) | 3.6.1 | MIT | ngxson. https://github.com/ngxson/wllama | WebAssembly build of llama.cpp served from our origin |
-| whisper.cpp (via whisper.rn) | planned | MIT | ggml-org | |
+| whisper.cpp (via whisper.rn) | whisper.rn 0.7.4 | MIT | ggml-org | |
+| OpenCC character and phrase tables | 1.4.2 | Apache-2.0 | BYVoid and the OpenCC contributors. https://github.com/BYVoid/OpenCC | Data only, converted to one file; puts Chinese dictation into Traditional characters. Licence text on the Licences screen |
+| Tesseract OCR + `tessdata_fast` language files | Android: 5.5.1 via tesseract4android 4.9.0; iOS: 4.1; language files 4.1.0 (`apps/mobile/modules/doc-extract/ocr-files.json`) | Apache-2.0 | The Tesseract OCR authors; Adaptech s.r.o. https://github.com/adaptech-cz/Tesseract4Android | Licence text on the Licences screen |
+| Leptonica (inside Tesseract) | 1.85.0 | BSD-2-Clause | Copyright (C) 2001-2020 Leptonica | Notice + disclaimer |
+| PdfBox-Android | 2.0.27.0 | Apache-2.0 | Copyright 2014 The Apache Software Foundation; Tom Roush. https://github.com/TomRoush/PdfBox-Android | Android only; NOTICE file kept |
 | SQLCipher (via expo-sqlite `useSQLCipher: true`) | bundled in expo-sqlite 57.0.2 | BSD-2-Clause | Copyright (c) 2025, ZETETIC LLC. https://github.com/sqlcipher/sqlcipher/blob/master/LICENSE.md | Notice + disclaimer in docs/Licences screen; "Zetetic" name not used to endorse |
 | SQLite | bundled | Public domain | | No obligation |
-| sqlite-vec | planned | MIT OR Apache-2.0 | Alex Garcia | choose MIT |
-| libsodium | planned (export format) | ISC | Frank Denis | notice |
 | React Native | 0.86.3 | MIT | Meta Platforms, Inc. | ships four privacy manifests (see app-privacy-details) |
 | Hermes | bundled with RN | MIT | Meta | |
-| Expo SDK modules (expo, expo-file-system, expo-sqlite, expo-secure-store, expo-local-authentication, expo-localization, expo-crypto, expo-asset, expo-constants, expo-status-bar) | 57.x | MIT | 650 Industries, Inc. (Expo) | |
+| Expo SDK modules, incl. expo-router | 57.x | MIT | 650 Industries, Inc. (Expo) | |
 | react-native-safe-area-context | 5.7.0 | MIT | Th3rd Wave | |
 | react-native-web | 0.21.2 | MIT | Nicolas Gallagher | web only |
+| react-native-svg | 15.15.4 | MIT | Copyright (c) 2015-2016 Horcrux |  |
+| react-native-screens | 4.26.2 | MIT | Copyright (c) 2018 Software Mansion |  |
+| react-native-gesture-handler | 2.32.0 | MIT | Copyright (c) 2016 Software Mansion |  |
+| react-native-reanimated / react-native-worklets | 4.5.1 / 0.10.1 | MIT | Copyright (c) 2016 Software Mansion |  |
+| expo-iap | 5.5.0 | MIT | Copyright (c) 2025 hyochan |  |
+| expo-share-intent | 8.0.1 | MIT | Copyright (c) 2023 Evan Bacon | iOS only |
+| expo-speech-recognition | 57.0.0 | MIT | Copyright (c) 2024 jamsch |  |
+| whisper.rn | 0.7.4 | MIT | Copyright (c) 2023 Jhen-Jie Hong |  |
+| react-native-audio-pcm-stream (@fugood) | 1.1.4 | MIT | Copyright (c) 2020 Qi Xi |  |
+| @noble/ciphers / curves / hashes / ed25519 | 1.3.0 / 1.9.7 / 1.8.0 / 2.3.0 | MIT | Copyright (c) 2019-2022 Paul Miller |  |
+| fflate | 0.8.2 | MIT | Copyright (c) 2023 Arjun Barrett |  |
+| FormatJS intl polyfills (getcanonicallocales, locale, pluralrules) | 3.2.11 / 5.3.10 / 6.3.13 | MIT | Copyright (c) 2023 FormatJS |  |
+| buffer | 6.0.3 | MIT | Copyright (c) Feross Aboukhadijeh, and other contributors. |  |
+| pdf.js (web only) | 5.4.149 | Apache-2.0 | Copyright Mozilla Foundation, Apache License 2.0 | web only |
 | Tauri (crate + CLI) | 2.x | MIT OR Apache-2.0 | Tauri Programme within The Commons Conservancy | desktop; run `cargo license` in `apps/desktop/src-tauri` at each desktop release to list Rust crates (tree not installed in this worktree) |
-| Play Asset Delivery (`com.google.android.play:asset-delivery` 2.3.0) and Play Billing 9.x | Android | Android SDK licence (Google) | Google | proprietary but redistributable in apps; the SDK terms already accepted by the developer account |
-| ML Kit Text Recognition (bundled model) | planned | Google APIs ToS | Google | on-device bundle; proprietary, allowed in closed apps |
+| Play Asset Delivery (`com.google.android.play:asset-delivery` 2.3.0) and Play Billing 9.1.0 | Android | Android SDK licence (Google) | Google | proprietary but redistributable in apps; the SDK terms already accepted by the developer account |
 | Fonts: IBM Plex Sans (Regular/Medium/SemiBold), IBM Plex Mono (Regular/Medium) | Plex Sans 3.005, Plex Mono 2.005, from the official IBM/plex GitHub releases (`fonts/complete/ttf` + `woff2`) | SIL OFL 1.1 | IBM | Bundled in `apps/mobile/assets/fonts` (native, expo-font) and `apps/mobile/public/fonts` (web + desktop, `@font-face`, same origin only) with `LICENSE-OFL.txt` beside the files; attribution; may not be sold on their own |
 | Icons: Lucide (14 vector paths) | lucide main, 6.9.2026, copied into `packages/ui/src/icons/paths.ts` | ISC | Lucide Contributors (portions Feather, Cole Bemis, MIT) | Keep the notice `packages/ui/src/icons/LICENSE-lucide.txt`; no other obligation |
 
@@ -83,7 +99,6 @@ corepack pnpm licenses list --prod --json > /tmp/lic.json   # then run the NOTIC
 | Gemma family, Llama family, LFM, MRL models | see §2 | Use restrictions must be passed on; "Built with Llama" branding; revenue caps | Keep out of the default catalogue; if a user imports one, show the licence and require a tap |
 | ShieldGemma for the family-safe classifier | Gemma Terms | Would force a terms-acceptance screen in onboarding | Prefer an Apache-2.0 classifier (spec §11.4 alternative) |
 | Apple Foundation Models | Apple AUR | Prohibits medical/legal/financial autonomous outputs and "dependency or spiraling" | Route Work medical/legal personas to GGUF models only; family-safe stays on |
-| Parakeet | CC-BY-4.0 | Attribution only; fine | Attribution text in NOTICE when added |
 
 ## 6. What the in-app Licences screen shows (S-settings › Licences)
 
