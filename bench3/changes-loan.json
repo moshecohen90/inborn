@@ -1,0 +1,38 @@
+[
+ {
+  "old": "Overdue principal is excluded from the opening balance for later interest calculations.",
+  "new": "Overdue principal is included in the opening balance for later interest calculations."
+ },
+ {
+  "old": "Within each instalment interest is paid before principal.",
+  "new": "Within each instalment principal is paid before interest."
+ },
+ {
+  "old": "All deadlines expire at 5 pm, Bellwicker Quay time.",
+  "new": "All deadlines expire at 3 pm, Bellwicker Quay time."
+ },
+ {
+  "old": "There is no settlement charge.",
+  "new": ""
+ },
+ {
+  "old": "",
+  "new": "A settlement charge of $120 applies."
+ },
+ {
+  "old": "6. Short or late payments 6.1 If any part of an instalment remains unpaid at the end of the fourth day after its due date, a single $18 fee falls due immediately.",
+  "new": "6. Short or late payments 6.1 If any part of an instalment remains unpaid at the end of the fourth day after its due date, a single $48 fee falls due immediately."
+ },
+ {
+  "old": "He may neither sell the Car nor grant another charge over it without the Lender's prior written consent.",
+  "new": "He may neither sell the Car nor grant another charge over it without the Lender's prior consent."
+ },
+ {
+  "old": "The Lender may not require surrender or sell the Car during that period.",
+  "new": ""
+ },
+ {
+  "old": "",
+  "new": "The Lender may assign this agreement and the charge without the Borrower's consent."
+ }
+]

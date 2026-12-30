@@ -1,7 +1,7 @@
 name: bench
 on:
   push:
-    branches: [relaunch-bench13]
+    branches: [relaunch-bench14]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"s":"bench2n","m":"27b","r":"whole","d":"discharge","p":"0/1","n":"gh","f":"discharge","w":"fresh-"},{"s":"bench2n","m":"27b","r":"whole","d":"freelance","p":"0/1","n":"gh","f":"freelance","w":"fresh-"},{"s":"bench2n","m":"27b","r":"whole","d":"settlement","p":"0/1","n":"gh","f":"settlement","w":"fresh-"},{"s":"bench2n","m":"27b","r":"whole","d":"shares","p":"0/1","n":"gh","f":"shares","w":"fresh-"}]
+        include: [{"s":"bench3","m":"e4b","r":"explain","d":"h0","p":"0/1","n":"gh","f":"boat|business|divorce|employment","w":"more-"},{"s":"bench3","m":"e4b","r":"explain","d":"h1","p":"0/1","n":"gh","f":"lease|loan|machine|policy","w":"more-"},{"s":"bench3","m":"e4b","r":"points","d":"h0","p":"0/1","n":"gh","f":"boat|business|divorce|employment|intake","w":"more-"},{"s":"bench3","m":"e4b","r":"points","d":"h1","p":"0/1","n":"gh","f":"lease|loan|machine|policy|preauth","w":"more-"},{"s":"bench3","m":"e4b","r":"five","d":"h0","p":"0/1","n":"gh","f":"boat|business|divorce|employment|intake","w":"more-"},{"s":"bench3","m":"e4b","r":"five","d":"h1","p":"0/1","n":"gh","f":"lease|loan|machine|policy|preauth","w":"more-"}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +38,7 @@ jobs:
           mkdir engine && tar -xzf engine.tgz -C engine --strip-components=1
       - timeout-minutes: 280
         run: |
-          ./engine/llama-server -m model.gguf ${{ matrix.see && '--mmproj eyes.gguf' || '' }} -c 9216 -np 1 --jinja --reasoning-format deepseek --host 127.0.0.1 --port 8391 > server.log 2>&1 &
+          ./engine/llama-server -m model.gguf ${{ matrix.see && '--mmproj eyes.gguf' || '' }} -c 12288 -np 1 --jinja --reasoning-format deepseek --host 127.0.0.1 --port 8391 > server.log 2>&1 &
           for _ in $(seq 180); do curl -fs http://127.0.0.1:8391/health && break; sleep 2; done
           cd ${{ matrix.s }} && PRIV=${{ matrix.q || 'private.json' }} PORT=8391 PAR=1 PART=${{ matrix.p }} node ${{ startsWith(matrix.s, 'bench2') && 'run2.mjs' || 'run3.mjs' }} ${{ matrix.r }} out-${{ matrix.m }}-${{ matrix.r }}-${{ matrix.d }}-${{ matrix.n }}.jsonl '${{ matrix.f }}'
       - if: always()

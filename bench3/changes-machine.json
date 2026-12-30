@@ -1,0 +1,34 @@
+[
+ {
+  "old": "2.1 The Contract Price is fixed and includes all taxes.",
+  "new": "2.1 The Contract Price is fixed and excludes all taxes."
+ },
+ {
+  "old": "Deposit 25% VC 6,000 Due 5 June 2031 Delivery 50% VC 12,000 Due 5 days after Delivery Balance 25% VC 6,000 Due 10 days after Acceptance",
+  "new": "Deposit 25% VC 6,000 Due 5 June 2031 Delivery 50% VC 12,000 Due 5 days after Delivery Balance 25% VC 6,000 Due 5 days after Acceptance"
+ },
+ {
+  "old": "No extension applies where the Bakery followed an incorrect drawing supplied by the Maker.",
+  "new": ""
+ },
+ {
+  "old": "The Maker shall supply missing items at its own expense.",
+  "new": "The Maker shall supply missing items at the Bakery's expense."
+ },
+ {
+  "old": "6.2 Total delay damages are capped at 5% of the Contract Price.",
+  "new": "6.2 Total delay damages are capped at 8% of the Contract Price."
+ },
+ {
+  "old": "A batch made solely for a witnessed trial or for staff instruction is exempt, provided none of it is sold.",
+  "new": "A batch made solely for a witnessed trial is exempt, provided none of it is sold."
+ },
+ {
+  "old": "",
+  "new": "The Bakery shall pay a call-out charge of VC 180 for each warranty visit."
+ },
+ {
+  "old": "9.2 Once the Maker has posted a dated photograph of the first oven shell bearing the order number, cancellation for convenience requires the Maker's written consent.",
+  "new": "9.2 Once the Maker has posted a dated photograph of the first oven shell bearing the order number, cancellation for convenience requires the Maker's consent."
+ }
+]
