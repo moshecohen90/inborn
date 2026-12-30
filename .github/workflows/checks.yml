@@ -1,0 +1,26 @@
+name: checks
+on:
+  push:
+    branches: [relaunch-checks]
+permissions: { contents: read }
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - pnpm typecheck
+          - pnpm lint
+          - pnpm run check:store && pnpm -r --no-bail --if-present --filter=!@inborn/mobile test
+          - pnpm --filter @inborn/mobile test --shard=1/3
+          - pnpm --filter @inborn/mobile test --shard=2/3
+          - pnpm --filter @inborn/mobile test --shard=3/3
+          - pnpm --filter @inborn/mobile exec expo export -p web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.part }}
