@@ -34,14 +34,14 @@ describe("F411 · the browser is asked to keep the model, and the answer is kept
 
   it("a refusal is recorded too, so Settings can say the browser may clear it", async () => {
     const e = env({ storage: { persist: async () => false, persisted: async () => false } });
-    expect(await protectStorage("onboarded", e)).toBe(false);
-    expect(lastProtection(e)).toEqual({ granted: false, reason: "onboarded", at: 1_000 });
+    expect(await protectStorage("visit", e)).toBe(false);
+    expect(lastProtection(e)).toEqual({ granted: false, reason: "visit", at: 1_000 });
   });
 
   it("does not ask again once the browser already keeps it", async () => {
     const persist = vi.fn(async () => true);
     const e = env({ storage: { persist, persisted: async () => true } });
-    expect(await protectStorage("onboarded", e)).toBe(true);
+    expect(await protectStorage("visit", e)).toBe(true);
     expect(persist).not.toHaveBeenCalled();
     expect(lastProtection(e)?.granted).toBe(true);
   });
@@ -52,6 +52,12 @@ describe("F411 · the browser is asked to keep the model, and the answer is kept
     expect(await storageProtected(e)).toBeNull();
     const throwing = env({ storage: { persist: async () => Promise.reject(new Error("denied")), persisted: async () => Promise.reject(new Error("no")) } });
     expect(await protectStorage("download", throwing)).toBeNull();
+  });
+
+  it("still reads a record an older version wrote", () => {
+    const e = env();
+    e.local.setItem(PERSIST_KEY, JSON.stringify({ granted: true, reason: "onboarded", at: 5 }));
+    expect(lastProtection(e)).toEqual({ granted: true, reason: "onboarded", at: 5 });
   });
 
   it("an unreadable record is no record", () => {

@@ -11,3 +11,6 @@ export function useTheme(): Theme {
 export function useFontScale(): number {
   return useWindowDimensions().fontScale || 1;
 }
+
+/** Text so large that a label and its buttons no longer share a line. */
+export const useLargeText = (): boolean => useFontScale() > 1.15;

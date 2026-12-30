@@ -54,9 +54,9 @@ describe("the paywall names only the stores that sell it (MosheAI item 8, 24.9.2
 });
 
 describe("sizes in copy (QA F24)", () => {
-  /* Every line of the model step that shows a size takes it from the catalog; a number typed into a locale goes stale in silence. */
-  const SIZED = ["onboarding.model.source.bundled", "onboarding.model.source.ready", "onboarding.model.source.play", "onboarding.model.source.playPending", "onboarding.model.source.https", "onboarding.model.download"];
-  it("every sized line of the onboarding step carries {size} and no locale spells a number", () => {
+  /* Every line of the download offer that shows a size takes it from the catalog; a number typed into a locale goes stale in silence. */
+  const SIZED = ["vault.confirm.play", "vault.confirm.https", "web.download.button", "web.download.explain"];
+  it("every sized line of the download offer carries {size} and no locale spells a number", () => {
     for (const f of files) {
       const d = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, string>;
       for (const key of SIZED) {
@@ -67,17 +67,15 @@ describe("sizes in copy (QA F24)", () => {
   });
 });
 
-describe("document paywall copy tells the user what to do (QA F85)", () => {
-  /* Free keeps one attached file at a chat (§7.3 row 1, decided 22.9.2026): the toast that fires on a second file
-     must say to remove the current one to add another, or get Pro for a library — not just restate the limit. */
-  const cjk = new Set(["ja.json", "ko.json", "zh-Hant.json"]);
-  it("quick.filePro names both the removal and the Pro library, in every real locale", () => {
+describe("the free documents of a month", () => {
+  const COUNTED = ["form.free.rule", "form.free.used", "paywall.row.documents.free"];
+  it("every line that says how many takes the number from {limit}", () => {
     for (const f of files) {
-      if (f === "pseudo.json") continue;
       const d = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, string>;
-      const msg = d["quick.filePro"]!;
-      expect(msg.length, `${f} quick.filePro`).toBeGreaterThanOrEqual(cjk.has(f) ? 25 : 60);
-      expect(msg, `${f} quick.filePro`).toMatch(/pro/i);
+      for (const key of COUNTED) {
+        expect(placeholders(d[key]!), `${f}:${key}`).toContain("limit");
+        expect(d[key], `${f}:${key}`).not.toMatch(/\d/);
+      }
     }
   });
 });
@@ -120,7 +118,7 @@ describe("round 48 copy rules", () => {
    * `pseudo.json` is generated, but nothing bound it to its generator: `locales.test.ts` checked its keys and its ICU
    * placeholders and skipped its values, so a hand-typed entry survived every gate. Six had drifted by round 53, and
    * three of them were typed by hand in the wrong accents: `chats.more` had `Móré àçtîöns` where the map produces
-   * `Môré àçtïôñs`, `chat.attach.title` `Åttåch döcüménts` for `Åttàçh dôçüméñts`, `onboarding.model.titleOne` a `Ý`
+   * `Môré àçtïôñs`, `chat.attach.title` `Åttåch döcüménts` for `Åttàçh dôçüméñts`, a third a `Ý`
    * the map does not contain at all. The other three carried a stale `~` count, which is the part that actually does
    * the work: the padding is what makes a clipped label show up before a translator exists.
    */
@@ -170,7 +168,7 @@ describe("round 48 copy rules", () => {
   it("every string that names the device you are holding takes it from {device}", () => {
     for (const f of real) {
       const d = load(f);
-      for (const k of ["voice.onDevice", "models.recommendedNone", "models.recommendedFor"]) {
+      for (const k of ["models.recommended", "chat.modelMissing", "vault.speedUnknown"]) {
         expect(d[k], `${f} ${k}`).toContain("{device");
       }
     }

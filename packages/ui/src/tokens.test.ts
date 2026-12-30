@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bundledWeight, compactChrome, contrastRatio, dark, fontFace, fonts, light, scaledStep, typeScale, withAlpha, TEXT_SCALES, MAX_TEXT_SCALE } from "./tokens";
+import { sealMark } from "./sealMark";
+import { bundledWeight, compactChrome, contrastRatio, dark, fontFace, fonts, light, typeScale, withAlpha } from "./tokens";
 
 describe("contrast (QA B11)", () => {
   it("text, text2 and text3 reach 4.5:1 on every surface in both schemes", () => {
@@ -10,6 +11,12 @@ describe("contrast (QA B11)", () => {
   it("cta text reaches 4.5:1 on the cta fill", () => {
     expect(contrastRatio(dark.ctaText, dark.ctaFill)).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(light.ctaText, light.ctaFill)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("what we want pressed is the green of the logo, day and night", () => {
+    expect([dark.ctaFill, light.ctaFill]).toEqual([sealMark.ring, sealMark.ring]);
+  });
+  it("text and the check mark read on the chosen tint", () => {
+    for (const theme of [dark, light]) for (const ink of [theme.text, theme.text2, theme.sealed]) expect(contrastRatio(ink, theme.ctaTint), `${ink} on ${theme.ctaTint}`).toBeGreaterThanOrEqual(4.5);
   });
   /* The three semantic inks were the gap F157 left open: untested, and danger on its own fill was 3.10:1 (QA F109). */
   it("the semantic inks reach 4.5:1 on every surface too, in both schemes", () => {
@@ -50,16 +57,6 @@ describe("type scale", () => {
     expect(typeScale.monoLabel.font).toBe("mono");
     expect(typeScale.body.font).toBe("sans");
     expect(typeScale.monoLabel.uppercase).toBe(true);
-  });
-  it("scales size, leading and tracking together", () => {
-    const s = scaledStep(typeScale.display, 2);
-    expect(s).toMatchObject({ fontSize: 64, lineHeight: 76, letterSpacing: -1.28 });
-    expect(scaledStep(typeScale.body, 1)).toMatchObject({ fontSize: 16, lineHeight: 25 });
-  });
-  it("offers steps up to 200 % and no further", () => {
-    expect(TEXT_SCALES[TEXT_SCALES.length - 1]).toBe(MAX_TEXT_SCALE);
-    expect(Math.max(...TEXT_SCALES)).toBe(2);
-    expect(TEXT_SCALES).toContain(1);
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { chipLabel, describeLoad, importDisplayName, meterLabel, modelLabel } from "./models";
+import { chipLabel, describeLoad, importDisplayName, modelLabel, type Translate } from "./models";
 
 describe("modelLabel", () => {
   it("catalog ids keep their friendly names", () => {
@@ -38,24 +38,13 @@ describe("describeLoad (QA F16)", () => {
   });
 });
 
-describe("meterLabel (QA F25)", () => {
-  it("names the loaded model", () => {
-    expect(meterLabel("instant", "No model on this device")).toBe("INSTANT");
-    expect(meterLabel("import:Phi-4-mini-instruct-Q4_K_M.gguf", "No model on this device")).toBe("PHI-4-MINI-INSTRUCT");
-  });
-  it("says no model instead of printing the null engine's id", () => {
-    expect(meterLabel("null", "No model on this device")).toBe("No model on this device");
-    expect(meterLabel("null", "Kein Modell auf diesem Gerät")).toBe("Kein Modell auf diesem Gerät");
-  });
-});
-
 /**
  * F273. `NAMES.null = "DEV"` put the literal DEV in the header chip, the sidebar chip and the line under the seal
- * on the empty chat, which is exactly the state a first-time browser reader sees. Every chip that can be handed the
- * no-model engine asks for the wording, in their language, the way the drawer's meter already did.
+ * on the empty chat, which is exactly the state a first-time browser reader sees. Every line that can be handed the
+ * no-model engine asks for the wording, in their language.
  */
 describe("chipLabel (F273)", () => {
-  const t = ((key: string) => (key === "onboarding.model.none" ? "No model on this browser" : key)) as (k: string) => string;
+  const t: Translate = (key, options) => (key === "onboarding.model.none" ? "No model on this browser" : key === "models.name.writer" ? "Notes and answers" : String(options?.defaultValue ?? key));
 
   it("says the localized no-model wording rather than a developer's placeholder", () => {
     expect(chipLabel(t, "null")).toBe("No model on this browser");
@@ -65,6 +54,10 @@ describe("chipLabel (F273)", () => {
   it("still names a real model, catalog or imported", () => {
     expect(chipLabel(t, "instant")).toBe("INSTANT");
     expect(chipLabel(t, "import:Qwen3-0.6B-Q8_0.gguf")).toBe("QWEN3-0.6B");
+  });
+
+  it("calls the phone's model what its download card calls it, not by its English catalog name", () => {
+    expect(chipLabel(t, "writer")).toBe("Notes and answers");
   });
 
   /* The complement: no locale may hand the chip the English placeholder back, or the fix would be English-only. */

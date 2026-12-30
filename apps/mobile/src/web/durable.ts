@@ -6,7 +6,7 @@
 
 export const PERSIST_KEY = "inborn.storage.persist";
 
-export type PersistReason = "download" | "onboarded";
+export type PersistReason = "download" | "visit";
 
 export interface PersistRecord {
   granted: boolean;
@@ -54,7 +54,7 @@ export async function storageProtected(env: DurableEnv = pageEnv()): Promise<boo
   }
 }
 
-/** The one-word state Privacy & storage prints beside "Browser cleanup". */
+/** The one-word state the Storage screen prints beside "Browser cleanup". */
 export function durableStateKey(kept: boolean | null): "storage.durable.state.protected" | "storage.durable.state.notProtected" | "storage.durable.state.unknown" {
   return kept === null ? "storage.durable.state.unknown" : kept ? "storage.durable.state.protected" : "storage.durable.state.notProtected";
 }
@@ -85,7 +85,7 @@ export function lastProtection(env: DurableEnv = pageEnv()): PersistRecord | nul
     const raw = env.local?.getItem(PERSIST_KEY);
     if (!raw) return null;
     const r = JSON.parse(raw) as Partial<PersistRecord>;
-    return typeof r.granted === "boolean" && typeof r.at === "number" && (r.reason === "download" || r.reason === "onboarded") ? (r as PersistRecord) : null;
+    return typeof r.granted === "boolean" && typeof r.at === "number" && typeof r.reason === "string" ? (r as PersistRecord) : null;
   } catch {
     return null;
   }

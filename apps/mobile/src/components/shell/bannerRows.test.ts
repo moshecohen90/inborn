@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DevicePolicy, defaultOverride, type DeviceSignals, type ModelTier } from "@inborn/core";
+import { DevicePolicy, type DeviceSignals, type ModelTier } from "@inborn/core";
 import { toDeviceState } from "../../device/mapState";
 import type { GuardState } from "../../device/guard";
 import type { DeviceState } from "../../device/types";
@@ -26,9 +26,8 @@ function hotPhone(currentTier: ModelTier, availableTiers: ModelTier[]): DeviceSt
     baseThreads: 4,
     availableTiers,
   };
-  const override = defaultOverride("phone");
-  const recommendation = new DevicePolicy().update(s, override, 0);
-  const g = { battery: s.battery, thermal: s.thermal, memoryPressure: s.memoryPressure, powerSource: s.powerSource, recommendation, deviceClass: "phone", ramGB: 6, override, engine: "loaded", explain: null };
+  const recommendation = new DevicePolicy().update(s, 0);
+  const g = { battery: s.battery, thermal: s.thermal, memoryPressure: s.memoryPressure, powerSource: s.powerSource, recommendation, deviceClass: "phone", ramGB: 6, engine: "loaded", explain: null };
   return toDeviceState(g as unknown as GuardState);
 }
 
@@ -36,6 +35,17 @@ function thermalRow(device: DeviceState, act: Partial<BannerActions> = {}) {
   const actions: BannerActions = { dismissRepair: noop, manageStorage: noop, switchToInstant: noop, switchBack: noop, continueGeneration: noop, continuePaused: noop, ...act };
   return bannerRows({ device, storageFull: false, repair: null, pausedHere: false, delivery: null }, actions, t).find((r) => r.key === "thermal");
 }
+
+it("after an erase that left something behind, the line stays until it is dismissed", () => {
+  const dismissWipe = vi.fn();
+  const quiet = { device: hotPhone("instant", ["instant"]), storageFull: false, repair: null, pausedHere: false, delivery: null };
+  const actions: BannerActions = { dismissRepair: noop, dismissWipe, manageStorage: noop, switchToInstant: noop, switchBack: noop, continueGeneration: noop, continuePaused: noop };
+  const row = bannerRows({ ...quiet, wipeLeft: true }, actions, t).find((r) => r.key === "wipe");
+  expect(row?.text).toBe("wipe.failed");
+  row?.action?.onPress();
+  expect(dismissWipe).toHaveBeenCalledOnce();
+  expect(bannerRows(quiet, actions, t).some((r) => r.key === "wipe")).toBe(false);
+});
 
 describe("the thermal line offers a smaller model only when there is one (F420)", () => {
   it("Instant active, nothing smaller installed (pass 20 on the iPhone): the line stays, with no action", () => {

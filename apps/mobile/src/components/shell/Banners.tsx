@@ -7,6 +7,7 @@ import { useDeviceState } from "../../device/useDeviceState";
 import { useAppServices } from "../../services/AppServices";
 import { useStorageFull } from "../../services/storageFull";
 import { dismissRepair, useRepairOutcome } from "../../storage/repairNotice";
+import { dismissWipeLeft, useWipeLeft } from "../../storage/wipeNotice";
 import { Mono } from "./primitives";
 import { emitShortcut } from "../../lib/shortcuts";
 import { ownsPausedTurn, usePausedTurn } from "../../lib/pausedTurn";
@@ -21,13 +22,15 @@ export function Banners() {
   const device = useDeviceState();
   const storageFull = useStorageFull();
   const repair = useRepairOutcome();
+  const wipeLeft = useWipeLeft();
   const { active, delivery, switchToInstant, switchBack, continueGeneration } = useAppServices();
   /* The guard's paused flag is app-wide; the partial answer it kept belongs to one chat (QA F28). */
   const pausedHere = ownsPausedTurn(usePausedTurn(), active.id);
   const rows = bannerRows(
-    { device, storageFull, repair, pausedHere, delivery },
+    { device, storageFull, repair, wipeLeft, pausedHere, delivery },
     {
       dismissRepair,
+      dismissWipe: dismissWipeLeft,
       manageStorage: () => router.push("/settings/storage"),
       switchToInstant,
       switchBack,

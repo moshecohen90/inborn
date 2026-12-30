@@ -61,17 +61,3 @@ export function isAppDecline(content: string): boolean {
   }
   return declines.has(content);
 }
-
-/**
- * The no-match openers in the language a question was asked in (`detectLanguage` in @inborn/core), or null when that
- * language is unknown or has no table: the chat then quotes no opener at all rather than one in the UI language (F469).
- */
-export function questionOpeners(lang: string | null): { nothingRelevant: string; nothingFits: string } | null {
-  if (!lang || lang === "zh-Hans" || lang === "zh") return null;
-  const base = lang.split("-")[0];
-  const key = lang in TABLES ? lang : Object.keys(TABLES).find((k) => k.split("-")[0] === base);
-  const table = key ? TABLES[key] : undefined;
-  const nothingRelevant = table?.["documents.opener.nothingRelevant"];
-  const nothingFits = table?.["documents.opener.nothingFits"];
-  return nothingRelevant && nothingFits ? { nothingRelevant, nothingFits } : null;
-}

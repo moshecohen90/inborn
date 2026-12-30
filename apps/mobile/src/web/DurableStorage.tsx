@@ -7,7 +7,7 @@ import { useType } from "../services/type";
 import { webDoorsApply } from "./doors";
 import { durableStateKey, installHint, lastProtection, storageProtected } from "./durable";
 
-/** F411, Settings -> Privacy & storage on the browser tier: whether this browser keeps the model through a cleanup. */
+/** F411, Settings -> Storage on the browser tier: whether this browser keeps the model through a cleanup. */
 export function DurableStorage({ theme }: { theme: Theme }) {
   const { t } = useTranslation();
   const [kept, setKept] = useState<boolean | null>(() => lastProtection()?.granted ?? null);

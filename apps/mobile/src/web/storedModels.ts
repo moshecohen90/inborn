@@ -1,6 +1,6 @@
 import type { ModelStatus } from "./opfs";
 
-/** One text model as this browser holds it (F445): the vault, the Model sheet and the door print this and nothing else. */
+/** One text model as this browser holds it (F445): Storage and the download offer print this and nothing else. */
 export type StoredState =
   | { kind: "in-use"; bytes: number }
   | { kind: "installed"; bytes: number }
@@ -14,8 +14,8 @@ export function storedState(status: ModelStatus, catalogBytes: number, current: 
   return { kind: "missing", bytes: catalogBytes };
 }
 
-/** A file that takes room and is not the one the page runs. */
-export const removable = (s: StoredState): boolean => s.kind === "installed" || s.kind === "partial";
+/** Any file that takes room here, the one in use included. */
+export const removable = (s: StoredState): boolean => s.kind !== "missing";
 
 export interface StoredLine {
   key: string;

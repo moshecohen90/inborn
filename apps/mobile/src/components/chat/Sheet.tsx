@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type TextStyle } from "react-native";
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { AppModal } from "../shell/AppModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { PaywallReason } from "@inborn/core";
-import { MIN_TOUCH } from "@inborn/ui";
-import { openPaywall } from "../../licence/openPaywall";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../lib/theme";
 import { useKeyboardLift } from "../../lib/keyboard";
@@ -12,7 +9,9 @@ import { sheetGeometry } from "../../lib/keyboardLayout";
 import { shape } from "./styles";
 import { useType } from "../../services/type";
 import { GlassFill, panelColor, panelStyle } from "../shell/NativeChrome";
+import { useModalGuard } from "../../lib/modalGuard";
 import { useOpenSheet } from "../../lib/openSheets";
+import { usePullDown } from "../../lib/pullDown";
 import { useWide } from "../../lib/useLayout";
 
 interface SheetProps {
@@ -35,22 +34,26 @@ export function Sheet({ visible, onClose, title, children, testID, scroll = true
   const { height: windowHeight } = useWindowDimensions();
   const geometry = sheetGeometry({ lift, safeBottom: insets.bottom, safeTop: insets.top, windowHeight, basePadding: 16, share: 0.88 });
   const Body = scroll ? ScrollView : View;
-  const presented = usePresentedOrRetry(visible);
+  const { held } = useModalGuard();
+  const presented = usePresentedOrRetry(visible && !held);
   /* §8.9: a window with a sidebar has no bottom edge to rise from — the same sheet is a centred dialog there. */
   const wide = useWide();
   useOpenSheet(visible, onClose);
+  const pull = usePullDown(visible, onClose);
   const inner = (
     <>
       <GlassFill />
-      {wide ? null : <View style={[styles.grabber, { backgroundColor: theme.border }]} />}
-      {title ? <Text style={[type.title, styles.title, { color: theme.text }]}>{title}</Text> : null}
+      <View style={wide ? null : styles.top} {...(wide ? null : pull.handlers)}>
+        {wide ? null : <View style={[styles.grabber, { backgroundColor: theme.border }]} />}
+        {title ? <Text style={[type.title, styles.title, { color: theme.text }]}>{title}</Text> : null}
+      </View>
       <Body style={[styles.body, scroll ? styles.shrink : null]} keyboardShouldPersistTaps="handled">
         {children}
       </Body>
     </>
   );
   return (
-    <AppModal key={presented.key} visible={visible} transparent animationType={wide ? "fade" : "slide"} onRequestClose={onClose} onShow={presented.onShow}>
+    <AppModal attempt={presented.key} visible={visible} transparent animationType={wide ? "fade" : "slide"} onRequestClose={onClose} onShow={presented.onShow}>
       <Pressable testID={testID ? `${testID}-close` : "sheet-close"} style={[shape.fill, styles.backdrop]} onPress={onClose} accessibilityRole="button" accessibilityLabel={t("a11y.close")} />
       {wide ? (
         <View pointerEvents="box-none" style={styles.centre}>
@@ -59,16 +62,17 @@ export function Sheet({ visible, onClose, title, children, testID, scroll = true
           </View>
         </View>
       ) : (
-        <View testID={testID} style={[styles.sheet, panelStyle, geometry, { backgroundColor: panelColor(theme.surface1), borderColor: theme.border }]}>
+        <Animated.View testID={testID} style={[styles.sheet, panelStyle, geometry, { backgroundColor: panelColor(theme.surface1), borderColor: theme.border }, pull.moved]}>
           {inner}
-        </View>
+        </Animated.View>
       )}
     </AppModal>
   );
 }
 
-const RETRY_MS = 600;
-const RETRY_MAX = 8;
+/* onShow comes only when the slide has ended (about half a second, longer on a busy phone); a shorter wait tears down a sheet that is still rising. */
+const RETRY_MS = 1500;
+const RETRY_MAX = 4;
 
 /* iOS drops a Modal presented while another one is still on screen (a sheet of the screen a share just popped, say) and never retries; remounting it after that one is gone does. */
 function usePresentedOrRetry(visible: boolean): { key: number; onShow: () => void } {
@@ -88,13 +92,13 @@ function usePresentedOrRetry(visible: boolean): { key: number; onShow: () => voi
 }
 
 /** One tappable line inside a sheet. */
-export function SheetItem({ label, hint, onPress, danger, disabled, testID, trailing, labelStyle }: { label: string; hint?: string; onPress: () => void; danger?: boolean; disabled?: boolean; testID?: string; trailing?: ReactNode; labelStyle?: TextStyle }) {
+export function SheetItem({ label, hint, onPress, danger, disabled, testID, trailing }: { label: string; hint?: string; onPress: () => void; danger?: boolean; disabled?: boolean; testID?: string; trailing?: ReactNode }) {
   const type = useType();
   const theme = useTheme();
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.item, { backgroundColor: pressed ? theme.surface2 : "transparent", opacity: disabled ? 0.45 : 1 }]}>
       <View style={styles.itemText}>
-        <Text style={[type.body, { color: danger ? theme.danger : theme.text }, labelStyle]}>{label}</Text>
+        <Text style={[type.body, { color: danger ? theme.danger : theme.text }]}>{label}</Text>
         {hint ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{hint}</Text> : null}
       </View>
       {trailing}
@@ -102,27 +106,12 @@ export function SheetItem({ label, hint, onPress, danger, disabled, testID, trai
   );
 }
 
-/** Small "PRO" tag next to a gated action: tapping it opens the paywall (S60), the value moment of §12.3. */
-export function ProTag({ onPress, reason }: { onPress: () => void; reason?: never } | { reason: PaywallReason; onPress?: never }) {
-  const type = useType();
-  const theme = useTheme();
-  const { t } = useTranslation();
-  /* The handler is called with no arguments: passed straight to Pressable it receives the press event, which one screen then forwarded as the paywall reason (F292). */
-  return (
-    <Pressable testID="pro-tag" accessibilityRole="button" accessibilityLabel={t("gate.unlock")} onPress={() => (onPress ? onPress() : openPaywall(reason))} style={styles.tagTarget}>
-      <View style={[shape.chip, { borderColor: theme.accent, minHeight: 22 }]}>
-        <Text style={[type.monoLabel, { color: theme.accent }]}>PRO</Text>
-      </View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   backdrop: { backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 8, borderTopWidth: 1, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  top: { marginTop: -8, paddingTop: 8 },
   centre: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", padding: 24 },
   dialog: { width: "100%", maxWidth: 560, paddingTop: 16, paddingBottom: 16, borderWidth: 1, borderRadius: 20 },
-  tagTarget: { minHeight: MIN_TOUCH, justifyContent: "center" },
   grabber: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, marginBottom: 8 },
   title: { paddingHorizontal: 20, paddingVertical: 8 },
   body: { paddingHorizontal: 8 },

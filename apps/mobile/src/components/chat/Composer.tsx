@@ -2,12 +2,21 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { directionOf } from "@inborn/core";
-import { Icon, radius } from "@inborn/ui";
+import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
 import { useFontScale, useTheme } from "../../lib/theme";
 import { useType } from "../../services/type";
-import { DISABLED_OPACITY } from "../shell/primitives";
+import { ctaColors, DISABLED_OPACITY } from "../shell/primitives";
 import { captureHardwareEnter } from "../../../modules/hardware-keys";
 import { composerCanSend } from "../../images/intake";
+
+/** The one line above the field: what the composer or the chat has to say now. */
+export interface ComposerLine {
+  id: string;
+  text: string;
+  tone?: "accent" | "danger";
+  busy?: boolean;
+  action?: { id: string; label: string; onPress: () => void };
+}
 
 interface ComposerProps {
   value: string;
@@ -15,26 +24,18 @@ interface ComposerProps {
   onSend: () => void;
   onStop: () => void;
   busy: boolean;
-  /** Holds Send only, for a model that failed to load; a loading model queues the send instead (`waiting`). */
+  /** Holds Send only, for a model that failed to load; a loading model queues the send instead (`line`). */
   disabled?: boolean;
-  /** Why the next message waits ("Loading Instant…"), shown above the field while the model loads. */
-  waiting?: string | null;
-  /** Editing the last user turn: the field carries its text and a cancel affordance (§7.1 edit + regenerate). */
-  editing?: boolean;
-  onCancelEdit?: () => void;
+  line?: ComposerLine | null;
   placeholder: string;
-  incognito: boolean;
   /** Opens the attach-documents sheet (§7.3); absent = the [+] stays disabled. */
   onAttach?: () => void;
   attachedCount?: number;
-  /** Tap: dictation on / off (§8.2). Long-press: the microphone sheet (whisper, hands-free). */
+  /** Dictation on / off (§8.2). */
   onMic?: () => void;
-  onMicLongPress?: () => void;
   /** Dictation state: the field pulses amber while listening, the mic turns into a stop square. */
   mic?: "idle" | "starting" | "listening" | "transcribing";
   inputRef?: RefObject<TextInput | null>;
-  /** Photos picked but not yet scaled into the composer: send waits for them (F350). */
-  preparing?: number;
 }
 
 const LINE = 25;
@@ -49,14 +50,15 @@ const MIN_FIELD = 45;
 const webInput = web ? ({ outlineStyle: "none" } as object) : null;
 
 /** Anchored composer (§9.6): well field, amber focus border, grows to six lines, 44 pt targets; attach and mic sit in text-2, dimmed while they wait for M5. */
-export function Composer({ value, onChange, onSend, onStop, busy, disabled, editing, onCancelEdit, placeholder, incognito, onAttach, attachedCount = 0, onMic, onMicLongPress, mic = "idle", inputRef, preparing = 0, waiting = null }: ComposerProps) {
+export function Composer({ value, onChange, onSend, onStop, busy, disabled, line = null, placeholder, onAttach, attachedCount = 0, onMic, mic = "idle", inputRef }: ComposerProps) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
-  const scale = useFontScale() * type.scale;
+  const scale = useFontScale();
   const [focused, setFocused] = useState(false);
   const dir = value ? directionOf(value) : "ltr";
   const canSend = composerCanSend({ text: value, busy, disabled });
+  const send = ctaColors(theme, !canSend);
   /* A physical keyboard's Enter sends while the field has focus; Shift+Enter still breaks the line (QA T28, F108). Latest props through a ref: the capture is armed once per focus. */
   const enter = useRef({ canSend, onSend });
   enter.current = { canSend, onSend };
@@ -82,27 +84,18 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, edit
   const micBusy = mic === "starting" || mic === "transcribing";
   return (
     <View style={styles.wrap}>
-      {editing ? (
-        <View style={styles.editRow}>
-          <Text style={[type.monoLabel, { color: theme.accent }]}>{t("chat.editing")}</Text>
-          <Pressable testID="cancel-edit" accessibilityRole="button" onPress={onCancelEdit} hitSlop={8} style={styles.cancelEdit}>
-            <Text style={[type.caption, { color: theme.text2 }]}>{t("chats.cancel")}</Text>
-          </Pressable>
+      {line ? (
+        <View testID={line.id} aria-live="polite" style={styles.line}>
+          {line.busy ? <ActivityIndicator size="small" color={theme.accent} /> : null}
+          <Text style={[type.caption, styles.lineText, { color: line.tone === "danger" ? theme.danger : line.tone === "accent" ? theme.accent : theme.text2 }]}>{line.text}</Text>
+          {line.action ? (
+            <Pressable testID={line.action.id} accessibilityRole="button" onPress={line.action.onPress} hitSlop={8} style={styles.lineAction}>
+              <Text style={[type.caption, { color: theme.sealed }]}>{line.action.label}</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
-      {waiting ? (
-        <View testID="composer-waiting" aria-live="polite" style={styles.editRow}>
-          <ActivityIndicator size="small" color={theme.accent} />
-          <Text style={[type.monoLabel, styles.preparing, { color: theme.accent }]}>{waiting}</Text>
-        </View>
-      ) : null}
-      {preparing > 0 ? (
-        <View testID="composer-preparing" aria-live="polite" style={styles.editRow}>
-          <ActivityIndicator size="small" color={theme.accent} />
-          <Text style={[type.monoLabel, styles.preparing, { color: theme.accent }]}>{t("chat.image.preparing", { count: preparing })}</Text>
-        </View>
-      ) : null}
-      <View testID={listening ? "composer-listening" : undefined} style={[styles.box, { backgroundColor: incognito ? theme.bg : theme.well, borderColor: listening ? theme.accent : focused ? `${theme.accent}99` : theme.border }]}>
+      <View testID={listening ? "composer-listening" : undefined} style={[styles.box, { backgroundColor: theme.well, borderColor: listening ? theme.accent : focused ? `${theme.accent}99` : theme.border }]}>
         <Pressable
           testID="attach"
           accessibilityRole="button"
@@ -141,12 +134,9 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, edit
           testID="mic"
           accessibilityRole="button"
           accessibilityLabel={listening ? t("voice.stopDictation") : t("chat.dictate")}
-          accessibilityHint={onMicLongPress ? t("voice.mic.conversationHint") : undefined}
           accessibilityState={{ disabled: !onMic, busy: micBusy }}
           disabled={!onMic}
           onPress={onMic}
-          onLongPress={onMicLongPress}
-          delayLongPress={400}
           style={[styles.iconBtn, { opacity: onMic ? 1 : DISABLED_OPACITY }]}
         >
           {listening ? <View style={[styles.micStop, { backgroundColor: theme.danger }]} /> : <Icon name="mic" size={22} color={micBusy ? theme.accent : theme.text2} />}
@@ -154,14 +144,14 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, edit
         {busy ? (
           /* Stopping your own answer is not a breach: §9.2 keeps danger for UNSEALED, deletion and errors (QA F246). */
           <Pressable testID="stop" accessibilityRole="button" accessibilityLabel={t("chat.stop")} onPress={onStop} style={styles.iconBtn}>
-            <View style={[styles.sendDot, { backgroundColor: theme.ctaFill }]}>
+            <View style={[styles.sendDot, { backgroundColor: theme.ctaFill, borderColor: "transparent" }]}>
               <Icon name="stop" size={14} color={theme.ctaText} fill />
             </View>
           </Pressable>
         ) : (
-          <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t("chat.send")} accessibilityState={{ disabled: !canSend }} disabled={!canSend} onPress={onSend} style={[styles.iconBtn, { opacity: canSend ? 1 : 0.45 }]}>
-            <View style={[styles.sendDot, { backgroundColor: theme.ctaFill }]}>
-              <Icon name="arrowUp" size={20} color={theme.ctaText} strokeWidth={2.5} />
+          <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t("chat.send")} accessibilityState={{ disabled: !canSend }} disabled={!canSend} onPress={onSend} style={styles.iconBtn}>
+            <View style={[styles.sendDot, { backgroundColor: send.fill, borderColor: send.edge }]}>
+              <Icon name="arrowUp" size={20} color={send.ink} strokeWidth={2.5} />
             </View>
           </Pressable>
         )}
@@ -172,9 +162,9 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, edit
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8, gap: 6 },
-  editRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4 },
-  cancelEdit: { minHeight: 28, justifyContent: "center" },
-  preparing: { flex: 1, marginLeft: 8 },
+  line: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 },
+  lineText: { flex: 1 },
+  lineAction: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   box: { flexDirection: "row", alignItems: "flex-end", borderWidth: 1, borderRadius: radius.control, paddingLeft: 4, paddingRight: 4 },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   micStop: { width: 16, height: 16, borderRadius: 3 },
@@ -182,5 +172,5 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 10, fontWeight: "700" },
   input: { flex: 1, minHeight: 44, paddingVertical: 10, paddingHorizontal: 4 },
   /* The filled circle is 36 for the look; the finger gets the 44 of `iconBtn` around it, because margin is not touchable (F322). */
-  sendDot: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  sendDot: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 });

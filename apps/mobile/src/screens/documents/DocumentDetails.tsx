@@ -18,19 +18,18 @@ export interface DocumentDetailsProps {
   onDelete: () => void;
 }
 
-/** S40 document details: chunks, detected language, embedding model, OCR pages, flagged lines, delete, "Ask this document". */
+/** S40 document details: chunks, detected language, OCR pages, flagged lines, delete, "Ask this document". */
 export function DocumentDetails({ doc, theme, ocrEngine, onClose, onAsk, onDelete }: DocumentDetailsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const rows: Array<[string, string]> = [
     [t("documents.details.type"), kindLabel(doc.kind)],
     [t("documents.details.pages"), doc.pages ? String(doc.pages) : "—"],
     [t("documents.details.size"), formatBytes(doc.bytes)],
     [t("documents.details.chunks"), String(doc.chunkCount)],
     [t("documents.details.language"), doc.language ? t(`documents.language.${doc.language}`, { defaultValue: doc.language }) : "—"],
-    [t("documents.details.embedModel"), doc.embedModel?.replace(/@\d+$/, "") ?? "—"], /* the stored value carries the embedder revision ("embed-e5@2"); the user sees the model */
     [t("documents.details.ocrPages"), doc.ocrPages ? `${doc.ocrPages} · ${ocrEngine}` : "0"],
     [t("documents.details.flagged"), String(doc.flaggedLines)],
-    [t("documents.details.added"), new Date(doc.addedAt).toLocaleString()],
+    [t("documents.details.added"), new Date(doc.addedAt).toLocaleString(i18n.language)],
   ];
   useOpenSheet(true, onClose);
   return (
@@ -40,7 +39,7 @@ export function DocumentDetails({ doc, theme, ocrEngine, onClose, onAsk, onDelet
           <GlassFill />
           <Text style={[styles.label, { color: theme.text3 }]}>{t("documents.details.title")}</Text>
           <Text style={[styles.name, { color: theme.text }, nameLine(doc.name)]}>{doc.name}</Text>
-          <ScrollView style={styles.scroll}>
+          <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
             {rows.map(([k, v]) => (
               <View key={k} style={[styles.row, { borderColor: theme.border }]}>
                 <Text style={[styles.mono, { color: theme.text3 }]}>{k}</Text>

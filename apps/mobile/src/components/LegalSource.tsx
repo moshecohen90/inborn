@@ -19,7 +19,8 @@ export function LegalSource({ doc, label, testID = "legal-source" }: { doc: Lega
       <Mono testID={`${testID}-offline`} color={theme.text3}>
         {label}
       </Mono>
-      <Button testID={`${testID}-open`} title={t("legal.readCurrent", { url: legalHost(doc) })} onPress={() => void Linking.openURL(legalUrl(doc))} />
+      <Button testID={`${testID}-open`} title={t("legal.readCurrent")} onPress={() => void Linking.openURL(legalUrl(doc))} />
+      <Mono color={theme.text2}>{legalHost(doc)}</Mono>
       <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("legal.currentNote")}</Text>
     </View>
   );

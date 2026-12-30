@@ -5,7 +5,7 @@ import { glow as glowTokens, motion, sealMark } from "@inborn/ui";
 import { useTheme } from "../services/theme";
 import { haptic } from "../services/haptics";
 
-/** §9.5 states plus "open" (the onboarding ring before it seals) and "lan" (S50: LAN mode shows orange). */
+/** §9.5 states plus "open" (the ring before it seals) and "lan" (S50: LAN mode shows orange). */
 export type SealState = "open" | "loading" | "sealing" | "sealed" | "generating" | "unsealed" | "lan";
 
 interface SealProps {
@@ -142,7 +142,7 @@ export function Seal({ size, label, state, generating = false, color, glow, prog
 
   const ringColor =
     color ??
-    (resolved === "unsealed" ? theme.danger : resolved === "lan" ? theme.accent : resolved === "loading" ? theme.text3 : theme.sealed);
+    (resolved === "unsealed" ? theme.danger : resolved === "lan" ? theme.accent : resolved === "loading" ? theme.text3 : sealMark.ring);
   const glowColor = glow ?? glowTokens.filament;
   const glowing = resolved === "generating" && !reduceMotion;
   /* The dash starts just past the opening, so the gap sits where the clasp will be and closes clockwise into it. */

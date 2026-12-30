@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Icon, radius, type Theme } from "@inborn/ui";
 import { formatBytes, isSearchable, pageUnit, type DocumentRecord, type IndexProgress } from "@inborn/core";
 import { font } from "../../services/type";
-import { deviceNoun } from "../../lib/deviceNoun";
 import { documentState } from "../../documents/stateText";
 import { nameLine } from "../../lib/fileNames";
 
@@ -16,32 +15,30 @@ export interface DocumentRowProps {
   onToggleSelect: () => void;
   onCancel: () => void;
   onResume: () => void;
-  onOcr: () => void;
-  ocrAvailable: boolean;
-  /** OCR is Pro (§7.3): the action stays visible and opens the paywall instead of running. */
-  ocrLocked?: boolean;
 }
 
 export const kindLabel = (kind: DocumentRecord["kind"]): string => (kind === "unknown" ? "?" : kind.toUpperCase());
 
-/** One library row (spec S40): type · pages · size, then the state line (Indexed / Indexing 43% / Needs OCR / Failed). */
-export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleSelect, onCancel, onResume, onOcr, ocrAvailable, ocrLocked }: DocumentRowProps) {
+/** One library row (spec S40): type · pages · size, then the state line (Indexed / Indexing 43% / No text / Failed). */
+export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleSelect, onCancel, onResume }: DocumentRowProps) {
   const { t } = useTranslation();
   const pages = doc.pages ? t(`documents.${pageUnit(doc.kind)}s`, { count: doc.pages }) : null;
   const meta = [kindLabel(doc.kind), pages, formatBytes(doc.bytes)].filter(Boolean).join(" · ");
-  const st = documentState(doc, t, deviceNoun(), progress);
+  const st = documentState(doc, t, progress);
   const s = { text: st.text, color: { progress: theme.accent, waiting: theme.text3, ready: theme.sealed, attention: theme.accent, paused: theme.text2, error: theme.danger }[st.tone] };
   const canSelect = isSearchable(doc);
   return (
-    <Pressable testID={`doc-row-${doc.id}`} onPress={onPress} style={[styles.row, { backgroundColor: theme.surface1, borderColor: selected ? theme.accent : theme.border }]}>
+    <Pressable testID={`doc-row-${doc.id}`} accessibilityRole="button" onPress={onPress} style={[styles.row, { backgroundColor: theme.surface1, borderColor: selected ? theme.accent : theme.border }]}>
       <Pressable
         testID={`doc-select-${doc.id}`}
         accessibilityRole="checkbox"
+        accessibilityLabel={doc.name}
+        hitSlop={13}
         accessibilityState={{ checked: selected, disabled: !canSelect }}
         onPress={canSelect ? onToggleSelect : undefined}
-        style={[styles.check, { borderColor: canSelect ? theme.text2 : theme.border, backgroundColor: selected ? theme.accent : "transparent" }]}
+        style={[styles.check, { borderColor: selected ? theme.sealed : canSelect ? theme.text2 : theme.border, backgroundColor: selected ? theme.ctaFill : "transparent" }]}
       >
-        {selected ? <Icon name="check" size={14} color={theme.bg} strokeWidth={3} /> : null}
+        {selected ? <Icon name="check" size={14} color={theme.ctaText} strokeWidth={3} /> : null}
       </Pressable>
       <View style={styles.body}>
         <Text numberOfLines={1} style={[styles.name, { color: theme.text }, nameLine(doc.name)]}>
@@ -60,7 +57,6 @@ export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleS
       <View style={styles.actions}>
         {doc.status === "indexing" || doc.status === "queued" ? <Action label={t("documents.cancel")} theme={theme} onPress={onCancel} testID={`doc-cancel-${doc.id}`} /> : null}
         {doc.status === "cancelled" || (doc.status === "failed" && doc.error !== "unsupported" && doc.error !== "corrupt" && doc.error !== "encrypted") ? <Action label={t("documents.resume")} theme={theme} onPress={onResume} testID={`doc-resume-${doc.id}`} /> : null}
-        {doc.status === "needs-ocr" && ocrAvailable ? <Action label={t(ocrLocked ? "documents.runOcrPro" : "documents.runOcr")} theme={theme} onPress={onOcr} testID={`doc-ocr-${doc.id}`} /> : null}
       </View>
     </Pressable>
   );
@@ -68,7 +64,7 @@ export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleS
 
 function Action({ label, theme, onPress, testID }: { label: string; theme: Theme; onPress: () => void; testID: string }) {
   return (
-    <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={[styles.action, { borderColor: theme.border, backgroundColor: theme.surface2 }]}>
+    <Pressable testID={testID} accessibilityRole="button" hitSlop={8} onPress={onPress} style={[styles.action, { borderColor: theme.border, backgroundColor: theme.surface2 }]}>
       <Text style={[styles.actionText, { color: theme.text }]}>{label}</Text>
     </Pressable>
   );

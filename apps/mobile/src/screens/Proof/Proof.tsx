@@ -1,98 +1,66 @@
 import { useMemo, useState } from "react";
-import { Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import Constants from "expo-constants";
 import * as Application from "expo-application";
-import * as Device from "expo-device";
-import { HF_CDN_HOST, HF_HOST, MODELS_HOST, daysSince, formatBytes, formatModelBytes, networkAllowlist } from "@inborn/core";
-import { Icon, radius } from "@inborn/ui";
+import { MODELS_HOST, daysSince, formatBytes, formatModelBytes, networkAllowlist } from "@inborn/core";
+import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
 import { useTheme } from "../../services/theme";
 import { useAppServices } from "../../services/AppServices";
 import { permissionRows } from "../../proof/permissions";
 import { deliveryHashChecked, deliveryKey } from "../../proof/deliveryLine";
+import { chipLabel } from "../../lib/models";
 import { lastWebDelivery } from "../../proof/webDelivery";
 import { Screen } from "../../components/shell/Screen";
 import { Actions, Button, Mono, MonoLabel, Section } from "../../components/shell/primitives";
 import { Sheet } from "../../components/shell/Sheet";
 import { font, useType } from "../../services/type";
 import { offlineKey } from "../../lib/offlineWording";
-import { buildHash, builtOn } from "../../work/appInfo";
+import { buildHash, builtOn } from "../../lib/appInfo";
+import { deviceNoun } from "../../lib/deviceNoun";
 
 const EXODUS = "https://reports.exodus-privacy.eu.org/en/reports/search/com.inbornapp.mobile/";
 /* F51: the "Source code" link went to a private repository and 404'd for every user. There is no published
    bundle hash either, so this section now offers only what it can actually show. docs/legal/verification.md. */
 
-/** S50: every privacy claim next to the way to verify it. Mono readouts, nothing decorative. */
+/** S50: what the app does with the reader's work, in plain words first; the readings for an IT or data protection officer are folded away below. */
 export function Proof() {
   const type = useType();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const router = useRouter();
   const { meter, networkLog, sealState, delivery } = useAppServices();
   const [logOpen, setLogOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const webDelivery = useMemo(lastWebDelivery, []);
-  const iosMajor = Platform.OS === "ios" ? parseInt(String(Device.osVersion ?? "0"), 10) || 0 : 0;
   const platform = Platform.OS === "android" ? "android" : Platform.OS === "ios" ? "ios" : "web";
-  const allow = networkAllowlist(platform, iosMajor);
-  const sealLabel = sealState === "unsealed" ? t("proof.unsealed") : sealState === "lan" ? t("proof.lan") : t("proof.sealed");
-  const sealColor = sealState === "unsealed" ? theme.danger : sealState === "lan" ? theme.accent : theme.sealed;
+  const allow = networkAllowlist(platform);
+  /* Said only when it is not as it should be; otherwise the page has its name there. */
+  const broken = sealState === "unsealed" ? t("proof.unsealed") : sealState === "lan" ? t("proof.lan") : null;
   const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "0.0.1";
   const build = Application.nativeBuildVersion ?? "web";
   const log = networkLog.list();
+  const bytes = (n: number) => (meter.measured ? formatBytes(n) : t("storage.durable.state.unknown"));
   const downloaded = delivery?.status === "done" && delivery.source !== "bundled";
 
   return (
-    <Screen header={{ back: true, seal: { state: sealState, label: sealLabel } }} testID="proof">
+    <Screen header={{ back: true, ...(broken ? { seal: { state: sealState, label: broken } } : { title: t("proof.title") }) }} testID="proof">
       <View testID="proof-readout" style={[styles.readout, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
-        <ReadoutRow label={sealLabel} color={sealColor} value={t("proof.sinceInstall", { days: daysSince(meter.since, Date.now()) })} />
-        <ReadoutRow label={t("proof.outIn", { out: formatBytes(meter.out), in: formatBytes(meter.in) })} value={t("proof.connections", { count: meter.connections })} testID="proof-meter" />
+        <Text testID="proof-meter" style={[type.heading, { color: theme.text }]}>
+          {meter.measured && meter.out === 0 ? t("home.sentNothing") : t("home.sent", { sent: bytes(meter.out) })}
+        </Text>
+        <Mono color={theme.text2}>{t("proof.sinceInstall", { days: daysSince(meter.since, Date.now()) })}</Mono>
         {meter.kind !== "counter" ? <Text style={[styles.note, { color: theme.text3 }]}>{Platform.OS === "web" ? t("proof.meter.web") : t("proof.meter.ios")}</Text> : null}
       </View>
 
-      <Section title={t("proof.allowlist")}>
-        {allow.length === 0 ? <Line text={t("proof.allowlist.none")} /> : null}
-        {Platform.OS === "android" ? <Line text={t("proof.allowlist.play")} /> : null}
-        {allow.map((a) => (
-          <Line key={a.host} mono={a.host} text={a.host === HF_HOST ? t("proof.allowlist.hf") : a.host === HF_CDN_HOST ? t("proof.allowlist.hfCdn") : t("proof.allowlist.models")} />
+      <View style={styles.plain}>
+        {[t("proof.kept", { device: deviceNoun() }), ...(Platform.OS === "android" ? [t("proof.noInternet")] : Platform.OS === "ios" ? [t("proof.network")] : []), t("proof.noAccount")].map((text) => (
+          <Text key={text} style={[type.body, { color: theme.text }]}>
+            {text}
+          </Text>
         ))}
-      </Section>
-
-      <Section title={t("proof.lastDelivery")}>
-        {Platform.OS === "web" ? (
-          webDelivery ? (
-            <Line mono={`${webDelivery.name.toUpperCase()} · ${formatModelBytes(webDelivery.bytes)}`} text={t(webDelivery.verified ? "proof.delivery.web" : "proof.delivery.webUnverified", { origin: webDelivery.origin })} mark={webDelivery.verified} testID="proof-delivery-web" />
-          ) : (
-            <Line text={t("proof.delivery.webNone")} testID="proof-delivery-web" />
-          )
-        ) : (
-          <>
-            {downloaded && delivery ? (
-              <Line mono={`${delivery.name} · ${formatModelBytes(delivery.totalBytes)}`} text={t(deliveryKey(delivery.source), { host: MODELS_HOST })} mark={deliveryHashChecked(delivery.source)} testID="proof-delivery" />
-            ) : null}
-            {/* The iOS app itself carries Instant and its photo pack, so a later download must not hide that line. */}
-            {Platform.OS === "ios" || !downloaded ? <Line text={Platform.OS === "android" ? t("proof.delivery.builtinPlay") : t("proof.delivery.builtin")} testID="proof-delivery-builtin" /> : null}
-          </>
-        )}
-      </Section>
-
-      <Section title={t("proof.permissions")}>
-        {permissionRows(Platform.OS, __DEV__).map((p) => (
-          <Line key={p.key} mono={t(`proof.permission.${p.key}`)} text={t(`proof.permissionState.${p.state}`)} testID={`perm-${p.key}`} />
-        ))}
-      </Section>
-
-      <Section title={t("proof.trackers")}>
-        <Line mono="0" text={t("proof.trackers.line")} />
-        {Platform.OS === "android" ? <Button title={t("proof.exodus")} variant="link" onPress={() => void Linking.openURL(EXODUS)} /> : null}
-      </Section>
-
-      <Section title={t("proof.build")}>
-        <Line mono={`${version} (${build}) · ${buildHash()}`} text={t("proof.build.line", { date: builtOn() })} testID="proof-build" />
-        <Text testID="proof-source-note" style={[type.bodySmall, { color: theme.text3 }]}>
-          {t("proof.build.source")}
-        </Text>
-      </Section>
+      </View>
 
       {/* The airplane invitation lives here, on the page that proves things, with the reason on the same line (F122). */}
       <Section title={t(offlineKey("proof.airplane.title"))}>
@@ -106,22 +74,85 @@ export function Proof() {
         </View>
       </Section>
 
-      <Actions style={styles.actions}>
-        <Button testID="proof-log" title={t("proof.viewLog")} variant="secondary" onPress={() => setLogOpen(true)} />
-      </Actions>
-
       <Section title={t("proof.verify.title")}>
         <Text style={[type.bodySmall, { color: theme.text2 }]}>
           {Platform.OS === "android" ? t("proof.verify.android") : Platform.OS === "ios" ? t("proof.verify.ios") : t("proof.verify.web")}
         </Text>
-        <Text style={[type.bodySmall, styles.spaced, { color: theme.text2 }]}>{t("proof.verify.firewall")}</Text>
       </Section>
+
+      <Pressable testID="proof-details" accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={styles.fold}>
+        <View style={styles.foldText}>
+          <Text style={[type.body, type.strong, { color: theme.text }]}>{t("proof.details")}</Text>
+          <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("proof.details.sub")}</Text>
+        </View>
+        <Icon name={open ? "chevronDown" : "chevronRight"} size={16} color={theme.text3} />
+      </Pressable>
+
+      {open ? (
+        <>
+          <View style={[styles.readout, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
+            <ReadoutRow label={t("proof.outIn", { out: bytes(meter.out), in: bytes(meter.in) })} value={t("proof.connections", { count: meter.connections })} testID="proof-counts" />
+          </View>
+
+          <Section title={t("proof.allowlist")}>
+            {allow.length === 0 ? <Line text={t("proof.allowlist.none")} /> : null}
+            {Platform.OS === "android" ? <Line text={t("proof.allowlist.play")} /> : null}
+            {allow.map((a) => (
+              <Line key={a.host} mono={a.host} text={t("proof.allowlist.models")} />
+            ))}
+          </Section>
+
+          <Section title={t("proof.lastDelivery")}>
+            {Platform.OS === "web" ? (
+              webDelivery ? (
+                <Line mono={`${webDelivery.name.toUpperCase()} · ${formatModelBytes(webDelivery.bytes)}`} text={t(webDelivery.verified ? "proof.delivery.web" : "proof.delivery.webUnverified", { origin: webDelivery.origin })} mark={webDelivery.verified} testID="proof-delivery-web" />
+              ) : (
+                <Line text={t("proof.delivery.webNone")} testID="proof-delivery-web" />
+              )
+            ) : (
+              <>
+                {downloaded && delivery ? (
+                  <Line mono={`${chipLabel(t, delivery.id)} · ${formatModelBytes(delivery.totalBytes)}`} text={t(deliveryKey(delivery.source), { host: MODELS_HOST })} mark={deliveryHashChecked(delivery.source)} testID="proof-delivery" />
+                ) : null}
+                <Line text={t("proof.delivery.builtin")} testID="proof-delivery-builtin" />
+              </>
+            )}
+          </Section>
+
+          <Section title={t("proof.permissions")}>
+            {permissionRows(Platform.OS, __DEV__).map((p) => (
+              <Line key={p.key} mono={t(`proof.permission.${p.key}`)} text={t(`proof.permissionState.${p.state}`)} testID={`perm-${p.key}`} />
+            ))}
+          </Section>
+
+          <Section title={t("proof.trackers")}>
+            <Line mono="0" text={t("proof.trackers.line")} />
+            {Platform.OS === "android" ? <Button title={t("proof.exodus")} variant="link" onPress={() => void Linking.openURL(EXODUS)} /> : null}
+          </Section>
+
+          <Section title={t("proof.build")}>
+            <Line mono={`${version} (${build}) · ${buildHash()}`} text={t("proof.build.line", { date: builtOn() })} testID="proof-build" />
+            <Text testID="proof-source-note" style={[type.bodySmall, { color: theme.text3 }]}>
+              {t("proof.build.source")}
+            </Text>
+          </Section>
+
+          <View style={styles.lines}>
+            {Platform.OS === "android" ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("proof.verify.adb")}</Text> : null}
+            <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("proof.verify.firewall")}</Text>
+          </View>
+
+          <Actions style={styles.actions}>
+            <Button testID="proof-log" title={t("proof.viewLog")} variant="secondary" onPress={() => setLogOpen(true)} />
+          </Actions>
+        </>
+      ) : null}
 
       <Sheet visible={logOpen} onClose={() => setLogOpen(false)} title={t("proof.log.title")} testID="network-log">
         {log.length === 0 ? (
           <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("proof.log.empty")}</Text>
         ) : (
-          log.map((r, i) => <Mono key={i}>{`${new Date(r.at).toLocaleTimeString()} · ${r.host} · ↑${formatBytes(r.bytesOut)} ↓${formatBytes(r.bytesIn)}`}</Mono>)
+          log.map((r, i) => <Mono key={i}>{`${new Date(r.at).toLocaleTimeString(i18n.language)} · ${r.host} · ↑${formatBytes(r.bytesOut)} ↓${formatBytes(r.bytesIn)}`}</Mono>)
         )}
         <Text style={[styles.note, { color: theme.text3 }]}>{t("proof.log.note")}</Text>
       </Sheet>
@@ -129,11 +160,11 @@ export function Proof() {
   );
 }
 
-function ReadoutRow({ label, value, color, testID }: { label: string; value: string; color?: string; testID?: string }) {
+function ReadoutRow({ label, value, testID }: { label: string; value: string; testID?: string }) {
   const { theme } = useTheme();
   return (
     <View style={styles.row} testID={testID}>
-      <MonoLabel color={color ?? theme.text}>{label}</MonoLabel>
+      <MonoLabel color={theme.text}>{label}</MonoLabel>
       <Mono color={theme.text2}>{value}</Mono>
     </View>
   );
@@ -162,5 +193,8 @@ const styles = StyleSheet.create({
   line: { paddingVertical: 8, gap: 2, borderBottomWidth: StyleSheet.hairlineWidth },
   actions: { gap: 8, paddingTop: 20 },
   invite: { gap: 10, paddingTop: 4 },
-  spaced: { paddingTop: 8 },
+  plain: { gap: 12, paddingTop: 20 },
+  lines: { gap: 8, paddingTop: 20 },
+  fold: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: MIN_TOUCH, marginTop: 20, paddingVertical: 8 },
+  foldText: { flex: 1, gap: 2 },
 });

@@ -1,4 +1,4 @@
-/** FARADAY design tokens (spec §9). The accent is never a button fill; sealed/danger are semantic only. */
+/** FARADAY design tokens (spec §9). What we want pressed is the logo's green (`ctaFill`); amber points at a detail; `sealed` is that green as ink, dark enough to read. */
 export const dark = {
   bg: "#0A0D11",
   surface1: "#12161B",
@@ -11,8 +11,10 @@ export const dark = {
   accent: "#F0B35B",
   sealed: "#3ECF8E",
   danger: "#F25555",
-  ctaFill: "#E6EAEE",
+  ctaFill: "#3ECF8E",
   ctaText: "#0A0D11",
+  /** Behind what is chosen, and behind the Premium column. */
+  ctaTint: "#12261F",
   /** Text and glyphs on a danger fill. It follows the fill, not the scheme: the dark theme's red is a light one, so
    *  white on it was 3.10:1 and failed 1.4.3 (QA F109). */
   onDanger: "#0A0D11",
@@ -30,8 +32,9 @@ export const light = {
   accent: "#8F5309",
   sealed: "#0B7A4C",
   danger: "#BC2F2F",
-  ctaFill: "#12161B",
-  ctaText: "#F3F5F7",
+  ctaFill: "#3ECF8E",
+  ctaText: "#0A0D11",
+  ctaTint: "#E3F6EC",
   onDanger: "#F3F5F7",
 } as const;
 
@@ -50,7 +53,7 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 export type ThemeMode = "auto" | "dark" | "light";
-/** Default is auto: device setting OR the 18:00-06:00 clock rule (decision D7, extended round 65). */
+/** Auto is the phone's own setting. */
 export const DEFAULT_THEME_MODE: ThemeMode = "auto";
 
 /** Glow/bloom fills keep the dark accent in both schemes (§9.2): only accent *text* darkens in light mode. */
@@ -137,20 +140,6 @@ export const typeScale = {
 } as const satisfies Record<string, TypeStep>;
 export type TypeName = keyof typeof typeScale;
 
-/** A step of the scale multiplied by the text-size setting; tracking scales with the glyphs so labels keep their shape. */
-export function scaledStep(step: TypeStep, scale: number): TypeStep {
-  return {
-    ...step,
-    fontSize: Math.round(step.fontSize * scale),
-    lineHeight: Math.round(step.lineHeight * scale),
-    ...(step.letterSpacing !== undefined ? { letterSpacing: Math.round(step.letterSpacing * scale * 100) / 100 } : {}),
-  };
-}
-
 /** §9.4 motion, ms. Bounce only on the first seal close. */
 export const motion = { press: 120, state: 180, sheet: 280, seal: 420, bloom: 600, breathe: 1600 } as const;
 export const easing = { out: [0.23, 1, 0.32, 1] as const };
-
-/** Text-size steps offered in Settings (multiplier on the whole type scale, every surface, web included); 200 % is the ceiling. */
-export const TEXT_SCALES = [0.9, 1, 1.15, 1.3, 1.5, 1.75, 2] as const;
-export const MAX_TEXT_SCALE = 2;
