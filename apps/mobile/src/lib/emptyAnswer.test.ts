@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Delta } from "@inborn/core";
 import { emptyTurn, silenced } from "./emptyAnswer";
-import { planVisionTurn } from "./visionGate";
-import { EASE_WINDOW_MS, MemoryStrikes } from "../device/memoryStrikes";
+import { MemoryStrikes } from "../device/memoryStrikes";
 
 describe("a turn that came back with no words (build 38 X6, finding 1)", () => {
   it("is a system stop with Continue unless the user pressed Stop", () => {
@@ -25,32 +24,15 @@ describe("a turn that came back with no words (build 38 X6, finding 1)", () => {
   });
 });
 
-describe("a memory warning after a picture turn (build 38 X6)", () => {
-  it("drops the projector first, and switches the model only on a second warning inside the window", () => {
+describe("a memory warning is answered once", () => {
+  it("the stop and unload are owed from the warning until they are done, and again on the next one", () => {
     const s = new MemoryStrikes();
-    expect(s.warn(0, "warning", true)).toBe("ease");
     expect(s.due()).toBe(false);
-    expect(s.warn(10_000, "warning", false)).toBe("escalate");
+    s.warn();
     expect(s.due()).toBe(true);
     s.acted();
     expect(s.due()).toBe(false);
-    expect(s.warn(20_000, "warning", true)).toBe("escalate");
-    expect(s.warn(20_000 + EASE_WINDOW_MS + 1, "warning", true)).toBe("ease");
-    expect(new MemoryStrikes().warn(0, "critical", true)).toBe("escalate");
-  });
-
-  it("one pressure event UIKit reports twice a few ms apart is the first warning, not the second (round 134J)", () => {
-    const s = new MemoryStrikes();
-    expect(s.warn(0, "warning", true)).toBe("ease");
-    expect(s.warn(7, "warning", true)).toBe("same");
-    expect(s.due()).toBe(false);
-    expect(s.warn(114_000, "warning", false)).toBe("escalate");
-  });
-
-  it("while the projector is dropped, an older picture is left out instead of loading it again; a new picture still waits for it", () => {
-    const base = { hasImages: true, vaultScanned: true, modelSees: true, projectorInstalled: true, projectorAttached: false, otherModelSees: true };
-    expect(planVisionTurn({ ...base, onLastUserMessage: false, memoryEased: true })).toEqual({ kind: "drop" });
-    expect(planVisionTurn({ ...base, onLastUserMessage: true, memoryEased: true })).toEqual({ kind: "wait" });
-    expect(planVisionTurn({ ...base, onLastUserMessage: false })).toEqual({ kind: "wait" });
+    s.warn();
+    expect(s.due()).toBe(true);
   });
 });

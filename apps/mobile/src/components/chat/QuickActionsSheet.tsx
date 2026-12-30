@@ -29,7 +29,7 @@ export interface QuickActionsSheetProps {
   onToast: (message: string) => void;
 }
 
-/** S43 quick actions (spec §7.6): the six Free actions on a piece of text, result streamed in place, then Copy / Replace / Open in chat. */
+/** S43 quick actions (spec §7.6): the four actions on a piece of text, result streamed in place, then Copy / Replace / Open in chat. */
 export function QuickActionsSheet({ visible, onClose, text, replaceable, run, busy, onReplace, onOpenInChat, uiLocale, onToast }: QuickActionsSheetProps) {
   const type = useType();
   const theme = useTheme();
@@ -125,9 +125,9 @@ export function QuickActionsSheet({ visible, onClose, text, replaceable, run, bu
                 accessibilityState={{ selected, disabled: busy }}
                 disabled={busy}
                 onPress={() => void start(a)}
-                style={[shape.chip, styles.chip, { backgroundColor: selected ? theme.ctaFill : theme.surface2, borderColor: selected ? theme.ctaFill : theme.border, opacity: busy ? 0.5 : 1 }]}
+                style={[shape.chip, styles.chip, { backgroundColor: selected ? theme.ctaTint : theme.surface2, borderColor: selected ? theme.sealed : theme.border, opacity: busy ? 0.5 : 1 }]}
               >
-                <Text style={[type.bodySmall, { color: selected ? theme.ctaText : theme.text }]}>{t(`quick.action.${a}`)}</Text>
+                <Text style={[type.bodySmall, { color: theme.text }]}>{t(`quick.action.${a}`)}</Text>
               </Pressable>
             );
           })}
@@ -162,7 +162,8 @@ export function QuickActionsSheet({ visible, onClose, text, replaceable, run, bu
               <Text style={[type.bodySmall, type.strong, { color: theme.text }]}>{t("chat.copy")}</Text>
             </Pressable>
           ) : null}
-          {result && !streaming && replaceable && onReplace ? (
+          {/* The answer covers only the part that was read; replacing would delete the rest. */}
+          {result && !streaming && replaceable && onReplace && !clipped.truncated ? (
             <Pressable testID="quick-replace" accessibilityRole="button" onPress={() => onReplace(result)} style={[shape.control, styles.btn, { backgroundColor: theme.ctaFill }]}>
               <Text style={[type.bodySmall, type.strong, { color: theme.ctaText }]}>{t("quick.replace")}</Text>
             </Pressable>

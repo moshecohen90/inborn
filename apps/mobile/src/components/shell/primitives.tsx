@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 import { useTranslation } from "react-i18next";
-import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
+import { Icon, MIN_TOUCH, radius, type Theme } from "@inborn/ui";
 import { useActionMaxWidth } from "../../lib/useLayout";
 import { useTheme } from "../../services/theme";
 import { font, useType } from "../../services/type";
@@ -36,11 +36,15 @@ export function Mono({ children, color, style, testID }: { children: ReactNode; 
 
 type ButtonVariant = "cta" | "secondary" | "link" | "danger";
 
+/** The green of the action we want; one that cannot be pressed yet loses the green instead of fading, so its words stay readable. */
+export const ctaColors = (theme: Theme, off = false) => (off ? { fill: theme.well, edge: theme.border, ink: theme.text3 } : { fill: theme.ctaFill, edge: "transparent", ink: theme.ctaText });
+
 export function Button({
   title,
   onPress,
   variant = "cta",
   disabled,
+  trailing,
   testID,
   style,
 }: {
@@ -48,13 +52,16 @@ export function Button({
   onPress: () => void;
   variant?: ButtonVariant;
   disabled?: boolean;
+  trailing?: ReactNode;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const { theme } = useTheme();
   const type = useType();
-  const bg = variant === "cta" ? theme.ctaFill : variant === "danger" ? theme.danger : variant === "secondary" ? theme.surface2 : "transparent";
-  const fg = variant === "cta" ? theme.ctaText : variant === "danger" ? theme.onDanger : variant === "link" ? theme.text2 : theme.text;
+  const off = !!disabled && variant === "cta";
+  const cta = ctaColors(theme, off);
+  const bg = variant === "cta" ? cta.fill : variant === "danger" ? theme.danger : variant === "secondary" ? theme.surface2 : "transparent";
+  const fg = variant === "cta" ? cta.ink : variant === "danger" ? theme.onDanger : theme.text;
   return (
     <Pressable
       testID={testID}
@@ -65,11 +72,13 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         variant === "link" ? styles.link : null,
-        { backgroundColor: bg, borderColor: variant === "secondary" ? theme.border : "transparent", opacity: disabled ? DISABLED_OPACITY : pressed ? 0.85 : 1 },
+        trailing ? styles.withTrailing : null,
+        { backgroundColor: bg, borderColor: variant === "secondary" ? theme.border : cta.edge, opacity: disabled && !off ? DISABLED_OPACITY : pressed ? 0.85 : 1 },
         style,
       ]}
     >
-      <Text style={[type.body, type.strong, variant === "link" ? type.bodySmall : null, { color: fg }]}>{title}</Text>
+      <Text style={[variant === "link" ? type.bodySmall : type.body, type.strong, styles.buttonText, trailing ? styles.shrinks : null, { color: fg }]}>{title}</Text>
+      {trailing}
     </Pressable>
   );
 }
@@ -79,8 +88,8 @@ export const TOGGLE_KNOB = 24;
 const TOGGLE_INSET = (TOGGLE_TRACK.height - TOGGLE_KNOB) / 2;
 
 /**
- * §9.9: the sealed green belongs to the seal alone, so on/off is told by fill, not by hue. ON is the filled CTA
- * surface with a ticked knob at the end; OFF is a hollow track outlined in text3 with a muted knob at the start.
+ * §9.9: on/off is told by fill and by the tick, never by hue alone. ON is the filled CTA
+ * surface in a sealed outline (the logo's green alone is under 3:1 on white) with a ticked knob at the end; OFF is a hollow track outlined in text3 with a muted knob at the start.
  * The platform Switch could not say which side was on (QA F102): iOS painted both tracks a near-background grey and
  * gave the knob the surface colour, so in dark mode the whole control disappeared.
  */
@@ -96,7 +105,7 @@ export function Toggle({ value, onChange, disabled, testID, label }: { value: bo
       onPress={() => onChange(!value)}
       style={styles.toggleTarget}
     >
-      <View style={[styles.track, { backgroundColor: value ? theme.ctaFill : theme.well, borderColor: value ? theme.ctaFill : theme.text3, opacity: disabled ? DISABLED_OPACITY : 1 }]}>
+      <View style={[styles.track, { backgroundColor: value ? theme.ctaFill : theme.well, borderColor: value ? theme.sealed : theme.text3, opacity: disabled ? DISABLED_OPACITY : 1 }]}>
         <View style={[styles.knob, value ? styles.knobOn : styles.knobOff, { backgroundColor: value ? theme.ctaText : theme.text3 }]}>{value ? <Icon name="check" size={14} color={theme.ctaFill} strokeWidth={3} /> : null}</View>
       </View>
     </Pressable>
@@ -123,6 +132,7 @@ export function Row({
   danger,
   testID,
   disabled,
+  selected,
 }: {
   label: string;
   sub?: string;
@@ -134,6 +144,8 @@ export function Row({
   danger?: boolean;
   testID?: string;
   disabled?: boolean;
+  /** One of several, and whether it is the chosen one. */
+  selected?: boolean;
 }) {
   const { theme } = useTheme();
   const type = useType();
@@ -153,7 +165,7 @@ export function Row({
   const style = [styles.row, { borderBottomColor: theme.border }];
   if (onPress && !disabled)
     return (
-      <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [style, pressed ? { backgroundColor: theme.surface1 } : null]}>
+      <Pressable testID={testID} accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }} onPress={onPress} style={({ pressed }) => [style, pressed ? { backgroundColor: theme.surface1 } : null]}>
         {body}
       </Pressable>
     );
@@ -173,7 +185,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** A choice made of chips (§9.4 radius 4, mono): Immediately / 1 min / 5 min, Eco / Balanced / Max … */
+/** A choice made of chips (§9.4 radius 4, mono): Immediately / 1 min / 5 min */
 export function Segmented<T extends string | number>({ options, value, onChange, testID }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; testID?: string }) {
   const { theme } = useTheme();
   const type = useType();
@@ -184,10 +196,11 @@ export function Segmented<T extends string | number>({ options, value, onChange,
         return (
           <Pressable
             key={String(o.value)}
+            testID={testID && `${testID}-${o.value}`}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, { backgroundColor: on ? theme.surface2 : "transparent", borderColor: on ? theme.text2 : theme.border }]}
+            style={[styles.segment, { backgroundColor: on ? theme.ctaTint : "transparent", borderColor: on ? theme.sealed : theme.border }]}
           >
             <Text style={[type.mono, { color: on ? theme.text : theme.text2 }]}>{o.label}</Text>
           </Pressable>
@@ -197,7 +210,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
   );
 }
 
-/** The Faraday dot grid: white at 3 %, 8 px spacing; only under vault and onboarding surfaces, never behind chat text. */
+/** The Faraday dot grid: white at 3 %, 8 px spacing; only under vault and proof surfaces, never behind chat text. */
 export function Mesh() {
   const { scheme } = useTheme();
   const dot = scheme === "light" ? "#12161B" : "#FFFFFF";
@@ -216,7 +229,6 @@ export function Mesh() {
 /** Layout shapes shared by the shell screens; text goes through useType(). */
 export const shellStyles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 8 },
-  well: { borderWidth: 1, borderRadius: radius.control, padding: 12 },
 });
 
 const styles = StyleSheet.create({
@@ -228,6 +240,9 @@ const styles = StyleSheet.create({
   actions: { width: "100%", alignSelf: "center", gap: 8 },
   button: { minHeight: 48, paddingHorizontal: 20, borderRadius: radius.control, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   link: { minHeight: 44, borderWidth: 0 },
+  withTrailing: { flexDirection: "row", gap: 10 },
+  buttonText: { textAlign: "center" },
+  shrinks: { flexShrink: 1 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   rowText: { flex: 1, gap: 2 },
   section: { gap: 0, paddingTop: 20 },

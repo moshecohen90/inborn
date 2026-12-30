@@ -5,7 +5,7 @@
 
 export interface Pasteboard {
   write(text: string): Promise<void>;
-  /** The current pasteboard text, or null where the platform will not let us read it back. */
+  /** The current pasteboard text; null where the platform will not let us read it back, "" where it will not right now. */
   read(): Promise<string | null>;
   clear(): Promise<void>;
 }
@@ -22,7 +22,7 @@ const realTimers: ExpiryTimers = {
 
 export class ExpiringClipboard {
   private expirySec = 0;
-  private pending: { handle: unknown; text: string } | null = null;
+  private pending: { handle: unknown; text: string; due: boolean } | null = null;
   /** Resolves once the scheduled clear has run; tests await it, production ignores it. */
   private running: Promise<void> = Promise.resolve();
 
@@ -50,10 +50,17 @@ export class ExpiringClipboard {
     this.cancel();
     await this.pasteboard.write(text);
     if (!this.expirySec) return;
-    const handle = this.timers.set(() => {
-      this.running = this.expire(text);
+    const pending = { handle: undefined as unknown, text, due: false };
+    this.pending = pending;
+    pending.handle = this.timers.set(() => {
+      pending.due = true;
+      this.running = this.expire(pending);
     }, this.expirySec * 1000);
-    this.pending = { handle, text };
+  }
+
+  /** The app is in front again: a copy whose time passed while the pasteboard could not be read is cleared now. */
+  resume(): void {
+    if (this.pending?.due) this.running = this.expire(this.pending);
   }
 
   /** Lets a test wait for a fired timer's async clear. */
@@ -67,14 +74,15 @@ export class ExpiringClipboard {
     this.pending = null;
   }
 
-  private async expire(text: string): Promise<void> {
-    this.pending = null;
+  private async expire(pending: { text: string }): Promise<void> {
     try {
       const current = await this.pasteboard.read();
+      if (current === "" || this.pending !== pending) return;
+      this.pending = null;
       // Never wipe something we did not put there: an unreadable pasteboard (web without permission) is left alone.
-      if (current === null || current !== text) return;
-      await this.pasteboard.clear();
+      if (current === pending.text) await this.pasteboard.clear();
     } catch {
+      if (this.pending === pending) this.pending = null;
       /* A pasteboard that refuses to be read or written is not an error the user can act on. */
     }
   }

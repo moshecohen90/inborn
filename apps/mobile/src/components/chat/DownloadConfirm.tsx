@@ -1,15 +1,18 @@
+import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BUNDLED_MANIFEST, findModel, formatModelBytes } from "@inborn/core";
 import { radius, type Theme } from "@inborn/ui";
 import { AppModal } from "../shell/AppModal";
+import { Toggle } from "../shell/primitives";
 import { GlassFill, panelColor, panelStyle } from "../shell/NativeChrome";
 import { modelName } from "../../lib/models";
 import { offlineKey } from "../../lib/offlineWording";
 import { useOffline } from "../../lib/useOffline";
 import { useOpenSheet } from "../../lib/openSheets";
 import { useType } from "../../services/type";
+import { getVault } from "../../vault";
 
 const catalogHost = (): string => {
   try {
@@ -20,18 +23,19 @@ const catalogHost = (): string => {
 };
 
 export interface PendingDownload {
-  /** Catalog id the sheet is titled with (the model a path switches to, or the pack itself). */
+  /** Catalog id the sheet is titled with. */
   id: string;
   bytes: number;
   run: () => void;
 }
 
-/** The vault's "Download X?" sheet (size, Cancel, Download) for a download a chat card is about to start. */
+/** "Download X?": the size, where it comes from, and the tap that starts it. */
 export function DownloadConfirm({ pending, theme, onClose }: { pending: PendingDownload | null; theme: Theme; onClose: () => void }) {
   const type = useType();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const offline = useOffline();
+  const [wifiOnly, setWifiOnly] = useState(() => getVault().wifiOnly());
   useOpenSheet(pending !== null, onClose);
   const model = pending ? findModel(BUNDLED_MANIFEST, pending.id) : undefined;
   const size = formatModelBytes(pending?.bytes ?? 0);
@@ -49,6 +53,19 @@ export function DownloadConfirm({ pending, theme, onClose }: { pending: PendingD
             {t(offlineKey("vault.confirm.offline"))}
           </Text>
         ) : null}
+        {Platform.OS === "android" ? null : (
+          <View style={styles.switchRow}>
+            <Text style={[type.body, { color: theme.text }]}>{t("vault.confirm.wifiOnly")}</Text>
+            <Toggle
+              testID="wifi-only"
+              value={wifiOnly}
+              onChange={(on) => {
+                getVault().setWifiOnly(on);
+                setWifiOnly(on);
+              }}
+            />
+          </View>
+        )}
         <View style={styles.actions}>
           <Pressable testID="confirm-cancel" accessibilityRole="button" onPress={onClose} style={styles.textBtn}>
             <Text style={[type.body, { color: theme.text2 }]}>{t("vault.cancel")}</Text>
@@ -74,6 +91,7 @@ export function DownloadConfirm({ pending, theme, onClose }: { pending: PendingD
 const styles = StyleSheet.create({
   backdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: { position: "absolute", left: 0, right: 0, bottom: 0, padding: 20, gap: 16, borderTopWidth: 1, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
   actions: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 8 },
   textBtn: { minHeight: 44, paddingHorizontal: 16, justifyContent: "center" },
   cta: { minHeight: 44, paddingHorizontal: 20, borderRadius: radius.control, alignItems: "center", justifyContent: "center" },

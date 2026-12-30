@@ -8,7 +8,8 @@ import type { Chat } from "@inborn/core";
 
 import { useAppServices } from "../../services/AppServices";
 import { useTheme } from "../../services/theme";
-import { useType } from "../../services/type";
+import { oneLine, useType } from "../../services/type";
+import { openChatRoute } from "../../lib/chatPath";
 import { useOpenSheet } from "../../lib/openSheets";
 import { hasPanel } from "../../lib/layout";
 import { useLayoutMode } from "../../lib/useLayout";
@@ -53,10 +54,8 @@ export function CommandPalette({ visible, onClose }: { visible: boolean; onClose
 
   const screens: Item[] = useMemo(
     () => [
-      { key: "new-chat", label: t("chats.new"), run: () => s.newChat(false) },
-      { key: "incognito", label: t("chats.incognito"), run: () => s.newChat(true) },
+      { key: "new-chat", label: t("chats.new"), run: () => (s.newChat(), openChatRoute(router)) },
       { key: "documents", label: t("documents.title"), run: () => (hasPanel(mode) ? openSidePanel({ kind: "documents" }) : router.push("/documents")) },
-      { key: "vault", label: t("vault.title"), run: () => router.push("/vault") },
       { key: "proof", label: t("proof.title"), run: () => router.push("/proof") },
       { key: "settings", label: t("settings.title"), run: () => router.push("/settings") },
     ],
@@ -69,7 +68,7 @@ export function CommandPalette({ visible, onClose }: { visible: boolean; onClose
   const chatHits = chats
     .filter((c) => matches(c.title ?? ""))
     .slice(0, MAX_CHATS)
-    .map<Item>((c) => ({ key: `chat:${c.id}`, label: c.title || t("chats.title"), run: () => s.openChat(c) }));
+    .map<Item>((c) => ({ key: `chat:${c.id}`, label: c.title || t("chats.title"), run: () => (s.openChat(c), openChatRoute(router)) }));
   const all = [...screenHits, ...chatHits];
 
   return (
@@ -85,7 +84,7 @@ export function CommandPalette({ visible, onClose }: { visible: boolean; onClose
             onSubmitEditing={all.length ? go(all[0]!.run) : onClose}
             placeholder={t("desktop.palette.placeholder")}
             placeholderTextColor={theme.text3}
-            style={[type.body, styles.input, { color: theme.text, borderBottomColor: theme.border }]}
+            style={[type.body, oneLine, styles.input, { color: theme.text, borderBottomColor: theme.border }]}
             accessibilityLabel={t("desktop.palette.placeholder")}
           />
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">

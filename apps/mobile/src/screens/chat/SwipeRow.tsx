@@ -15,7 +15,7 @@ const ACTION_WIDTH = 72;
 /* The buttons sit under the row until a swipe; on the web the row's own menu carries the same actions for the keyboard. */
 const web = Platform.OS === "web";
 
-/** Swipe left to reveal row actions (§8.3 S20: pin / archive / delete). Pure RN: no gesture library, no native module. */
+/** Swipe left to reveal row actions (§8.3 S20: delete). Pure RN: no gesture library, no native module. */
 export function SwipeRow({ children, actions, enabled = true }: { children: ReactNode; actions: SwipeAction[]; enabled?: boolean }) {
   const type = useType();
   const theme = useTheme();

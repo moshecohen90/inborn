@@ -8,10 +8,10 @@ describe("shortcut bus", () => {
     const offB = onShortcut((id) => seen.push(`b:${id}`));
     emitShortcut("new-chat");
     offA();
-    emitShortcut("toggle-incognito");
+    emitShortcut("palette");
     offB();
     emitShortcut("stop");
-    expect(seen).toEqual(["a:new-chat", "b:new-chat", "b:toggle-incognito"]);
+    expect(seen).toEqual(["a:new-chat", "b:new-chat", "b:palette"]);
     expect(shortcutSubscribers()).toBe(0);
   });
 

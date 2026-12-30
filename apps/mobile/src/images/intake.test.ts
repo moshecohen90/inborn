@@ -1,77 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { composerCanSend, flushQueued, pickIntoComposer, planSend } from "./intake";
-import type { PickedImage, PickOutcome } from "./pick";
-
-const photo: PickedImage = { uri: "file:///doc/images/a.jpg", width: 1024, height: 768, bytes: 90_000 };
-
-function deferred<T>() {
-  let resolve!: (v: T) => void;
-  const promise = new Promise<T>((r) => (resolve = r));
-  return { promise, resolve };
-}
-
-/** The composer as Chat.tsx holds it: a count of photos being prepared and the photos already in. */
-function composer() {
-  const s = { preparing: 0, images: [] as PickedImage[], log: [] as string[] };
-  const io = {
-    hold: (d: number) => {
-      s.preparing += d;
-      s.log.push(`hold ${d}`);
-    },
-    add: (images: PickedImage[]) => {
-      s.images.push(...images);
-      s.log.push(`add ${images.length}`);
-    },
-  };
-  /* What a tap on Send does now: with the model ready, only a photo still being prepared queues the turn. */
-  return { s, io, canSend: (text: string) => planSend({ text, preparing: s.preparing, busy: false, modelReady: true }) === "now" };
-}
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { composerCanSend, flushQueued, planSend } from "./intake";
 
 describe("F350 · a turn never leaves while a photo is being prepared", () => {
-  it("the send is held from the moment the picker hands the photo over until it is in the composer", async () => {
-    const { s, io, canSend } = composer();
-    const scaled = deferred<PickOutcome>();
-    const done = pickIntoComposer((onPicked) => {
-      onPicked(1);
-      return scaled.promise;
-    }, io);
-    await Promise.resolve();
-    expect(s.preparing).toBe(1);
-    expect(s.images).toEqual([]);
-    expect(canSend("What do you see?")).toBe(false);
-    scaled.resolve({ ok: true, images: [photo] });
-    await done;
-    expect(s.preparing).toBe(0);
-    expect(s.images).toEqual([photo]);
-    expect(canSend("What do you see?")).toBe(true);
-    expect(s.log).toEqual(["hold 1", "add 1", "hold -1"]);
-  });
-
-  it("a photo that could not be prepared lets go of the send", async () => {
-    const { s, io, canSend } = composer();
-    await pickIntoComposer(async (onPicked) => {
-      onPicked(2);
-      return { ok: false, reason: "failed" };
-    }, io);
-    expect(s.preparing).toBe(0);
-    expect(canSend("hi")).toBe(true);
-  });
-
-  it("a thrown preparation also lets go", async () => {
-    const { s, io } = composer();
-    await expect(
-      pickIntoComposer(async (onPicked) => {
-        onPicked(1);
-        throw new Error("boom");
-      }, io),
-    ).rejects.toThrow("boom");
-    expect(s.preparing).toBe(0);
-  });
-
-  it("a cancelled picker never holds anything", async () => {
-    const { s, io } = composer();
-    await pickIntoComposer(async () => ({ ok: false, reason: "cancelled" }), io);
-    expect(s.log).toEqual([]);
+  it("the send is held from the moment the picker opens until the photo is attached", () => {
+    expect(planSend({ text: "What does it say?", preparing: 1, busy: false, modelReady: true })).toBe("queue");
+    expect(planSend({ text: "What does it say?", preparing: 0, busy: false, modelReady: true })).toBe("now");
+    const chat = readFileSync(join(__dirname, "../screens/Chat.tsx"), "utf8");
+    const attach = chat.slice(chat.indexOf("const attachPhoto = "), chat.indexOf("const addPhoto = "));
+    expect(attach.indexOf("setPreparingPhotos((n) => n + 1)")).toBeLessThan(attach.indexOf("await pickPhoto(source)"));
+    expect(attach).toMatch(/finally \{\s*setPreparingPhotos\(\(n\) => n - 1\);/);
   });
 
   it("busy, disabled and an empty draft still hold the send as before", () => {
@@ -105,37 +44,5 @@ describe("Send while the model loads: queued, never refused", () => {
   it("emptying the composer withdraws the queued send; nothing queued never sends", () => {
     expect(flushQueued({ queued: true, text: "", ...loading, modelReady: true })).toBe("drop");
     expect(flushQueued({ queued: false, text: "Hi", ...loading, modelReady: true })).toBe("wait");
-  });
-});
-
-describe("F350 · the native picker reports the photos before it scales them", () => {
-  afterEach(() => {
-    for (const m of ["expo-file-system", "expo-image-manipulator", "expo-image-picker"]) vi.doUnmock(m);
-    vi.resetModules();
-  });
-
-  it("onPicked fires while the downscale is still running", async () => {
-    vi.resetModules();
-    const render = deferred<unknown>();
-    class FakeFile {
-      size = 1;
-      uri = "file:///doc/images/x.jpg";
-      exists = true;
-      move() {}
-    }
-    vi.doMock("expo-file-system", () => ({ File: FakeFile, Directory: class { exists = true; create() {} }, Paths: { document: { uri: "file:///doc/" } } }));
-    vi.doMock("expo-image-manipulator", () => ({
-      SaveFormat: { JPEG: "jpeg" },
-      ImageManipulator: { manipulate: () => ({ resize() {}, renderAsync: () => render.promise }) },
-    }));
-    vi.doMock("expo-image-picker", () => ({ launchImageLibraryAsync: async () => ({ canceled: false, assets: [{ uri: "ph://door", width: 4032, height: 3024 }] }) }));
-    const { pickImages } = await import("./pick.native");
-    const picked: number[] = [];
-    const done = pickImages("library", 4, (n) => picked.push(n));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(picked).toEqual([1]);
-    render.resolve({ saveAsync: async () => ({ uri: "file:///tmp/x.jpg", width: 1024, height: 768 }), release() {} });
-    const r = await done;
-    expect(r.ok).toBe(true);
   });
 });

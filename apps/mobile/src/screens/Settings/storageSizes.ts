@@ -5,9 +5,9 @@ import { opfsModelBytes } from "../../web/opfs";
 export interface StorageSizes {
   chats: number | null;
   documents: number | null;
+  /** Null where nothing can be recorded. */
+  recordings: number | null;
   models: number | null;
-  memory: number;
-  reports: number;
 }
 
 export interface WebSizeEnv {
@@ -82,5 +82,5 @@ export async function storageSizes(env: WebSizeEnv = pageEnv()): Promise<Storage
     idb ? count(() => databaseBytes(idb, DOCUMENTS_IDB_NAME)) : Promise.resolve(null),
     storage?.getDirectory ? count(() => opfsModelBytes(storage)) : Promise.resolve(null),
   ]);
-  return { chats, documents, models, memory: 0, reports: 0 };
+  return { chats, documents, recordings: null, models };
 }
