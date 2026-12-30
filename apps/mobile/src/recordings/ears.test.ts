@@ -32,7 +32,8 @@ vi.mock("llama.rn", () => ({
           running = { room: p.n_predict, end: (text) => done({ content: text }) };
         });
       },
-      stopCompletion: async () => void log.push("stop"),
+      /* The native one returns nothing, whatever its type says. */
+      stopCompletion: () => void log.push("stop"),
       release: async () => void log.push("cohere gone"),
     };
   },
@@ -125,14 +126,18 @@ describe("when it goes wrong", () => {
     expect(log.at(-1)).toBe("cohere gone");
   });
 
-  it("a stop reaches the engine, and what it had heard so far is given up", async () => {
+  it("a stop reaches the engine until it has ended, and what it had heard so far is given up", async () => {
     ready.set(COHERE_ID, "/models/words.gguf");
     const c = new AbortController();
     const heard = getEars().hear("/x/slice.wav", "en", SPEECH, c.signal);
     while (!running) await turn();
     c.abort();
+    const stops = () => log.filter((l) => l === "stop").length;
+    await vi.waitFor(() => expect(stops()).toBeGreaterThan(1));
     running.end("The");
     await expect(heard).rejects.toThrow("listening stopped");
-    expect(log.filter((l) => l === "stop")).toHaveLength(1);
+    const told = stops();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(stops()).toBe(told);
   });
 });
