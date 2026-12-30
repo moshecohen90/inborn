@@ -902,7 +902,7 @@
   "item.status.form": "{form} · {percent}%",
   "item.writer.formArriving": "파일이 도착하면 작성해요.",
   "item.clean.check": "밑줄 친 줄을 녹음과 대조해 확인하세요.",
-  "item.clean.hint": "문장을 누르면 들을 수 있어요. 길게 누르면 고칠 수 있어요.",
+  "item.clean.hint": "이름, 날짜, 숫자는 녹음과 대조해 보세요. 문장을 누르면 들을 수 있어요. 길게 누르면 고칠 수 있어요.",
   "item.takeOut": "빼기",
   "item.form.review": "초안이에요. 보관하기 전에 이름, 날짜, 숫자, 지시 사항을 직접 말한 내용과 대조해 확인하세요.",
   "item.form.hint": "문장을 누르면 들을 수 있어요. 길게 누르면 고치거나 옮길 수 있어요.",

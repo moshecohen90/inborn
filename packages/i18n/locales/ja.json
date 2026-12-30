@@ -902,7 +902,7 @@
   "item.status.form": "{form} · {percent}%",
   "item.writer.formArriving": "ファイルが届いたら、作成します。",
   "item.clean.check": "下線のある行を、録音と照らし合わせてください。",
-  "item.clean.hint": "文をタップすると音声が聞けます。長押しで直せます。",
+  "item.clean.hint": "名前、日付、数字は録音と照らし合わせてください。文をタップすると音声が聞けます。長押しで直せます。",
   "item.takeOut": "取り除く",
   "item.form.review": "これは下書きです。保存する前に、名前、日付、数字、指示を口述と照らし合わせてください。",
   "item.form.hint": "文をタップすると音声が聞けます。長押しで直したり移したりできます。",

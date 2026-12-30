@@ -902,7 +902,7 @@
   "item.status.form": "{form} · {percent}%",
   "item.writer.formArriving": "檔案到了就會開始撰寫。",
   "item.clean.check": "請對照錄音，確認畫底線的句子。",
-  "item.clean.hint": "點一下句子即可聆聽，長按可修改。",
+  "item.clean.hint": "姓名、日期和數字請對照錄音確認。點一下句子即可聆聽，長按可修改。",
   "item.takeOut": "移除",
   "item.form.review": "這是草稿。歸檔前，請對照你的口述，確認每個姓名、日期、數字和指示。",
   "item.form.hint": "點一下句子即可聆聽，長按可修改或移動。",

@@ -902,7 +902,7 @@
   "item.status.form": "{form} · {percent}%",
   "item.writer.formArriving": "It is written once the file is here.",
   "item.clean.check": "Check the underlined lines against the recording.",
-  "item.clean.hint": "Tap a sentence to hear it. Hold it to correct it.",
+  "item.clean.hint": "Check names, dates and numbers against the recording. Tap a sentence to hear it. Hold it to correct it.",
   "item.takeOut": "Take it out",
   "item.form.review": "This is a draft. Check every name, date, number and instruction against your dictation before you file it.",
   "item.form.hint": "Tap a sentence to hear it. Hold it to correct or move it.",
