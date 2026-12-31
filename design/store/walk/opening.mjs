@@ -40,8 +40,8 @@ const toPremium = (label) => [...toFirst, onward, wait("paywall-title"), wait("p
 const gone = (testID) => ({ ...wait(testID), gone: true });
 /* Home stands behind the Premium page all along. */
 const arrive = (label) => [gone("paywall"), wait("home"), pause(1200), shot(label)];
-/** The phone's home, with nothing of the opening left over it. */
-const plain = (seen) => seen.has("home") && !seen.has("opening") && !seen.has("paywall") && !seen.has("begin");
+/** The phone's home, with nothing of the opening left over it. A closed sheet still answers to its own name; only an open one has rows. */
+const plain = (seen) => seen.has("home") && !seen.has("opening") && !seen.has("paywall") && ![...seen.keys()].some((k) => k.startsWith("begin-"));
 
 /** Through the three steps with one thing chosen to begin with; it stands open once the Premium page is gone, and only that once. */
 async function begun(chosen, theme, leave, right) {

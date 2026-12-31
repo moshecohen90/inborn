@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, Vi
 import { useTranslation } from "react-i18next";
 import { directionOf } from "@inborn/core";
 import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
-import { useFontScale, useTheme } from "../../lib/theme";
+import { useFontScale, useLargeText, useTheme } from "../../lib/theme";
 import { useType } from "../../services/type";
 import { ctaColors, DISABLED_OPACITY } from "../shell/primitives";
 import { captureHardwareEnter } from "../../../modules/hardware-keys";
@@ -57,6 +57,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, line
   const type = useType();
   const { t } = useTranslation();
   const scale = useFontScale();
+  const large = useLargeText();
   const [focused, setFocused] = useState(false);
   const dir = value ? directionOf(value) : "ltr";
   const canSend = composerCanSend({ text: value, busy, disabled });
@@ -87,9 +88,9 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, line
   return (
     <View style={styles.wrap}>
       {line ? (
-        <View testID={line.id} aria-live="polite" style={styles.line}>
+        <View testID={line.id} aria-live="polite" style={[styles.line, large && styles.lineWraps]}>
           {line.busy ? <ActivityIndicator size="small" color={theme.accent} /> : null}
-          <Text style={[type.caption, styles.lineText, { color: line.tone === "danger" ? theme.danger : line.tone === "accent" ? theme.accent : theme.text2 }]}>{line.text}</Text>
+          <Text style={[type.caption, styles.lineText, large && styles.lineTextWraps, { color: line.tone === "danger" ? theme.danger : line.tone === "accent" ? theme.accent : theme.text2 }]}>{line.text}</Text>
           {line.action ? (
             <Pressable testID={line.action.id} accessibilityRole="button" onPress={line.action.onPress} hitSlop={8} style={styles.lineAction}>
               <Text style={[type.caption, { color: theme.sealed }]}>{line.action.label}</Text>
@@ -166,6 +167,9 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8, gap: 6 },
   line: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 },
   lineText: { flex: 1 },
+  /* In large text a long button goes under the words; a short one stays beside them. */
+  lineWraps: { flexWrap: "wrap", rowGap: 0 },
+  lineTextWraps: { flexBasis: "60%" },
   lineAction: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   roomy: { minHeight: 64, borderWidth: 1.5, alignItems: "center" },
   box: { flexDirection: "row", alignItems: "flex-end", borderWidth: 1, borderRadius: radius.control, paddingLeft: 4, paddingRight: 4 },
