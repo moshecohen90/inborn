@@ -48,7 +48,7 @@ export function AskSheet({ visible, onClose, service, ids, scope, place, from, o
   const type = useType();
   const { t } = useTranslation();
   const writer = useWriter();
-  const { entries, ask, stop, busy } = useAsk(service, ids, visible && writer.kind === "ready");
+  const { entries, ask, stop, busy } = useAsk(service, ids, visible && writer.kind === "ready", scope === "paper" && writer.kind === "ready");
   const router = useRouter();
   const { reading } = useAppServices();
   const [text, setText] = useState("");
