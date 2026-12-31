@@ -17,7 +17,7 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   title: string;
-  /** The profession whose forms come first. */
+  /** The profession whose forms come right after the ones for everyone. */
   lead: Form["group"] | null;
   /** Forms that are there already. */
   without?: readonly FormId[];
@@ -27,13 +27,13 @@ interface Props {
   onClean?: () => void;
 }
 
-/** The documents a dictation can be made into, by profession. */
+/** The documents a dictation can be made into: for everyone first, then by profession. */
 export function FormsSheet({ visible, onClose, title, lead, without = [], chosen, onPick, onClean }: Props) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
   const { can } = useEntitlement();
-  const groups: Form["group"][] = lead === "medicine" ? ["medicine", "law"] : ["law", "medicine"];
+  const groups: Form["group"][] = lead === "medicine" ? ["everyone", "medicine", "law"] : ["everyone", "law", "medicine"];
   const mark = (id: FormId | "clean") => (chosen === id ? <Icon name="check" size={20} color={theme.sealed} /> : null);
   return (
     <Sheet visible={visible} onClose={onClose} title={title} testID="forms-sheet">

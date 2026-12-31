@@ -39,18 +39,30 @@ const FORBIDDEN: { id: string; re: RegExp }[] = [
   { id: "adjust", re: /^(react-native-adjust|@adjustcom\/)/ },
   { id: "branch", re: /^(react-native-branch|branch-sdk)$/ },
   { id: "facebook-sdk", re: /^(react-native-fbsdk|@react-native-fbsdk\/|facebook-nodejs-business-sdk)/ },
-  { id: "google-analytics", re: /^(@google-analytics\/|react-ga|universal-analytics)/ },
+  { id: "google-analytics", re: /google-analytics|^(react-ga|universal-analytics)/ },
   { id: "datadog", re: /^(@datadog\/|dd-trace$)/ },
   { id: "newrelic", re: /^(newrelic|@newrelic\/)/ },
   { id: "posthog", re: /^(posthog|@posthog\/)/ },
 ];
 
+/**
+ * `workbox-build` writes the browser version's offline cache and brings all of Workbox with it, this module included.
+ * It is a build tool here: the service worker is generated without it, and no file of ours names it (tested below).
+ */
+const UNUSED = "workbox-google-analytics";
+
 describe("F300 · the Proof screen's TRACKERS 0 stays true", () => {
   const names = lockedPackageNames();
 
   it("no analytics, crash, ads or attribution SDK is anywhere in the lockfile", () => {
-    const hits = names.flatMap((n) => FORBIDDEN.filter((f) => f.re.test(n)).map((f) => `${n} (${f.id})`));
+    const hits = names.filter((n) => n !== UNUSED).flatMap((n) => FORBIDDEN.filter((f) => f.re.test(n)).map((f) => `${n} (${f.id})`));
     expect(hits).toEqual([]);
+  });
+
+  it("the one exception is never switched on", () => {
+    const build = readFileSync(path.join(REPO, "apps/web/build.mjs"), "utf8");
+    expect(build).toContain("generateSW");
+    expect(build).not.toMatch(/offlineGoogleAnalytics|google-analytics/);
   });
 
   it("the guard can see such a package: each pattern matches its own SDK", () => {

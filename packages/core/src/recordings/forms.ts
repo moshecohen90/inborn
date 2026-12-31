@@ -9,7 +9,7 @@ import type { FormId, FormItem, RecordingForm, TranscriptLine } from "./types";
 /** A document a dictation is put into. Its name and the names of its sections are the app's, in its language. */
 export interface Form {
   id: FormId;
-  group: "law" | "medicine";
+  group: "everyone" | "law" | "medicine";
   sections: readonly FormSection[];
 }
 
@@ -18,6 +18,17 @@ export interface FormSection {
 }
 
 export const FORMS: readonly Form[] = [
+  {
+    id: "notes",
+    group: "everyone",
+    sections: [
+      { id: "about" },
+      { id: "points" },
+      { id: "decided" },
+      { id: "todo" },
+      { id: "questions" },
+    ],
+  },
   {
     id: "attendance",
     group: "law",

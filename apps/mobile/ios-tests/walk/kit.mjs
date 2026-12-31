@@ -11,7 +11,7 @@ export const name = process.argv[3] ?? "en";
 export const locale = ["pt-BR", "zh-Hant"].find((l) => name.startsWith(l)) ?? name.slice(0, 2);
 export const HERE = join(dirname(fileURLToPath(import.meta.url)), "../../../../design/store/walk");
 export const paper = (file) => join(HERE, "papers", file);
-export const talkOf = (who) => join(HERE, "../../../apps/mobile/assets/examples", `example-${locale}-${who}.m4a`);
+export const talkOf = (who) => join(HERE, "../../../../design/store/walk/talks", `example-${locale}-${who}.m4a`);
 export const DEVICE = process.env.DEVICE;
 export const OUT = "shots";
 mkdirSync(OUT, { recursive: true });

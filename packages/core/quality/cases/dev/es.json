@@ -303,6 +303,60 @@
      "followup"
     ]
    ]
+  },
+  {
+   "id": "es-notes-1",
+   "form": "notes",
+   "lines": [
+    [
+     "Bueno, esto es sobre el viaje en bici de septiembre.",
+     "about"
+    ],
+    [
+     "La primera etapa tiene setenta kilómetros y casi todo es llano.",
+     "points"
+    ],
+    [
+     "El albergue de la costa cuesta veintiocho euros por persona.",
+     "points"
+    ],
+    [
+     "Marta cree que cinco días se quedan cortos.",
+     "points"
+    ],
+    [
+     "Al final salimos el sábado catorce.",
+     "decided"
+    ],
+    [
+     "No llevamos tienda de campaña, eso ya está decidido.",
+     "decided"
+    ],
+    [
+     "Tengo que llevar la bici al taller esta semana.",
+     "todo"
+    ],
+    [
+     "Iván reserva el tren de vuelta.",
+     "todo"
+    ],
+    [
+     "¿Se pueden subir cinco bicis en el mismo vagón?",
+     "questions"
+    ],
+    [
+     "Todavía no sabemos si viene Clara.",
+     "questions"
+    ],
+    [
+     "En la tercera etapa no hay fuentes hasta el pueblo.",
+     "points"
+    ],
+    [
+     "Comprar dos cámaras de repuesto antes de salir.",
+     "todo"
+    ]
+   ]
   }
  ],
  "corrections": [

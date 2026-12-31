@@ -3,6 +3,8 @@ export { appendLines, clock, closeUp, isPhantom, lineAt, linesFromSlice, paragra
 export * from "./paper";
 export { asPrinted, joinRows, type TextPiece } from "./joinRows";
 export { findOnPage } from "./findOnPage";
+export { compare, comparing, type ComparedRow, type ComparedSide, type Comparison } from "./compare";
+export { filledPage, filledPicture, type FilledPage, type FormField, type FormLine, type FormPage } from "./filledForm";
 export { carryOver, leftOut, planNotes, readJson, talkItems, titleMessages, writeNotes, type NotesPart } from "./notes";
 export { paperItems, paperTitle, writePaperNotes } from "./paperNotes";
 export { cleanByCode, cleanLines, plainTidy, titleFrom } from "./tidy";

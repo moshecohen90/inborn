@@ -52,6 +52,14 @@ export const defaultPrefs = (now: number): Prefs => ({
   transfers: [],
 });
 
+/** Settings after "Delete everything". The proof says "since install", so its date, count and downloads outlive the wipe. */
+export const prefsAfterWipe = (old: Prefs, now: number): Prefs => ({
+  ...defaultPrefs(now),
+  installedAt: old.installedAt,
+  meter: old.meter,
+  transfers: old.transfers,
+});
+
 /** A stored value the app can trust as prefs: an object carrying its install date (partial files and "null" are not). */
 export const isPrefsLike = (raw: unknown): raw is Partial<Prefs> & { installedAt: number } => typeof raw === "object" && raw !== null && typeof (raw as { installedAt?: unknown }).installedAt === "number";
 

@@ -11,7 +11,7 @@ const scale = name.endsWith("-large") ? "1.3" : "1.0";
 const size = name.endsWith("-tablet") ? "1600x2560@320" : "";
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const paper = (file) => join(HERE, "papers", file);
-export const talkOf = (who) => join(HERE, "../../../apps/mobile/assets/examples", `example-${locale}-${who}.m4a`);
+export const talkOf = (who) => join(HERE, "talks", `example-${locale}-${who}.m4a`);
 export const PKG = "com.inbornapp.mobile.qa";
 export const DOC = `/data/data/${PKG}/files`;
 export const OUT = "shots";
@@ -60,6 +60,14 @@ export const touch = {
     const [l, t, r, b] = x.b;
     const [cx, cy] = [(l + r) >> 1, (t + b) >> 1];
     sh(`input swipe ${cx} ${cy} ${cx} ${cy} 900`);
+  },
+  /* The first of these that is on the screen: a button that stands there only in some states, or else its neighbour. */
+  first: (...ids) => {
+    const on = nodes();
+    const x = ids.map((id) => on.find((v) => v.id === id)).find(Boolean);
+    if (!x) { faults.push(`none of ${ids}`); return log("  none of", ids.join(" ")); }
+    const [l, t, r, b] = x.b;
+    sh(`input tap ${(l + r) >> 1} ${(t + b) >> 1}`);
   },
   back: () => sh("input keyevent 4"),
   swipeUp: () => sh("input swipe 500 1400 500 300 400"),

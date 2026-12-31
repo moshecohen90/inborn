@@ -38,8 +38,8 @@ export async function readPaper(source: DocSource, { extractors, ocr, signal, on
       if (page.needsOcr && ocr && opened.render) {
         check();
         /* `recognize` deletes the picture it is given, so nothing waits between the two. */
-        const seen = (await ocr.recognize(await opened.render(i), languages)).text;
-        if (hasWords(seen)) text = betterReading(text, seen);
+        const seen = await ocr.recognize(await opened.render(i), languages);
+        if (hasWords(seen.text)) text = betterReading(page, seen);
       }
       pages.push(text.trim() ? text : "");
     }

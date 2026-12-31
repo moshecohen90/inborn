@@ -41,7 +41,7 @@ function inPlay(piece: Piece): string | null {
  * model and one pack. Play forgets a pack only after its piece is on the disk: whatever stops this, a later call goes on
  * from the last whole piece. Resolves with the file, not yet checked.
  */
-export async function joinPieces(model: CatalogModel, pieces: readonly Piece[], fetch: (piece: Piece, before: number) => Promise<void>, progress: (bytes: number) => void, stopped: () => boolean): Promise<string> {
+export async function joinPieces(model: CatalogModel, pieces: readonly Piece[], deliver: (piece: Piece, before: number) => Promise<void>, progress: (bytes: number) => void, stopped: () => boolean): Promise<string> {
   if (joinedBytes(model) > model.bytes) dropJoined(model);
   const whole = unfinished(model);
   const path = decodeURI(whole.uri).replace(/^file:\/\//, "");
@@ -54,7 +54,7 @@ export async function joinPieces(model: CatalogModel, pieces: readonly Piece[], 
       if (inPlay(piece)) progress(end);
       else {
         progress(start);
-        await fetch(piece, start);
+        await deliver(piece, start);
       }
       const source = inPlay(piece);
       if (stopped()) throw new Error("canceled");

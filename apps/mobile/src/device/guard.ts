@@ -374,7 +374,7 @@ class DeviceGuard {
   private publish(): void {
     const rec = this.policy.current;
     if (!this.raw || !rec) return;
-    /* Dev builds: the first read lands in Documents/device-guard.json, the README's measurement channel where no console is readable (iOS). */
+    /* Dev builds: the first read lands in Documents/device-guard.json, the engineering log's measurement channel where no console is readable (iOS). */
     if (__DEV__ && !this.state) writeDevSnapshot({ ...this.raw, snapshot: snapshot(), status: rec.status, at: new Date().toISOString() });
     if (__DEV__ && (rec.status !== this.state?.recommendation.status || rec.headline !== this.state?.recommendation.headline || rec.button !== this.state?.recommendation.button)) {
       console.log(`[device] ${rec.status} · ${rec.headline ?? "—"} ${JSON.stringify(rec.headlineParams)} · ${rec.recommendation}/${rec.action} · button=${rec.button} · threads=${rec.threads} maxTokens=${rec.maxTokens} · ${this.raw.thermal}/${this.raw.memoryPressure}/${Math.round((this.raw.battery.level ?? 0) * 100)}%/${this.raw.battery.state}/lpm=${this.raw.battery.lowPowerMode}`);

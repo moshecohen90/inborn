@@ -14,7 +14,8 @@ notarized DMG from the site; same code.
   `window.__TAURI__` exists and the vault has a GGUF; `prepare.web.ts` lists the vault instead of HEAD-probing.
 - **Chats at rest** `src-tauri/src/store.rs`: SQLCipher (rusqlite `bundled-sqlcipher`, CommonCrypto on Apple,
   vendored OpenSSL on Windows). The 256-bit key is generated once and kept in the OS keychain (`keyring`:
-  macOS Keychain service `com.inbornapp.desktop`, Windows Credential Manager). `TauriChatRepository` runs the same
+  macOS Keychain service `com.inbornapp.desktop`, Windows Credential Manager). The same service holds the licence:
+  `licence`, `licence-cache-key`, `licence-device-id` (`src-tauri/src/licence.rs`). `TauriChatRepository` runs the same
   SQL as the phones (`storage/schema.ts`) through `db_run` / `db_all` / `db_batch` (one transaction); the webview
   never sees the key or the path. Incognito rows are refused; `storage/persistent.ts` picks it inside the shell.
 - **Model vault** `src-tauri/src/models.rs`: `app_data_dir()/models/<id>.gguf` (macOS
@@ -25,7 +26,7 @@ notarized DMG from the site; same code.
 - **Shell** `src-tauri/src/shell.rs`: app menu with accelerators (⌘N new chat, ⇧⌘N new incognito, ⇧⌘I toggle
   incognito, ⌘L focus composer, ⌘F search, ⌘. stop, ⇧⌘O import) delivered to the page as `inborn:shortcut`
   events (`onDesktopShortcut()` in `tauri.ts`; focus-composer is handled there, the others wait for the screens);
-  Edit menu so copy/paste work in the webview; tray icon with the seal state (`SEALED · 0 B out`), engine backend,
+  Edit menu so copy/paste work in the webview; tray icon with the seal state (`SEALED`), engine backend,
   Open / New chat / *Quit (unloads model)*; window position/size persisted by `tauri-plugin-window-state`.
   Native strings come from `packages/i18n/locales/en.json` (`desktop.*` keys, `include_str!` at build time).
 - **Updater** `src-tauri/src/updater.rs`: `tauri-plugin-updater`, endpoint
@@ -63,7 +64,7 @@ first `.gguf` in the folder. Without one the page shows the in-memory engine.
 
 Headless measurement: build the web export with `EXPO_PUBLIC_AUTOPROMPT=1` (the Chat screen sends one prompt by
 itself), run `Inborn.app/Contents/MacOS/inborn-desktop` from a terminal, and read
-`~/Library/Application Support/com.inbornapp.desktop/dev-run.json` (`dev_write_result`); the Rust log on stderr
+`~/Library/Application Support/com.inbornapp.desktop/dev-run.json` (`dev_write_result`, compiled only into debug and `qa` builds); the Rust log on stderr
 carries `[inborn] +<ms since launch> …` lines.
 
 ## Proven on this Mac (6.9.2026, Apple Silicon, Metal, Qwen3.5-0.8B Q4_K_M, n_ctx 4096, thinking off)

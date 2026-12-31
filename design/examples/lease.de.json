@@ -1,0 +1,98 @@
+{
+  "file": "Mietvertrag",
+  "title": "Mietvertrag für eine Wohnung",
+  "note": "Beispiel. Die Personen und die Adresse sind erfunden.",
+  "page": "Seite {n} von 4",
+  "pages": [
+    [
+      {
+        "h": "1. Die Vertragspartner",
+        "p": [
+          "Vermieterin: Karin Vogt.",
+          "Mieter: Jonas Brandt."
+        ]
+      },
+      {
+        "h": "2. Die Wohnung",
+        "p": [
+          "Die Vermieterin vermietet dem Mieter die Zweizimmerwohnung im Haselquellweg 14, zweiter Stock, mit einem Stellplatz und einem Kellerraum."
+        ]
+      },
+      {
+        "h": "3. Dauer",
+        "p": [
+          "Das Mietverhältnis beginnt am 1. März 2027. Zwölf Monate lang, bis zum 29. Februar 2028, kündigt keine Seite, außer wie in Punkt 7 vereinbart.",
+          "Die Vermieterin übergibt am ersten Tag zwei Schlüsselsätze."
+        ]
+      }
+    ],
+    [
+      {
+        "h": "4. Miete",
+        "p": [
+          "Die Miete beträgt 1.150 Euro im Monat. Sie ist bis zum dritten Werktag des Monats zu überweisen.",
+          "Kommt eine Zahlung mehr als fünf Tage zu spät, kostet die Mahnung 5 Euro."
+        ]
+      },
+      {
+        "h": "5. Kaution",
+        "p": [
+          "Der Mieter zahlt vor dem Einzug eine Kaution von 1.900 Euro.",
+          "Die Vermieterin zahlt sie innerhalb von 30 Tagen nach dem Ende des Mietverhältnisses zurück, abzüglich der Kosten für Schäden, die über die normale Abnutzung hinausgehen. Jeden Abzug führt sie schriftlich auf."
+        ]
+      },
+      {
+        "h": "6. Nebenkosten",
+        "p": [
+          "In der Miete sind 200 Euro für Wasser und Heizung enthalten, abgerechnet wird einmal im Jahr. Strom und Internet zahlt der Mieter selbst."
+        ]
+      }
+    ],
+    [
+      {
+        "h": "7. Früher ausziehen",
+        "p": [
+          "Nach dem sechsten Monat kann der Mieter schriftlich mit zwei Monaten Frist kündigen.",
+          "Vorher kann er nur ausziehen, wenn ein neuer Mieter, mit dem die Vermieterin einverstanden ist, den Vertrag übernimmt."
+        ]
+      },
+      {
+        "h": "8. Länger bleiben",
+        "p": [
+          "Kündigt bis zum 31. Dezember 2027 niemand, läuft das Mietverhältnis zu denselben Bedingungen auf unbestimmte Zeit weiter.",
+          "Die Vermieterin darf die Miete höchstens einmal im Jahr und um höchstens 3 Prozent erhöhen. Sie teilt es dem Mieter 60 Tage vorher schriftlich mit."
+        ]
+      }
+    ],
+    [
+      {
+        "h": "9. Reparaturen",
+        "p": [
+          "Die Vermieterin lässt Heizung, Wasserleitungen, Fenster und die mitvermieteten Geräte innerhalb von sieben Tagen reparieren, nachdem sie von dem Schaden erfahren hat.",
+          "Der Mieter zahlt Schäden, die er oder ein Gast verursacht, und kleine Reparaturen bis 75 Euro je Fall, höchstens 300 Euro im Jahr."
+        ]
+      },
+      {
+        "h": "10. Wohnen",
+        "p": [
+          "Eine Katze oder ein kleiner Hund ist erlaubt. Rauchen in der Wohnung ist nicht erlaubt.",
+          "Der Mieter darf die Wohnung nur mit schriftlicher Zustimmung der Vermieterin untervermieten."
+        ]
+      },
+      {
+        "h": "11. Besuche der Vermieterin",
+        "p": [
+          "Die Vermieterin meldet sich 24 Stunden vorher an, wenn sie die Wohnung betreten möchte, außer im Notfall."
+        ]
+      },
+      {
+        "h": "Unterschriften",
+        "p": [
+          "12. Februar 2027",
+          "Karin Vogt, Vermieterin",
+          "Jonas Brandt, Mieter"
+        ]
+      }
+    ]
+  ]
+}

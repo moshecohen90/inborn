@@ -71,9 +71,9 @@ describe("the history sweep exists beside the HEAD scan", () => {
     expect(found(src), "the script must not carry the values it hunts for").toEqual([]);
   });
 
-  it("the README states that the history was not rewritten as a decision, not as an impossibility", () => {
-    const readme = readFileSync(join(repo, "README.md"), "utf8");
-    expect(readme, "the old claim").not.toContain("The history is not rewritten and cannot be");
-    expect(readme).toContain("scripts/check-history-ids.sh");
+  it("the engineering log states that the history was not rewritten as a decision, not as an impossibility", () => {
+    const log = readFileSync(join(repo, "docs/engineering-log.md"), "utf8");
+    expect(log, "the old claim").not.toContain("The history is not rewritten and cannot be");
+    expect(log).toContain("scripts/check-history-ids.sh");
   });
 });

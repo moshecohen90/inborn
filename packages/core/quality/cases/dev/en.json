@@ -620,6 +620,119 @@
      "followup"
     ]
    ]
+  },
+  {
+   "id": "en-notes-1",
+   "form": "notes",
+   "lines": [
+    [
+     "Okay, so, this is about Dad's seventieth in June.",
+     "about"
+    ],
+    [
+     "The hall by the river holds sixty and has its own kitchen.",
+     "points"
+    ],
+    [
+     "They want two hundred for the evening and a deposit of fifty.",
+     "points"
+    ],
+    [
+     "Maya thinks a lunch would be easier on the older guests than an evening.",
+     "points"
+    ],
+    [
+     "We went with Saturday the thirteenth.",
+     "decided"
+    ],
+    [
+     "No speeches, he hates them, that's settled.",
+     "decided"
+    ],
+    [
+     "I need to ring the hall tomorrow and pay the deposit.",
+     "todo"
+    ],
+    [
+     "Theo is going to collect the old photographs from Aunt Rosa.",
+     "todo"
+    ],
+    [
+     "Do we know if the caterer can do a vegetarian plate?",
+     "questions"
+    ],
+    [
+     "And I still don't know who is driving Grandma.",
+     "questions"
+    ],
+    [
+     "Oh, and the car park closes at eleven.",
+     "points"
+    ],
+    [
+     "Send the invitations before the end of April.",
+     "todo"
+    ]
+   ]
+  },
+  {
+   "id": "en-notes-2",
+   "form": "notes",
+   "lines": [
+    [
+     "Notes after the choir committee.",
+     "about",
+     "other"
+    ],
+    [
+     "It was about the spring concert and where the money goes.",
+     "about"
+    ],
+    [
+     "Ticket sales last year came to nine hundred and forty.",
+     "points"
+    ],
+    [
+     "The piano needs tuning every time we move it.",
+     "points"
+    ],
+    [
+     "Lena said the church is cold before May.",
+     "points"
+    ],
+    [
+     "We agreed to keep the ticket price at eight.",
+     "decided"
+    ],
+    [
+     "The second half will be folk songs only.",
+     "decided"
+    ],
+    [
+     "I'll book the tuner for the week before.",
+     "todo"
+    ],
+    [
+     "Someone has to print the programme by the ninth.",
+     "todo"
+    ],
+    [
+     "We couldn't work out whether the insurance covers the guest players.",
+     "questions"
+    ],
+    [
+     "Is the side door open on Sundays?",
+     "questions"
+    ],
+    [
+     "It would be nice to record it this year.",
+     "points"
+    ],
+    [
+     "Hassan to ask the school about chairs.",
+     "todo"
+    ]
+   ]
   }
  ],
  "corrections": [

@@ -1,4 +1,4 @@
-import { allowance, isDictated, isPaper, isThick, isUntold, PAGE_MS, type FormId, type LicenceTier, type Recording } from "@inborn/core";
+import { allowance, isDictated, isPaper, isUntold, notesOnRequest, PAGE_MS, type FormId, type LicenceTier, type Recording } from "@inborn/core";
 import type { RecordingsState, Written } from "../../recordings/service";
 import type { WriterView } from "../../recordings/useWriter";
 
@@ -45,7 +45,7 @@ export function statusOf(row: Recording, written: Written | null, state: Pick<Re
   if (isDictated(row)) return row.formDue ? formStatus(row.formDue, writer, idle) : null;
   if (isUntold(row) || (row.notesMs !== null && row.notesMs >= row.transcribedMs)) return null;
   if (writer.kind === "ready" && !state.asked.has(row.id)) {
-    if (isThick(row)) return { kind: "thick", pages: Math.round(row.durationMs / PAGE_MS) };
+    if (notesOnRequest(row)) return { kind: "thick", pages: Math.round(row.durationMs / PAGE_MS) };
     if (writer.slow) return { kind: "slow" };
   }
   if (writer.kind === "ready") return { kind: idle ?? "next" };

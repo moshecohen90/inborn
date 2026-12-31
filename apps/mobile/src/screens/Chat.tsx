@@ -38,6 +38,7 @@ import {
   guardLoops,
   CONTINUE_INSTRUCTION,
   LOOP_RETRY,
+  answerLanguage,
   languageHint,
   detectUse,
   findModel,
@@ -69,7 +70,7 @@ import {
   selfQuestionMatch,
   liveDataQuestionMatch,
 } from "@inborn/core";
-import { isAppDecline, offlineAnswer, selfAnswer } from "@inborn/i18n";
+import { i18next, isAppDecline, offlineAnswer, selfAnswer } from "@inborn/i18n";
 import { getEngine, loadSession, wasStoppedByGuard } from "../engine";
 import { writeDevResult } from "../adapters/devModel";
 import { File, Paths } from "expo-file-system";
@@ -549,7 +550,9 @@ export function Chat({ store, chatId, onHome, focusOnOpen, onOpenChats, onChatCr
       });
       /* F443: a resumed turn keeps the stopped turn's system prompt, so the model goes on under the same instructions and the engine's cache still matches. */
       const lengthLine = continueFrom ? planAnswerLength({ text: lastUser, use: detectUse({ text: lastUser, hasDocuments: docs.documents.length > 0, dictated: lastDictated }), continuing: false }).instruction : length.instruction;
-      const system = turnSystemPrompt({ familySafe, tier: modelTier, languageHint: languageHint(lastUser), length: lengthLine, plainChat });
+      const questions = history.flatMap((m) => (m.role === "user" && m.content !== CONTINUE_PROMPT ? m.content : [])).reverse();
+      const hint = languageHint(lastUser, { language: answerLanguage(questions, i18next.language), besidePaper: turn.kind === "retrieve" });
+      const system = turnSystemPrompt({ familySafe, tier: modelTier, languageHint: hint, length: lengthLine, plainChat });
       /* Round 134G: "shorter" after "Thanks" reworks the summary, not the "You're welcome" that came after it. */
       const turns = plainChat === "follow-up" ? followUpWindow(history) : history;
       /* Round 134I: the reworked answer's sources, kept on its row; `history` is the wire copy without them. */
@@ -1092,7 +1095,10 @@ export function Chat({ store, chatId, onHome, focusOnOpen, onOpenChats, onChatCr
     if (toast) return { id: "toast", text: toast };
     if (status.kind === "error") return { id: "status-line", tone: "danger", text: status.missing ? t("chat.modelMissing", { model: name }) : t("chat.loadFailed", { model: name, error: status.error }) };
     if (noModel && modelLine) return modelLine;
-    if (noModel) return rows.length ? { id: "status-line", text: name } : null;
+    const canBeWrong: ComposerLine | null = notice ? { id: "notice", text: t("chat.canBeWrong", { device: deviceNoun() }), action: { id: "notice-dismiss", label: t("safety.dismiss"), onPress: dismissNotice } } : null;
+    if (noModel) return rows.length ? { id: "status-line", text: name } : canBeWrong;
+    /* A question can be sent while the model loads, and the notice has to come before the first one (EU AI Act, art. 50). */
+    if (canBeWrong && !rows.length && !queued && status.kind === "loading") return canBeWrong;
     if (status.kind === "loading") return { id: "composer-waiting", tone: "accent", busy: true, text: t(queued ? "chat.queued" : "chat.loading", { model: name }) };
     if (preparingPhotos) return { id: "composer-preparing", tone: "accent", busy: true, text: t("chat.image.preparing", { count: preparingPhotos }) };
     if (readingPages) return { id: "reading-pages", text: readingPages };
@@ -1108,7 +1114,7 @@ export function Chat({ store, chatId, onHome, focusOnOpen, onOpenChats, onChatCr
     if (missingModel) {
       return { id: "model-missing", text: t("chat.modelMissing", { model: chipLabel(t, missingModel) }), action: { id: "model-missing-dismiss", label: t("safety.dismiss"), onPress: () => void getVault().takeMissing() } };
     }
-    return notice ? { id: "notice", text: t("chat.canBeWrong", { device: deviceNoun() }), action: { id: "notice-dismiss", label: t("safety.dismiss"), onPress: dismissNotice } } : null;
+    return canBeWrong;
   };
 
   /* Headless voice proof (dev bundles only): whisper over WAVs pushed into Documents, TTS latency, numbers → dev-run.json. */
@@ -1270,7 +1276,7 @@ export function Chat({ store, chatId, onHome, focusOnOpen, onOpenChats, onChatCr
         data={rows}
         keyExtractor={(r) => r.id}
         /* The list hugs the bottom so a conversation grows upward; an empty chat has nothing to hug, and at desktop height that left 380 px of nothing above the seal (QA F235). */
-        contentContainerStyle={[styles.list, rows.length || starting ? null : styles.listEmpty, wide ? styles.column : null, liquidGlass ? { paddingTop: topH + 8, paddingBottom: bottomInset } : null]}
+        contentContainerStyle={[styles.list, starting ? styles.listStart : rows.length ? null : styles.listEmpty, wide ? styles.column : null, liquidGlass ? { paddingTop: topH + 8, paddingBottom: bottomInset } : null]}
         onScroll={onScroll}
         onLayout={onListLayout}
         scrollEventThrottle={64}
@@ -1428,6 +1434,7 @@ const styles = StyleSheet.create({
   sealWrap: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
   list: { padding: 16, gap: 14, flexGrow: 1, justifyContent: "flex-end" },
   listEmpty: { justifyContent: "center" },
+  listStart: { justifyContent: "flex-start" },
   /* §8.9 text measure: the stream and the composer keep 680 px however wide the window is. */
   column: { width: "100%", maxWidth: COLUMN_WIDTH, alignSelf: "center" },
   empty: { alignItems: "center", gap: 12, marginBottom: 32 },

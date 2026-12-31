@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS recording_state (
 export const RECORDING_TABLES = ["recordings", "recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers", "recording_state"] as const;
 const OWNED = ["recording_lines", "recording_notes", "recording_drafts", "recording_forms", "recording_papers"] as const;
 
-/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. `words`: what the person taught Inborn to write. `repaired`: the database was rebuilt, so files without a row are taken back in and not swept. `asked`: ids whose notes somebody asked for. `documents`: `DocumentsMade`. `comparisons`: how many times two versions were compared. `walled`: the first dictation of a month that no free document was left for. */
+/** Facts that outlive the recording they are about. `gift`: the one Free writes out whole. `example`: the example was put in the list once. `words`: what the person taught Inborn to write. `repaired`: the database was rebuilt, so files without a row are taken back in and not swept. `asked`: ids whose notes somebody asked for. `documents`: `DocumentsMade`. `comparisons`: the pairs of papers that were compared. `walled`: the first dictation of a month that no free document was left for. */
 export type RecordingStateKey = "gift" | "better" | "example" | "words" | "repaired" | "asked" | "documents" | "comparisons" | "walled";
 
 /** Parts of the notes written before an interruption. */

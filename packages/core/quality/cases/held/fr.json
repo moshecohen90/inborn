@@ -280,6 +280,60 @@
      "other"
     ]
    ]
+  },
+  {
+   "id": "fr-notes-1",
+   "form": "notes",
+   "lines": [
+    [
+     "Bon, ça concerne la chambre du petit à repeindre.",
+     "about"
+    ],
+    [
+     "Il y a deux couches de papier peint sous la peinture.",
+     "points"
+    ],
+    [
+     "Le pot de dix litres est à quarante-neuf euros.",
+     "points"
+    ],
+    [
+     "Le mur côté fenêtre est un peu humide.",
+     "points"
+    ],
+    [
+     "Ce sera du vert pâle, on est d'accord tous les deux.",
+     "decided"
+    ],
+    [
+     "On garde la moquette.",
+     "decided"
+    ],
+    [
+     "Acheter les rouleaux et le ruban samedi matin.",
+     "todo"
+    ],
+    [
+     "Papa vient démonter l'armoire jeudi.",
+     "todo"
+    ],
+    [
+     "D'où vient l'humidité ?",
+     "questions"
+    ],
+    [
+     "Je ne sais pas s'il faut une sous-couche.",
+     "questions"
+    ],
+    [
+     "La pièce fait onze mètres carrés.",
+     "points"
+    ],
+    [
+     "Il faut que je demande l'escabeau à la voisine.",
+     "todo"
+    ]
+   ]
   }
  ],
  "corrections": [

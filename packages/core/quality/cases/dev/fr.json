@@ -306,6 +306,60 @@
      "followup"
     ]
    ]
+  },
+  {
+   "id": "fr-notes-1",
+   "form": "notes",
+   "lines": [
+    [
+     "Alors, c'est au sujet du vide-grenier du quartier en mai.",
+     "about"
+    ],
+    [
+     "La place peut accueillir quarante stands.",
+     "points"
+    ],
+    [
+     "L'an dernier il a plu et la moitié des gens sont partis à midi.",
+     "points"
+    ],
+    [
+     "Inès pense que huit euros le stand, c'est trop peu.",
+     "points"
+    ],
+    [
+     "On a choisi le dimanche dix-sept.",
+     "decided"
+    ],
+    [
+     "Pas de vente de nourriture cette année, c'est décidé.",
+     "decided"
+    ],
+    [
+     "Je dois envoyer la demande à la mairie avant vendredi.",
+     "todo"
+    ],
+    [
+     "Karim s'occupe des affiches.",
+     "todo"
+    ],
+    [
+     "Est-ce que les pompiers doivent être prévenus ?",
+     "questions"
+    ],
+    [
+     "On ne sait toujours pas qui a la clé du local.",
+     "questions"
+    ],
+    [
+     "Les tables de l'école sont pliantes, c'est pratique.",
+     "points"
+    ],
+    [
+     "Rappeler l'école pour les tables.",
+     "todo"
+    ]
+   ]
   }
  ],
  "corrections": [

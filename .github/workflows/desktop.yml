@@ -81,7 +81,7 @@ jobs:
           node-version: 22
       - run: corepack enable
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
       # Bundles land under BUNDLE_ROOT. The Vulkan build nests vulkan-shaders-gen so deep that MSVC overflows MAX_PATH
       # (C1083 "Cannot open compiler generated file ''"), so that job compiles into a short target dir.
@@ -105,7 +105,7 @@ jobs:
           $perl = "C:\Strawberry\perl\bin\perl.exe"
           if (Test-Path $perl) { "OPENSSL_SRC_PERL=$perl" | Out-File -FilePath $env:GITHUB_ENV -Append } else { Write-Warning "no Strawberry Perl; openssl-src uses perl from PATH" }
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: apps/desktop/src-tauri -> target
           key: ${{ matrix.artifact }}
@@ -114,7 +114,7 @@ jobs:
       # CMake package, which the Windows SDK installer does not ship; ggml does find_package(SPIRV-Headers CONFIG).
       - name: Vulkan SDK
         if: matrix.vulkan
-        uses: jakoch/install-vulkan-sdk-action@v1
+        uses: jakoch/install-vulkan-sdk-action@43a0c1de1e1c97899a573078742fc52477f39d60 # v1
         with:
           vulkan_version: ${{ matrix.vulkan }}
           install_runtime: true
@@ -125,12 +125,12 @@ jobs:
       # a VS developer shell: cl.exe comes from the environment and no vcxproj is generated.
       - name: MSVC developer shell (x64)
         if: matrix.vulkan
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
         with:
           arch: x64
       - name: Ninja
         if: matrix.vulkan
-        uses: seanmiddleditch/gha-setup-ninja@v6
+        uses: seanmiddleditch/gha-setup-ninja@3b1f8f94a2f8254bd26914c4ab9474d4f0015f67 # v6
       - name: SPIRV-Headers (CMake package) + glslc on PATH + Ninja generator
         if: matrix.vulkan
         shell: pwsh
@@ -230,12 +230,12 @@ jobs:
         with:
           node-version: 22
       - run: corepack enable
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: apps/desktop/src-tauri -> target
           key: inborn-windows-x64-cuda
-      - uses: Jimver/cuda-toolkit@v0.2.19
+      - uses: Jimver/cuda-toolkit@4bd727d5619dc6fa323b1e76c3aa5dca94f5ec6d # v0.2.19
         with:
           cuda: "12.6.0"
           method: network

@@ -10,6 +10,7 @@ import libtesseract
 /** PDF text + page images through PDFKit and OCR through Vision, all on the device (spec §5.5, §10.4 #30–31). */
 public class DocExtractModule: Module {
   private var opened: [String: PDFDocument] = [:]
+  private var filled: [String: Bool] = [:]
   private let queue = DispatchQueue(label: "app.inborn.doc-extract", qos: .userInitiated)
 
   private func url(_ uri: String) -> URL {
@@ -77,7 +78,10 @@ public class DocExtractModule: Module {
   public func definition() -> ModuleDefinition {
     Name("DocExtract")
 
-    OnDestroy { self.opened.removeAll() }
+    OnDestroy {
+      self.opened.removeAll()
+      self.filled.removeAll()
+    }
 
     AsyncFunction("openPdf") { (uri: String, promise: Promise) in
       self.queue.async {
@@ -93,6 +97,10 @@ public class DocExtractModule: Module {
         }
         if doc.isLocked {
           promise.reject("ERR_ENCRYPTED", "password-protected PDF")
+          return
+        }
+        if FormFields.onlyForAdobe(doc) {
+          promise.reject("ERR_XFA", "the form opens only in Adobe Acrobat")
           return
         }
         let id = UUID().uuidString
@@ -113,7 +121,11 @@ public class DocExtractModule: Module {
         }
         let text = page.string ?? ""
         let blank = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        promise.resolve(["text": text, "needsOcr": blank, "imageShare": page.pageRef.map(PageImages.share) ?? 0, "pieces": blank ? [] : self.printedLines(page)])
+        var read: [String: Any] = ["text": text, "needsOcr": blank, "imageShare": page.pageRef.map(PageImages.share) ?? 0, "pieces": blank ? [] : self.printedLines(page)]
+        let filled = self.filled[id] ?? FormFields.isFilled(doc)
+        self.filled[id] = filled
+        if filled { read["form"] = FormFields.read(page) }
+        promise.resolve(read)
       }
     }
 
@@ -142,6 +154,7 @@ public class DocExtractModule: Module {
 
     AsyncFunction("closePdf") { (id: String) in
       self.opened.removeValue(forKey: id)
+      self.filled.removeValue(forKey: id)
     }
 
     /* Vision's list plus the scripts only the bundled Tesseract data can read (Hebrew: Vision has none as of iOS 26). */

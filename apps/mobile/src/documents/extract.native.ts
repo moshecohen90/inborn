@@ -4,12 +4,14 @@ import { getLocales } from "expo-localization";
 import { closePdf, hasDocExtract, isScan, ocrEngine, ocrLanguages, openPdf, pageText, recognizeText, renderPage } from "../../modules/doc-extract";
 import { uprightPhoto } from "../images/pick";
 import { deleteFile, readBytes } from "./files";
+import { formText } from "./formText";
 import { isReadable, readInItsLanguage, scanLanguages } from "./scanLanguages";
 
 const reasonOf = (e: unknown): ExtractError => {
   const code = (e as { code?: string }).code ?? "";
   const msg = e instanceof Error ? e.message : String(e);
   if (code === "ERR_ENCRYPTED") return new ExtractError("encrypted", msg);
+  if (code === "ERR_XFA") return new ExtractError("adobe-only", msg);
   if (code === "ERR_EMPTY") return new ExtractError("empty", msg);
   return new ExtractError("corrupt", msg);
 };
@@ -32,7 +34,8 @@ export class NativePdfExtractor implements TextExtractor {
       pages: opened.pages,
       page: async (index) => {
         const r = await pageText(id, index);
-        return { page: index + 1, text: joinRows(r.pieces ?? [], r.text), needsOcr: isScan(r) };
+        const form = formText(r.form);
+        return { page: index + 1, text: form?.text ?? joinRows(r.pieces ?? [], r.text), needsOcr: isScan(r), ...(form ? { filled: form.filled, withPicture: (seen) => formText(r.form, seen)?.text ?? null } : {}) };
       },
       /* Tesseract misreads small print that Vision still reads. */
       render: (index) => renderPage(id, index, ocrEngine() === "tesseract" ? 4 : 2),

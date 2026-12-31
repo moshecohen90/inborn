@@ -13,7 +13,7 @@ import type { Tier } from "../catalog/types";
  *
  * Why no model: the spec's own candidate is ShieldGemma, which carries the Gemma terms and would need an
  * acceptance screen and a second model download per language; an Apache-2.0 classifier is a week of work and
- * another 300 MB on a phone whose whole promise is one model. Recorded for Moshe in README "Decisions for Moshe".
+ * another 300 MB on a phone whose whole promise is one model.
  */
 
 /* Round 134M2: no "family-safe" in it, which Fast pinned onto recipes and self-descriptions. */

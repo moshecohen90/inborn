@@ -1,0 +1,98 @@
+{
+  "file": "Contrato de alquiler",
+  "title": "Contrato de alquiler de vivienda",
+  "note": "Ejemplo. Las personas y la dirección son inventadas.",
+  "page": "Página {n} de 4",
+  "pages": [
+    [
+      {
+        "h": "1. Las personas",
+        "p": [
+          "Propietaria: Elena Robles.",
+          "Inquilino: Andrés Molina."
+        ]
+      },
+      {
+        "h": "2. La vivienda",
+        "p": [
+          "La propietaria alquila al inquilino el apartamento de dos habitaciones de la calle del Almendro Viejo 14, segundo piso, con un lugar para el coche y un cuarto para guardar cosas en el sótano."
+        ]
+      },
+      {
+        "h": "3. La duración",
+        "p": [
+          "Este contrato empieza el 1 de marzo de 2027 y dura doce meses, hasta el 29 de febrero de 2028.",
+          "La propietaria entrega dos juegos de llaves el primer día."
+        ]
+      }
+    ],
+    [
+      {
+        "h": "4. El alquiler",
+        "p": [
+          "El alquiler es de 9 500 pesos al mes. Se paga el día 1 de cada mes, por transferencia.",
+          "Un pago con más de cinco días de retraso tiene un recargo de 300 pesos."
+        ]
+      },
+      {
+        "h": "5. El depósito",
+        "p": [
+          "El inquilino paga un depósito de 9 500 pesos antes de mudarse.",
+          "La propietaria lo devuelve en un plazo de 30 días desde el final del contrato, menos el costo de los daños que vayan más allá del desgaste normal. Detalla por escrito cada descuento."
+        ]
+      },
+      {
+        "h": "6. Los servicios",
+        "p": [
+          "El agua y el mantenimiento del edificio están incluidos en el alquiler. El inquilino paga la luz, el gas e internet."
+        ]
+      }
+    ],
+    [
+      {
+        "h": "7. Irse antes",
+        "p": [
+          "Después del sexto mes, el inquilino puede irse avisando por escrito dos meses antes.",
+          "Antes de eso, solo puede irse si un nuevo inquilino, aceptado por la propietaria, se hace cargo del contrato."
+        ]
+      },
+      {
+        "h": "8. Quedarse más tiempo",
+        "p": [
+          "Si nadie avisa antes del 31 de diciembre de 2027 que quiere terminarlo, el contrato sigue mes a mes en las mismas condiciones.",
+          "La propietaria puede subir el alquiler una vez al año, como máximo un 3 por ciento, y avisa al inquilino por escrito 60 días antes."
+        ]
+      }
+    ],
+    [
+      {
+        "h": "9. Las reparaciones",
+        "p": [
+          "La propietaria repara el calentador de agua, las tuberías, las ventanas y los aparatos que venían con la vivienda, en un plazo de siete días desde que se le avisa.",
+          "El inquilino paga los daños que cause él o una visita, y las reparaciones pequeñas de hasta 500 pesos cada una."
+        ]
+      },
+      {
+        "h": "10. La vida en la casa",
+        "p": [
+          "Se permite un gato o un perro pequeño. No se permite fumar adentro.",
+          "El inquilino no puede alquilar la vivienda a otras personas sin el permiso por escrito de la propietaria."
+        ]
+      },
+      {
+        "h": "11. Las visitas",
+        "p": [
+          "La propietaria avisa 24 horas antes de entrar, salvo en una emergencia."
+        ]
+      },
+      {
+        "h": "Firmas",
+        "p": [
+          "12 de febrero de 2027",
+          "Elena Robles, propietaria",
+          "Andrés Molina, inquilino"
+        ]
+      }
+    ]
+  ]
+}

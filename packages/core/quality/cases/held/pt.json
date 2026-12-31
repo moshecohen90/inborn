@@ -284,6 +284,60 @@
      "followup"
     ]
    ]
+  },
+  {
+   "id": "pt-notes-1",
+   "form": "notes",
+   "lines": [
+    [
+     "Bom, é sobre o curso de violão da Sofia.",
+     "about"
+    ],
+    [
+     "A escola fica a duas quadras de casa.",
+     "points"
+    ],
+    [
+     "São quatro aulas por mês, por cento e oitenta reais.",
+     "points"
+    ],
+    [
+     "O professor disse que ela tem bom ouvido.",
+     "points"
+    ],
+    [
+     "Decidimos que ela começa em agosto.",
+     "decided"
+    ],
+    [
+     "Não vamos comprar violão novo por enquanto.",
+     "decided"
+    ],
+    [
+     "Tenho que fazer a matrícula até o dia dez.",
+     "todo"
+    ],
+    [
+     "O avô vai trocar as cordas do violão velho.",
+     "todo"
+    ],
+    [
+     "Tem aula nas férias?",
+     "questions"
+    ],
+    [
+     "Falta saber se dá para mudar o horário depois.",
+     "questions"
+    ],
+    [
+     "Ela prefere tocar do que ler partitura.",
+     "points"
+    ],
+    [
+     "Ligar para a escola e pedir uma aula de teste.",
+     "todo"
+    ]
+   ]
   }
  ],
  "corrections": [

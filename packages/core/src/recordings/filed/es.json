@@ -1,4 +1,46 @@
 {
+"notes": [
+[
+"Esto va de la caseta vieja del jardín, sábado por la mañana.",
+"subject"
+],
+[
+"Desde la tormenta entra agua por el tejado.",
+"fact_or_detail"
+],
+[
+"La vamos a tirar, no merece la pena arreglarla.",
+"decided"
+],
+[
+"Tengo que llamar a Julián para pedirle el remolque.",
+"to_do"
+],
+[
+"Punto y aparte, por favor.",
+"other"
+],
+[
+"Una nueva cuesta cuatrocientos ochenta euros en el almacén de maderas.",
+"fact_or_detail"
+],
+[
+"Esta vez me gustaría que tuviera ventana.",
+"idea_or_opinion"
+],
+[
+"No sé si hace falta permiso del ayuntamiento.",
+"open_question"
+],
+[
+"Mientras tanto las herramientas van al garaje, eso ya está decidido.",
+"decided"
+],
+[
+"Y alguien tiene que vaciarla antes del día diez.",
+"to_do"
+]
+],
 "attendance": [
 [
 "Hoy hablé por teléfono con el cliente sobre la devolución del depósito del alquiler.",

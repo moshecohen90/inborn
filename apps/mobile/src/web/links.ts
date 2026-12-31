@@ -9,3 +9,6 @@ export const STORE_LINKS: Readonly<Record<"appStore" | "play" | "desktop", strin
   play: `${GET_APP_URL}download`,
   desktop: `${GET_APP_URL}download`,
 };
+
+/** The stores where a reader can really get the app today: a badge for a listing that does not exist leads nowhere. */
+export const LIVE_STORES: readonly ("appStore" | "play")[] = ["play"];

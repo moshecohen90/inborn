@@ -2,6 +2,7 @@
  * How well the phone's writer files a dictation: every case of a set, through the app's own code, against the sections
  * two professionals would accept. Needs a llama-server with the writer loaded:
  *   tsx packages/core/quality/run.ts --set dev --langs en,de --place yes --fix yes --url http://127.0.0.1:8080 --out results.jsonl
+ * `--forms notes,visit` keeps to those documents.
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -43,6 +44,7 @@ const url = arg("url", "http://127.0.0.1:8080");
 const out = arg("out", "results.jsonl");
 const sets = list(arg("set", "dev"));
 const langs = list(arg("langs", "en"));
+const forms = list(arg("forms", ""));
 const place = arg("place", "") !== "";
 const fix = arg("fix", "") !== "";
 
@@ -76,7 +78,7 @@ for (const set of sets) {
     const cases = JSON.parse(readFileSync(join(import.meta.dirname, "cases", set, `${lang}.json`), "utf8")) as Cases;
     if (place) {
       const sum = { lines: 0, right: 0, lost: 0, last: 0, lastRight: 0 };
-      for (const d of cases.dictations) {
+      for (const d of cases.dictations.filter((c) => !forms.length || forms.includes(c.form))) {
         const form = formOf(d.form)!;
         const lines = linesOf(d.lines.map(([text]) => text));
         const filled = await placeDictation(form, lines, lines, { language: lang, complete });

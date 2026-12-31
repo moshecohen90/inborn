@@ -65,7 +65,7 @@ function PaperExample() {
   return (
     <View accessible accessibilityLabel={`${t("home.example")}. ${question} ${answer} ${place}. ${line}`} style={[shellStyles.card, styles.example, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
       <View style={large ? styles.gap8 : styles.asked}>
-        <Text style={[type.caption, { color: theme.text3 }]}>{t("home.example")}</Text>
+        <Text style={[type.caption, styles.label, { color: theme.text3 }]}>{t("home.example")}</Text>
         <View style={[styles.bubble, large ? null : styles.bubbleSide, { backgroundColor: theme.ctaTint }]}>
           <Text style={[type.bodySmall, { color: theme.text }]}>{question}</Text>
         </View>
@@ -146,6 +146,7 @@ const styles = StyleSheet.create({
   gap8: { gap: 8 },
   gap10: { gap: 10 },
   example: { padding: 14, gap: 10 },
+  label: { flexShrink: 0 },
   asked: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 },
   bubble: { borderRadius: 14, borderBottomEndRadius: 4, paddingVertical: 8, paddingHorizontal: 12 },
   bubbleSide: { flexShrink: 1, maxWidth: "85%" },

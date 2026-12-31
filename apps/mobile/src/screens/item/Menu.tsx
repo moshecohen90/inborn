@@ -29,12 +29,14 @@ interface Props {
   onRetake: (origin: "dictation" | "mic") => Promise<void>;
   /** A paper takes one more page; nothing else does. */
   onAddPage?: () => void;
+  /** Only a paper has versions. */
+  onCompare?: () => void;
 }
 
 type Stage = "menu" | "rename" | "language" | "drop" | "delete";
 
 /** The rest of what can be done with an item, one sheet that changes what it asks. */
-export function ItemMenu({ visible, onClose, service, row, written, form, writes, onRetake, onAddPage }: Props) {
+export function ItemMenu({ visible, onClose, service, row, written, form, writes, onRetake, onAddPage, onCompare }: Props) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
@@ -83,6 +85,16 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
       <Sheet visible={visible} onClose={close} title={heading[stage]} testID="item-menu">
         {stage === "menu" ? (
           <>
+            {onCompare ? (
+              <SheetItem
+                testID="item-compare"
+                label={t("item.menu.compare")}
+                onPress={() => {
+                  close();
+                  afterSheetClose(onCompare);
+                }}
+              />
+            ) : null}
             {onAddPage ? (
               <SheetItem
                 testID="item-add-page"
@@ -102,7 +114,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
             ) : writes && !untold && !isDictated(row) && written?.lines.length ? (
               <SheetItem testID="item-renew" disabled={busy} label={t("item.menu.renew")} onPress={act(() => service.renewNotes(id))} />
             ) : null}
-            {paper || untold || row.origin === "sample" ? null : isDictated(row) ? (
+            {paper || untold ? null : isDictated(row) ? (
               <SheetItem testID="item-conversation" disabled={busy} label={t("item.menu.conversation")} onPress={act(() => onRetake("mic"))} />
             ) : (
               <SheetItem testID="item-dictation" disabled={busy} label={t("item.menu.dictation")} onPress={act(() => onRetake("dictation"))} />

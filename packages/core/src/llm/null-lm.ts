@@ -8,7 +8,7 @@ export class NullLM implements LocalLM {
   private session: Session | null = null;
   private last: Stats = { tokPerSec: 0, ttftMs: 0, ctxUsed: 0, memMB: 0 };
 
-  constructor(private readonly reply = "Nothing leaves this phone.", private readonly delayMs = 0) {}
+  constructor(private readonly reply = "No model is installed yet.", private readonly delayMs = 0) {}
 
   capabilities(): Capabilities {
     return { tools: false, maxContext: 4096 };

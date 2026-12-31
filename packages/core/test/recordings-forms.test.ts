@@ -277,6 +277,20 @@ describe("sections named aloud", () => {
     ["attendance", "en", "The client, Mrs Harris, did not sign.", null],
     ["attendance", "de", "Der Mandant, Herr Weber, lehnt ab.", null],
     ["attendance", "en", "Her instructions, not in writing, were to wait.", "instructions"],
+    ["notes", "en", "About sixty people are coming.", null],
+    ["notes", "en", "To do that we need a ladder.", null],
+    ["notes", "en", "Decided nothing yet, we wait for the plumber.", null],
+    ["notes", "en", "Questions from the neighbours keep coming.", null],
+    ["notes", "de", "Entschieden haben wir noch nichts.", null],
+    ["notes", "de", "Offene Fragen gibt es genug, wir warten auf den Klempner.", null],
+    ["notes", "es", "Por hacer eso perdimos el tren.", null],
+    ["notes", "es", "Decidido a irse, cogió la maleta.", null],
+    ["notes", "fr", "À faire trop vite, on oublie la clé.", null],
+    ["notes", "fr", "Sujet délicat, on en reparle dimanche.", null],
+    ["notes", "pt", "A fazer bolo ela aprendeu com a avó.", null],
+    ["notes", "ja", "やることが多くて間に合いません。", null],
+    ["notes", "ko", "할 일이 너무 많습니다.", null],
+    ["notes", "zh", "主題還沒想好。", null],
   ])("never cost a word that changes what was said (%s, %s: %s)", (id, language, text, section) => {
     const at = headingOf(text, formOf(id)!, language);
     expect([at?.section ?? null, at?.rest ?? text]).toEqual([section, text]);

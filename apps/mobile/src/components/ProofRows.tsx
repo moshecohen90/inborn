@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Icon, MIN_TOUCH, radius, type IconName } from "@inborn/ui";
 import { copyPublic } from "../lib/clipboard";
+import { deviceClass } from "../device/signals";
 import { deviceNoun } from "../lib/deviceNoun";
 import { offlineKey } from "../lib/offlineWording";
 import { strongParts } from "../lib/strongParts";
@@ -21,7 +22,7 @@ export function ProofRows({ modelHere, opening = false }: { modelHere: boolean; 
   const [copied, setCopied] = useState(false);
   const device = deviceNoun();
   const phone = Platform.OS !== "web";
-  const own = Platform.OS === "android" ? "permission" : phone ? "report" : device === "computer" ? "computer" : "browser";
+  const own = Platform.OS === "android" ? "permission" : phone ? "report" : deviceClass() === "browser" ? "browser" : "computer";
   const test = modelHere && !opening;
   const copy = () => {
     void copyPublic(t("proof.code.question")).then(() => {

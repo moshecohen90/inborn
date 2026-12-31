@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultPrefs, isPrefsLike, mergePrefs, recoverPrefs } from "./prefsTypes";
+import { defaultPrefs, isPrefsLike, mergePrefs, prefsAfterWipe, recoverPrefs } from "./prefsTypes";
 
 const good = { ...defaultPrefs(1000), lock: { ...defaultPrefs(1000).lock, enabled: true } };
 
@@ -71,5 +71,14 @@ describe("mergePrefs theme migration (F309: 'system' becomes 'auto')", () => {
   });
   it("defaults a fresh install to 'auto'", () => {
     expect(defaultPrefs(5).themeMode).toBe("auto");
+  });
+});
+
+describe("prefsAfterWipe", () => {
+  it("starts over, but what was sent and fetched since install stays countable", () => {
+    const transfers = [{ host: "models.inbornapp.com", bytesOut: 2, bytesIn: 5, purpose: "model" as const, at: 1500 }];
+    const meter = { outBytes: 7, inBytes: 9, lastTx: 1, lastRx: 2, since: 1000 };
+    const after = prefsAfterWipe({ ...good, openingSeen: true, meter, transfers }, 9000);
+    expect(after).toEqual({ ...defaultPrefs(9000), installedAt: 1000, meter, transfers });
   });
 });

@@ -177,7 +177,7 @@ function useFound(picture: PagePicture | null, lines: TranscriptLine[], line: Tr
     };
   }, [picture, no]);
   const here = at && at.picture === picture && at.no === no ? at : null;
-  return { found: here?.found ?? NOWHERE, looking: !!picture && no !== null && !here };
+  return { found: here?.found ?? NOWHERE, looking: no !== null && !here };
 }
 
 const styles = StyleSheet.create({

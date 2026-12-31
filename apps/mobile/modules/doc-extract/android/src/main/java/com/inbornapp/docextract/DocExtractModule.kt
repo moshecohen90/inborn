@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import com.googlecode.tesseract.android.TessBaseAPI
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -27,7 +28,9 @@ class DocExtractModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
-  private class Opened(val file: File, val doc: PDDocument)
+  private class Opened(val file: File, val doc: PDDocument) {
+    val filled by lazy { runCatching { FormFields.isFilled(doc) }.getOrDefault(false) }
+  }
 
   private val opened = HashMap<String, Opened>()
   private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "doc-extract") }
@@ -59,6 +62,10 @@ class DocExtractModule : Module() {
           } catch (e: Exception) {
             throw ExtractException("ERR_CORRUPT", e.message ?: "cannot parse PDF")
           }
+          if (runCatching { FormFields.onlyForAdobe(doc) }.getOrDefault(false)) {
+            doc.close()
+            throw ExtractException("ERR_XFA", "the form opens only in Adobe Acrobat")
+          }
           val id = UUID.randomUUID().toString()
           opened[id] = Opened(file, doc)
           promise.resolve(mapOf("id" to id, "pages" to doc.numberOfPages))
@@ -76,7 +83,9 @@ class DocExtractModule : Module() {
           val o = opened[id] ?: throw ExtractException("ERR_CLOSED", "document not open")
           val page = PrintedPage()
           val text = page.read(o.doc, index)
-          promise.resolve(mapOf("text" to text, "needsOcr" to text.isBlank(), "imageShare" to page.imageShare))
+          /* A broken form must not take the printed words with it. */
+          val form = if (o.filled) runCatching { FormFields.read(o.doc, index) }.getOrNull() else null
+          promise.resolve(mapOf("text" to text, "needsOcr" to text.isBlank(), "imageShare" to page.imageShare) + if (form != null) mapOf("form" to form) else emptyMap())
         } catch (e: ExtractException) {
           promise.reject(e.code, e.message, e)
         } catch (e: Throwable) {
@@ -98,6 +107,7 @@ class DocExtractModule : Module() {
           val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
           Canvas(bitmap).drawColor(Color.WHITE)
           page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+          if (Build.VERSION.SDK_INT < DRAWS_FORMS) runCatching { FormFields.draw(o.doc.getPage(index), Canvas(bitmap)) }
           page.close()
           renderer.close()
           pfd.close()
@@ -190,6 +200,9 @@ class DocExtractModule : Module() {
     return api
   }
 }
+
+/* From this version on Android draws the fields of a form with the page. */
+private const val DRAWS_FORMS = 35
 
 private val OWN_LETTERS = setOf("jpn", "kor", "chi_tra")
 

@@ -43,7 +43,7 @@ await finish(async () => {
     await question(talk, ASK[locale], `ask-${mode}`);
     await run(`ask-shot-${mode}`, [pause(600), shot(`ask-${mode}`)], "site");
     realBar();
-    await run(`recording-${mode}`, [go(""), wait("home"), pause(1000), press("record"), wait("recording", 20000), pause(7000), shot(`airplane-${mode}`), press("recording-stop"), pause(2500)], "site");
+    await run(`recording-${mode}`, [go(""), wait("home"), pause(1000), press("dictate"), wait("recording", 20000), pause(7000), shot(`airplane-${mode}`), press("recording-stop"), pause(2500)], "site");
   }
   log("left", sh(`ls ${DOC}/recordings | wc -l`).trim());
 });

@@ -105,15 +105,42 @@ const withStops = (text: string): string =>
 /* A slice ends at a pause, so one of these at its end closed the sentence even when the listener wrote no stop. */
 const JA_CLOSED = /(?<!失礼し|失礼いたし|間違え|間違い)(?:です|ます|でした|ました|ません(?:でした)?|でしょう|ましょう|ください)(?:よね|か|ね|よ)?$/u;
 
-/** Sentence ends, then clause ends for a speaker who never stops. Abbreviations and decimals stay whole. */
-export function sentences(text: string): string[] {
+/* Abbreviations and decimals stay whole. */
+export const SENTENCE_END = /(?<=[^\s.]{2}[.!?…])(?<!^(?:[-•·*]\s)?\p{N}{2}\.)(?<!(?:^|[\s(])(?:Dra?|Mrs?|Ms|Prof|Sra?|Srta|Sig|Avv|Avda?|Hr|Fr|St|Ing|Exm[oa]|bzw|inkl|zzgl|ca)\.)(?<!(?:^|[\s(])(?:\p{L}*[Ss]tr|N[ro]|[Aa]rt|Abs|Tel|Ref|[Pp][aá]gs?|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|O[ck]t|Nov|De[cz]|Dic)\.(?=\s+\p{N}))(?<!\s\p{N}{2}\.(?=\s+(?:Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)))\s+(?=[\p{Lu}\p{Lo}\p{N}"“¿¡])|(?<=[。！？])(?![”"’」』）)])\s*|(?<=[。！？][”"’」』）)])(?!と)\s*|\n+/u;
+
+const HANGUL = /[가-힣]/u;
+/* What no Korean line may part: a date written with full stops, "2027. 1. 15.", and the word after it; figures and their units, "3,000만 원", "오후 6시 30분"; "끝.", which closes an official letter. */
+const KO_DAY = String.raw`(?<![\d.])(?:(?:\d{4}|['’‘]\d{2})\.\s*\d{1,2}\.(?:\s*\d{1,2}\.)?|\d{1,2}\.\s*\d{1,2}\.)(?!\d)(?:\s+(?=[가-힣]))?`;
+const KO_FIGURE = String.raw`(?<=\d[가-힣]{0,2}|오전|오후)\s+(?=\d)|(?<=[\d천만억])\s+(?=[천만억]*\s?원)`;
+const KO_TOGETHER = new RegExp(`${KO_DAY}|${KO_FIGURE}|(?<=\\.)\\s+(?=끝\\.?$)`, "gu");
+/* At the foot of a letter the date stands alone. */
+const DATE_ALONE = /^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.$/u;
+/* Stands for a space no line may end at. */
+const HELD = "\uFDD0";
+/* Where a long Korean sentence takes a breath; "하여 주시기", "하고 있습니다" and "에 관하여" go on. */
+const KO_CLAUSE = /(?:며|므로|지만|는데|는바|거나|으나|되나|[오으하되이]니|[으하되이시다려]면|[하되있없았었였겠않이시받]고|드리고|도록|(?<![관대통위의인])하여|되어|[해어아라]서|경우(?:에는|에|는)?)\s(?!주|드|드립|있|싶|계시|보[시아]|두|놓|[하되됩된할합]|안\s)/gu;
+
+/** The last place in `window` a sentence can be cut at, -1 without one. */
+function clauseEnd(window: string): number {
+  const comma = Math.max(window.lastIndexOf(", "), window.lastIndexOf("; "), window.lastIndexOf("、"), window.lastIndexOf("，"));
+  if (!HANGUL.test(window)) return comma;
+  const last = [...window.matchAll(KO_CLAUSE)].pop();
+  return Math.max(comma, last ? last.index + last[0].length - 1 : -1);
+}
+
+/** Sentence ends, then clause ends for a speaker who never stops. */
+export function sentences(said: string): string[] {
   const parts: string[] = [];
-  const limit = CJK.test(text) ? LINE_CHARS / 2 : LINE_CHARS;
-  for (const s of text.split(/(?<=[^\s.]{2}[.!?…])(?<!(?:^|[\s(])(?:Dra?|Mrs?|Ms|Prof|Sra?|Srta|Sig|Avv|Avda?|Hr|Fr|St|Ing|Exm[oa]|bzw|inkl|zzgl|ca)\.)(?<!(?:^|[\s(])(?:\p{L}*[Ss]tr|N[ro]|[Aa]rt|Abs|Tel|Ref|[Pp][aá]gs?|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|O[ck]t|Nov|De[cz]|Dic)\.(?=\s+\p{N}))(?<!\s\p{N}{2}\.(?=\s+(?:Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)))\s+(?=[\p{Lu}\p{Lo}\p{N}"“¿¡])|(?<=[。！？])(?![”"’」』）)])\s*|(?<=[。！？][”"’」』）)])(?!と)\s*|\n+/u)) {
+  const korean = HANGUL.test(said);
+  if (DATE_ALONE.test(said)) return [said];
+  const text = korean ? said.replace(KO_TOGETHER, (all) => all.replace(/\s+/gu, HELD)) : said;
+  /* Korean says as much in a letter as Chinese does, and writes the spaces too. */
+  const limit = korean ? (LINE_CHARS * 2) / 3 : CJK.test(text) ? LINE_CHARS / 2 : LINE_CHARS;
+  for (const s of text.split(SENTENCE_END)) {
     let rest = s.trim();
     while (rest.length > limit) {
       const window = rest.slice(0, limit);
-      let cut = Math.max(window.lastIndexOf(", "), window.lastIndexOf("; "), window.lastIndexOf("、"), window.lastIndexOf("，"));
+      let cut = clauseEnd(window);
       if (cut < limit / 3) cut = window.lastIndexOf(" ");
       if (cut < limit / 3) cut = limit - 1;
       parts.push(rest.slice(0, cut + 1).trim());
@@ -121,7 +148,7 @@ export function sentences(text: string): string[] {
     }
     if (rest) parts.push(rest);
   }
-  return parts;
+  return korean ? parts.map((p) => p.replaceAll(HELD, " ")) : parts;
 }
 
 /** The moment `share` (0..1) of the speech inside a segment has been spoken, stepping over its silences. */

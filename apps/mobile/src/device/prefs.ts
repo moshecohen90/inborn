@@ -22,5 +22,5 @@ export function savePrefs(prefs: DevicePrefs): void {
   }
 }
 
-/** Dev builds on phones write the guard's first read to Documents/device-guard.json (README measurement channel); nothing on the web. */
+/** Dev builds on phones write the guard's first read to Documents/device-guard.json (docs/engineering-log.md, measurement channel); nothing on the web. */
 export function writeDevSnapshot(_snapshot: Record<string, unknown>): void {}

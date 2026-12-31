@@ -54,10 +54,24 @@ const LANGUAGE_BY_SCRIPT: Partial<Record<Script, string>> = { hebrew: "Hebrew", 
 
 const HINT_NAME: Readonly<Record<string, string>> = { "zh-Hans": "Simplified Chinese", "zh-Hant": "Traditional Chinese" };
 
-/** Explicit instruction naming the user's language; empty for English and for text too short to tell (the baseline already says "same language"). */
-export function languageHint(userText: string): string {
-  const code = detectLanguage(userText);
-  const name = code && code !== "en" ? (HINT_NAME[code] ?? languageNameOf(code)) : LANGUAGE_BY_SCRIPT[scriptOf(userText)];
+/** The language to answer in: that of the question; when it does not tell, of the one asked before it, and at last the phone's. `asked` starts with the newest. */
+export function answerLanguage(asked: readonly (string | undefined)[], phone: string): string {
+  for (const text of asked) {
+    const code = text ? (detectLanguage(text) ?? languageCodeOf(text)) : null;
+    /* Characters both Chinese scripts share leave the script to the phone. */
+    if (code) return code === "zh" && /^zh/i.test(phone) ? phone : code;
+  }
+  return phone;
+}
+
+/**
+ * Explicit instruction naming the user's language; empty for English and for text too short to tell (the baseline already says "same language").
+ * `known` is what `answerLanguage` found. English is named too when a paper stands beside the question: it may be in another language.
+ */
+export function languageHint(userText: string, known?: { language: string; besidePaper: boolean }): string {
+  const code = known?.language ?? detectLanguage(userText);
+  const named = code && (known?.besidePaper || !/^en\b/i.test(code));
+  const name = named ? (HINT_NAME[code] ?? languageNameOf(code)) : LANGUAGE_BY_SCRIPT[scriptOf(userText)];
   return name ? `The user writes in ${name}. Answer in ${name}.` : "";
 }
 

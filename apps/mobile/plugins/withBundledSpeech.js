@@ -6,8 +6,8 @@ const files = require("../speech-files.json");
 /**
  * The files that turn speech into text ship inside the app itself, so the first recording works before anything is
  * delivered: `assets/<file>` on Android, the bundle root on iOS. Copied from INBORN_MODELS_DIR (default
- * `<repo>/.models`, filled by scripts/fetch-shipped-files.mjs) at prebuild, never committed. The example dictations
- * beside them are in the repo (assets/examples).
+ * `<repo>/.models`, filled by scripts/fetch-shipped-files.mjs) at prebuild, never committed. The example lease
+ * beside them is in the repo (assets/examples).
  */
 function withBundledSpeech(config) {
   config = withDangerousMod(config, [

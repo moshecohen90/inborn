@@ -30,7 +30,7 @@ import { drainTransfers, subscribeTransfers } from "../proof/transfers";
 import type { SealState } from "../components/Seal";
 import { bytesSince } from "../proof/countSent";
 import { readProof, type Reading } from "../proof/reading";
-import { defaultPrefs, mergePrefs, type Prefs } from "./prefsTypes";
+import { mergePrefs, prefsAfterWipe, type Prefs } from "./prefsTypes";
 import { deletePrefs, readPrefsRaw, writePrefsRaw } from "./prefsStore";
 import { applyThemeMode } from "./theme";
 import { RETENTION_TICK_MS, runRetention } from "./retention";
@@ -393,13 +393,12 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     await step("library", resetLibrary);
     bootGate.next();
     await step("lock", () => lockRef.current?.refresh());
-    const fresh = defaultPrefs(Date.now());
+    const fresh = prefsAfterWipe(prefsRef.current, Date.now());
     await step("settings", () => {
       deletePrefs();
       writePrefsRaw(fresh);
     });
     setPrefs(fresh);
-    networkLog.clear();
     drafts.clear();
     setActive({ id: null, key: 0 });
     setBooted(null);

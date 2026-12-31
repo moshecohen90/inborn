@@ -28,7 +28,7 @@ export function ChatStart({ composer, model, onOpenFile, onAddPhoto, onShown }: 
   useEffect(onShown, []);
   return (
     <View testID="chat-start" style={styles.root}>
-      <Text testID="empty-headline" accessibilityRole="header" style={[type.headline, styles.headline, { color: theme.text }]}>
+      <Text testID="empty-headline" accessibilityRole="header" style={[type.display, styles.headline, { color: theme.text }]}>
         {t("home.headline")} <Text style={{ color: theme.sealed }}>{t("home.stays", { device: deviceNoun() })}</Text>
       </Text>
       {composer}

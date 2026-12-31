@@ -1,4 +1,4 @@
-import { CJK, sentences } from "./transcript";
+import { joinText, sentences } from "./transcript";
 import type { Recording, RecordingPaper, TranscriptLine } from "./types";
 
 /**
@@ -9,11 +9,12 @@ export const PAGE_MS = 5000;
 /* Leaves more than a pause between two pages, so the notes are cut there first. */
 const LAST_PARAGRAPH = 3000;
 
-export const isPaper = (r: Pick<Recording, "origin">): boolean => r.origin === "paper";
+/** The example that comes with the app is a paper too. */
+export const isPaper = (r: Pick<Recording, "origin">): boolean => r.origin === "paper" || r.origin === "sample";
 
-/** Up to here the notes are written unasked. A thick file would keep the phone busy for hours nobody asked for. */
+/** Up to here the notes are written unasked. A thick file would keep the phone busy for hours nobody asked for; the example is nobody's paper. */
 export const AUTO_PAGES = 20;
-export const isThick = (r: Pick<Recording, "origin" | "durationMs">): boolean => isPaper(r) && r.durationMs > AUTO_PAGES * PAGE_MS;
+export const notesOnRequest = (r: Pick<Recording, "origin" | "durationMs">): boolean => r.origin === "sample" || (isPaper(r) && r.durationMs > AUTO_PAGES * PAGE_MS);
 
 /** 1-based. */
 export const pageAt = (ms: number): number => Math.floor(ms / PAGE_MS) + 1;
@@ -24,7 +25,7 @@ export function pageSource(papers: readonly RecordingPaper[], page: number): { p
   return paper ? { paper, index: page - paper.firstPage } : null;
 }
 
-const LIST_LINE = /^\s*(?:[-*•·–]|\d{1,2}[.)]|[a-z][.)])\s/iu;
+const LIST_LINE = /^\s*(?:[-*•·–]|\d{1,2}[.)]|[a-z][.)]|[가나다라마바사아자차카타파하][.)])\s/iu;
 const STOPS = /[.!?…:。！？：]["”’)]?$/u;
 /** "Sehr geehrte Frau Krüger," under the subject line of a letter. */
 export const SALUTATION = /^\p{Lu}.*[,:]$/u;
@@ -32,6 +33,9 @@ export const SALUTATION = /^\p{Lu}.*[,:]$/u;
 const ROW = /^(?!\p{Ll})(?!.*(?:[、。，；;]|[.,!?]\s)).*\p{L}.*\d[\d.,:/]*\s?(?:[\p{Sc}%]|\p{L}{1,4}|[만억천]\s?원)?$/u;
 /** "metformin 850 mg twice a day, 90 days" */
 const DOSE = /^\p{L}\S*(?:\s\p{L}\S*)?\s\d[\d.,/]*\s?(?:mg|mcg|µg|g|ml|mL|IU|IE|UI|%)(?!\p{L})/u;
+/* A full line may break a Korean word or a date in two; no word starts with these, and "다." is an ending only after a verb. */
+const KO_BROKEN = /[가-힣]\n(?:을|를|는|의|에|에서|에게|으로|와|과|까지|부터|니다|습니다|십시오|시오)(?=[\s.,)]|$)|[니한된인는았었였겠있없같]\n다\.(?=\s|$)/u;
+const DATE_BROKEN = /(?:^|\s)(?:\d{4}|['’‘]\d{2})\.(?:\n\d{1,2}\.\s?\d{1,2}\.|\s?\d{1,2}\.\n\d{1,2}\.)(?!\d)/u;
 const isRow = (line = "") => ROW.test(line) || DOSE.test(line);
 
 /** The paragraphs of a page. A scan and a PDF end every printed line with a break; only the ones that end a thought are kept. */
@@ -54,12 +58,14 @@ export function paperParagraphs(page: string): string[] {
     for (const [i, line] of lines.entries()) {
       const previous = lines[i - 1];
       /* A line that stops well before the margin was ended on purpose: an address, a row of a form, the end of a paragraph. */
-      const ended = previous !== undefined && (LIST_LINE.test(line) || row(i) || row(i - 1) || previous.length < width * 0.6 || ((STOPS.test(previous) || (SALUTATION.test(line) && line.length < width * 0.6)) && previous.length < width * 0.85));
+      const across = `${previous}\n${line}`;
+      const word = KO_BROKEN.test(across);
+      const ended = previous !== undefined && !word && !DATE_BROKEN.test(across) && (LIST_LINE.test(line) || row(i) || row(i - 1) || previous.length < width * 0.6 || ((STOPS.test(previous) || (SALUTATION.test(line) && line.length < width * 0.6)) && previous.length < width * 0.85));
       if (!open || ended) {
         if (open) out.push(open);
         open = line;
       } else if (/\p{L}[-­]$/u.test(open) && /^\p{Ll}/u.test(line)) open = open.slice(0, -1) + line;
-      else open = `${open}${CJK.test(open.slice(-1)) && CJK.test(line[0]!) ? "" : " "}${line}`;
+      else open = word ? open + line : joinText(open, line);
     }
     if (open) out.push(open);
   }

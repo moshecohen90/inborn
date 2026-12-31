@@ -30,6 +30,15 @@ describe("detectLanguage (translation mode, spec §7.6)", () => {
     expect(detectLanguage("hi! what can you do?")).toBe("en");
   });
 
+  it("does not take Spanish for Portuguese, with or without its accents", () => {
+    for (const q of ["¿Cuánto tengo que pagar?", "cuando vence el contrato", "Que dice esta carta", "Hasta cuándo puedo reclamar", "Quien firma la carta?", "resume la carta en tres frases por favor"]) expect(detectLanguage(q), q).toBe("es");
+    for (const q of ["Quanto tenho que pagar?", "Quando vence o meu contrato?", "O que diz esta carta?", "Até quando posso reclamar?", "Quem assinou a carta?"]) expect(detectLanguage(q), q).toBe("pt");
+  });
+
+  it("hears a short English question", () => {
+    for (const q of ["How much is it?", "When is it due?", "Who signed this?", "What do I owe?", "Is this a bill?", "Can I still appeal?"]) expect(detectLanguage(q), q).toBe("en");
+  });
+
   it("tells the two Chinese scripts apart, and says plain zh when the characters do not", () => {
     /* The two renderings of the study's translation prompt (research §3.3). */
     expect(detectLanguage("会议已移至周四上午，因两位经理出差。请确认新时间是否方便。")).toBe("zh-Hans");

@@ -4,15 +4,17 @@ import {
   carryOver,
   cleanByCode,
   closeUp,
+  comparisonsLeft,
   documentsLeft,
   formOf,
   isDictated,
   isPaper,
-  isThick, isUntold,
+  isUntold,
   learnable,
   leftOut,
   monthOf,
   newId,
+  notesOnRequest,
   PAGE_MS,
   paperItems,
   paperLines,
@@ -145,14 +147,12 @@ export interface Written {
 
 /** A finished dictation that came with the app. */
 export interface Example {
-  title: string;
+  /** The file's own name, in the language the app opened in. */
+  name: string;
   language: string;
-  durationMs: number;
-  audio: string;
-  peaks: number[];
-  lines: TranscriptLine[];
-  form: FormId;
-  items: Pick<FormItem, "section" | "lines">[];
+  uri: string;
+  /** What each page says: the file is ours, so nothing has to read it on the phone first. */
+  pages: string[];
 }
 
 export interface RecordingsState {
@@ -175,8 +175,8 @@ export interface RecordingsState {
   gift: string | null;
   /** Every dictation that became a document, and when. */
   documents: DocumentsMade;
-  /** How many times two versions of a paper were compared here. */
-  comparisons: number;
+  /** The pairs of papers that were compared here. */
+  comparisons: string[];
   /** The first dictation of this month that stayed plain text because the free documents were used. */
   walled: { id: string; month: string } | null;
   /** The better listener was fetched from this one's page: it can be written out again once the file is here. */
@@ -200,6 +200,7 @@ const wavName = (id: string) => `${id}.wav`;
 const m4aName = (id: string) => `${id}.m4a`;
 const isWav = (name: string) => name.endsWith(".wav");
 const isSound = (name: string) => isWav(name) || name.endsWith(".m4a");
+const pairOf = (a: string, b: string) => [a, b].sort().join("|");
 /* The worker's own copies in the cache. */
 const againName = (id: string) => `${id}.again.wav`;
 const sliceName = (id: string) => `${id}.slice.wav`;
@@ -217,7 +218,7 @@ const onPaper = (lines: readonly TranscriptLine[], language: string | null): Tra
  * the rows alone (how far the transcript and the notes reach), so whatever was interrupted continues at the next launch.
  */
 export class RecordingsService {
-  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, again: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, documents: {}, comparisons: 0, walled: null, better: null, learned: [], revision: 0 };
+  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, again: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, documents: {}, comparisons: [], walled: null, better: null, learned: [], revision: 0 };
   private readonly listeners = new Set<() => void>();
   private readonly once = new Set<string>();
   private readonly offMic: () => void;
@@ -277,7 +278,7 @@ export class RecordingsService {
     const mic = this.d.mic.state();
     /* The page can be reloaded over a recording that never stopped. */
     const live = rows.find((r) => r.stage === "recording" && r.audio && mic.state !== "idle" && mic.path?.endsWith(r.audio));
-    this.set({ gift, documents: documents ? (JSON.parse(documents) as DocumentsMade) : {}, comparisons: Number(comparisons ?? 0), walled: walled ? (JSON.parse(walled) as RecordingsState["walled"]) : null, better, asked: new Set(asked ? (JSON.parse(asked) as string[]).filter((id) => rows.some((r) => r.id === id)) : []), learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
+    this.set({ gift, documents: documents ? (JSON.parse(documents) as DocumentsMade) : {}, comparisons: comparisons ? (JSON.parse(comparisons) as string[]) : [], walled: walled ? (JSON.parse(walled) as RecordingsState["walled"]) : null, better, asked: new Set(asked ? (JSON.parse(asked) as string[]).filter((id) => rows.some((r) => r.id === id)) : []), learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
   }
 
   /** Once per app run, after `load`: interrupted recordings are sealed, orphaned files go, and unfinished work goes on. */
@@ -463,23 +464,31 @@ export class RecordingsService {
   /** Null without a limit. */
   documentsLeft = (): number | null => documentsLeft(this.d.tier(), this.state.documents, this.now());
 
-  /** A dictation counts once, whatever is made of it; what came with the app never does. */
+  /** A dictation counts once, whatever is made of it. */
   mayMake(id: string): boolean {
-    return this.documentsLeft() !== 0 || id in this.state.documents || this.state.recordings.some((r) => r.id === id && r.origin === "sample");
+    return this.documentsLeft() !== 0 || id in this.state.documents;
   }
 
   /** Counted once it is written, and once for a dictation, whatever is made of it. */
   private async countDocument(r: Recording): Promise<void> {
-    if (r.origin === "sample" || r.id in this.state.documents || this.documentsLeft() === null) return;
+    if (r.id in this.state.documents || this.documentsLeft() === null) return;
     const documents = { ...this.state.documents, [r.id]: monthOf(this.now()) };
     await this.d.store.putState("documents", JSON.stringify(documents));
     this.set({ documents });
   }
 
+  /** Null without a limit. */
+  comparisonsLeft = (): number | null => comparisonsLeft(this.d.tier(), this.state.comparisons.length);
+
+  /** Two papers that were compared once can be compared again, whichever of them is the older one. */
+  mayCompare = (a: string, b: string): boolean => this.comparisonsLeft() !== 0 || this.state.comparisons.includes(pairOf(a, b));
+
   /** Counted once the changes are on the screen. */
-  async countComparison(): Promise<void> {
-    const comparisons = this.state.comparisons + 1;
-    await this.d.store.putState("comparisons", String(comparisons));
+  async countComparison(a: string, b: string): Promise<void> {
+    const pair = pairOf(a, b);
+    if (this.comparisonsLeft() === null || this.state.comparisons.includes(pair)) return;
+    const comparisons = [...this.state.comparisons, pair];
+    await this.d.store.putState("comparisons", JSON.stringify(comparisons));
     this.set({ comparisons });
   }
 
@@ -588,27 +597,14 @@ export class RecordingsService {
     await this.first(id);
   }
 
-  /** Once per phone, so that the first look at the list shows what a dictation becomes. */
-  async addExamples(examples: () => Example[]): Promise<void> {
+  /** Once per phone, so that there is a paper to open and to ask before the first one of their own. */
+  async addExample(example: () => Example): Promise<void> {
     if (DEV_OPENING ? this.state.recordings.some((r) => r.origin === "sample") : this.state.recordings.length || (await this.d.store.state("example"))) return;
-    for (const e of examples()) {
-      const id = newId();
-      await this.d.files.adopt(e.audio, m4aName(id));
-      await this.d.store.add({
-        ...this.blank(id, "sample", "ready"),
-        title: e.title,
-        titleSource: "written",
-        audio: m4aName(id),
-        durationMs: e.durationMs,
-        sizeBytes: this.d.files.size(m4aName(id)),
-        peaks: e.peaks,
-      });
-      await this.d.store.commitLines(id, e.lines, e.durationMs, e.language);
-      const items = e.items.map((i) => ({ ...i, id: newId(), text: "" }));
-      await this.d.store.putForm({ ...this.unwritten(id, e.form), items, modelId: "example", coveredMs: e.durationMs });
-      await this.d.store.putState("example", id);
-    }
-    await this.refresh();
+    const { name, language, uri, pages } = example();
+    const id = newId();
+    const title = name.replace(/\.pdf$/, "");
+    await this.pages(id, [{ kind: "pdf", name, uri, pages }], { ...this.blank(id, "sample", "ready"), title, titleSource: "user", audio: null, language });
+    await this.d.store.putState("example", id);
   }
 
   async read(id: string): Promise<Written> {
@@ -966,7 +962,7 @@ export class RecordingsService {
   private owesWriting(r: Recording): Pick<Job, "step" | "form"> | null {
     if (r.stage !== "ready" || !r.transcribedMs || this.wordless.has(r.id)) return null;
     if (isDictated(r)) return r.formDue ? { step: "form", form: r.formDue } : null;
-    return !isUntold(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !(isThick(r) || this.d.writer.slow())) ? { step: "notes" } : null;
+    return !isUntold(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !(notesOnRequest(r) || this.d.writer.slow())) ? { step: "notes" } : null;
   }
 
   /** Dictations whose speaker did not name the sections of the form they are to become: those wait for the model. */

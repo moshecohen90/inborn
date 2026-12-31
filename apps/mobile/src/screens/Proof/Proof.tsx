@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, PermissionsAndroid, type Permission, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
 import * as Application from "expo-application";
@@ -20,6 +20,7 @@ import { Actions, Button, Mono, MonoLabel, Section } from "../../components/shel
 import { Sheet } from "../../components/shell/Sheet";
 import { font, useType } from "../../services/type";
 import { buildHash, builtOn } from "../../lib/appInfo";
+import { deviceClass } from "../../device/signals";
 import { deviceNoun } from "../../lib/deviceNoun";
 
 const EXODUS = "https://reports.exodus-privacy.eu.org/en/reports/search/com.inbornapp.mobile/";
@@ -33,11 +34,16 @@ export function Proof() {
   const { meter, reading, networkLog, sealState, delivery, store } = useAppServices();
   const writer = useWriter();
   const [logOpen, setLogOpen] = useState(false);
+  const [internet, setInternet] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (Platform.OS === "android") void PermissionsAndroid.check("android.permission.INTERNET" as Permission).then(setInternet, () => undefined);
+  }, []);
   const [open, setOpen] = useState(false);
   const webDelivery = useMemo(lastWebDelivery, []);
   const platform = Platform.OS === "android" ? "android" : Platform.OS === "ios" ? "ios" : "web";
   const device = deviceNoun();
-  const allow = networkAllowlist(platform);
+  const inBrowser = deviceClass() === "browser";
+  const allow = networkAllowlist(platform !== "web" ? platform : inBrowser ? "web" : "desktop");
   /* Said only when it is not as it should be; otherwise the page has its name there. */
   const broken = sealState === "unsealed" ? t("proof.unsealed") : sealState === "lan" ? t("proof.lan") : null;
   const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "0.0.1";
@@ -93,7 +99,7 @@ export function Proof() {
           <Text accessibilityRole="header" style={[type.heading, { color: theme.text }]}>
             {t("proof.leaves")}
           </Text>
-          <Text style={[type.bodySmall, { color: theme.text2 }]}>{t(`proof.leaves.${platform === "web" ? device : platform}`)}</Text>
+          <Text style={[type.bodySmall, { color: theme.text2 }]}>{t(`proof.leaves.${platform !== "web" ? platform : inBrowser ? "browser" : "computer"}`)}</Text>
         </View>
 
         <Pressable testID="proof-details" accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={[styles.fold, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
@@ -108,7 +114,7 @@ export function Proof() {
       {open ? (
         <>
           <View style={styles.lines}>
-            {[t("proof.kept", { device }), ...(platform === "android" ? [t("proof.noInternet")] : platform === "ios" ? [t("proof.network"), t("proof.meter.ios")] : device === "browser" ? [t("proof.meter.web")] : []), t("proof.noAccount")].map((text) => (
+            {[t("proof.kept", { device }), ...(platform === "android" ? [t("proof.noInternet")] : platform === "ios" ? [t("proof.network"), t("proof.meter.ios")] : inBrowser ? [t("proof.meter.web")] : []), t("proof.noAccount")].map((text) => (
               <Text key={text} style={[type.bodySmall, { color: theme.text }]}>
                 {text}
               </Text>
@@ -119,7 +125,7 @@ export function Proof() {
             {allow.length === 0 ? <Line text={t("proof.allowlist.none")} /> : null}
             {Platform.OS === "android" ? <Line text={t("proof.allowlist.play")} /> : null}
             {allow.map((a) => (
-              <Line key={a.host} mono={a.host} text={t("proof.allowlist.models")} />
+              <Line key={a.host} mono={a.host} text={t(`proof.allowlist.${a.use}`)} />
             ))}
           </Section>
 
@@ -141,7 +147,7 @@ export function Proof() {
           </Section>
 
           <Section title={t("proof.permissions")}>
-            {permissionRows(Platform.OS, __DEV__).map((p) => (
+            {permissionRows(Platform.OS, internet).map((p) => (
               <Line key={p.key} mono={t(`proof.permission.${p.key}`)} text={t(`proof.permissionState.${p.state}`)} testID={`perm-${p.key}`} />
             ))}
           </Section>
@@ -160,7 +166,7 @@ export function Proof() {
 
           <Section title={t("proof.verify.title")}>
             <View style={styles.checks}>
-              {[...(platform === "android" ? ["proof.verify.android", "proof.verify.adb"] : platform === "ios" ? ["proof.verify.ios"] : device === "browser" ? ["proof.verify.web"] : []), "proof.verify.firewall"].map((key) => (
+              {[...(platform === "android" ? ["proof.verify.android", "proof.verify.adb"] : platform === "ios" ? ["proof.verify.ios"] : inBrowser ? ["proof.verify.web"] : []), "proof.verify.firewall"].map((key) => (
                 <Text key={key} style={[type.bodySmall, { color: theme.text2 }]}>
                   {t(key)}
                 </Text>

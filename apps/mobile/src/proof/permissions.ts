@@ -4,8 +4,8 @@ export interface PermissionRow {
   state: "none" | "ios" | "web" | "granted";
 }
 
-/** What the proof screen lists (S50): the network permission only, the one line the app can state without asking the system. */
-export function permissionRows(os: string, dev: boolean): PermissionRow[] {
-  if (os === "android") return [{ key: "internet", state: dev ? "granted" : "none" }];
+/** What the proof screen lists (S50). On Android `granted` is the system's own answer about this install; until it came (null) no line is shown. */
+export function permissionRows(os: string, granted: boolean | null): PermissionRow[] {
+  if (os === "android") return granted === null ? [] : [{ key: "internet", state: granted ? "granted" : "none" }];
   return [{ key: "network", state: os === "ios" ? "ios" : "web" }];
 }
