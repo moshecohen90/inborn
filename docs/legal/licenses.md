@@ -12,20 +12,20 @@ Rule from the spec: anything we bundle or serve from our CDN makes us a distribu
 
 | Tier / role | Model | Licence | Rights holder / attribution line | Obligations as distributor | Status |
 |---|---|---|---|---|---|
-| T0 Instant (bundled) | Qwen3.5-0.8B (GGUF Q4_K_M) | Apache-2.0 | Alibaba Cloud / Qwen team. https://huggingface.co/Qwen/Qwen3.5-0.8B | Include LICENSE + NOTICE text; attribution; no use restrictions passed on | shipped |
-| T1 Fast | Qwen3.5-2B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-2B | same | catalogue |
-| Writer (phones) | Ternary Bonsai 2 4B (GGUF, Q2_0) | Apache-2.0 | Prism ML. https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf | LICENSE + attribution | catalogue |
-| Writer (Android) | Gemma 4 E4B and E2B (LiteRT-LM files `gemma-4-E4B-it.litertlm`, `gemma-4-E2B-it.litertlm`) | Apache-2.0 | Google DeepMind; converted by `litert-community`. https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm, https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm | LICENSE + attribution; the attribution line names who converted the file. Shipped unchanged: cut into pieces for Google Play and joined again on the phone, checked by sha256. The publisher's pages carry no NOTICE file | catalogue |
-| T2 Sharp | Qwen3.5-4B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-4B | same | catalogue |
-| T2 alt | Phi-4-mini-instruct 3.8B | MIT | Microsoft. https://huggingface.co/microsoft/Phi-4-mini-instruct/blob/main/LICENSE | Copyright notice on the Licences screen | catalogue |
-| T2 alt | SmolLM3-3B | Apache-2.0 | Hugging Face TB. https://huggingface.co/HuggingFaceTB/SmolLM3-3B | LICENSE + attribution | catalogue |
-| T3 Power | Qwen3.5-9B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE | same as Qwen above | catalogue |
+| T0 Instant | Qwen3.5-0.8B (GGUF Q4_K_M) | Apache-2.0 | Alibaba Cloud / Qwen team. https://huggingface.co/Qwen/Qwen3.5-0.8B | Include LICENSE + NOTICE text; attribution; no use restrictions passed on | catalogue (browser and desktop) |
+| T1 Fast | Qwen3.5-2B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-2B | same | catalogue (browser and desktop) |
+| Writer (iPhone and iPad) | Ternary Bonsai 2 4B (GGUF, Q2_0) | Apache-2.0 | Prism ML. https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf | LICENSE + attribution | catalogue (iPhone and iPad) |
+| Writer (Android) | Gemma 4 E4B and E2B (LiteRT-LM files `gemma-4-E4B-it.litertlm`, `gemma-4-E2B-it.litertlm`) | Apache-2.0 | Google DeepMind; converted by `litert-community`. https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm, https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm | LICENSE + attribution; the attribution line names who converted the file. Shipped unchanged: cut into pieces for Google Play and joined again on the phone, checked by sha256. The publisher's pages carry no NOTICE file | catalogue (Android) |
+| T2 Sharp | Qwen3.5-4B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-4B | same | catalogue (browser and desktop) |
+| T2 alt | Phi-4-mini-instruct 3.8B | MIT | Microsoft. https://huggingface.co/microsoft/Phi-4-mini-instruct/blob/main/LICENSE | Copyright notice on the Licences screen | catalogue (browser and desktop) |
+| T2 alt | SmolLM3-3B | Apache-2.0 | Hugging Face TB. https://huggingface.co/HuggingFaceTB/SmolLM3-3B | LICENSE + attribution | planned |
+| T3 Power | Qwen3.5-9B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE | same as Qwen above | planned |
 | T3 alt | Ministral 3 8B | Apache-2.0 per spec §6.1 | Mistral AI | **Verify at the exact HF repo before adding**: older Ministral 8B (2410) was MRL (non-commercial), which is out of the catalogue by rule | planned |
 | T4 Studio | Muse Glimmer 30B | Apache-2.0 per spec §6.1 | Meta | **Verify licence text at the source before adding**; if it is a Llama-style community licence, "Built with …" and AUP obligations apply | planned |
-| Vision | Qwen3.5 mmproj files | Apache-2.0 | same repo as the base model | same | catalogue |
-| Embeddings (document index) | multilingual-e5-large-instruct (GGUF Q6_K) | MIT | Microsoft. https://huggingface.co/intfloat/multilingual-e5-large-instruct | Copyright notice on the Licences screen | shipped |
-| Embeddings (Pro) | Qwen3-Embedding-0.6B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-Embedding-0.6B | same | catalogue |
-| Embeddings (low-end) | all-MiniLM-L6-v2 | Apache-2.0 | sentence-transformers / UKPLab | same | catalogue |
+| Vision | Qwen3.5 mmproj files | Apache-2.0 | same repo as the base model | same | catalogue (browser and desktop) |
+| Embeddings (document index) | multilingual-e5-large-instruct (GGUF Q6_K) | MIT | Microsoft. https://huggingface.co/intfloat/multilingual-e5-large-instruct | Copyright notice on the Licences screen | catalogue (browser and desktop) |
+| Embeddings (Pro) | Qwen3-Embedding-0.6B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-Embedding-0.6B | same | planned |
+| Embeddings (low-end) | all-MiniLM-L6-v2 | Apache-2.0 | sentence-transformers / UKPLab | same | planned |
 | Speech-to-text | whisper base / small (ggml) | MIT | OpenAI (weights and code). https://github.com/openai/whisper/blob/main/LICENSE | Copyright notice | base ships in the app, small in the catalogue |
 | Speech-to-text (14 languages) | Cohere Transcribe 2.0 nano (decoder and encoder, GGUF) | Apache-2.0 | Cohere. https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano | LICENSE + attribution; the attribution line says the file is a converted and quantized build published by ggml-org | catalogue |
 | TTS (desktop Pro) | Kokoro-82M (ONNX) | Apache-2.0 | hexgrad | Attribution. **Do not ship espeak-ng (GPL-3) as G2P**; use misaki (MIT) or another permissive G2P | planned |
@@ -100,7 +100,7 @@ corepack pnpm licenses list --prod --json > /tmp/lic.json   # then run the NOTIC
 | node-forge 1.4.0 (Expo CLI transitive) | BSD-3-Clause OR GPL-2.0 | None: dual licence, we elect BSD; build-time only | Record the election here; nothing ships |
 | lightningcss 1.33.0 | MPL-2.0 | None: file-level copyleft, build tool, not shipped, not modified | none |
 | caniuse-lite | CC-BY-4.0 | Build-time data only; not redistributed | none |
-| Gemma family, Llama family, LFM, MRL models | see §2 | Use restrictions must be passed on; "Built with Llama" branding; revenue caps | Keep out of the default catalogue; if a user imports one, show the licence and require a tap |
+| Gemma 3 and older, Llama family, LFM, MRL models | see §2 | Use restrictions must be passed on; "Built with Llama" branding; revenue caps | Keep out of the default catalogue; if a user imports one, show the licence and require a tap |
 | ShieldGemma for the family-safe classifier | Gemma Terms | Would force a terms-acceptance screen in onboarding | Prefer an Apache-2.0 classifier (spec §11.4 alternative) |
 | Apple Foundation Models | Apple AUR | Prohibits medical/legal/financial autonomous outputs and "dependency or spiraling" | Route Work medical/legal personas to GGUF models only; family-safe stays on |
 

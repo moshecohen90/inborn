@@ -9,61 +9,61 @@
       "id": "qwen3.5-0.8b", "group": "model", "name": "Qwen3.5-0.8B", "version": "GGUF Q4_K_M", "tier": "Instant",
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/LICENSE",
       "homepage": "https://huggingface.co/Qwen/Qwen3.5-0.8B", "attribution": "Qwen3.5 by Alibaba Cloud (Qwen team), Apache License 2.0",
-      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "shipped"
+      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue (browser and desktop)"
     },
     {
       "id": "qwen3.5-2b", "group": "model", "name": "Qwen3.5-2B", "version": "GGUF Q4_K_M", "tier": "Fast",
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-2B/blob/main/LICENSE",
       "homepage": "https://huggingface.co/Qwen/Qwen3.5-2B", "attribution": "Qwen3.5 by Alibaba Cloud (Qwen team), Apache License 2.0",
-      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue (browser and desktop)"
     },
     {
       "id": "qwen3.5-4b", "group": "model", "name": "Qwen3.5-4B", "version": "GGUF Q4_K_M", "tier": "Sharp",
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE",
       "homepage": "https://huggingface.co/Qwen/Qwen3.5-4B", "attribution": "Qwen3.5 by Alibaba Cloud (Qwen team), Apache License 2.0",
-      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue (browser and desktop)"
     },
     {
       "id": "ternary-bonsai-2-4b", "group": "model", "name": "Ternary Bonsai 2 4B", "version": "GGUF Q2_0", "tier": "Writer",
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf/blob/main/LICENSE",
       "homepage": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf", "attribution": "Ternary Bonsai 2 by Prism ML, derived from Qwen3.5-4B, Copyright 2026 Alibaba Cloud, Apache License 2.0",
-      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue (iPhone and iPad)"
     },
     {
       "id": "gemma-4-e4b", "group": "model", "name": "Gemma 4 E4B", "version": "LiteRT-LM", "tier": "Writer",
       "license": "Apache-2.0", "licenseUrl": "https://ai.google.dev/gemma/docs/gemma_4_license",
       "homepage": "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm", "attribution": "Gemma 4, Google DeepMind, Apache License 2.0, converted to gemma-4-E4B-it.litertlm by litert-community; we ship the file unchanged",
-      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "catalogue (Android)"
     },
     {
       "id": "gemma-4-e2b", "group": "model", "name": "Gemma 4 E2B", "version": "LiteRT-LM", "tier": "Writer",
       "license": "Apache-2.0", "licenseUrl": "https://ai.google.dev/gemma/docs/gemma_4_license",
       "homepage": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm", "attribution": "Gemma 4, Google DeepMind, Apache License 2.0, converted to gemma-4-E2B-it.litertlm by litert-community; we ship the file unchanged",
-      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "catalogue (Android)"
     },
     {
       "id": "qwen3.5-9b", "group": "model", "name": "Qwen3.5-9B", "version": "GGUF Q4_K_M", "tier": "Power",
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE",
       "homepage": "https://huggingface.co/Qwen/Qwen3.5-9B", "attribution": "Qwen3.5 by Alibaba Cloud (Qwen team), Apache License 2.0",
-      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "planned"
     },
     {
       "id": "qwen3.5-mmproj", "group": "model", "name": "Qwen3.5 vision projector (mmproj)", "version": "per base model", "tier": "vision",
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/LICENSE",
       "homepage": "https://huggingface.co/Qwen", "attribution": "Qwen3.5 by Alibaba Cloud (Qwen team), Apache License 2.0",
-      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue (browser and desktop)"
     },
     {
       "id": "phi-4-mini-instruct", "group": "model", "name": "Phi-4-mini-instruct", "version": "3.8B GGUF Q4_K_M", "tier": "Sharp (alternative)",
       "license": "MIT", "licenseUrl": "https://huggingface.co/microsoft/Phi-4-mini-instruct/blob/main/LICENSE",
       "homepage": "https://huggingface.co/microsoft/Phi-4-mini-instruct", "attribution": "Copyright (c) Microsoft Corporation. MIT License",
-      "obligations": ["copyright notice"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["copyright notice"], "restrictions": [], "scope": "catalogue (browser and desktop)"
     },
     {
       "id": "smollm3-3b", "group": "model", "name": "SmolLM3-3B", "version": "GGUF Q4_K_M", "tier": "Sharp (alternative)",
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/HuggingFaceTB/SmolLM3-3B",
       "homepage": "https://huggingface.co/HuggingFaceTB/SmolLM3-3B", "attribution": "SmolLM3 by Hugging Face TB, Apache License 2.0",
-      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "planned"
     },
     {
       "id": "ministral-3-8b", "group": "model", "name": "Ministral 3 8B", "version": "GGUF Q4_K_M", "tier": "Power (alternative)",
@@ -81,20 +81,20 @@
       "id": "multilingual-e5-large-instruct", "group": "model", "name": "multilingual-e5-large-instruct", "version": "560M GGUF Q6_K", "tier": "Document index",
       "license": "MIT", "licenseUrl": "https://huggingface.co/intfloat/multilingual-e5-large-instruct",
       "homepage": "https://huggingface.co/intfloat/multilingual-e5-large-instruct", "attribution": "Copyright (c) Microsoft Corporation (Liang Wang, Nan Yang et al., Multilingual E5). MIT License. GGUF conversion: Ralriki/multilingual-e5-large-instruct-GGUF (MIT)",
-      "obligations": ["copyright notice"], "restrictions": [], "scope": "shipped",
+      "obligations": ["copyright notice"], "restrictions": [], "scope": "catalogue (browser and desktop)",
       "verify": "The repo has no LICENSE file; the licence is the model card's `license: mit` (both the original and the GGUF repo, checked 24.9.2026)."
     },
     {
       "id": "qwen3-embedding-0.6b", "group": "model", "name": "Qwen3-Embedding-0.6B", "version": "GGUF", "tier": "embeddings (Pro)",
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B",
       "homepage": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B", "attribution": "Qwen team, Alibaba Cloud, Apache License 2.0",
-      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "planned"
     },
     {
       "id": "all-minilm-l6-v2", "group": "model", "name": "all-MiniLM-L6-v2", "version": "GGUF", "tier": "embeddings (low-end)",
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
       "homepage": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2", "attribution": "sentence-transformers (UKPLab), Apache License 2.0",
-      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "catalogue"
+      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "planned"
     },
     {
       "id": "whisper-base", "group": "model", "name": "Whisper base and small (ggml)", "version": "ggml", "tier": "speech-to-text",
