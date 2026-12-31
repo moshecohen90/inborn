@@ -36,6 +36,18 @@ for pack in $packs; do
   fi
 done
 
+# The licences screen opens each engine package's own notices from the install.
+notices="$(node -p 'const { components } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); [...new Set(components.map((c) => c.notices).filter(Boolean))].join("\n")' "$(dirname "$0")/../docs/legal/NOTICE.json")"
+[ -n "$notices" ] || { echo "FAIL: docs/legal/NOTICE.json names no notice file."; exit 2; }
+for name in $notices; do
+  size="$(awk -v p="base/assets/litert-lm/${name}.txt" '$4==p{print $1}' <<<"$list")"
+  if [ "${size:-0}" -gt 0 ]; then
+    echo "OK: base/assets/litert-lm/${name}.txt ($size B)"
+  else
+    echo "FAIL: base/assets/litert-lm/${name}.txt is missing; the licences screen has no notices to show for the engine."; fail=1
+  fi
+done
+
 ios="$(grep -cE "[[:space:]]base/assets/ios/" <<<"$list" || true)"
 if [ "$ios" -gt 0 ]; then
   echo "FAIL: $ios entries under base/assets/ios — the iOS tesseract xcframework rode in as Android assets."; fail=1
@@ -44,4 +56,4 @@ else
 fi
 
 [ "$fail" = 0 ] || exit 1
-echo "OK: bundle carries every OCR language file, every asset pack a phone can be offered and no iOS assets."
+echo "OK: bundle carries every OCR language file, every asset pack a phone can be offered, the engine's notices and no iOS assets."

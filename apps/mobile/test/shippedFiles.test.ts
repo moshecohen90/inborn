@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -83,5 +83,26 @@ describe("the release gate refuses a build without the files the catalog ships, 
     put(1, second);
     put(2, first);
     expect(run(aab)).toMatchObject({ code: 1, out: expect.stringContaining(`FAIL ${writer}`) });
+  });
+});
+
+describe("the bundle gate looks for what the licences screen opens", () => {
+  it("refuses a bundle without the notices of one of the engine's packages", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "inborn-notices-"));
+    const ocr = readFileSync(path.join(REPO, "apps/mobile/modules/doc-extract/ocr-files.json"), "utf8").match(/[a-z_]+\.traineddata(?=")/g)!;
+    const packs = execFileSync("node", [path.join(REPO, "scripts/android-packs.mjs")], { encoding: "utf8" }).trim().split("\n");
+    const put = (file: string) => {
+      mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      writeFileSync(path.join(dir, file), "x");
+      execFileSync("zip", ["-q", "app.aab", file], { cwd: dir });
+    };
+    for (const f of [...new Set(ocr)]) put(`base/assets/tessdata/${f}`);
+    for (const p of packs) put(`${p}/assets/x.bin`);
+    put("base/assets/litert-lm/litertlm.txt");
+    const gate = () => spawnSync("bash", [path.join(REPO, "scripts/check-android-bundle.sh"), path.join(dir, "app.aab")], { encoding: "utf8" });
+    expect(gate()).toMatchObject({ status: 1, stdout: expect.stringContaining("FAIL: base/assets/litert-lm/litert.txt is missing") });
+    put("base/assets/litert-lm/litert.txt");
+    expect(gate().status).toBe(0);
+    rmSync(dir, { recursive: true });
   });
 });

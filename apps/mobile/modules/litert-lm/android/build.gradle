@@ -17,15 +17,22 @@ def enginePackages = {
     componentFilter { it instanceof ModuleComponentIdentifier && it.group.startsWith("com.google.ai.edge") }
   }.artifacts
 }
+def noticeList = file("../../../../../docs/legal/NOTICE.json")
 def stageNotices = tasks.register("stageEngineNotices") {
   inputs.files({ enginePackages().artifactFiles })
+  inputs.file(noticeList)
   outputs.dir(engineNotices)
   doLast {
     def folder = engineNotices.get().dir("litert-lm").asFile
     folder.deleteDir()
     folder.mkdirs()
+    def listed = new groovy.json.JsonSlurper().parse(noticeList).components.collectEntries { [it.id, it] }
     def got = enginePackages().collect { found ->
       def (group, name) = [found.id.componentIdentifier.group.tokenize(".").last(), found.id.componentIdentifier.module]
+      def (version, row) = [found.id.componentIdentifier.version, listed[name]]
+      if (row?.version != version || row?.notices != group) {
+        throw new GradleException("[litert-lm] ${name} ${version} is built, docs/legal/NOTICE.json lists ${row?.version} with notices ${row?.notices}: read the notices of the new version and bring the list in line.")
+      }
       def text = new java.util.zip.ZipFile(found.file).withCloseable { zip ->
         ["LICENSE", "THIRD_PARTY_NOTICE.txt"].collect { part ->
           def entry = zip.getEntry(part)
@@ -39,8 +46,8 @@ def stageNotices = tasks.register("stageEngineNotices") {
       file.setText(text, "UTF-8")
       name
     }.sort()
-    def due = ["litert-gpu", "litert-ynnpack", "litertlm-android"]
-    if (got != due) throw new GradleException("[litert-lm] packages ${got}, expected ${due}: bring docs/legal/NOTICE.json in line.")
+    def due = listed.values().findAll { it.notices }.collect { it.id }.sort()
+    if (got != due) throw new GradleException("[litert-lm] packages ${got}, docs/legal/NOTICE.json lists ${due}: bring it in line.")
   }
 }
 

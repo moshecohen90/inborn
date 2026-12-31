@@ -92,11 +92,16 @@ describe("F54 · every model we distribute can show its licence on a device with
   it("there is something to check", () => {
     expect(models.length).toBeGreaterThan(5);
   });
+  it("the licence screen lists no model that the app neither carries nor offers", () => {
+    const listed = components.filter((c) => c.group === "model" && /^(shipped|catalogue)/.test(c.scope ?? "")).map((c) => c.id);
+    const inTheAppItself = ["silero-vad", "apple-foundation-models"];
+    expect(listed.filter((id) => !inTheAppItself.includes(id)).sort()).toEqual([...new Set(models.map((m) => NOTICE_ID[m.id]))].sort());
+  });
   it.each(models.map((m) => [m.id, m.license] as const))("%s (%s) is on the licence screen with its text", (id, license) => {
     const component = componentOf(id);
     expect(component, `${id} has no entry in NOTICE.json`).toBeTruthy();
     /* The licence screen lists what ships and what the catalogue offers, never what is only planned. */
-    expect(["shipped", "catalogue"], id).toContain(component!.scope);
+    expect(component!.scope, id).toMatch(/^(shipped|catalogue)\b/);
     expect(component!.license, id).toBe(license);
     expect(hasLicenceText(license)).toBe(true);
     expect(licenceText(license, component!.attribution)).toBeTruthy();
