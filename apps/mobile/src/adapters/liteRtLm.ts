@@ -16,6 +16,8 @@ const BIG_STEP = 8;
 const MOST_STEPS = 2 * BIG_STEP;
 /** The token count of a piece is a guess until it is read; this much of a step is aimed at. */
 const FILL = 0.92;
+/** The engine leaves one text for another by saving the first one whole. With less memory free than this it is given up instead, and read again when it is needed. */
+const SAVE_MB = 800;
 
 /** Questions about a paper get the same answer twice. */
 const SEED = 0;
@@ -197,6 +199,7 @@ export class LiteRtLM implements LocalLM {
   }
 
   private async readAhead(prompt: string, settings: Settings, signal: AbortSignal): Promise<null> {
+    await this.leaveFor("paper");
     if (!goesOn(this.paper, prompt, settings)) {
       await this.forget("paper");
       await this.native.open("paper", { ...settings, talk: false, json: false, seed: SEED });
@@ -210,6 +213,7 @@ export class LiteRtLM implements LocalLM {
     const kept = goesOn(this.paper, prompt, settings) ? this.paper : null;
     const mine: Held = kept ? { ...kept } : { text: "", tokens: 0, settings: "" };
     this.used ||= !!kept;
+    await this.leaveFor(kept ? "paper" : "answer");
     if (kept) await this.native.copy("paper", "answer");
     else await this.native.open("answer", { ...settings, talk: false, json: false, seed: SEED });
     try {
@@ -248,6 +252,7 @@ export class LiteRtLM implements LocalLM {
     const id = form ? "form" : "talk";
     const kept = !form && goesOn(this.talk, prompt, settings) ? this.talk : null;
     this.talk = form ? this.talk : null;
+    await this.leaveFor(id);
     /* A new talk gets a new seed, so that asking again can bring another answer. */
     if (!kept) await this.native.open(id, { ...settings, talk: true, json: form, seed: form ? SEED : Math.floor(Math.random() * 2 ** 31) });
     let text = "";
@@ -300,6 +305,12 @@ export class LiteRtLM implements LocalLM {
       ended();
       this.onText = null;
     }
+  }
+
+  private async leaveFor(next: "paper" | "answer" | "talk" | "form"): Promise<void> {
+    const others = (["paper", "talk"] as const).filter((id) => id !== next && this[id]);
+    if (!others.length || (await this.native.memory()).freeMB >= SAVE_MB) return;
+    for (const id of others) await this.forget(id);
   }
 
   private async forget(id: "paper" | "talk"): Promise<void> {

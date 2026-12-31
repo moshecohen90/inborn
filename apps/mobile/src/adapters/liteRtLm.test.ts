@@ -22,8 +22,13 @@ class FakePhone {
   replies: string[] = [];
   loads: { gpu: boolean; nCtx: number; path: string }[] = [];
   log: string[] = [];
-  texts = new Map<string, { text: string; opts: LiteRtOpen }>();
+  texts = new Map<string, { text: string; opts: LiteRtOpen; root: number }>();
   seen: { text: string; how: LiteRtWrite }[] = [];
+  freeMB = 1000;
+  /** Copies share the root of what they were copied from; leaving one root for another saves the first whole, unless nothing holds on to it. */
+  private on = 0;
+  private roots = 0;
+  saves = 0;
   /** What a question began with, and how often the engine had to copy the whole paper because the next one began the same. */
   private began: string | null = null;
   slowStarts = 0;
@@ -43,6 +48,14 @@ class FakePhone {
       if (!h) throw new Error(`nothing read as ${id}`);
       return h;
     };
+    const turnTo = (root: number) => {
+      if (root === this.on) return;
+      if ([...this.texts.values()].some((h) => h.root === this.on)) {
+        if (this.freeMB < 700) throw new Error("no memory to save it");
+        this.saves++;
+      }
+      this.on = root;
+    };
     const pid = ++this.pid;
     return {
       version: "0.21.0",
@@ -57,11 +70,12 @@ class FakePhone {
       },
       notice: async () => "",
       unload: async () => void this.texts.clear(),
-      open: async (id, opts) => void this.texts.set(id, { text: "", opts }),
+      open: async (id, opts) => void this.texts.set(id, { text: "", opts, root: ++this.roots }),
       copy: async (from, to) => void this.texts.set(to, { ...held(from) }),
       close: async (id) => void this.texts.delete(id),
       read: async (id, text) => {
         const h = held(id);
+        turnTo(h.root);
         if (id !== "paper") {
           if (text[0] === this.began) this.slowStarts++;
           this.began = text[0]!;
@@ -76,6 +90,7 @@ class FakePhone {
       },
       write: async (id, text, how) => {
         const h = held(id);
+        turnTo(h.root);
         h.text += text;
         this.seen.push({ text: h.text, how });
         this.log.push(`write after ${h.text.length}`);
@@ -99,7 +114,7 @@ class FakePhone {
         return { reason, promptTokens: Math.ceil(text.length / 4), tokens: said.split(" ").length, ttftMs: 1, tokPerSec: 10 };
       },
       stop: () => void (this.halt = true),
-      memory: async () => ({ freeMB: 1000, appMB: 100, low: false }),
+      memory: async () => ({ freeMB: this.freeMB, appMB: 100, low: false }),
       recall: (key) => this.notes.get(key) ?? null,
       remember: (key, value) => {
         if (value === null) this.notes.delete(key);
@@ -220,6 +235,34 @@ describe("a question about a paper", () => {
     expect(phone.seen[0]!.text).toBe(gemmaPrompt(about("Question: when?")));
     const read = phone.log.filter((l) => l.startsWith("read")).reduce((n, l) => n + Number(l.split(" ")[1]), 0);
     expect(read).toBe(gemmaPrompt(about("Question: when?")).length);
+  });
+
+  it("still finds the paper read after a form was filled in between, where there is memory for both", async () => {
+    const { ask } = await open();
+    await ask(about(""), { ...PAPER, maxTokens: 0 });
+    await ask([{ role: "user", content: "Notes, please" }], { ...PAPER, schema: { type: "object" } });
+    const before = phone.log.length;
+    await ask(about(""), { ...PAPER, maxTokens: 0 });
+    expect(phone.log).toHaveLength(before);
+    expect(phone.saves).toBe(1);
+  });
+
+  it("is answered on a phone with no memory for two texts, whatever was asked in between", async () => {
+    const { ask } = await open();
+    phone.freeMB = 500;
+    const question = async () => {
+      await ask(about(""), { ...PAPER, maxTokens: 0 });
+      return (await ask(about("Question: when?"), PAPER)).done;
+    };
+    expect(await question()).toBe(true);
+    expect((await ask([{ role: "user", content: "Notes, please" }], { ...PAPER, schema: { type: "object" } })).done).toBe(true);
+    expect(await question()).toBe(true);
+    expect((await ask([{ role: "user", content: "Hello" }], CHAT)).done).toBe(true);
+    expect((await ask([{ role: "user", content: "Notes, please" }], { ...PAPER, schema: { type: "object" } })).done).toBe(true);
+    expect((await ask([{ role: "user", content: "Hello" }], CHAT)).done).toBe(true);
+    expect(await question()).toBe(true);
+    expect((await ask([{ role: "user", content: "A question about picked lines" }], PAPER)).done).toBe(true);
+    expect(phone.saves).toBe(0);
   });
 
   it("about another paper leaves the first one behind", async () => {
