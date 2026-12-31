@@ -1,10 +1,8 @@
 import type { Capabilities, Delta, GenOpts, LoadOptions, LocalLM, Message, ModelRef, Session, Stats } from "@inborn/core";
 import { liteRtLm } from "../../modules/litert-lm";
 import { LiteRtLM } from "./liteRtLm";
+import { forLiteRt } from "./liteRtStart";
 import { LlamaRnLM } from "./llamaRn";
-
-/** Models whose file is made for Google's engine; every other one is a GGUF. */
-export const forLiteRt = (uri: string): boolean => uri.endsWith(".litertlm");
 
 /** The phone's two engines behind one: the model's file says which of them runs it. Only one holds a model at a time. */
 export class PhoneLM implements LocalLM {

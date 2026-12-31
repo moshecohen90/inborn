@@ -21,7 +21,7 @@ export function ramBytes(): number | null {
 /** Marketing SoC name on Android (Build.SOC_MODEL or the model code); null elsewhere or when unknown. */
 export const chipName = (): string | null => (Platform.OS === "android" ? androidChipName(socModel(), Device.modelName) : null);
 
-/** On such a phone the notes of a talk can take longer than the talk. */
+/** Whether language models run slowly on this phone's processor. */
 export const writesSlowly = (): boolean => Platform.OS === "android" && !dotProduct();
 
 const os = (): DeviceInfo["os"] => (Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "web");

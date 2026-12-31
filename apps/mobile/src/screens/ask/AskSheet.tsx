@@ -14,6 +14,7 @@ import type { RecordingsService } from "../../recordings/service";
 import { useWriter } from "../../recordings/useWriter";
 import { useAppServices } from "../../services/AppServices";
 import { useType } from "../../services/type";
+import { writesSlowly } from "../../vault/device";
 import { Quote } from "../item/Quote";
 import { WriterCard } from "../item/WriterCard";
 import { useAsk, type Asked } from "./useAsk";
@@ -90,7 +91,7 @@ export function AskSheet({ visible, onClose, service, ids, scope, place, from, o
             )}
           </View>
           {entries.length ? (
-            entries.map((e, i) => <Answer key={e.key} entry={e} slow={writer.slow} newest={i === 0} downloading={reading.fetching} onProof={openProof} scope={scope} place={place} from={from} onSource={onSource} onRetry={() => send(e.question)} />)
+            entries.map((e, i) => <Answer key={e.key} entry={e} slow={writesSlowly()} newest={i === 0} downloading={reading.fetching} onProof={openProof} scope={scope} place={place} from={from} onSource={onSource} onRetry={() => send(e.question)} />)
           ) : (
             <View style={styles.examples}>
               {EXAMPLES[scope].map((key) => (

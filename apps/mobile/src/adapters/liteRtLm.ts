@@ -2,10 +2,10 @@ import { ANSWER_CEILING, afterReply, cutAt, estimateTokens, gemmaPrompt, samplin
 import type { Capabilities, Delta, GenOpts, LoadOptions, LocalLM, Message, ModelRef, Session, Stats } from "@inborn/core";
 import { liteRtLm, type LiteRtOpen, type LiteRtReply, type LiteRtWrite, type NativeLiteRtLm } from "../../modules/litert-lm";
 import { stopUntilEnded } from "../lib/stopUntilEnded";
-import { LiteRtStart } from "./liteRtStart";
+import { LiteRtStart, fileName } from "./liteRtStart";
 
-/** Room for a contract of several pages; beside the weights it costs little. */
-const CONTEXT = 8192;
+/** What a graphics chip that has no memory for more is tried with. */
+const LEAST_CONTEXT = 4096;
 /** Gemma's own setting. */
 const TOP_K = 64;
 /** A reading cannot be stopped without losing all that was read, so it goes in pieces of about this long, or of one step. */
@@ -37,7 +37,6 @@ const goesOn = (held: Held | null, prompt: string, settings: Settings): boolean 
 /** Left to itself the engine lets the model write line breaks and indents, a third of the notes' tokens. */
 const onOneLine = (schema: Record<string, unknown>): string => JSON.stringify({ ...schema, "x-guidance": { whitespace_flexible: false, item_separator: ", ", key_separator: ": " } });
 
-const fileName = (uri: string): string => uri.slice(uri.lastIndexOf("/") + 1);
 const wasStopped = (e: unknown): boolean => (e as { code?: string } | null)?.code === "ERR_LITERT_STOPPED";
 
 /**
@@ -51,6 +50,7 @@ export class LiteRtLM implements LocalLM {
   private inflight: Promise<unknown> | null = null;
   private start: LiteRtStart | null = null;
   private threads: number | undefined;
+  private asked = LEAST_CONTEXT;
   private paper: Held | null = null;
   /** The engine's memory still holds a question behind the paper. */
   private used = false;
@@ -64,7 +64,7 @@ export class LiteRtLM implements LocalLM {
   }
 
   capabilities(): Capabilities {
-    return { tools: false, maxContext: CONTEXT, continuation: true, readsAhead: true };
+    return { tools: false, maxContext: this.session?.nCtx ?? LEAST_CONTEXT, continuation: true, readsAhead: true, holdsWeights: true };
   }
 
   /** A crash of the graphics chip is answered by the processor at the next start; the file is not to blame. */
@@ -76,7 +76,8 @@ export class LiteRtLM implements LocalLM {
     await this.unload();
     this.start = new LiteRtStart(this.native, fileName(model.uri));
     this.threads = opts.threads;
-    const session = { model, nCtx: Math.max(opts.nCtx, CONTEXT) };
+    this.asked = opts.nCtx;
+    const session = { model, nCtx: opts.nCtx };
     await this.begin(session);
     return (this.session = session);
   }
@@ -134,6 +135,7 @@ export class LiteRtLM implements LocalLM {
     const { uri } = session.model;
     for (;;) {
       const gpu = start.gpu;
+      session.nCtx = start.fits(this.asked);
       const cache = `${fileName(uri)}-${this.native.version}-${gpu ? "gpu" : "cpu"}`;
       await this.native.clearCache(cache);
       start.enter();
@@ -144,7 +146,8 @@ export class LiteRtLM implements LocalLM {
         return;
       } catch (e) {
         if (!gpu) throw e;
-        start.failed();
+        if (session.nCtx > LEAST_CONTEXT) start.tooMuch(LEAST_CONTEXT);
+        else start.failed();
       }
     }
   }

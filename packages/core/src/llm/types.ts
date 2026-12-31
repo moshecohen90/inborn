@@ -18,6 +18,8 @@ export interface Capabilities {
   continuation?: boolean;
   /** Honours `GenOpts.maxTokens: 0`. */
   readsAhead?: boolean;
+  /** Keeps the weights in memory of its own, which the system cannot take back a piece at a time as it does with a mapped file. */
+  holdsWeights?: boolean;
 }
 
 export interface LoadOptions {

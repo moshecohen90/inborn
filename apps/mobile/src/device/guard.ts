@@ -64,6 +64,8 @@ const BACKGROUND_GRACE_MS = 15_000;
 /** The model that writes notes counts as the smallest: there is nothing below it to switch to. */
 const tierOf = (modelId: string): ModelTier => (["instant", "fast", "sharp", "power", "apple"] as ModelTier[]).find((t) => t === modelId) ?? "instant";
 
+const holdsWeights = (): boolean => getEngineState() !== "unloaded" && !!peekEngine()?.engine.capabilities().holdsWeights;
+
 /**
  * The one place device signals meet the policy (spec §6.5) and the engine: merges every source, debounces, evaluates,
  * and carries out "act" recommendations between answers (caps, stop, unload, switch). The UI reads it through useDeviceState.
@@ -215,6 +217,7 @@ class DeviceGuard {
 
   private patch(patch: Partial<RawSignals>): void {
     if (!this.raw) return;
+    if (this.expected(patch)) return;
     if (patch.memoryPressure === "warning" || patch.memoryPressure === "critical") {
       const mobile = this.raw.deviceClass === "phone" || this.raw.deviceClass === "tablet";
       if (mobile) this.strikes.warn();
@@ -230,9 +233,17 @@ class DeviceGuard {
     this.policy.noteAnswered(tier);
   }
 
+  /** Android before 14 warns an app for as long as few others fit beside it, which a model held in memory causes by itself; the phone's own word for running short is `lowMemory`. */
+  private expected(patch: Partial<RawSignals>): boolean {
+    if (patch.memoryPressure !== "warning" && patch.memoryPressure !== "critical") return false;
+    if (!holdsWeights()) return false;
+    const s = snapshot();
+    return !!s && isAndroidSnapshot(s) && !s.lowMemory;
+  }
+
   /** Bytes of the model the engine is mapping or holds mapped, null while nothing is resident (a load that thrashes is caught too). */
   private residentBytes(): number | null {
-    if (getEngineState() === "unloaded") return null;
+    if (getEngineState() === "unloaded" || holdsWeights()) return null;
     const id = peekEngine()?.model.id;
     if (!id) return null;
     const s = getVault().state(id);

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Delta, GenOpts, LoadOptions, Message, ModelRef, Session } from "@inborn/core";
+import { BESIDE_PAPER, type Delta, type GenOpts, type LoadOptions, type Message, type ModelRef, type Session } from "@inborn/core";
 
 /* Round 134J: build 40, iPhone 13 Pro. The guard released the weights for memory and switched to Instant, but a turn
    that asked for its session meanwhile loaded Fast again. */
@@ -10,6 +10,7 @@ const INSTANT: ModelRef = { id: "instant", uri: "file://instant.gguf" };
 const lm = vi.hoisted(() => {
   const state = {
     loads: [] as string[],
+    contexts: [] as number[],
     loaded: null as string | null,
     releaseGate: null as Promise<void> | null,
   };
@@ -24,6 +25,7 @@ class FakeLM {
   }
   async load(model: ModelRef, o: LoadOptions): Promise<Session> {
     lm.loads.push(model.id);
+    lm.contexts.push(o.nCtx);
     lm.loaded = model.id;
     this.session = { model, nCtx: o.nCtx ?? 4096 };
     return this.session;
@@ -42,13 +44,13 @@ class FakeLM {
 
 const fake = vi.hoisted(() => ({ engine: null as unknown, model: null as unknown }));
 vi.mock("./adapters", () => ({ createEngine: () => fake }));
-vi.mock("./vault/store", () => ({ getVault: () => ({ markLoading() {} }) }));
+vi.mock("./vault/store", () => ({ getVault: () => ({ markLoading() {}, model: (id: string) => (id === "reader" ? { paperTokens: 5120 } : undefined) }) }));
 
 type EngineModule = typeof import("./engine");
 
 const fresh = async (): Promise<EngineModule> => {
   vi.resetModules();
-  Object.assign(lm, { loads: [], loaded: null, releaseGate: null });
+  Object.assign(lm, { loads: [], contexts: [], loaded: null, releaseGate: null });
   fake.engine = new FakeLM();
   fake.model = { ...FAST };
   const e = await import("./engine");
@@ -98,5 +100,16 @@ describe("a memory switch while a turn asks for its session (round 134J)", () =>
     e.subscribeEngineState(() => seen.push(e.engineModelId()));
     await e.switchModel("instant", false);
     expect(seen.at(-1)).toBe("instant");
+  });
+});
+
+describe("how much a model can hold", () => {
+  it("is a whole paper and what is said about it, for a model that answers best from all of it", async () => {
+    const e = await fresh();
+    await e.loadSession();
+    fake.model = { id: "reader", uri: "file://reader.litertlm" };
+    await e.unloadSession("switch");
+    await e.loadSession();
+    expect(lm.contexts).toEqual([4096, 5120 + BESIDE_PAPER]);
   });
 });

@@ -17,6 +17,8 @@ class FakePhone {
   pid = 100;
   /** Fails on the graphics chip: when it starts, or at its first words. */
   chip: "works" | "never starts" | "breaks at once" = "works";
+  /** The most context the chip has memory for. */
+  most = Infinity;
   replies: string[] = [];
   loads: { gpu: boolean; nCtx: number; path: string }[] = [];
   log: string[] = [];
@@ -49,7 +51,7 @@ class FakePhone {
       load: async (path, { gpu, nCtx }) => {
         this.loads.push({ gpu, nCtx, path });
         this.during("load");
-        if (gpu && this.chip === "never starts") throw new Error("no graphics chip");
+        if (gpu && (this.chip === "never starts" || nCtx > this.most)) throw new Error("no graphics chip");
         this.gpu = gpu;
         return 1;
       },
@@ -126,7 +128,7 @@ const about = (question: string, lines = LETTER): Message[] => [
 let phone: FakePhone;
 const open = async () => {
   const lm = new LiteRtLM(phone.run());
-  const session = await lm.load(MODEL, { nCtx: 4096 });
+  const session = await lm.load(MODEL, { nCtx: 6144 });
   const ask = async (messages: Message[], opts: GenOpts, signal = new AbortController().signal) => {
     let out = "";
     let done = false;
@@ -276,9 +278,20 @@ describe("a talk", () => {
 describe("which processor it runs on", () => {
   const last = () => phone.loads.at(-1)!;
 
-  it("is the graphics chip, with room for a whole contract", async () => {
+  it("is the graphics chip, with the room that was asked for", async () => {
     await open();
-    expect(phone.loads).toEqual([{ gpu: true, nCtx: 8192, path: "/data/models/gemma e4b.litertlm" }]);
+    expect(phone.loads).toEqual([{ gpu: true, nCtx: 6144, path: "/data/models/gemma e4b.litertlm" }]);
+  });
+
+  it("stays the graphics chip with less room when it has no memory for more, and asks for that from then on", async () => {
+    phone.most = 4096;
+    expect((await open()).session.nCtx).toBe(4096);
+    expect((await open()).session.nCtx).toBe(4096);
+    expect(phone.loads.map((l) => [l.gpu, l.nCtx])).toEqual([
+      [true, 6144],
+      [true, 4096],
+      [true, 4096],
+    ]);
   });
 
   it("is the processor at once and from then on where the chip does not start", async () => {
@@ -286,7 +299,12 @@ describe("which processor it runs on", () => {
     const { ask } = await open();
     expect((await ask(about("Question: when?"), PAPER)).done).toBe(true);
     await open();
-    expect(phone.loads.map((l) => l.gpu)).toEqual([true, false, false]);
+    expect(phone.loads.map((l) => [l.gpu, l.nCtx])).toEqual([
+      [true, 6144],
+      [true, 4096],
+      [false, 6144],
+      [false, 6144],
+    ]);
   });
 
   it("changes in the middle of the first question when the chip breaks there, and the answer still comes", async () => {
@@ -312,7 +330,7 @@ describe("which processor it runs on", () => {
     let armed = !before;
     const lm = new LiteRtLM({ ...run, load: dies(run.load, "load"), write: dies(run.write, "write") });
     const go = async () => {
-      const session = await lm.load(MODEL, { nCtx: 4096 });
+      const session = await lm.load(MODEL, { nCtx: 6144 });
       const ask = async (messages: Message[], opts: GenOpts) => {
         let out = "";
         for await (const d of lm.generate(session, messages, opts, new AbortController().signal)) out += d.text ?? "";
@@ -357,7 +375,7 @@ describe("which processor it runs on", () => {
     await open();
     phone.chip = "works";
     const updated = { ...phone.run(), phone: "phone/2" };
-    await new LiteRtLM(updated).load(MODEL, { nCtx: 4096 });
+    await new LiteRtLM(updated).load(MODEL, { nCtx: 6144 });
     expect(last().gpu).toBe(true);
   });
 });

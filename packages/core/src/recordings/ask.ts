@@ -102,9 +102,13 @@ export function askPlan(question: string, sources: readonly AskSource[], languag
   return { refs, messages: asked(refs, sources, language, `${earlier}Question: ${question.trim()}${language ? `\nAnswer in ${languageNameOf(language)}.` : ""}`) };
 }
 
-/** How much of these papers a writer that takes `tokens` at once may be given: its tokens are about as estimated for Latin letters, and up to 1.5 times that for other scripts. */
-export function paperBudget(sources: readonly AskSource[], tokens: number): number {
-  return mainScript(everyLine(sources).map((l) => l.text).join("\n")) === "latin" ? tokens : Math.floor(tokens / 1.5);
+/** What the engine holds beside a paper: the instructions, the question, the one before it with its answer, and the reply. */
+export const BESIDE_PAPER = 1024;
+
+/** How much of these papers, as estimated, goes to a writer that reads `tokens` of one at best and holds `nCtx` in all: it counts up to 1.1 times the estimate for Latin letters and 1.5 times for other scripts. */
+export function paperBudget(sources: readonly AskSource[], tokens: number, nCtx: number): number {
+  const most = Math.max(0, Math.min(tokens, nCtx - BESIDE_PAPER));
+  return Math.floor(most / (mainScript(everyLine(sources).map((l) => l.text).join("\n")) === "latin" ? 1.1 : 1.5));
 }
 
 /** What every question about these lines opens with, to be read before one is asked. Null when the question decides which lines are read. */

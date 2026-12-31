@@ -68,7 +68,7 @@ export interface CatalogModel {
   minRamGB: number;
   recommendedRamGB: number;
   contextLength: number;
-  /** How much of a paper this model answers best from when it reads it whole; absent = it answers better from picked lines. */
+  /** Tokens of a paper this model reads whole at the most, which also sets its context; absent = it answers better from picked lines. */
   paperTokens?: number;
   vision: boolean;
   tools: boolean;

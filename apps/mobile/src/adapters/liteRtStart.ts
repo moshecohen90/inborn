@@ -1,4 +1,9 @@
-import type { NativeLiteRtLm } from "../../modules/litert-lm";
+import { liteRtLm, type NativeLiteRtLm } from "../../modules/litert-lm";
+
+/** Models whose file is made for Google's engine; every other one is a GGUF. */
+export const forLiteRt = (uri: string): boolean => uri.endsWith(".litertlm");
+
+export const fileName = (uri: string): string => uri.slice(uri.lastIndexOf("/") + 1);
 
 type Notes = Pick<NativeLiteRtLm, "version" | "phone" | "pid" | "recall" | "remember" | "exitReason">;
 
@@ -11,6 +16,8 @@ interface Known {
   proven: boolean;
   /** The run of the app that was inside the graphics chip when this was written. */
   busy: number | null;
+  /** The most context the chip is asked for, once it had no memory for more. */
+  most?: number;
 }
 
 /* android.app.ApplicationExitInfo */
@@ -56,6 +63,14 @@ export class LiteRtStart {
     if (this.known.gpu) this.write({ busy: null, proven: this.known.proven || wrote });
   }
 
+  fits(nCtx: number): number {
+    return this.known.gpu ? Math.min(nCtx, this.known.most ?? nCtx) : nCtx;
+  }
+
+  tooMuch(most: number): void {
+    this.write({ most, busy: null });
+  }
+
   failed(): void {
     this.write({ gpu: false, busy: null });
   }
@@ -76,3 +91,6 @@ export class LiteRtStart {
     this.notes.remember(this.key, JSON.stringify(this.known));
   }
 }
+
+/** Whether this model runs on the phone's graphics chip, as far as is known before it is started. */
+export const onGraphicsChip = (uri: string): boolean => !!liteRtLm && forLiteRt(uri) && new LiteRtStart(liteRtLm, fileName(uri)).gpu;

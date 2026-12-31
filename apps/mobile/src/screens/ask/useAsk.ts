@@ -33,10 +33,10 @@ const ANSWER_TOKENS = 400;
 /** What the answers from a paper read whole were measured with. */
 const WHOLE_ANSWER_TOKENS = 300;
 
-/** How much is read before the question when this model answers best from everything there is; undefined = the lines that match the question are picked. */
-function wholeOf(sources: readonly AskSource[]): number | undefined {
+/** How much is read before the question when this model answers best from everything there is and it fits; undefined = the lines that match the question are picked. */
+async function wholeOf(sources: readonly AskSource[]): Promise<number | undefined> {
   const tokens = getVault().activeModel()?.model.paperTokens;
-  const most = tokens && paperBudget(sources, tokens);
+  const most = tokens && paperBudget(sources, tokens, (await loadSession()).nCtx);
   return most && askOpening(sources, null, most) ? most : undefined;
 }
 
@@ -91,7 +91,7 @@ export function useAsk(service: RecordingsService, ids: readonly string[], open:
     void service
       .sources(ids)
       .then(async (sources) => {
-        const opening = (mine.opening = askOpening(sources, i18next.language, wholeOf(sources)));
+        const opening = (mine.opening = askOpening(sources, i18next.language, await wholeOf(sources)));
         if (opening && !ac.signal.aborted) await generate(opening, ac.signal, () => undefined, 0);
       })
       .catch((e: unknown) => console.warn("[ask] reading ahead", e));
@@ -107,7 +107,7 @@ export function useAsk(service: RecordingsService, ids: readonly string[], open:
       const sources = await service.sources(ids);
       /* Named, not left to the model: it answered a Japanese question in Chinese and a German one in English. */
       const language = detectLanguage(question) ?? (before && detectLanguage(before.question)) ?? i18next.language;
-      const whole = wholeOf(sources);
+      const whole = await wholeOf(sources);
       const plan = askPlan(question, sources, language, { before, budget: whole });
       const read = reading.current;
       if (read && !(plan && read.opening && opensWith(plan.messages, read.opening))) read.ac.abort();

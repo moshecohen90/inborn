@@ -17,6 +17,7 @@ import {
   pauseIn,
   carryOver,
   opensWith,
+  BESIDE_PAPER,
   paperBudget,
   PAGE_MS,
   pageAt,
@@ -726,9 +727,15 @@ describe("questions", () => {
 
   it("reads less of a paper at once when its letters take more of the writer's tokens", () => {
     const paper = (text: string) => [{ ...source, lines: talk([text]) }];
-    expect(paperBudget(paper("The tenant pays on the first of the month."), 6000)).toBe(6000);
-    expect(paperBudget(paper("La locataire paie le premier du mois, à l'avance."), 6000)).toBe(6000);
-    for (const text of ["承租人應於每月一日前支付租金。", "賃借人は毎月1日に家賃を支払います。", "임차인은 매월 1일에 임대료를 지급합니다.", "Арендатор платит первого числа."]) expect(paperBudget(paper(text), 6000)).toBe(4000);
+    expect(paperBudget(paper("The tenant pays on the first of the month."), 5120, 8192)).toBe(4654);
+    expect(paperBudget(paper("La locataire paie le premier du mois, à l'avance."), 5120, 8192)).toBe(4654);
+    for (const text of ["承租人應於每月一日前支付租金。", "賃借人は毎月1日に家賃を支払います。", "임차인은 매월 1일에 임대료를 지급합니다.", "Арендатор платит первого числа."]) expect(paperBudget(paper(text), 6000, 8192)).toBe(4000);
+  });
+
+  it("reads less of a paper at once on a phone that has less memory for it", () => {
+    const paper = [{ ...source, lines: talk(["The tenant pays on the first of the month."]) }];
+    expect(paperBudget(paper, 5120, 4096)).toBe(Math.floor((4096 - BESIDE_PAPER) / 1.1));
+    expect(paperBudget(paper, 5120, 512)).toBe(0);
   });
 
   it("looks beside the last answer when a question names nothing itself", () => {

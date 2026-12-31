@@ -16,23 +16,27 @@ const engine = vi.hoisted(() => {
     switches: [] as string[],
     /** The model whose weights are resident, when it is not the one the engine names. */
     weights: null as string | null,
+    holdsWeights: false,
     activity: new Set<(busy: boolean) => void>(),
   };
   return e;
 });
 
 const signals = vi.hoisted(() => ({ onPatch: null as ((p: Partial<RawSignals>) => void) | null }));
+const GB = 1024 ** 3;
+/* What an Android phone says about its memory; null = another device. */
+const phone = vi.hoisted(() => ({ memory: null as { availMem: number; threshold: number; lowMemory: boolean } | null, modelBytes: 1 }));
 
 vi.mock("react-native", () => ({ AppState: { addEventListener: () => ({ remove() {} }) } }));
-vi.mock("../../modules/device-guard", () => ({ isAndroidSnapshot: () => false }));
+vi.mock("../../modules/device-guard", () => ({ isAndroidSnapshot: () => !!phone.memory }));
 vi.mock("../../modules/background-task", () => ({ backgroundTask: { begin: () => -1, end() {} }, onBackgroundTaskExpire: () => () => undefined }));
-vi.mock("../vault/store", () => ({ getVault: () => ({ state: () => ({ kind: "ready", bytes: 1 }) }) }));
+vi.mock("../vault/store", () => ({ getVault: () => ({ state: () => ({ kind: "ready", bytes: phone.modelBytes }) }) }));
 vi.mock("./prefs", () => ({ loadPrefs: () => ({}), savePrefs() {}, writeDevSnapshot() {} }));
 vi.mock("./signals", () => ({
   MEMORY_RECOVERY_MS: 30_000,
-  memoryHealthy: () => true,
+  memoryHealthy: () => !phone.memory?.lowMemory,
   setCurrentSignals() {},
-  snapshot: () => null,
+  snapshot: () => phone.memory,
   readSignals: async (): Promise<RawSignals> => ({
     battery: { level: 0.8, state: "unplugged", lowPowerMode: false },
     thermal: "nominal",
@@ -56,7 +60,7 @@ vi.mock("../engine", () => ({
   loadSession: async () => undefined,
   noteBackground() {},
   noteForeground() {},
-  peekEngine: () => ({ model: { id: engine.model }, engine: { stats: () => ({ tokPerSec: engine.tokPerSec }) } }),
+  peekEngine: () => ({ model: { id: engine.model }, engine: { stats: () => ({ tokPerSec: engine.tokPerSec }), capabilities: () => ({ holdsWeights: engine.holdsWeights }) } }),
   consumePausedByGuard: () => false,
   setGenerationCaps() {},
   setPauseCheck() {},
@@ -171,5 +175,54 @@ describe("the device guard after a memory switch (round 134E)", () => {
     busy(false);
     await settle();
     expect(line()).toBeNull();
+  });
+});
+
+/* OnePlus 6T with a 3.5 GB model on the graphics chip: 0.4 to 0.6 GB stay free, and Android 11 warns for as long as it is loaded. */
+describe("an engine that keeps the weights in its own memory", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    (globalThis as { __DEV__?: boolean }).__DEV__ = false;
+    Object.assign(engine, { model: "writer-e4b", weights: null, state: "loaded", generating: false, guardStop: false, stops: 0, unloads: [], switches: [], holdsWeights: true });
+    Object.assign(phone, { modelBytes: 3.5 * GB, memory: { availMem: 0.5 * GB, threshold: 0.27 * GB, lowMemory: false } });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    Object.assign(phone, { modelBytes: 1, memory: null });
+  });
+
+  const answering = async () => {
+    const guard = await freshGuard();
+    guard.setAvailableTiers(() => ["instant"]);
+    guard.subscribe(() => undefined);
+    await settle();
+    busy(true);
+    return guard;
+  };
+
+  it("goes on answering while the phone has little left but enough", async () => {
+    const guard = await answering();
+    signals.onPatch?.({ memoryPressure: "critical" });
+    await settle(60_000);
+    expect(engine.stops).toBe(0);
+    expect(engine.unloads).toEqual([]);
+    expect(guard.getState()?.recommendation.headline).toBeNull();
+  });
+
+  it("stops and lets go when the phone itself says that memory is low", async () => {
+    await answering();
+    phone.memory!.lowMemory = true;
+    signals.onPatch?.({ memoryPressure: "critical" });
+    await settle();
+    expect(engine.stops).toBe(1);
+    expect(engine.unloads).toEqual(["memory"]);
+  });
+
+  it("is stopped by the same warning when the weights are only a mapped file", async () => {
+    engine.holdsWeights = false;
+    await answering();
+    signals.onPatch?.({ memoryPressure: "critical" });
+    await settle();
+    expect(engine.stops).toBe(1);
   });
 });

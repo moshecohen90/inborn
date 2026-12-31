@@ -1,4 +1,4 @@
-import { ANSWER_CEILING, InferenceQueue, isQueuedAbort, type Delta, type GenOpts, type LocalLM, type Message, type ModelRef, type Session, type Tier } from "@inborn/core";
+import { ANSWER_CEILING, BESIDE_PAPER, InferenceQueue, isQueuedAbort, type Delta, type GenOpts, type LocalLM, type Message, type ModelRef, type Session, type Tier } from "@inborn/core";
 import { createEngine, type Engine } from "./adapters";
 import { getVault } from "./vault/store";
 
@@ -85,7 +85,8 @@ export function loadSession(nCtx = caps.nCtx): Promise<Session> {
         model = engine.model;
         /* A crash inside load() leaves the "loading" mark on disk, which quarantines the file at next boot (§10.1 #8). */
         if (engine.engine.blamesFile?.(model) ?? true) vault.markLoading(model.id, true);
-        return engine.engine.load(model, { nCtx, threads: caps.threads ?? undefined, gpuLayers: caps.gpuLayers ?? undefined });
+        const paper = vault.model(model.id)?.paperTokens;
+        return engine.engine.load(model, { nCtx: paper ? Math.max(nCtx, paper + BESIDE_PAPER) : nCtx, threads: caps.threads ?? undefined, gpuLayers: caps.gpuLayers ?? undefined });
       })
       .then((s) => {
         vault.markLoading(model.id, false);

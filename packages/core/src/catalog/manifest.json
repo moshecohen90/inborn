@@ -378,7 +378,7 @@
       "offeredIn": "android",
       "proOnly": false,
       "minEngine": 3,
-      "paperTokens": 6000
+      "paperTokens": 5120
     },
     {
       "id": "writer-e2b",
@@ -782,5 +782,5 @@
       "minEngine": 1
     }
   ],
-  "signature": "041acba5360162cd35b659b6a5bb6b54647f7e8159cf5a056f0cd3b99b150e44d54e7ef3f2b967584931c3833fffca4f6a57e7ba4f3ec5cf02ccd7b1963fb708"
+  "signature": "5d93954118a8428aacd9af399535373d8eaa1f629582f6ea08afb89252da8ea61e9e415b3da493f2eb7f4ce5b78b5d420bf463de4c55ce6078bfb41deb1f3107"
 }
