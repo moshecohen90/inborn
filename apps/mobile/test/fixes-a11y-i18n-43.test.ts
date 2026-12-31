@@ -83,9 +83,10 @@ describe("Proof says 'not in the manifest' only where a manifest leaves the perm
   it("only Android's release build gets the manifest line; iOS and the browser get their own", () => {
     expect(permissionRows("android", false).find((r) => r.key === "internet")?.state).toBe("none");
     expect(permissionRows("android", true).find((r) => r.key === "internet")?.state).toBe("granted");
-    expect(permissionRows("ios", false).find((r) => r.key === "network")?.state).toBe("ios");
-    expect(permissionRows("web", false).find((r) => r.key === "network")?.state).toBe("web");
-    for (const os of ["ios", "web"]) expect(permissionRows(os, false).map((r) => r.state)).not.toContain("none");
+    expect(permissionRows("android", null)).toEqual([]);
+    expect(permissionRows("ios", null).find((r) => r.key === "network")?.state).toBe("ios");
+    expect(permissionRows("web", null).find((r) => r.key === "network")?.state).toBe("web");
+    for (const os of ["ios", "web"]) expect(permissionRows(os, null).map((r) => r.state)).not.toContain("none");
   });
 
   it("no locale mentions a manifest on the iOS or browser line, and every one still does on Android's", () => {

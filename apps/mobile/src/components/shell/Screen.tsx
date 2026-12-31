@@ -31,10 +31,12 @@ export function Header({ title, seal, back = true, end, onBack }: HeaderProps) {
   const type = useType();
   const router = useRouter();
   const { t } = useTranslation();
+  /* Both sides share one width so the title stays centred; with nothing beside it the title gets the room. */
+  const side = [styles.headerSide, end || typeof back === "string" ? null : styles.headerSideIcon];
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
   return (
     <View style={styles.header}>
-      <View style={styles.headerSide}>
+      <View style={side}>
         {back ? (
           <Pressable testID="back" accessibilityRole="button" accessibilityLabel={typeof back === "string" ? back : t("a11y.back")} onPress={goBack} hitSlop={8} style={styles.headerBtn}>
             <Icon name="chevronLeft" size={24} color={theme.text2} />
@@ -49,12 +51,12 @@ export function Header({ title, seal, back = true, end, onBack }: HeaderProps) {
             <MonoLabel color={seal.state === "unsealed" ? theme.danger : seal.state === "lan" ? theme.accent : theme.sealed}>{seal.label}</MonoLabel>
           </View>
         ) : title ? (
-          <Text numberOfLines={1} style={[type.heading, { color: theme.text }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[type.heading, { color: theme.text }]}>
             {title}
           </Text>
         ) : null}
       </View>
-      <View style={[styles.headerSide, styles.headerEnd]}>{end}</View>
+      <View style={[side, styles.headerEnd]}>{end}</View>
     </View>
   );
 }
@@ -120,6 +122,7 @@ const styles = StyleSheet.create({
   overlay: { position: "absolute", top: 0, left: 0, right: 0 },
   header: { flexDirection: "row", alignItems: "center", height: HEADER_HEIGHT, paddingHorizontal: 8 },
   headerSide: { width: 96, flexDirection: "row", alignItems: "center" },
+  headerSideIcon: { width: 48 },
   headerEnd: { justifyContent: "flex-end" },
   headerCenter: { flex: 1, alignItems: "center", justifyContent: "center" },
   headerBtn: { minWidth: 44, height: 44, flexDirection: "row", alignItems: "center", paddingHorizontal: 4 },

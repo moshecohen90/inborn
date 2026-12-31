@@ -43,7 +43,8 @@ licence and legal pages, an email to support, an emergency number. Search the co
 **Android.** The release app does not ask for the internet permission, so the system refuses it a connection, whatever
 the code or a library tries. [`apps/mobile/app.config.ts`](apps/mobile/app.config.ts) removes the permission
 (`blockedPermissions`), and [`scripts/check-android-permissions.sh`](scripts/check-android-permissions.sh) fails a build
-that has it. Test builds do have it, to fetch models without the store.
+that has it. Test builds do have it, to fetch models without the store. The Proof screen asks Android which of the two
+is installed and shows the answer (`PermissionsAndroid.check` in `apps/mobile/src/screens/Proof/Proof.tsx`).
 
 **Windows and macOS.** The window that shows the app may talk only to its own program:
 `connect-src ipc: http://ipc.localhost` in

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, PermissionsAndroid, type Permission, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
 import * as Application from "expo-application";
@@ -34,6 +34,10 @@ export function Proof() {
   const { meter, reading, networkLog, sealState, delivery, store } = useAppServices();
   const writer = useWriter();
   const [logOpen, setLogOpen] = useState(false);
+  const [internet, setInternet] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (Platform.OS === "android") void PermissionsAndroid.check("android.permission.INTERNET" as Permission).then(setInternet, () => undefined);
+  }, []);
   const [open, setOpen] = useState(false);
   const webDelivery = useMemo(lastWebDelivery, []);
   const platform = Platform.OS === "android" ? "android" : Platform.OS === "ios" ? "ios" : "web";
@@ -143,7 +147,7 @@ export function Proof() {
           </Section>
 
           <Section title={t("proof.permissions")}>
-            {permissionRows(Platform.OS, __DEV__).map((p) => (
+            {permissionRows(Platform.OS, internet).map((p) => (
               <Line key={p.key} mono={t(`proof.permission.${p.key}`)} text={t(`proof.permissionState.${p.state}`)} testID={`perm-${p.key}`} />
             ))}
           </Section>
