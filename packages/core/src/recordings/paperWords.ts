@@ -31,12 +31,15 @@ export interface PaperWords {
 const EDGE_WORDS = 90;
 const HAN_KANA = "ぁ-ヺー-ヿ㐀-鿿々〆";
 const HANGUL = "가-힯";
-const PART = `(?:[^\\P{L}${HAN_KANA}${HANGUL}]|[\\p{N}\\p{M}])+`;
+/* No \P inside brackets: Hermes takes it for every character. */
+const PART = `(?:(?![${HAN_KANA}${HANGUL}])\\p{L}|[\\p{N}\\p{M}])+`;
 const EAST_CLAUSE = "第\\s?[\\d０-９一二三四五六七八九十百〇零]+\\s?[条條款項项号號章節节]|제\\s?\\d+\\s?[조항호장]";
 /* "1 250 euros": French and others part thousands with a space. Without the money word it can be two columns of a table. */
 const THOUSANDS = "(?<![\\p{L}\\p{N}.,])[1-9]\\d{0,2}(?:(?:[\\u00a0\\u202f]\\d{3})+(?:,\\d{1,2})?(?![\\p{L}\\p{N}])|(?: \\d{3})+(?:,\\d{1,2})?(?=\\s?(?:\\p{Sc}|euros?|EUR|CHF|francs?)))";
 const WORD = new RegExp(
   [
+    /* Most words of most papers, found without trying all the others first. */
+    "[A-Za-z]+(?=\\s|[,.:;)]\\s|$)",
     EAST_CLAUSE,
     THOUSANDS,
     "\\d+(?:\\.\\d+)*(?:\\([a-z\\d]{1,4}\\))+",
@@ -76,6 +79,7 @@ const FOLIO = /^\s*(?:(?:page|seite|página|pág\.?|p\.|s\.)\s?\d{1,3}(?:\s?(?:\
 const INLINE_FOLIO = /(?<=^|\s)(?:[-–—]\d{1,3}[-–—]|(?:Page|PAGE|Seite|Página|Pág\.)\s\d{1,3}\s(?:of|OF|von|de|sur)\s\d{1,3})(?=\s|$)/gu;
 
 const keyOf = (word: string): string => {
+  if (/^[A-Za-z]+$/.test(word)) return word.toLowerCase();
   const key = word.normalize("NFKC").toLowerCase().replace(/\u00ad/gu, "").replace(/’/gu, "'").replace(/[‐-―]/gu, "-");
   return /^[第제\d]/u.test(key) ? key.replace(/\s/gu, "") : key;
 };
@@ -151,8 +155,15 @@ const wordsIn = (text: string): PaperWord[] => {
   return out;
 };
 
+interface Plain {
+  text: string;
+  words: PaperWord[];
+  paragraphs: { at: number; page: number }[];
+  lines: PaperWords["lines"];
+}
+
 /** The printed lines as one text without what only the page adds. */
-function plain(lines: readonly TranscriptLine[]): { text: string; paragraphs: { at: number; page: number }[]; lines: PaperWords["lines"] } {
+function* plain(lines: readonly TranscriptLine[]): Generator<void, Plain> {
   interface Page {
     page: number;
     text: string;
@@ -174,10 +185,13 @@ function plain(lines: readonly TranscriptLine[]): { text: string; paragraphs: { 
     }
     page.text += text;
   }
-  for (const page of pages) page.words = wordsIn(page.text);
+  for (const page of pages) {
+    page.words = wordsIn(page.text);
+    yield;
+  }
   const heads = edges(pages, false);
   const feet = edges(pages, true);
-  const out: ReturnType<typeof plain> = { text: "", paragraphs: [], lines: [] };
+  const out: Plain = { text: "", words: [], paragraphs: [], lines: [] };
   const turns = [false, true].map((end) => pageTurns(pages.map((p, i) => p.words[end ? p.words.length - 1 - feet[i]! : heads[i]!]?.key)));
   for (const [i, page] of pages.entries()) {
     const { words } = page;
@@ -204,6 +218,11 @@ function plain(lines: readonly TranscriptLine[]): { text: string; paragraphs: { 
       const until = page.lines[n + 1]?.at ?? page.text.length;
       if (until > lead && line.at < upTo) out.lines.push({ at: base + Math.max(0, line.at - lead), no: line.no, page: page.page });
     }
+    for (const word of words.slice(first, last)) {
+      word.from += base - lead;
+      word.to += base - lead;
+      out.words.push(word);
+    }
     const kept = page.text.slice(lead, upTo);
     let at = base;
     for (const paragraph of kept.split("\n")) {
@@ -215,8 +234,8 @@ function plain(lines: readonly TranscriptLine[]): { text: string; paragraphs: { 
   return out;
 }
 
-export function readWords(lines: readonly TranscriptLine[]): PaperWords {
-  const { text, paragraphs, lines: places } = plain(lines);
+export function* readWords(lines: readonly TranscriptLine[]): Generator<void, PaperWords> {
+  const { text, words: all, paragraphs, lines: places } = yield* plain(lines);
 
   /* Numbers count as clause numbers only while they run on; any other number is something the paper says. */
   let last: number[] = [];
@@ -276,15 +295,16 @@ export function readWords(lines: readonly TranscriptLine[]): PaperWords {
       }
     }
     for (const [cut, needsLabel] of [...cuts].sort((x, y) => x[0] - y[0])) begin(cut, needsLabel);
+    yield;
   }
 
   const words: PaperWord[] = [];
   const starts: PaperWords["starts"] = new Map();
   const labels: PaperWords["labels"] = new Map();
   const leave = (label: PaperWord) => labels.set(words.length, [...(labels.get(words.length) ?? []), label]);
-  const all = wordsIn(text);
   let next = 0;
   for (const [b, { at, no, body }] of begins.entries()) {
+    if (b % 20 === 19) yield;
     const stop = begins[b + 1]?.at ?? text.length;
     while (next < all.length && all[next]!.from < body) leave(all[next++]!);
     /* A number alone in its row belongs to the sentence under it. */
@@ -313,7 +333,9 @@ export function readWords(lines: readonly TranscriptLine[]): PaperWords {
   }
   for (const [i, word] of words.entries()) {
     const following = words[i + 1];
-    if (following && !starts.has(i + 1)) word.stop = text.slice(word.to, following.from).normalize("NFKC").replace(/、/gu, ",").replace(/。/gu, ".").replace(/[^,;:.]/gu, "");
+    if (!following || starts.has(i + 1)) continue;
+    const gap = text.slice(word.to, following.from);
+    word.stop = gap === " " ? "" : gap.normalize("NFKC").replace(/、/gu, ",").replace(/。/gu, ".").replace(/[^,;:.]/gu, "");
   }
   return { text, words, starts, labels, lines: places };
 }

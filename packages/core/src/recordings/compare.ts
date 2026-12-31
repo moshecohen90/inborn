@@ -178,13 +178,14 @@ function mates(as: readonly Span[], bs: readonly Span[], like: (a: Span, b: Span
 
 /** Work a phone can put down between two steps, so a long contract never holds the screen. */
 export function* comparing(before: readonly TranscriptLine[], after: readonly TranscriptLine[], { photo = false } = {}): Generator<void, Comparison> {
-  const A = readWords(before);
-  yield;
-  const B = readWords(after);
+  const A = yield* readWords(before);
+  const B = yield* readWords(after);
   /* A comma is the first thing misread in a photo. */
   if (photo) for (const word of [...A.words, ...B.words]) word.stop = undefined;
   yield;
-  const to = settleLabels(A, B, align(A.words.map(alignKey), B.words.map(alignKey)));
+  const met = align(A.words.map(alignKey), B.words.map(alignKey));
+  yield;
+  const to = settleLabels(A, B, met);
   const [n, m] = [A.words.length, B.words.length];
   yield;
 
