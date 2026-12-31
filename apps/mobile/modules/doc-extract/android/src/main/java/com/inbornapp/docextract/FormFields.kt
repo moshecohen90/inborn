@@ -24,6 +24,7 @@ import java.nio.charset.CodingErrorAction
  * annotations and not off the form's list of fields, which a damaged file or one put together from two leaves incomplete.
  */
 internal object FormFields {
+  private const val READ_ONLY = 1
   private const val MULTILINE = 1 shl 12
   private const val PASSWORD = 1 shl 13
   private const val RADIO = 1 shl 15
@@ -34,6 +35,8 @@ internal object FormFields {
   private const val NO_VIEW = 1 shl 5
 
   private val MAX_LEN = COSName.getPDFName("MaxLen")
+  /** The code printed in the margin of an official form is written by the form itself, for a machine. */
+  private val BARCODE = Regex("bar ?code|pdf417", RegexOption.IGNORE_CASE)
   private val FONT_SIZE = Regex("([\\d.]+)\\s+Tf")
 
   /* A damaged file can name a field as its own parent. */
@@ -108,6 +111,7 @@ internal object FormFields {
       }
       "Tx" -> {
         if (bits and (PASSWORD or FILE_SELECT) != 0) return null
+        if (bits and READ_ONLY != 0 && BARCODE.containsMatchIn(label + "\n" + text(inherited(d, COSName.T)))) return null
         val value = text(kept)
         Field("text", value, false, emptyList(), label, bits and MULTILINE != 0, place, given != null && text(given) == value, d)
       }

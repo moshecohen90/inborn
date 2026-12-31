@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filledPage, type FormField, type FormLine, type FormPage } from "../src/recordings/filledForm";
+import { filledPage, filledPicture, type FormField, type FormLine, type FormPage } from "../src/recordings/filledForm";
 import { findOnPage } from "../src/recordings/findOnPage";
 import { paperLines } from "../src/recordings/paper";
 import forms from "./fixtures/filled-forms.json";
@@ -124,6 +124,15 @@ describe("fields a person filled in", () => {
     const r = read({ lines: [line("Account number", 0.1, 0.103, 0.15)], fields: digits })!;
     expect(listOf(r.filled)).toEqual(["Account number: 40718293"]);
   });
+  it("a day, a month and a year in fields of their own do not run into one number, and a number in parts stays together", () => {
+    const parts = (values: string[], x: number) => values.map((v, i) => typed(v, x + i * 0.034, 0.1, 0.02));
+    const r = read({ lines: [line("Born", 0.1, 0.103, 0.05)], fields: [...parts(["61", "4", "17"], 0.2), typed("160", 0.2, 0.3, 0.03), typed("0099", 0.25, 0.3, 0.04)] })!;
+    expect(listOf(r.filled)).toEqual(["Born: 61 4 17", "160 0099"]);
+  });
+  it("one letter in the field beside a date is an answer of its own", () => {
+    const r = read({ lines: [line("Geburtsdatum", 0.1, 0.08, 0.09), line("Geschlecht", 0.206, 0.08, 0.07)], fields: [typed("21.05.2020", 0.1, 0.1, 0.1), typed("w", 0.206, 0.1, 0.06)] })!;
+    expect(listOf(r.filled)).toEqual(["Geburtsdatum: 21.05.2020", "Geschlecht: w"]);
+  });
   it("a long answer over many lines stays one answer under its question", () => {
     const value = "The boiler stopped on 3 March.\r\nThe landlord was told the same day\r\nand came on 19 March.";
     const r = read({ lines: [line("Describe what happened", 0.1, 0.1, 0.2), line("Signature", 0.1, 0.5, 0.1)], fields: [typed(value, 0.1, 0.12, 0.8, { height: 0.3, multiline: true })] })!;
@@ -148,6 +157,37 @@ describe("fields a person filled in", () => {
       fields: [typed("佐藤 美咲", 0.2, 0.098, 0.3), typed("1991년 4월 2일", 0.2, 0.138, 0.3), typed("台北市中山區南京東路12號", 0.2, 0.178, 0.5), box(true, 0.225, 0.22), box(false, 0.285, 0.22)],
     })!;
     expect(listOf(r.filled)).toEqual(["氏名: 佐藤 美咲", "생년월일: 1991년 4월 2일", "聯絡地址: 台北市中山區南京東路12號", "配偶者の有無: [X] 有"]);
+  });
+  it("a form whose own words are a picture: every value gets the words that were read around it, and a misread value does not count", () => {
+    const seen = [
+      { text: "氏名 山野さくり", x: 0.1, y: 0.103, width: 0.3, height: 0.012 },
+      { text: "口 障害者 ☑ 勤労学生", x: 0.1, y: 0.2, width: 0.42, height: 0.012 },
+      { text: "提出日", x: 0.1, y: 0.303, width: 0.06, height: 0.012 },
+    ];
+    const r = filledPicture([typed("山野 さくら", 0.18, 0.1, 0.3), box(false, 0.098, 0.2), { ...box(true, 0.275, 0.2), width: 0.03 }, typed("令和8年4月1日", 0.2, 0.3, 0.3)], seen, HEADING)!;
+    expect(r.text.slice(0, r.text.length - r.filled.length)).toMatch(/^氏名 山野 さくら\s+\[ \] 障害者 \[X\] 勤労学生\s+提出日 令和8年4月1日\s*$/);
+    expect(listOf(r.filled)).toEqual(["氏名: 山野 さくら", "[X] 勤労学生", "提出日: 令和8年4月1日"]);
+  });
+  it("narrow boxes under their words, all explained by the heading of the part: the ticked one is named by the word above it", () => {
+    const part = "Part 1. Information About Attorney or Accredited Representative";
+    const r = read({
+      lines: [line("Street Number and Name", 0.1, 0.1, 0.17), line("Apt.", 0.5, 0.1, 0.03), line("Ste.", 0.55, 0.1, 0.03), line("Flr.", 0.6, 0.1, 0.03)],
+      fields: [typed("12 Harbour Lane", 0.1, 0.117, 0.35), box(false, 0.505, 0.117, part), box(true, 0.555, 0.117, part), box(false, 0.605, 0.117, part)],
+    })!;
+    expect(listOf(r.filled)).toEqual(["Street Number and Name: 12 Harbour Lane", "[X] Ste."]);
+    expect(r.text).not.toContain("Part 1.");
+    expect(r.text).toContain("12 Harbour Lane [ ] Apt. [X] Ste. [ ] Flr.");
+  });
+  it("two names and their values that the photo reader took for one line", () => {
+    const seen = [{ text: "Name Anna Berger Born 4 May 1990", x: 0.1, y: 0.1, width: 0.64, height: 0.012 }];
+    const r = filledPicture([typed("Anna Berger", 0.19, 0.1, 0.23), typed("4 May 1990", 0.53, 0.1, 0.22)], seen, HEADING)!;
+    expect(listOf(r.filled)).toEqual(["Name: Anna Berger", "Born: 4 May 1990"]);
+    expect(r.text).toMatch(/^Name Anna Berger/);
+  });
+  it("a printed word that begins with a sign like a square keeps it", () => {
+    const seen = [{ text: "口座振替", x: 0.115, y: 0.2, width: 0.08, height: 0.012 }];
+    const r = filledPicture([box(true, 0.098, 0.2)], seen, HEADING)!;
+    expect(listOf(r.filled)).toEqual(["[X] 口座振替"]);
   });
   it("a note typed over a page that has no fields of its own is read where it stands", () => {
     const r = read({ lines: [line("Start date:", 0.1, 0.1, 0.1), line("Rent per month:", 0.1, 0.14, 0.13)], fields: [typed("1 June 2031", 0.22, 0.1, 0.12, { height: 0.012 }), typed("€940", 0.25, 0.14, 0.05, { height: 0.012 })] })!;

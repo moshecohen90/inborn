@@ -35,7 +35,7 @@ export class NativePdfExtractor implements TextExtractor {
       page: async (index) => {
         const r = await pageText(id, index);
         const form = formText(r.form);
-        return { page: index + 1, text: form?.text ?? joinRows(r.pieces ?? [], r.text), needsOcr: isScan(r), ...(form ? { filled: form.filled } : {}) };
+        return { page: index + 1, text: form?.text ?? joinRows(r.pieces ?? [], r.text), needsOcr: isScan(r), ...(form ? { filled: form.filled, withPicture: (seen) => formText(r.form, seen)?.text ?? null } : {}) };
       },
       /* Tesseract misreads small print that Vision still reads. */
       render: (index) => renderPage(id, index, ocrEngine() === "tesseract" ? 4 : 2),

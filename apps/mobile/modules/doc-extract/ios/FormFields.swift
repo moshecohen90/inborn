@@ -2,6 +2,7 @@ import PDFKit
 
 /** What people filled into a PDF: the fields of its form and the notes typed over a page, read from the file itself because PDFKit keeps some values to itself. */
 enum FormFields {
+  private static let readOnly = 1
   private static let multiline = 1 << 12
   private static let password = 1 << 13
   private static let pushButton = 1 << 16
@@ -70,7 +71,7 @@ enum FormFields {
       let state = name(d, "AS") ?? kept.flatMap(nameOf) ?? "Off"
       return Field(kind: "tick", value: "", on: state != "Off" && !state.isEmpty, options: [], label: label, multiline: false, rect: rect, untouched: given.flatMap(nameOf) == state)
     case "Tx":
-      guard bits & (password | fileSelect) == 0 else { return nil }
+      guard bits & (password | fileSelect) == 0, bits & readOnly == 0 || !isBarcode(label + "\n" + (inherited(d, "T").map(text) ?? "")) else { return nil }
       let value = kept.map(text) ?? ""
       return Field(kind: "text", value: value, on: false, options: [], label: label, multiline: bits & multiline != 0, rect: rect, untouched: given.map(text) == value)
     case "Ch":
@@ -79,6 +80,9 @@ enum FormFields {
     default: return nil
     }
   }
+
+  /** The code printed in the margin of an official form is written by the form itself, for a machine. */
+  private static func isBarcode(_ names: String) -> Bool { names.range(of: "bar ?code|pdf417", options: [.regularExpression, .caseInsensitive]) != nil }
 
   private static func object(_ d: CGPDFDictionaryRef, _ key: String) -> CGPDFObjectRef? {
     var found: CGPDFObjectRef?

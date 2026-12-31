@@ -1,5 +1,6 @@
 /** Documents and RAG on the device (spec §5.5, §7.3, §10.4). Pure types; nothing here touches the network. */
 import type { Message } from "../llm/types";
+import type { TextPiece } from "../recordings/joinRows";
 
 export type DocKind = "pdf" | "docx" | "xlsx" | "html" | "txt" | "md" | "csv" | "image" | "unknown";
 
@@ -68,6 +69,8 @@ export interface ExtractedPage {
   needsOcr: boolean;
   /** What was typed into the form on this page, for a page whose own words are read from its picture. */
   filled?: string;
+  /** The same page once its picture was read: what was typed, in its place among the words found there. */
+  withPicture?: (seen: TextPiece[]) => string | null;
 }
 
 export interface DocSource {
@@ -103,12 +106,19 @@ export interface TextExtractor {
   open(source: DocSource): Promise<OpenedDocument>;
 }
 
+export interface PictureText {
+  text: string;
+  confidence?: number;
+  /** Where each line was found; absent when the reader gave only the text. */
+  pieces?: TextPiece[];
+}
+
 /** On-device OCR (iOS Vision, Android Tesseract, Tesseract.js on the web). Receives a page image the extractor rendered. */
 export interface Ocr {
   readonly id: string;
   languages(): Promise<string[]>;
   /** Recognizes one rendered page; `image` is the platform's handle (file URI or bitmap id). */
-  recognize(image: string, languages: string[]): Promise<{ text: string; confidence?: number }>;
+  recognize(image: string, languages: string[]): Promise<PictureText>;
 }
 
 export interface StoredVector {

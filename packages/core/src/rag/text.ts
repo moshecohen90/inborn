@@ -1,4 +1,5 @@
 /** Text normalization shared by the chunker, the lexical index and the injection filter. */
+import type { ExtractedPage, PictureText } from "./types";
 
 /* Bidi formatting characters (embeddings, overrides, isolates) and invisible code points: dropped before indexing.
    Overrides (RLO/LRO) and Unicode "tag" characters are also a hiding place for injected instructions (§10.4 #34). */
@@ -93,9 +94,9 @@ export const isWhitespaceOnly = (s: string): boolean => !/\S/u.test(s);
 
 const letters = (s: string): number => s.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
 
-/**
- * Which text a page with a picture gets: OCR only when it found clearly more than the few words that are printed on it, for
- * printed words have no misread letters. `filled` is the end of `printed` that lists what was typed into a form over the picture.
- */
-export const betterReading = (printed: string, seen: string, filled = ""): string =>
-  letters(seen) > (letters(printed) - letters(filled)) * 1.5 ? [seen, filled].filter(Boolean).join("\n\n") : printed;
+/** Which text a page with a picture gets: OCR only when it found clearly more than the few words that are printed on it, for printed words have no misread letters. */
+export function betterReading({ text, filled = "", withPicture }: Omit<ExtractedPage, "page" | "needsOcr">, seen: PictureText): string {
+  if (letters(seen.text) <= (letters(text) - letters(filled)) * 1.5) return text;
+  const placed = seen.pieces?.length ? withPicture?.(seen.pieces) : null;
+  return placed ?? [seen.text, filled].filter(Boolean).join("\n\n");
+}

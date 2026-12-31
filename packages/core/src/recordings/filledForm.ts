@@ -1,4 +1,4 @@
-import { rowsOf, type TextPiece } from "./joinRows";
+import { asPrinted, rowsOf, type TextPiece } from "./joinRows";
 
 type Box = Pick<TextPiece, "x" | "y" | "width" | "height">;
 
@@ -210,15 +210,21 @@ function nameInTable(field: FormField, fields: readonly FormField[], runs: reado
   return "";
 }
 
-/** "Yes", "M" or "はい" says nothing without its question. */
-const BARE = /^(?:.{1,3}|nein)$/iu;
+/** "Yes", "M" or "はい" says nothing without its question; three square letters are a word of their own. */
+const BARE = /^(?:.{1,2}|[\p{sc=Latn}\p{P}\s]{3}|nein|いいえ|아니[요오])$/iu;
 
 /** The words of a ticked box and where they stand, with the question they answer when they are only "Yes". */
 function tickName(tick: Tick, runs: readonly Run[], ticks: readonly Tick[], line: number): { question: string; own: string; run?: Run } {
   const label = cutName(nameOf(tick.field.label));
   const mine = (t: Tick) => runs.find((r) => r.line === t.line && (t.before ? r.from <= t.at && t.at < r.to : r.from < t.at && t.at <= r.to));
   const run = mine(tick);
-  if (!run) return { question: "", own: label };
+  if (!run) {
+    /* A narrow box in a row of fields has its word above it. */
+    const centre = tick.field.x + tick.field.width / 2;
+    const over = runs.find((r) => r.x - line < centre && right(r) + line > centre && r.width < 0.15 && tick.field.y - r.y - r.height > -line * 0.5 && tick.field.y - r.y - r.height < line * 1.2);
+    if (over) return { question: "", own: over.text, run: over };
+    return { question: "", own: ticks.some((t) => t !== tick && t.field.label === tick.field.label) && !tick.field.on ? "" : label };
+  }
   /* Boxes that share one name are the answers to it. */
   const group = label && !BARE.test(label) && ticks.some((t) => t !== tick && t.field.label === tick.field.label);
   if (!BARE.test(run.text) && !group) return { question: "", own: wholeName(run, runs, line), run };
@@ -232,20 +238,23 @@ function tickName(tick: Tick, runs: readonly Run[], ticks: readonly Tick[], line
   return { question: question ? wholeName(question, runs, line) : "", own: run.text, run };
 }
 
-/** A number typed one digit per field, or in parts with a printed dash between them, is one number. */
+/** A word typed one letter per field, or a number in parts with nothing or a dash printed between them, is one value. */
 function joinedParts(fields: readonly FormField[], lines: readonly Line[], line: number): FormField[] {
-  const out: FormField[] = [];
+  const out: (FormField & { cell?: number })[] = [];
   for (const f of rowsOf(fields.map((f) => ({ ...f, text: f.value }))).flat() as (FormField & { text: string })[]) {
     const last = out[out.length - 1];
     const level = last && Math.abs(mid(last) - mid(f)) < line * 0.5;
     const gap = last ? f.x - right(last) : 1;
     const between = level && gap > -0.01 && gap < 0.035 ? lines.filter((l) => Math.abs(mid(l) - mid(f)) < line).flatMap((l) => l.words).filter((w) => w.x >= right(last) - 0.006 && right(w) <= f.x + 0.006).map((w) => w.text).join("") : null;
-    const digits = last && /^[\d–-]+$/.test(last.value) && /^\d+$/.test(f.value) && between !== null && /^[-–—/()\s]*$/.test(between);
-    const cells = last && between === "" && gap < 0.012 && [...f.value].length === 1 && last.width / [...last.value].length < line * 3;
+    const digits = last && /^[\d –-]+$/.test(last.value) && /^\d+$/.test(f.value) && between !== null && /^[-–—/()\s]*$/.test(between);
+    const cell = f.kind === "text" && [...f.value].length === 1 && f.width < line * 3 ? f.width : undefined;
+    const cells = last?.cell !== undefined && cell !== undefined && between === "" && gap < cell * 0.4 && Math.abs(last.cell - cell) < cell * 0.4;
     if (last && (digits || cells)) {
-      last.value += (between ?? "") + f.value;
+      /* Day, month and year in fields of their own must not run into one number. */
+      last.value += (between || (cells ? "" : " ")) + f.value;
       last.width = right(f) - last.x;
-    } else out.push({ ...f });
+      if (!cells) delete last.cell;
+    } else out.push({ ...f, cell });
   }
   return out;
 }
@@ -324,3 +333,47 @@ export function filledPage(page: FormPage, heading: string): FilledPage | null {
   const filled = list.length ? [heading, ...list.map((p) => `- ${p.text}`)].join("\n") : "";
   return { text: `${body.join("\n").replace(/[-_] ?(?:[-_] ?){9,}/g, "").replace(/\n{3,}/g, "\n\n").trim()}${filled && `\n\n${filled}`}`, filled, pieces: [...rows.flat(), ...list].map((p) => ({ ...boxOf(p), text: p.text })) };
 }
+
+const SQUARE = /[\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF00-\uFF60\uAC00-\uD7AF]/u;
+
+/* What a photo reader makes of an empty or a ticked square. */
+const BOX_READ = /^[口ロ回□☐☑☒✓✔■◻◼][\uFE0E\uFE0F]?$/u;
+
+/** The words a photo reader found, each where its letters stand in the line, without what it read inside the boxes and the filled fields. */
+function linesSeen(seen: readonly TextPiece[], fields: readonly FormField[]): FormLine[] {
+  const wide = (s: string) => [...s].reduce((sum, c) => sum + (SQUARE.test(c) || BOX_READ.test(c) ? 2 : 1), 0);
+  return seen.flatMap((piece) => {
+    const level = fields.filter((f) => mid(piece) > f.y && mid(piece) < f.y + f.height);
+    const boxes = level.filter((f) => f.kind === "tick");
+    const values = level.filter((f) => f.kind !== "tick" && f.value.trim());
+    const taken = [...boxes, ...values];
+    const text = asPrinted(piece.text);
+    const unit = piece.width / Math.max(1, wide(text));
+    const lines: FormLine["words"][] = [[]];
+    let x = piece.x;
+    let open = false;
+    for (const part of text.match(/\s+|[^\s\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF00-\uFF60\uAC00-\uD7AF]+|\S/gu) ?? []) {
+      const width = wide(part) * unit;
+      const at = x + width / 2;
+      const reach = BOX_READ.test(part) ? width / 2 : 0;
+      const inValue = values.some((f) => at > f.x && at < right(f));
+      const box = boxes.find((f) => at > f.x - reach && at < right(f) + reach);
+      const drop = !part.trim() || inValue || !!box;
+      /* The place of a letter is an estimate, and a name that seems to reach into its field would leave the row. */
+      const from = Math.max(x, ...taken.filter((f) => right(f) <= at).map(right));
+      const to = Math.min(x + width, ...taken.filter((f) => f.x >= at).map((f) => f.x));
+      const words = lines[lines.length - 1]!;
+      const last = words[words.length - 1];
+      if (inValue && last) lines.push([]);
+      else if (!drop && open && last) Object.assign(last, { text: last.text + part, width: to - last.x });
+      else if (!drop) words.push({ text: part, x: from, width: to - from });
+      open = !drop;
+      /* The box itself was read, so from here on the places are known again. */
+      x = box && reach ? right(box) : x + width;
+    }
+    return lines.filter((words) => words.length).map((words) => ({ x: words[0]!.x, y: piece.y, width: right(words[words.length - 1]!) - words[0]!.x, height: piece.height, text: words.map((w) => w.text).join(" "), words }));
+  });
+}
+
+/** `filledPage` for a form whose own words are a picture; `seen` is what the photo reader found on it. */
+export const filledPicture = (fields: FormField[], seen: readonly TextPiece[], heading: string): FilledPage | null => filledPage({ lines: linesSeen(seen, fields), fields }, heading);

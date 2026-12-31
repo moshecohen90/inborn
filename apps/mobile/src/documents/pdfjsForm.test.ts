@@ -68,4 +68,9 @@ describe("a filled PDF form in a browser or on a desktop", () => {
     const own = field("Tx", "k", "160 735 400 755", "/V (Germany) /DV (Germany)");
     expect((await read([[60, 740, "Country"]], [own])).filled).toBe(false);
   });
+  it("the machine code an official form prints on itself is nobody's answer", async () => {
+    const { filled, text } = await read([[60, 740, "Name"]], [field("Tx", "PDF417BarCode1", "160 60 400 90", "/Ff 4097 /V (G-28|09/14/26|1) /DV (G-28|09/17/18|1)"), field("Tx", "n", "160 735 400 755", "")]);
+    expect(filled).toBe(false);
+    expect(text).toBeFalsy();
+  });
 });

@@ -17,10 +17,14 @@ interface Widget {
   options?: { exportValue: string; displayValue: string }[];
   multiLine?: boolean;
   password?: boolean;
+  readOnly?: boolean;
+  fieldName?: string;
   annotationFlags?: number;
 }
 
 const HIDDEN = (1 << 1) | (1 << 5);
+/** The code printed in the margin of an official form is written by the form itself, for a machine. */
+const BARCODE = /bar ?code|pdf417/i;
 
 type Box = Pick<FormField, "x" | "y" | "width" | "height">;
 
@@ -30,7 +34,7 @@ function fieldOf(w: Widget, box: Box): FormField | null {
   const label = w.alternativeText ?? "";
   if ((w.annotationFlags ?? 0) & HIDDEN) return null;
   if (w.subtype === "FreeText") return w.contentsObj?.str.trim() ? { ...box, kind: "text", value: w.contentsObj.str, label: "", multiline: true } : null;
-  if (w.subtype !== "Widget" || w.password) return null;
+  if (w.subtype !== "Widget" || w.password || (w.readOnly && BARCODE.test(`${label}\n${w.fieldName ?? ""}`))) return null;
   const value = keptIn(w.fieldValue);
   if (w.fieldType === "Tx") return { ...box, kind: "text", value, label, multiline: w.multiLine };
   if (w.fieldType === "Ch") return { ...box, kind: "choice", value, label, options: w.options?.map((o) => ({ value: o.exportValue, text: o.displayValue })) };
