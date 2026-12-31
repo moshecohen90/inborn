@@ -6,7 +6,7 @@ Rule from the spec: anything we bundle or serve from our CDN makes us a distribu
 
 ## 1. Conclusion
 
-**Nothing in the shipped tree conflicts with a closed-source Pro app.** Every runtime component is MIT, Apache-2.0, BSD-2/3, ISC, 0BSD, OFL-1.1 or public domain. Obligations are attribution only (copyright notice + licence text; Apache-2.0 additionally requires passing along NOTICE files and marking modified files, and we modify none). Four items need care and are called out in §5: copyleft components that must never be linked (espeak-ng GPL-3), a dual-licensed dev dependency where we elect BSD (node-forge), MPL-2.0 build tools that never ship, and the model families the spec keeps out of the default catalogue (Gemma terms, Llama Community License, LFM, MRL).
+**Nothing in the shipped tree conflicts with a closed-source Pro app.** Every runtime component is MIT, Apache-2.0, BSD-2/3, ISC, 0BSD, OFL-1.1 or public domain, except Eigen inside Google's LiteRT on Android, which is MPL-2.0. Obligations are attribution only (copyright notice + licence text; Apache-2.0 additionally requires passing along NOTICE files and marking modified files, and we modify none); for Eigen, unmodified, also a line saying where its source is. Four items need care and are called out in §5: copyleft components that must never be linked (espeak-ng GPL-3), a dual-licensed dev dependency where we elect BSD (node-forge), MPL-2.0 build tools that never ship, and the model families the spec keeps out of the default catalogue (Gemma terms, Llama Community License, LFM, MRL).
 
 ## 2. Models (shipped or served from `models.inbornapp.com`)
 
@@ -15,6 +15,7 @@ Rule from the spec: anything we bundle or serve from our CDN makes us a distribu
 | T0 Instant (bundled) | Qwen3.5-0.8B (GGUF Q4_K_M) | Apache-2.0 | Alibaba Cloud / Qwen team. https://huggingface.co/Qwen/Qwen3.5-0.8B | Include LICENSE + NOTICE text; attribution; no use restrictions passed on | shipped |
 | T1 Fast | Qwen3.5-2B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-2B | same | catalogue |
 | Writer (phones) | Ternary Bonsai 2 4B (GGUF, Q2_0) | Apache-2.0 | Prism ML. https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf | LICENSE + attribution | catalogue |
+| Writer (Android) | Gemma 4 E4B and E2B (LiteRT-LM files `gemma-4-E4B-it.litertlm`, `gemma-4-E2B-it.litertlm`) | Apache-2.0 | Google DeepMind; converted by `litert-community`. https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm, https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm | LICENSE + attribution; the attribution line names who converted the file. Shipped unchanged: cut into pieces for Google Play and joined again on the phone, checked by sha256. The publisher's pages carry no NOTICE file | catalogue |
 | T2 Sharp | Qwen3.5-4B | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-4B | same | catalogue |
 | T2 alt | Phi-4-mini-instruct 3.8B | MIT | Microsoft. https://huggingface.co/microsoft/Phi-4-mini-instruct/blob/main/LICENSE | Copyright notice on the Licences screen | catalogue |
 | T2 alt | SmolLM3-3B | Apache-2.0 | Hugging Face TB. https://huggingface.co/HuggingFaceTB/SmolLM3-3B | LICENSE + attribution | catalogue |
@@ -32,7 +33,7 @@ Rule from the spec: anything we bundle or serve from our CDN makes us a distribu
 | Platform | Apple Foundation Models | Apple platform terms | Apple | Not redistributed; Acceptable Use Requirements apply (no medical/legal/financial autonomous outputs, no adult content, no dependency loops). Not used in Work medical/legal flows | not shipped in 1.0 (adapter exists for the iOS 26 simulator only; declared cut) |
 | Platform | Gemini Nano (AICore) | Google platform terms | Google | Not redistributed; foreground only | planned |
 
-Not in the default catalogue and why (spec §11.4): Gemma ≤3 / 3n / EmbeddingGemma / ShieldGemma (Gemma Terms of Use: use restrictions must be passed on as enforceable terms and a copy delivered; gated on HF); Llama 3.x/4 (Llama Community License: "Built with Llama" notice, derivative naming, AUP); LFM2/LFM2.5 (free below US$10M annual revenue, review at growth); Mistral models under MRL (non-commercial). Gemma 4 is Apache-2.0 and may be offered as an alternative at Sharp/Power (§6.1). Any of these appearing in the catalogue re-opens this document.
+Not in the default catalogue and why (spec §11.4): Gemma ≤3 / 3n / EmbeddingGemma / ShieldGemma (Gemma Terms of Use: use restrictions must be passed on as enforceable terms and a copy delivered; gated on HF); Llama 3.x/4 (Llama Community License: "Built with Llama" notice, derivative naming, AUP); LFM2/LFM2.5 (free below US$10M annual revenue, review at growth); Mistral models under MRL (non-commercial). Gemma 4 is Apache-2.0 and is the writer on Android phones. Any of these appearing in the catalogue re-opens this document.
 
 ## 3. Native and engine components (compiled into the app)
 
@@ -46,6 +47,9 @@ Not in the default catalogue and why (spec §11.4): Gemma ≤3 / 3n / EmbeddingG
 | Tesseract OCR + `tessdata_fast` language files | Android: 5.5.1 via tesseract4android 4.9.0; iOS: 4.1; language files 4.1.0 (`apps/mobile/modules/doc-extract/ocr-files.json`) | Apache-2.0 | The Tesseract OCR authors; Adaptech s.r.o. https://github.com/adaptech-cz/Tesseract4Android | Licence text on the Licences screen |
 | Leptonica (inside Tesseract) | 1.85.0 | BSD-2-Clause | Copyright (C) 2001-2020 Leptonica | Notice + disclaimer |
 | PdfBox-Android | 2.0.27.0 | Apache-2.0 | Copyright 2014 The Apache Software Foundation; Tom Roush. https://github.com/TomRoush/PdfBox-Android | Android only; NOTICE file kept |
+| LiteRT-LM (`com.google.ai.edge.litertlm:litertlm-android`) | 0.21.0 | Apache-2.0 | Google LLC. https://github.com/google-ai-edge/LiteRT-LM | Android only. The package's LICENSE and THIRD_PARTY_NOTICE.txt are copied into the app at build time and open on the Licences screen. Contains Eigen (MPL-2.0), source at https://eigen.googlesource.com/mirror/ |
+| LiteRT (`com.google.ai.edge.litert:litert-ynnpack`, `litert-gpu`) | 2.5.0 | Apache-2.0 | Google LLC. https://github.com/google-ai-edge/LiteRT | Android only, same treatment. The notice file also lists build tools under GPL; the libraries we ship hold no GNU runtime (checked 31 December 2026: they need only Android's own system libraries) |
+| Gson (needed by LiteRT-LM) | 2.14.0 | Apache-2.0 | Copyright 2008 Google Inc. https://github.com/google/gson | Android only |
 | SQLCipher (via expo-sqlite `useSQLCipher: true`) | bundled in expo-sqlite 57.0.2 | BSD-2-Clause | Copyright (c) 2025, ZETETIC LLC. https://github.com/sqlcipher/sqlcipher/blob/master/LICENSE.md | Notice + disclaimer in docs/Licences screen; "Zetetic" name not used to endorse |
 | SQLite | bundled | Public domain | | No obligation |
 | React Native | 0.86.3 | MIT | Meta Platforms, Inc. | ships four privacy manifests (see app-privacy-details) |

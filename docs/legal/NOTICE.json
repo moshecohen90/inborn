@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Inborn third-party notices",
   "description": "Source of truth for the in-app Licences screen (spec §11.4). Groups: model, engine, library, font. scope: shipped = in the store binary or bundled asset; catalogue = served from models.inbornapp.com or delivered by Play/Apple asset packs; planned = in the spec, not yet integrated; build-only = never ships (listed for completeness of the audit). Regenerate the js entries from `pnpm licenses list --prod --json` at every release.",
-  "generated": "2026-12-26",
+  "generated": "2026-12-31",
   "app": { "name": "Inborn", "coreLicense": "Inborn Source-Available Licence 1.0", "coreScope": "engine, storage, network, catalogue (spec D4)" },
   "components": [
     {
@@ -28,6 +28,18 @@
       "license": "Apache-2.0", "licenseUrl": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf/blob/main/LICENSE",
       "homepage": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf", "attribution": "Ternary Bonsai 2 by Prism ML, derived from Qwen3.5-4B, Copyright 2026 Alibaba Cloud, Apache License 2.0",
       "obligations": ["include LICENSE and NOTICE text", "attribution"], "restrictions": [], "scope": "catalogue"
+    },
+    {
+      "id": "gemma-4-e4b", "group": "model", "name": "Gemma 4 E4B", "version": "LiteRT-LM", "tier": "Writer",
+      "license": "Apache-2.0", "licenseUrl": "https://ai.google.dev/gemma/docs/gemma_4_license",
+      "homepage": "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm", "attribution": "Gemma 4, Google DeepMind, Apache License 2.0, converted to gemma-4-E4B-it.litertlm by litert-community; we ship the file unchanged",
+      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "catalogue"
+    },
+    {
+      "id": "gemma-4-e2b", "group": "model", "name": "Gemma 4 E2B", "version": "LiteRT-LM", "tier": "Writer",
+      "license": "Apache-2.0", "licenseUrl": "https://ai.google.dev/gemma/docs/gemma_4_license",
+      "homepage": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm", "attribution": "Gemma 4, Google DeepMind, Apache License 2.0, converted to gemma-4-E2B-it.litertlm by litert-community; we ship the file unchanged",
+      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "catalogue"
     },
     {
       "id": "qwen3.5-9b", "group": "model", "name": "Qwen3.5-9B", "version": "GGUF Q4_K_M", "tier": "Power",
@@ -159,6 +171,24 @@
       "obligations": ["copyright notice", "licence text", "NOTICE file"], "restrictions": [], "scope": "shipped"
     },
     {
+      "id": "litertlm-android", "group": "engine", "name": "LiteRT-LM (answers questions on Android)", "version": "0.21.0",
+      "license": "Apache-2.0", "licenseUrl": "https://github.com/google-ai-edge/LiteRT-LM/blob/main/LICENSE",
+      "homepage": "https://github.com/google-ai-edge/LiteRT-LM", "attribution": "Google LLC, Apache License 2.0; contains Eigen (MPL-2.0), source at https://eigen.googlesource.com/mirror/",
+      "obligations": ["include LICENSE text", "third-party notices of the package", "say where the source of Eigen is"], "restrictions": [], "notices": "litertlm-android", "scope": "shipped"
+    },
+    {
+      "id": "litert-ynnpack", "group": "engine", "name": "LiteRT with YNNPACK (runs the model on the processor on Android)", "version": "2.5.0",
+      "license": "Apache-2.0", "licenseUrl": "https://github.com/google-ai-edge/LiteRT/blob/main/LICENSE",
+      "homepage": "https://github.com/google-ai-edge/LiteRT", "attribution": "Google LLC, Apache License 2.0; contains Eigen (MPL-2.0), source at https://eigen.googlesource.com/mirror/",
+      "obligations": ["include LICENSE text", "third-party notices of the package", "say where the source of Eigen is"], "restrictions": [], "notices": "litert-ynnpack", "scope": "shipped"
+    },
+    {
+      "id": "litert-gpu", "group": "engine", "name": "LiteRT GPU (runs the model on the graphics chip on Android)", "version": "2.5.0",
+      "license": "Apache-2.0", "licenseUrl": "https://github.com/google-ai-edge/LiteRT/blob/main/LICENSE",
+      "homepage": "https://github.com/google-ai-edge/LiteRT", "attribution": "Google LLC, Apache License 2.0; contains Eigen (MPL-2.0), source at https://eigen.googlesource.com/mirror/",
+      "obligations": ["include LICENSE text", "third-party notices of the package", "say where the source of Eigen is"], "restrictions": [], "notices": "litert-gpu", "scope": "shipped"
+    },
+    {
       "id": "sqlcipher", "group": "engine", "name": "SQLCipher (via expo-sqlite useSQLCipher)", "version": "bundled in expo-sqlite 57.0.2",
       "license": "BSD-2-Clause", "licenseUrl": "https://github.com/sqlcipher/sqlcipher/blob/master/LICENSE.md",
       "homepage": "https://www.zetetic.net/sqlcipher/", "attribution": "Copyright (c) 2025, ZETETIC LLC. All rights reserved.",
@@ -167,6 +197,12 @@
     {
       "id": "sqlite", "group": "engine", "name": "SQLite", "version": "bundled",
       "license": "Public Domain", "licenseUrl": "https://sqlite.org/copyright.html", "homepage": "https://sqlite.org", "attribution": "SQLite is in the public domain", "obligations": [], "restrictions": [], "scope": "shipped"
+    },
+    {
+      "id": "gson", "group": "library", "name": "Gson (part of LiteRT-LM on Android)", "version": "2.14.0",
+      "license": "Apache-2.0", "licenseUrl": "https://github.com/google/gson/blob/main/LICENSE",
+      "homepage": "https://github.com/google/gson", "attribution": "Copyright 2008 Google Inc., Apache License 2.0",
+      "obligations": ["include LICENSE text", "attribution"], "restrictions": [], "scope": "shipped"
     },
     {
       "id": "opencc", "group": "library", "name": "OpenCC dictionaries (Simplified to Traditional Chinese)", "version": "1.4.2",
