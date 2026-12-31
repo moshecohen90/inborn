@@ -23,10 +23,8 @@ const all = [...sources.map((s) => s.src), moments].join("\n");
  * is a line on the paywall nobody enforces.
  */
 describe("every gate key is asked by a screen", () => {
-  /* The comparison screen is not built yet; it leaves this list in the change that builds it. */
-  const NOT_BUILT = ["compare"];
   it("no key in FEATURES is dead", () => {
-    expect(FEATURE_LIST.filter((f) => !new RegExp(`["']${f}["']`).test(all))).toEqual(NOT_BUILT);
+    expect(FEATURE_LIST.filter((f) => !new RegExp(`["']${f}["']`).test(all))).toEqual([]);
   });
 
   it("the model moment is itself reached from a screen", () => {
