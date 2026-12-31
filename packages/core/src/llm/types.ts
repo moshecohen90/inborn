@@ -1,6 +1,6 @@
 
 /** One inference interface for every platform (spec §5.2). No implementation here may touch the network. */
-export type EngineId = "llama.rn" | "apple-fm" | "wllama" | "tauri" | "chrome-nano" | "null";
+export type EngineId = "llama.rn" | "litert-lm" | "apple-fm" | "wllama" | "tauri" | "chrome-nano" | "null";
 
 export interface ModelRef {
   /** Catalog id, e.g. "instant" */
@@ -18,6 +18,8 @@ export interface Capabilities {
   continuation?: boolean;
   /** Honours `GenOpts.maxTokens: 0`. */
   readsAhead?: boolean;
+  /** A paper of up to this many tokens is read whole before a question about it; without it only the lines that match the question are. */
+  paperTokens?: number;
 }
 
 export interface LoadOptions {
@@ -108,4 +110,6 @@ export interface LocalLM {
   unload(): Promise<void>;
   generate(session: Session, messages: Message[], opts: GenOpts, signal: AbortSignal): AsyncIterable<Delta>;
   stats(): Stats;
+  /** False when a crash while `model` starts is no sign of a broken file, because the next start takes another way. */
+  blamesFile?(model: ModelRef): boolean;
 }

@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 import type { LocalLM, ModelRef } from "@inborn/core";
-import { LlamaRnLM } from "../adapters/llamaRn";
+import { PhoneLM } from "../adapters/phoneLM";
 import { getVault } from "./store";
 
 export interface ResolvedEngine {
@@ -13,5 +13,6 @@ export function resolveEngine(): ResolvedEngine | null {
   if (Platform.OS === "web") return null;
   const active = getVault().activeModel();
   if (!active) return null;
-  return { engine: new LlamaRnLM(), model: { id: active.model.id, uri: active.path } };
+  const resolved: ResolvedEngine = { engine: new PhoneLM(() => resolved.model), model: { id: active.model.id, uri: active.path } };
+  return resolved;
 }

@@ -84,7 +84,7 @@ export function loadSession(nCtx = caps.nCtx): Promise<Session> {
         /* Read after the release: a guard switch that unloaded the old weights has named the next model by then. */
         model = engine.model;
         /* A crash inside load() leaves the "loading" mark on disk, which quarantines the file at next boot (§10.1 #8). */
-        vault.markLoading(model.id, true);
+        if (engine.engine.blamesFile?.(model) ?? true) vault.markLoading(model.id, true);
         return engine.engine.load(model, { nCtx, threads: caps.threads ?? undefined, gpuLayers: caps.gpuLayers ?? undefined });
       })
       .then((s) => {
