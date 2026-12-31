@@ -1,13 +1,18 @@
 import { Directory, File, Paths } from "expo-file-system";
-import { modelParts, type CatalogModel, type Delivery, type InstallEvent } from "@inborn/core";
+import { modelParts, type CatalogModel, type InstallEvent } from "@inborn/core";
 import { AssetPackErrorCode, AssetPackStatus, addPackListener, adoptInto, cancelPack, copyApkAsset, fetchPack, getPackPath, getPackState, hasAssetPacks, isApkPack, linkInto, removePack, showPackConfirmation, type AssetPackState } from "../../modules/asset-packs";
 import { fileSize, modelFile, safeDelete, vaultDir } from "./paths";
 import { isPlayUnavailable, type DeliverOptions, type DeliveryPlan, type ModelDelivery } from "./delivery";
+import { begunBytes, dropJoined, joinPieces, joinedBytes, packsOf, piecesOf, type Piece, type PlayPack } from "./pieces";
 
-type PlayPack = Extract<Delivery, { kind: "play-asset-pack" }>;
-
-/** One pack per shard (Play caps a pack at 1.5 GB, spec §5.1); a single-file model has exactly one. */
-const packsOf = (model: CatalogModel): PlayPack[] => model.delivery.filter((d): d is PlayPack => d.kind === "play-asset-pack");
+/** A model being put together from its pieces. */
+interface Join {
+  path: Promise<string>;
+  /** Settles when nothing of it runs any more; after a stop, when its bytes are gone too. */
+  ended: Promise<void>;
+  stopped: boolean;
+  stop: () => void;
+}
 
 /** Play Asset Delivery: Play downloads (cellular consent, resume, retries are Play's), the app only shows state (spec §5.1, S32). */
 export class PlayDelivery implements ModelDelivery {
@@ -15,6 +20,7 @@ export class PlayDelivery implements ModelDelivery {
   private unavailable = false;
   /* Packs a user tap is fetching right now: Play's dialog approves every pending pack, so any other one is cancelled first. */
   private readonly asked = new Set<string>();
+  private readonly joins = new Map<string, Join>();
 
   constructor(private readonly allPacks: readonly string[] = []) {}
 
@@ -106,7 +112,11 @@ export class PlayDelivery implements ModelDelivery {
     const packs = packsOf(model);
     if (!packs.length) return false;
     if (this.inApk(model)) return true;
+    const joined = joinedBytes(model);
+    let end = 0;
     for (const pack of packs) {
+      end += pack.bytes ?? 0;
+      if (joined && joined >= end) continue;
       const s = await getPackState(pack.pack).catch(() => null);
       if (s?.status !== AssetPackStatus.COMPLETED) return false;
     }
@@ -115,12 +125,18 @@ export class PlayDelivery implements ModelDelivery {
 
   held(model: CatalogModel): number {
     if (this.owned(model)) return model.bytes;
+    /* A piece still in its pack needs its room once more when it is joined. */
+    if (piecesOf(model)) return joinedBytes(model);
     const here = modelParts(model).filter((part) => {
       const pack = packsOf(model).find((p) => p.file === part.file);
       const dir = pack ? getPackPath(pack.pack) : null;
       return dir && new File(`file://${dir}`, part.file).exists;
     });
     return here.reduce((sum, part) => sum + part.bytes, 0);
+  }
+
+  begun(model: CatalogModel): number {
+    return begunBytes(model);
   }
 
   async deliver(model: CatalogModel, emit: (e: InstallEvent) => void, opts: DeliverOptions = {}): Promise<string> {
@@ -140,6 +156,8 @@ export class PlayDelivery implements ModelDelivery {
     const located = this.owned(model) ?? (await this.adoptAndRelease(model)) ?? this.inPlay(model);
     if (located) return located;
     if (this.inApk(model)) return this.unpackApk(model, emit);
+    const pieces = piecesOf(model);
+    if (pieces) return this.join(model, pieces, emit, silent);
     /* Packs arrive one after another; progress is cumulative so the card shows one bar for the whole model. */
     let done = 0;
     for (const pack of packs) {
@@ -156,6 +174,49 @@ export class PlayDelivery implements ModelDelivery {
     const path = (await this.adoptAndRelease(model)) ?? this.inPlay(model);
     if (!path) throw new Error(`packs for ${model.id} completed but a shard is missing`);
     return path;
+  }
+
+  private async join(model: CatalogModel, pieces: readonly Piece[], emit: (e: InstallEvent) => void, silent: boolean): Promise<string> {
+    const running = this.joins.get(model.id);
+    if (running && !running.stopped) {
+      /* A second tap while Play waits for a yes to mobile data asks again; the pieces have one hand on them. */
+      if (!silent) void this.confirm().catch(() => undefined);
+      return running.path;
+    }
+    await running?.ended;
+    let halt = (): void => undefined;
+    const halted = new Promise<never>((_, reject) => (halt = () => reject(new Error("canceled"))));
+    halted.catch(() => undefined);
+    const progress = (bytes: number) => emit({ type: "progress", bytes, total: model.bytes });
+    const fetch = (piece: Piece, before: number) => Promise.race([this.fetchOne(piece, piece.bytes, (b) => progress(before + b), emit, silent), halted]);
+    const job: Join = {
+      path: halted,
+      ended: Promise.resolve(),
+      stopped: false,
+      stop: () => {
+        job.stopped = true;
+        halt();
+        job.ended = job.ended.then(async () => {
+          await this.dropPieces(model);
+          this.joins.delete(model.id);
+        });
+      },
+    };
+    this.joins.set(model.id, job);
+    const work = joinPieces(model, pieces, fetch, progress, () => job.stopped).finally(() => {
+      if (!job.stopped) this.joins.delete(model.id);
+    });
+    job.path = Promise.race([work, halted]);
+    job.ended = work.then(
+      () => undefined,
+      () => undefined,
+    );
+    return job.path;
+  }
+
+  private async dropPieces(model: CatalogModel): Promise<void> {
+    dropJoined(model);
+    for (const piece of piecesOf(model) ?? []) await removePack(piece.pack).catch(() => undefined);
   }
 
   /* The APK keeps its copy, so the model costs its size twice on disk; that is the price of a first run that never waits on Play. */
@@ -286,10 +347,14 @@ export class PlayDelivery implements ModelDelivery {
 
   async cancel(model: CatalogModel): Promise<void> {
     for (const pack of packsOf(model)) cancelPack(pack.pack);
+    const job = this.joins.get(model.id);
+    if (job && !job.stopped) job.stop();
+    else if (!job && piecesOf(model)) await this.dropPieces(model);
   }
 
   /* Idempotent: a pack release() already took out of Play is simply not there to remove. */
   async remove(model: CatalogModel): Promise<void> {
+    if (piecesOf(model)) dropJoined(model);
     for (const pack of packsOf(model)) await removePack(pack.pack).catch(() => undefined);
     for (const part of modelParts(model)) safeDelete(modelFile(part.file));
     try {

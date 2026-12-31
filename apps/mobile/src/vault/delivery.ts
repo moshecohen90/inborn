@@ -42,6 +42,8 @@ export interface ModelDelivery {
   locate(model: CatalogModel): string | null;
   /** Bytes of this model already on the phone, whole parts and a broken-off one: only the rest needs room. */
   held?(model: CatalogModel): number;
+  /** Bytes of a model that comes in pieces and was not finished; the next deliver() goes on after them. */
+  begun?(model: CatalogModel): number;
 }
 
 export interface DeliveryContext {

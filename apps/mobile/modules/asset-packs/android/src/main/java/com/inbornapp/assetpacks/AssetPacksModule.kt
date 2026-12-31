@@ -12,6 +12,8 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
+import java.io.RandomAccessFile
 import kotlin.concurrent.thread
 
 import android.system.ErrnoException
@@ -116,6 +118,17 @@ class AssetPacksModule : Module() {
       }
     }
 
+    /* A model too big for one pack comes in pieces of one file; resolves with that file's size once the piece is on the disk. */
+    AsyncFunction("appendPiece") { source: String, dest: String, at: Double, promise: Promise ->
+      thread(name = "asset-join") {
+        try {
+          promise.resolve(append(File(source), File(dest), at.toLong()).toDouble())
+        } catch (e: Exception) {
+          promise.reject("ERR_JOIN", e.message, e)
+        }
+      }
+    }
+
     AsyncFunction("fetch") { packName: String, promise: Promise ->
       manager.fetch(listOf(packName))
         .addOnSuccessListener { promise.resolve(stateOf(packName, it)) }
@@ -176,6 +189,29 @@ class AssetPacksModule : Module() {
       }
     }
     return target.path
+  }
+
+  @Synchronized
+  private fun append(piece: File, whole: File, at: Long): Long = RandomAccessFile(whole, "rw").use { out ->
+    if (out.length() < at) throw IllegalStateException("${whole.name} ends at ${out.length()}, before $at")
+    try {
+      out.setLength(at)
+      out.seek(at)
+      piece.inputStream().use { input ->
+        val buffer = ByteArray(4 * 1024 * 1024)
+        while (true) {
+          val n = input.read(buffer)
+          if (n <= 0) break
+          out.write(buffer, 0, n)
+        }
+      }
+      out.fd.sync()
+    } catch (e: IOException) {
+      /* A full disk gets back the room of the piece that did not fit. */
+      runCatching { out.setLength(at) }
+      throw e
+    }
+    out.length()
   }
 
   private fun isBrokenLink(f: File): Boolean = try {

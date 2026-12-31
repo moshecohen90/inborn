@@ -37,7 +37,7 @@ import { bundledModelFile, devFallbackFile, fileSize, modelFile, safeDelete, vau
 import { PlayDelivery } from "./playDelivery";
 import { includedWithApp } from "./included";
 import { offeredHere } from "./offered";
-import { RETIRED_MODELS, RETIRED_PACKS } from "./retired";
+import { REPLACED_MODELS, RETIRED_MODELS, RETIRED_PACKS } from "./retired";
 import { readRecord, writeRecord, type ImportedModel, type VaultRecord } from "./record";
 import { downloadAwake } from "./keepAwake";
 import { isUserTap, type UserTap } from "./intent";
@@ -190,6 +190,15 @@ export class VaultStore {
         this.states.set(model.id, { kind: "delivering", via: this.record.hf[model.id] ? "hf" : "https", bytes: fileSize(modelFile(`${model.file}.part`)) || (this.record.downloads[model.id]?.bytes ?? 0), total: model.bytes, paused: true, waitingForWifi: false, needsConfirmation: false });
         continue;
       }
+      if (this.delivery.begun?.(model)) {
+        if (this.record.asked?.[model.id] && this.offers(model)) this.states.set(model.id, this.begunState(model));
+        else {
+          await this.delivery.cancel(model).catch(() => undefined);
+          delete this.record.asked?.[model.id];
+          this.states.set(model.id, NOT_INSTALLED);
+        }
+        continue;
+      }
       /* Play unbinds every on-demand pack from the app on a version update while the bytes stay on the phone;
          forgetting the record here is what made the vault offer a fresh 1.3 GB download (purchases run §K). */
       if (rec && !located && rec.via !== "play") delete this.record.installs[model.id];
@@ -204,6 +213,11 @@ export class VaultStore {
     this.persist();
     this.notify();
     void this.requestKnownPacks();
+  }
+
+  /** A download in pieces that stopped half way: the row says how far it got and offers Resume. */
+  private begunState(model: CatalogModel): InstallState {
+    return { kind: "delivering", via: "play", bytes: this.delivery.begun?.(model) ?? 0, total: model.bytes, paused: true, waitingForWifi: false, needsConfirmation: false };
   }
 
   /**
@@ -279,7 +293,8 @@ export class VaultStore {
    */
   async requestKnownPacks(): Promise<void> {
     for (const model of this.manifest.models) {
-      if (this.states.get(model.id)?.kind !== "not-installed") continue;
+      const s = this.state(model.id);
+      if (s.kind !== "not-installed" && !(s.kind === "delivering" && s.paused && s.via === "play")) continue;
       const plan = this.manifestStatus.ok ? this.delivery.plan(model) : null;
       /* A model the install itself brought (Android install-time pack) is unpacked without a tap: no byte crosses the network. */
       const shipped = plan?.via === "bundled";
@@ -539,7 +554,20 @@ export class VaultStore {
       }
       this.persist();
     }
-    if (!loading && ok) this.dispatch(id, { type: "load-ok" });
+    if (!loading && ok) {
+      this.dispatch(id, { type: "load-ok" });
+      void this.dropReplaced(id);
+    }
+  }
+
+  /** A model this version replaced answers until the one offered instead has started here once; then its bytes go. */
+  private async dropReplaced(started: string): Promise<void> {
+    const model = this.model(started);
+    if (model?.role !== "chat" || !this.offers(model)) return;
+    for (const id of REPLACED_MODELS) {
+      const old = this.model(id);
+      if (id !== started && old && !this.offers(old) && isInstalled(this.state(id))) await this.remove(id);
+    }
   }
 
   // ---- commands ---------------------------------------------------------------
@@ -568,6 +596,8 @@ export class VaultStore {
   private async deliverModel(id: string, silent: boolean): Promise<InstallState> {
     const model = this.model(id);
     if (!model) throw new Error(`unknown model ${id}`);
+    const before = this.state(id);
+    if (before.kind === "delivering" && before.paused) this.set(id, NOT_INSTALLED);
     const plan = this.manifestStatus.ok ? this.delivery.plan(model) : null;
     if (!plan) return this.set2(id, { kind: "failed", via: "https", error: "no-delivery", retryable: false });
     const state = this.dispatch(id, { type: "request", via: plan.via, requiredBytes: this.neededBytes(model), freeBytes: freeDiskBytes() });
@@ -600,6 +630,8 @@ export class VaultStore {
       }
       const msg = errorText(e);
       if (msg === "canceled") {
+        /* The user's own Cancel forgot the request first; a No to mobile data or Play's own stop keeps what already came. */
+        if (this.record.asked?.[id] && this.delivery.begun?.(model)) return this.set2(id, this.begunState(model));
         if (!silent) this.forgetAsked(id);
         return this.dispatch(id, { type: "cancel" });
       }
@@ -665,8 +697,6 @@ export class VaultStore {
   }
 
   async resume(id: string, tap: UserTap): Promise<InstallState> {
-    const s = this.state(id);
-    if (s.kind === "delivering" && s.paused) this.set(id, NOT_INSTALLED);
     return this.install(id, tap);
   }
 
