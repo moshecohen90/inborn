@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { betterModelForLanguage, languageCodeOf, languageHint, scriptOf, LANGUAGE_NAME_BY_CODE } from "../src/chat/language";
+import { answerLanguage, betterModelForLanguage, languageCodeOf, languageHint, scriptOf, LANGUAGE_NAME_BY_CODE } from "../src/chat/language";
 
 const instant = { id: "instant", goodLanguages: ["en", "zh", "es"], installed: true };
 const fast = { id: "fast", goodLanguages: ["en", "zh", "es", "ar", "ru"], installed: false };
@@ -39,6 +39,26 @@ describe("languageHint (wrong-language answers)", () => {
   it("stays empty for English and for text too short to tell", () => {
     expect(languageHint("Who won yesterday's Champions League match?")).toBe("");
     expect(languageHint("Berlin Paris Madrid")).toBe("");
+  });
+});
+
+describe("the language of an answer when the question alone does not tell", () => {
+  it("is the question's own whenever it tells, whatever the phone or the talk before it says", () => {
+    expect(answerLanguage(["¿Cuánto debo pagar?", "What is this letter about?"], "pt-BR")).toBe("es");
+    expect(answerLanguage(["How much do I owe?"], "de")).toBe("en");
+    expect(answerLanguage(["昨天的比赛谁赢了？"], "zh-Hant")).toBe("zh-Hans");
+  });
+  it("is the last question's that tells, then the phone's", () => {
+    expect(answerLanguage(["2027?", "Wann muss ich zahlen?"], "en")).toBe("de");
+    expect(answerLanguage(["Total?", "ok"], "pt-BR")).toBe("pt-BR");
+    expect(answerLanguage(["IBAN", undefined], "ja")).toBe("ja");
+    expect(answerLanguage(["山川日月星辰"], "zh-Hant")).toBe("zh-Hant");
+  });
+  it("is named to the model, English only where a paper in another language stands beside the question", () => {
+    expect(languageHint("Total?", { language: "pt-BR", besidePaper: false })).toBe("The user writes in Portuguese. Answer in Portuguese.");
+    expect(languageHint("金額", { language: "zh-Hant", besidePaper: false })).toBe("The user writes in Traditional Chinese. Answer in Traditional Chinese.");
+    expect(languageHint("How much?", { language: "en", besidePaper: true })).toBe("The user writes in English. Answer in English.");
+    expect(languageHint("Write a reply in German", { language: "en", besidePaper: false })).toBe("");
   });
 });
 

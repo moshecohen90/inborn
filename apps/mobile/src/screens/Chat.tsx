@@ -38,6 +38,7 @@ import {
   guardLoops,
   CONTINUE_INSTRUCTION,
   LOOP_RETRY,
+  answerLanguage,
   languageHint,
   detectUse,
   findModel,
@@ -69,7 +70,7 @@ import {
   selfQuestionMatch,
   liveDataQuestionMatch,
 } from "@inborn/core";
-import { isAppDecline, offlineAnswer, selfAnswer } from "@inborn/i18n";
+import { i18next, isAppDecline, offlineAnswer, selfAnswer } from "@inborn/i18n";
 import { getEngine, loadSession, wasStoppedByGuard } from "../engine";
 import { writeDevResult } from "../adapters/devModel";
 import { File, Paths } from "expo-file-system";
@@ -549,7 +550,9 @@ export function Chat({ store, chatId, onHome, focusOnOpen, onOpenChats, onChatCr
       });
       /* F443: a resumed turn keeps the stopped turn's system prompt, so the model goes on under the same instructions and the engine's cache still matches. */
       const lengthLine = continueFrom ? planAnswerLength({ text: lastUser, use: detectUse({ text: lastUser, hasDocuments: docs.documents.length > 0, dictated: lastDictated }), continuing: false }).instruction : length.instruction;
-      const system = turnSystemPrompt({ familySafe, tier: modelTier, languageHint: languageHint(lastUser), length: lengthLine, plainChat });
+      const questions = history.flatMap((m) => (m.role === "user" && m.content !== CONTINUE_PROMPT ? m.content : [])).reverse();
+      const hint = languageHint(lastUser, { language: answerLanguage(questions, i18next.language), besidePaper: turn.kind === "retrieve" });
+      const system = turnSystemPrompt({ familySafe, tier: modelTier, languageHint: hint, length: lengthLine, plainChat });
       /* Round 134G: "shorter" after "Thanks" reworks the summary, not the "You're welcome" that came after it. */
       const turns = plainChat === "follow-up" ? followUpWindow(history) : history;
       /* Round 134I: the reworked answer's sources, kept on its row; `history` is the wire copy without them. */
