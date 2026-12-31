@@ -6,13 +6,8 @@
   <h1>{{t:home.ai-that-stays-on-your}}</h1>
   <p class="lede">{{t:home.inborn-is-an-ai-chat}}</p>
 
-  <form class="composer" action="{{APP_ORIGIN}}/" method="get" role="search">
-    <label class="sr-only" for="q">{{t:home.your-first-message-to-inborn}}</label>
-    <input id="q" name="q" type="text" autocomplete="off" maxlength="2000"
-           placeholder="{{t:home.ask-anything-it-stays-on}}">
-    <button type="submit">{{t:home.ask-inborn}}</button>
-  </form>
-  <p class="composer-note small">{{t:home.opens-inborn-in-this-browser}}</p>
+  <p><a class="btn primary hero-open" href="{{APP_ORIGIN}}/" rel="noopener">{{t:home.open-inborn}}</a></p>
+  <p class="open-note small">{{t:home.opens-inborn-in-this-browser}}</p>
 
   <p class="readout" aria-label="{{t:home.a-picture-of-the-app}}">{{t:home.out-0-b-connections-0}}</p>
   <p class="readout-cap mono">{{t:home.what-the-app-s-own}}</p>

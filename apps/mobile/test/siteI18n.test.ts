@@ -169,12 +169,12 @@ describe("F315 · a language switcher, hreflang, sitemaps and llms.txt", () => {
   });
 });
 
-describe("F317 · the composer still works in every language", () => {
-  it("posts the first message to the web app with ?q=, from every language", () => {
+describe("F317 · the site opens the app without carrying a word the visitor wrote", () => {
+  it("has a plain link to the web app and no form or field, in every language", () => {
     for (const l of site.LOCALES) {
       const html = pageOf(l, "/index.html");
-      expect(html).toContain(`<form class="composer" action="${site.appOrigin}/" method="get" role="search">`);
-      expect(html).toContain('<input id="q" name="q"');
+      expect(html).toContain(`<a class="btn primary hero-open" href="${site.appOrigin}/"`);
+      expect(html).not.toMatch(/<(form|input|textarea)\b|[?&]q=/);
     }
   });
 
