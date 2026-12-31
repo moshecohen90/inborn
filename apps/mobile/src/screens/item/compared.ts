@@ -6,7 +6,7 @@ export const MANY = 8;
 /** What a paper can be compared with: its own folder first, and the newest first. */
 export function othersOf(row: Recording, recordings: readonly Recording[]): Recording[] {
   const near = (r: Recording) => row.folder !== null && r.folder === row.folder;
-  return recordings.filter((r) => r.id !== row.id && isPaper(r)).sort((x, y) => Number(near(y)) - Number(near(x)) || y.createdAt - x.createdAt);
+  return recordings.filter((r) => r.id !== row.id && isPaper(r) && r.origin !== "sample").sort((x, y) => Number(near(y)) - Number(near(x)) || y.createdAt - x.createdAt);
 }
 
 /** Papers found by their name or by the client they are kept under. */

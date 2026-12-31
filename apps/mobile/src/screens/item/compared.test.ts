@@ -12,6 +12,10 @@ describe("what a paper can be compared with", () => {
     expect(othersOf(row, all).map((r) => r.id)).toEqual(["signed", "draft", "new", "old"]);
   });
 
+  it("never offers the example that came with the app", () => {
+    expect(othersOf(paper("lease", 5), [paper("example", 1, { origin: "sample" }), paper("draft", 2)]).map((r) => r.id)).toEqual(["draft"]);
+  });
+
   it("does not call papers without a folder neighbours", () => {
     expect(othersOf(paper("lease", 5), [paper("filed", 9, { folder: "Miller" }), paper("loose", 1)]).map((r) => r.id)).toEqual(["filed", "loose"]);
   });
