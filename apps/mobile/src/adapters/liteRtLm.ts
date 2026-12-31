@@ -38,9 +38,6 @@ interface Held {
 
 const goesOn = (held: Held | null, prompt: string, settings: Settings): boolean => !!held && prompt.startsWith(held.text) && held.settings === JSON.stringify(settings);
 
-/** Left to itself the engine lets the model write line breaks and indents, a third of the notes' tokens. */
-const onOneLine = (schema: Record<string, unknown>): string => JSON.stringify({ ...schema, "x-guidance": { whitespace_flexible: false, item_separator: ", ", key_separator: ": " } });
-
 /** The next start on the chip asks for less context, and the one after that runs on the processor. */
 const takeLess = ({ nCtx }: Session, start: LiteRtStart): void => (nCtx > LEAST_CONTEXT ? start.tooMuch(LEAST_CONTEXT) : start.failed());
 
@@ -213,7 +210,7 @@ export class LiteRtLM implements LocalLM {
     const penalties = { repeatPenalty: s.repeatPenalty, repeatLastN: s.repeatLastN, presencePenalty: s.presencePenalty, frequencyPenalty: s.frequencyPenalty };
     const plain = !opts.schema && s.repeatPenalty === 1 && !s.presencePenalty && !s.frequencyPenalty;
     if (plain) return this.answerFromPaper(prompt, settings, maxTokens, signal, say);
-    return this.answerInTalk(prompt, settings, { maxTokens, ...penalties, ...(opts.schema ? { schema: onOneLine(opts.schema) } : {}) }, signal, say);
+    return this.answerInTalk(prompt, settings, { maxTokens, ...penalties, ...(opts.schema ? { schema: JSON.stringify(opts.schema) } : {}) }, signal, say);
   }
 
   private async readAhead(prompt: string, settings: Settings, signal: AbortSignal): Promise<null> {

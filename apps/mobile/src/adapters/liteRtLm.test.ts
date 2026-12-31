@@ -239,6 +239,17 @@ describe("a question about a paper", () => {
     expect(read).toBe(gemmaPrompt(about("Question: when?")).length);
   });
 
+  /* Told to write its JSON on one line, the engine returned empty lists for a page full of duties and dates. */
+  it("leaves the form of the notes to the engine exactly as the app wrote it", async () => {
+    const { ask } = await open();
+    const list = { type: "array", maxItems: 3, items: { type: "integer", minimum: 1, maximum: 9 } };
+    const schema = { type: "object", properties: { tasks: list, dates: list }, required: ["tasks", "dates"], additionalProperties: false };
+    phone.replies = ['{\n  "tasks": [\n    3\n  ],\n  "dates": []\n}'];
+    const { out } = await ask([{ role: "user", content: "Notes, please" }], { ...PAPER, schema });
+    expect(JSON.parse(phone.seen[0]!.how.schema!)).toEqual(schema);
+    expect(JSON.parse(out)).toEqual({ tasks: [3], dates: [] });
+  });
+
   it("still finds the paper read after a form was filled in between, where there is memory for both", async () => {
     const { ask } = await open();
     await ask(about(""), { ...PAPER, maxTokens: 0 });
@@ -306,12 +317,11 @@ describe("a talk", () => {
     expect(phone.seen[1]!.text).toBe(gemmaPrompt(first, { from: { text: "One two " } }));
   });
 
-  it("is not lost while notes are written, which come as a form on one line", async () => {
+  it("is not lost while notes are written", async () => {
     const { ask } = await open();
     phone.replies = ["Hi.", '{"title": "Rent"}', "Fine."];
     await ask(first, CHAT);
     expect((await ask(about("Notes"), { ...PAPER, background: true, schema: { type: "object", properties: { title: { type: "string" } } } })).out).toBe('{"title": "Rent"}');
-    expect(JSON.parse(phone.seen[1]!.how.schema!)).toMatchObject({ type: "object", "x-guidance": { whitespace_flexible: false } });
     const next: Message[] = [...first, { role: "assistant", content: "Hi." }, { role: "user", content: "How are you?" }];
     phone.log.length = 0;
     await ask(next, CHAT);
