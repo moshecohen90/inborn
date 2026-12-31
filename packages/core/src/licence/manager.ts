@@ -197,7 +197,10 @@ export class LicenceManager {
       fresh = await this.verifyAll(owned);
       this.cache = updateCache(this.cache, fresh, p.store, this.now());
       await this.persist();
-      this.set({ storeReachable: true });
+      /* A payment waiting for approval may have been declined, and no store tells us so: once the store no longer lists it, buying is open again. */
+      const asked = this._state.purchase;
+      const declined = asked.kind === "pending" && !owned.some((x) => x.state === "pending" && x.productId === asked.productId);
+      this.set({ storeReachable: true, ...(declined ? { purchase: { kind: "idle" } } : {}) });
     } catch (e) {
       this.log(`store unreachable: ${String(e)}`);
       this.set({ storeReachable: false });
