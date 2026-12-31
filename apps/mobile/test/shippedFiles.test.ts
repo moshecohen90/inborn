@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { BUNDLED_MANIFEST } from "@inborn/core";
+import { BUNDLED_MANIFEST, androidWriter } from "@inborn/core";
 
 const REPO = path.resolve(__dirname, "../../..");
 const CONFIG = readFileSync(path.join(REPO, "apps/mobile/app.config.ts"), "utf8");
@@ -37,9 +37,12 @@ describe("the release gate refuses a build without the files the catalog ships, 
   const dir = mkdtempSync(path.join(tmpdir(), "inborn-models-"));
   const bytes = { model: Buffer.from("writer-bytes"), speech: Buffer.from("speech-bytes") };
   const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+  const writer = androidWriter(8)!;
+  /* One file in two packs, the way a model over Play's 1.5 GB is carried. */
+  const pack = (n: number) => ({ kind: "play-asset-pack", pack: `w_${n}`, mode: "on-demand", file: `w.bin.${n}of2`, bytes: 6 });
   const catalog = path.join(dir, "manifest.json");
   const speech = path.join(dir, "speech-files.json");
-  writeFileSync(catalog, JSON.stringify({ models: [{ id: "writer", file: "w.gguf", bytes: bytes.model.length, sha256: sha(bytes.model), delivery: [{ kind: "play-asset-pack", pack: "inborn_model_writer", mode: "on-demand", file: "w.gguf" }, { kind: "https", path: "w.gguf" }] }] }));
+  writeFileSync(catalog, JSON.stringify({ models: [{ id: writer, role: "chat", file: "w.bin", bytes: bytes.model.length, sha256: sha(bytes.model), delivery: [pack(1), pack(2), { kind: "https", path: "w.bin" }] }] }));
   writeFileSync(speech, JSON.stringify([{ file: "s.bin", bytes: bytes.speech.length, sha256: sha(bytes.speech) }]));
   const run = (target: string) => {
     try {
@@ -61,16 +64,24 @@ describe("the release gate refuses a build without the files the catalog ships, 
     expect(run(archive).code).toBe(0);
   });
 
-  it("Android: needs the speech file in the base module and the model in its pack", () => {
+  it("Android: needs the speech file in the base module and every piece of the model, whole and in order", () => {
     const stage = path.join(dir, "aab");
     mkdirSync(path.join(stage, "base/assets"), { recursive: true });
-    mkdirSync(path.join(stage, "inborn_model_writer/assets"), { recursive: true });
     writeFileSync(path.join(stage, "base/assets/s.bin"), bytes.speech);
     const aab = path.join(dir, "app.aab");
+    const put = (n: number, piece: Buffer) => {
+      mkdirSync(path.join(stage, `w_${n}/assets`), { recursive: true });
+      writeFileSync(path.join(stage, `w_${n}/assets/w.bin.${n}of2`), piece);
+      execFileSync("zip", ["-qr", aab, `w_${n}`], { cwd: stage });
+    };
+    const [first, second] = [bytes.model.subarray(0, 6), bytes.model.subarray(6)];
     execFileSync("zip", ["-qr", aab, "base"], { cwd: stage });
-    expect(run(aab)).toMatchObject({ code: 1, out: expect.stringContaining("FAIL writer missing (inborn_model_writer/assets/w.gguf)") });
-    writeFileSync(path.join(stage, "inborn_model_writer/assets/w.gguf"), bytes.model);
-    execFileSync("zip", ["-qr", aab, "inborn_model_writer"], { cwd: stage });
+    put(1, first);
+    expect(run(aab)).toMatchObject({ code: 1, out: expect.stringContaining(`FAIL ${writer} missing (w_2/assets/w.bin.2of2)`) });
+    put(2, second);
     expect(run(aab).code).toBe(0);
+    put(1, second);
+    put(2, first);
+    expect(run(aab)).toMatchObject({ code: 1, out: expect.stringContaining(`FAIL ${writer}`) });
   });
 });

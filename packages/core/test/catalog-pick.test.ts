@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, offeredOn, chipClassFor, defaultTier, expectedSpeed, isLegacyAndroidChip, maxTier, pickDefault, ramFit, type DeviceProfile } from "../src/index";
+import { BUNDLED_MANIFEST, androidWriter, offeredOn, chipClassFor, defaultTier, expectedSpeed, isLegacyAndroidChip, maxTier, pickDefault, ramFit, type DeviceProfile } from "../src/index";
 
 const models = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
-const onPhones = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "mobile"));
+const onIphone = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "ios"));
+const onAndroid = (ramGB: number) => BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "android", ramGB));
 const phone = (ramGB: number, pro = false): DeviceProfile => ({ ramGB, deviceClass: "phone", pro });
 const desktop = (ramGB: number, pro = false, gpuGB?: number): DeviceProfile => ({ ramGB, deviceClass: "desktop", pro, gpuGB });
 
@@ -24,10 +25,21 @@ describe("pickDefault (spec §6.3)", () => {
     expect(pickDefault(models, phone(2))).toBeUndefined();
     expect(pickDefault([], phone(8))).toBeUndefined();
   });
-  it("a phone is offered one text model, and below 6 GB none at all", () => {
-    expect(onPhones.filter((m) => m.role === "chat").map((m) => m.id)).toEqual(["writer"]);
-    for (const ram of [6, 8, 12, 16]) expect(pickDefault(onPhones, phone(ram))?.id, `${ram} GB`).toBe("writer");
-    for (const ram of [3, 4]) expect(pickDefault(onPhones, phone(ram)), `${ram} GB`).toBeUndefined();
+  it("an iPhone is offered one text model, and below 6 GB none at all", () => {
+    expect(onIphone.filter((m) => m.role === "chat").map((m) => m.id)).toEqual(["writer"]);
+    for (const ram of [6, 8, 12, 16]) expect(pickDefault(onIphone, phone(ram))?.id, `${ram} GB`).toBe("writer");
+    for (const ram of [3, 4]) expect(pickDefault(onIphone, phone(ram)), `${ram} GB`).toBeUndefined();
+  });
+  it("an Android phone is offered the one text model its memory carries, and below 6 GB none at all", () => {
+    for (const [ram, id] of [[6, "writer-e2b"], [7, "writer-e2b"], [8, "writer-e4b"], [12, "writer-e4b"], [16, "writer-e4b"]] as const) {
+      expect(androidWriter(ram), `${ram} GB`).toBe(id);
+      expect(onAndroid(ram).filter((m) => m.role === "chat").map((m) => m.id), `${ram} GB`).toEqual([id]);
+      expect(pickDefault(onAndroid(ram), phone(ram))?.id, `${ram} GB`).toBe(id);
+    }
+    for (const ram of [3, 4]) expect(onAndroid(ram).filter((m) => m.role === "chat"), `${ram} GB`).toEqual([]);
+  });
+  it("every phone is offered the speech models, whatever its memory", () => {
+    for (const ram of [3, 6, 8]) expect(onAndroid(ram).filter((m) => m.role === "speech").map((m) => m.id)).toEqual(onIphone.filter((m) => m.role === "speech").map((m) => m.id));
   });
 });
 

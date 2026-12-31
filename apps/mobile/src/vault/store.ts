@@ -42,7 +42,7 @@ import { readRecord, writeRecord, type ImportedModel, type VaultRecord } from ".
 import { downloadAwake } from "./keepAwake";
 import { isUserTap, type UserTap } from "./intent";
 
-/** A .gguf in the vault folder that neither the catalog nor an earlier import registered: shown, counted, removable, never loaded. */
+/** A model file in the vault folder that neither the catalog nor an earlier import registered: shown, counted, removable, never loaded. */
 export interface StrayFile {
   file: string;
   bytes: number;
@@ -377,7 +377,7 @@ export class VaultStore {
       if (this.missing === model.id) this.missing = null;
       /* A default left by an earlier version steps back once a model this version offers has arrived. */
       const current = this.record.defaultModelId ? this.manifest.models.find((m) => m.id === this.record.defaultModelId) : undefined;
-      if (model.role === "chat" && offeredHere(model) && current && !offeredHere(current)) this.record.defaultModelId = model.id;
+      if (model.role === "chat" && this.offers(model) && current && !this.offers(current)) this.record.defaultModelId = model.id;
       this.persist();
       const done = commit({ kind: "ready", path, bytes: total, sha256: model.sha256, via });
       if (via === "play") void this.delivery.release?.(model, path);
@@ -403,9 +403,13 @@ export class VaultStore {
     ]);
   }
 
+  private offers(model: CatalogModel): boolean {
+    return offeredHere(model, this.device.ramGB);
+  }
+
   /** The catalog models to put in front of the user here: what this surface offers, and whatever is already on the disk. */
   offered(): CatalogModel[] {
-    return this.manifest.models.filter((m) => offeredHere(m) || this.state(m.id).kind !== "not-installed");
+    return this.manifest.models.filter((m) => this.offers(m) || this.state(m.id).kind !== "not-installed");
   }
 
   entries(): VaultEntry[] {
@@ -423,7 +427,7 @@ export class VaultStore {
     for (const imp of Object.values(this.record.imports)) known.add(imp.file);
     const out: StrayFile[] = [];
     try {
-      for (const e of vaultDir().list()) if (e instanceof File && /\.gguf$/i.test(e.name) && !known.has(e.name)) out.push({ file: e.name, bytes: fileSize(e), path: e.uri });
+      for (const e of vaultDir().list()) if (e instanceof File && /\.(gguf|litertlm)$/i.test(e.name) && !known.has(e.name)) out.push({ file: e.name, bytes: fileSize(e), path: e.uri });
     } catch {
       /* no vault directory yet */
     }
@@ -468,7 +472,7 @@ export class VaultStore {
   }
 
   private recommended(room: StorageRoom | null): CatalogModel | undefined {
-    return pickDefault(this.manifest.models.filter(offeredHere), this.device, room) ?? pickDefault(this.offered(), this.device, room);
+    return pickDefault(this.manifest.models.filter((m) => this.offers(m)), this.device, room) ?? pickDefault(this.offered(), this.device, room);
   }
 
   recommendedId(): string | undefined {

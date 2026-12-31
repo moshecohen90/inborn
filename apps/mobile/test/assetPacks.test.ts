@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { BUNDLED_MANIFEST } from "@inborn/core";
+import { BUNDLED_MANIFEST, androidWriter } from "@inborn/core";
 
 /* A model reaches Android only as a Play pack: the release build has no INTERNET permission. */
 const REPO = path.resolve(__dirname, "../../..");
@@ -23,12 +24,13 @@ function configPacks(): Pack[] {
 const catalogPacks = BUNDLED_MANIFEST.models.flatMap((m) => m.delivery.flatMap((d) => (d.kind === "play-asset-pack" ? [{ id: m.id, ...d }] : [])));
 
 describe("the Play pack catalogue", () => {
-  it("the writer is an on-demand Play pack beside its HTTPS route", () => {
-    const writer = BUNDLED_MANIFEST.models.find((m) => m.id === "writer")!;
-    expect(writer.delivery).toEqual([
-      { kind: "play-asset-pack", pack: "inborn_model_writer", mode: "on-demand", file: "Ternary-Bonsai-2-4B-Q2_0.gguf" },
-      { kind: "https", path: "Ternary-Bonsai-2-4B-Q2_0.gguf" },
-    ]);
+  it("a store build carries the text models an Android phone is offered and no other, plus the listeners", () => {
+    const names = execFileSync("node", [path.join(REPO, "scripts/android-packs.mjs")], { encoding: "utf8" }).trim().split("\n");
+    const carried = catalogPacks.filter((p) => names.includes(p.pack));
+    expect(carried.map((p) => p.pack).sort()).toEqual([...names].sort());
+    const chat = (id: string) => BUNDLED_MANIFEST.models.find((m) => m.id === id)!.role === "chat";
+    expect(new Set(carried.map((p) => p.id).filter(chat))).toEqual(new Set([androidWriter(8), androidWriter(6)]));
+    for (const p of catalogPacks) if (!chat(p.id)) expect(names, p.pack).toContain(p.pack);
   });
 
   it("every catalog Play pack is built by app.config.ts with the same name, delivery type and asset file, and nothing else is", () => {
@@ -42,7 +44,7 @@ describe("the Play pack catalogue", () => {
   });
 
   it("the packs stay inside Play's limits: 1.5 GB each, 30 GB for on-demand and fast-follow together, 100 packs", () => {
-    const sizeOf = (file: string) => BUNDLED_MANIFEST.models.flatMap((m) => m.parts ?? [{ file: m.file, bytes: m.bytes }]).find((x) => x.file === file)?.bytes ?? 0;
+    const sizeOf = (file: string) => catalogPacks.find((p) => p.file === file)?.bytes ?? BUNDLED_MANIFEST.models.flatMap((m) => m.parts ?? [{ file: m.file, bytes: m.bytes }]).find((x) => x.file === file)?.bytes ?? 0;
     const sizes = configPacks().map((p) => sizeOf(Object.keys(p.assets)[0]!));
     for (const s of sizes) expect(s).toBeGreaterThan(0);
     expect(Math.max(...sizes)).toBeLessThanOrEqual(1.5e9);

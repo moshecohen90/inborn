@@ -2,8 +2,8 @@
 /**
  * Release gate: every shipping artifact present in this tree is free of the QA bridge (F299), and every store build
  * carries the models the catalog says it ships, byte for byte (F341): both platforms the speech files that come with the
- * install, the iOS archive also each `bundled` model as `<App>.app/<id>.gguf`, the Android bundle every Play pack of the
- * catalog, since a release build has no other way to bring one.
+ * install, the iOS archive also each `bundled` model as `<App>.app/<id>.gguf`, the Android bundle every Play pack a phone
+ * can be offered, since a release build has no other way to bring one.
  *
  * scripts/check-qa-bridge.sh was run by hand by whoever remembered, so a future build could ship the bridge and
  * nothing would fail. This walks the artifact paths the builds actually write and runs that gate on each one, so
@@ -21,6 +21,7 @@ import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { androidPacks } from "./android-packs.mjs";
 
 const repo = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const gate = path.join(repo, "scripts/check-qa-bridge.sh");
@@ -49,15 +50,12 @@ const catalog = JSON.parse(readFileSync(process.env.INBORN_CATALOG || path.join(
 function shippedModels() {
   const ios = [];
   const android = [];
-  for (const m of catalog.models) {
+  for (const m of catalog.models) for (const d of m.delivery) if (d.kind === "bundled") ios.push({ id: m.id, entry: `${m.id}.gguf`, bytes: m.bytes, sha256: m.sha256 });
+  for (const { model: m, packs } of androidPacks(catalog)) {
     const parts = m.parts ?? [{ file: m.file, bytes: m.bytes, sha256: m.sha256 }];
-    for (const d of m.delivery) {
-      if (d.kind === "bundled") ios.push({ id: m.id, entry: `${m.id}.gguf`, bytes: m.bytes, sha256: m.sha256 });
-      if (d.kind === "play-asset-pack") {
-        const part = parts.find((p) => p.file === d.file) ?? parts[0];
-        android.push({ id: m.id, entry: `${d.pack}/assets/${d.file}`, bytes: part.bytes, sha256: part.sha256 });
-      }
-    }
+    const entryOf = (d) => `${d.pack}/assets/${d.file}`;
+    if (packs[0].bytes) android.push({ id: m.id, entry: packs.map(entryOf), bytes: m.bytes, sha256: m.sha256 });
+    else for (const d of packs) android.push({ id: m.id, entry: entryOf(d), ...(({ bytes, sha256 }) => ({ bytes, sha256 }))(parts.find((p) => p.file === d.file) ?? parts[0]) });
   }
   for (const f of JSON.parse(readFileSync(process.env.INBORN_SPEECH_FILES || path.join(repo, "apps/mobile/speech-files.json"), "utf8"))) {
     ios.push({ id: f.file, entry: f.file, bytes: f.bytes, sha256: f.sha256 });
@@ -66,17 +64,16 @@ function shippedModels() {
   return { ios, android };
 }
 
-function hashStream(stream) {
-  return new Promise((resolve, reject) => {
-    const h = createHash("sha256");
-    let bytes = 0;
-    stream.on("data", (c) => {
+/** The streams one after another, as the one file they are pieces of. */
+async function hashStreams(opens) {
+  const h = createHash("sha256");
+  let bytes = 0;
+  for (const open of opens)
+    for await (const c of open()) {
       bytes += c.length;
       h.update(c);
-    });
-    stream.on("error", reject);
-    stream.on("end", () => resolve({ bytes, sha256: h.digest("hex") }));
-  });
+    }
+  return { bytes, sha256: h.digest("hex") };
 }
 
 function appInside(p) {
@@ -101,17 +98,18 @@ async function checkModels(abs, label) {
   }
   let failed = 0;
   for (const m of expected) {
-    const present = aab ? entries.has(m.entry) : existsSync(path.join(app, m.entry));
-    if (!present) {
+    const files = [m.entry].flat();
+    const missing = files.filter((f) => !(aab ? entries.has(f) : existsSync(path.join(app, f))));
+    if (missing.length) {
       failed++;
-      console.log(`  ${label} (models): FAIL ${m.id} missing (${m.entry})`);
+      console.log(`  ${label} (models): FAIL ${m.id} missing (${missing.join(", ")})`);
       continue;
     }
-    const got = aab ? await hashStream(spawn("unzip", ["-p", abs, m.entry]).stdout) : await hashStream(createReadStream(path.join(app, m.entry)));
+    const got = await hashStreams(files.map((f) => () => (aab ? spawn("unzip", ["-p", abs, f]).stdout : createReadStream(path.join(app, f)))));
     if (got.bytes !== m.bytes || got.sha256 !== m.sha256) {
       failed++;
       console.log(`  ${label} (models): FAIL ${m.id} is ${got.bytes} B sha256 ${got.sha256.slice(0, 12)}…, catalog says ${m.bytes} B ${m.sha256.slice(0, 12)}…`);
-    } else console.log(`  ${label} (models): OK ${m.id} ${m.entry} ${m.bytes} B sha256 matches the catalog`);
+    } else console.log(`  ${label} (models): OK ${m.id} ${files.join(" + ")} ${m.bytes} B sha256 matches the catalog`);
   }
   return failed;
 }

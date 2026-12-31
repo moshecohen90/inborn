@@ -57,7 +57,7 @@ describe("chipLabel (F273)", () => {
   });
 
   it("calls the phone's model what its download card calls it, not by its English catalog name", () => {
-    expect(chipLabel(t, "writer")).toBe("Notes and answers");
+    for (const id of ["writer", "writer-e4b", "writer-e2b"]) expect(chipLabel(t, id)).toBe("Notes and answers");
   });
 
   /* The complement: no locale may hand the chip the English placeholder back, or the fix would be English-only. */

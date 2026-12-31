@@ -72,7 +72,7 @@ describe("signed manifest", () => {
 describe("bundled catalog content (spec §6.1, §6.2)", () => {
   it("carries the three chat tiers, the Phi alternative, embeddings, speech and vision, all runnable by this engine", () => {
     const ids = BUNDLED_MANIFEST.models.map((m) => m.id);
-    expect(ids).toEqual(["instant", "fast", "sharp", "sharp-phi", "writer", "embed-e5", "speech-cohere", "speech-whisper-small", "vision-qwen35", "vision-qwen35-2b", "vision-qwen35-4b"]);
+    expect(ids).toEqual(["instant", "fast", "sharp", "sharp-phi", "writer-e4b", "writer-e2b", "writer", "embed-e5", "speech-cohere", "speech-whisper-small", "vision-qwen35", "vision-qwen35-2b", "vision-qwen35-4b"]);
     for (const m of BUNDLED_MANIFEST.models) {
       expect(m.sha256, m.id).toMatch(/^[0-9a-f]{64}$/);
       expect(m.bytes, m.id).toBeGreaterThan(0);
@@ -82,16 +82,18 @@ describe("bundled catalog content (spec §6.1, §6.2)", () => {
     expect(findModel(BUNDLED_MANIFEST, "instant")?.delivery.map((d) => d.kind)).toEqual(["https"]);
     expect(findModel(BUNDLED_MANIFEST, "writer")?.delivery[0]).toEqual({ kind: "play-asset-pack", pack: "inborn_model_writer", mode: "on-demand", file: findModel(BUNDLED_MANIFEST, "writer")!.file });
     /* Android has no INTERNET permission: what a phone is offered has to come from Play, and what only browsers and desktops use stays out of the app bundle. */
-    for (const m of BUNDLED_MANIFEST.models) expect(m.delivery.some((d) => d.kind === "play-asset-pack"), m.id).toBe(offeredOn(m, "mobile"));
+    for (const m of BUNDLED_MANIFEST.models) expect(m.delivery.some((d) => d.kind === "play-asset-pack"), m.id).toBe(offeredOn(m, "android") || offeredOn(m, "ios"));
     /* The vault finds a delivered pack by the catalog file name, so every pack/bundled entry must use it (asset names in app.config.ts too). */
     /* A bundled file is the model file; a Play pack carries the model file or one of its shards (one pack per shard, §5.1). */
     for (const m of BUNDLED_MANIFEST.models) {
       for (const d of m.delivery) {
         if (d.kind === "bundled") expect(d.file, m.id).toBe(m.file);
-        if (d.kind === "play-asset-pack") expect(modelParts(m).map((p) => p.file), m.id).toContain(d.file);
+        if (d.kind === "play-asset-pack" && !d.bytes) expect(modelParts(m).map((p) => p.file), m.id).toContain(d.file);
       }
       const packs = m.delivery.filter((d) => d.kind === "play-asset-pack");
-      if (packs.length) expect(packs.map((d) => d.file).sort(), m.id).toEqual(modelParts(m).map((p) => p.file).sort());
+      /* A file cut in pieces: the packs together are the whole file, no byte more or less. */
+      if (packs[0]?.bytes) expect(packs.reduce((n, d) => n + (d.bytes ?? 0), 0), m.id).toBe(m.bytes);
+      else if (packs.length) expect(packs.map((d) => d.file).sort(), m.id).toEqual(modelParts(m).map((p) => p.file).sort());
     }
     expect(findModel(BUNDLED_MANIFEST, "sharp")?.proOnly).toBe(true);
     expect(httpsUrl(BUNDLED_MANIFEST, findModel(BUNDLED_MANIFEST, "fast")!)).toBe("https://models.inbornapp.com/v1/Qwen3.5-2B-Q4_K_M.gguf");

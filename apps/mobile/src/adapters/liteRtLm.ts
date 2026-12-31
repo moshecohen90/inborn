@@ -6,8 +6,6 @@ import { LiteRtStart } from "./liteRtStart";
 
 /** Room for a contract of several pages; beside the weights it costs little. */
 const CONTEXT = 8192;
-/** What a question about a paper may bring of it: the context less the instructions, the question and the answer. */
-const PAPER_TOKENS = 6000;
 /** Gemma's own setting. */
 const TOP_K = 64;
 /** A reading cannot be stopped without losing all that was read, so it goes in pieces of about this long. */
@@ -58,7 +56,7 @@ export class LiteRtLM implements LocalLM {
   }
 
   capabilities(): Capabilities {
-    return { tools: false, maxContext: CONTEXT, continuation: true, readsAhead: true, paperTokens: PAPER_TOKENS };
+    return { tools: false, maxContext: CONTEXT, continuation: true, readsAhead: true };
   }
 
   /** A crash of the graphics chip is answered by the processor at the next start; the file is not to blame. */

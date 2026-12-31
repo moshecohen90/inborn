@@ -21,7 +21,7 @@ function bytesIn(dir: Directory, counts: (name: string) => boolean): number {
 export async function storageSizes(): Promise<StorageSizes> {
   const dbDir = new Directory(Paths.document, "SQLite");
   const chats = sizeOf(new File(dbDir, DB_NAME)) + sizeOf(new File(dbDir, `${DB_NAME}-wal`));
-  const models = bytesIn(new Directory(Paths.document), (n) => /\.gguf$/i.test(n)) + bytesIn(new Directory(Paths.document, "models"), (n) => n !== "vault.json");
+  const models = bytesIn(new Directory(Paths.document), (n) => /\.(gguf|litertlm)$/i.test(n)) + bytesIn(new Directory(Paths.document, "models"), (n) => n !== "vault.json");
   const recordings = bytesIn(new Directory(Paths.document, "recordings"), () => true);
   return { chats, documents: storedBytes(), recordings, models };
 }

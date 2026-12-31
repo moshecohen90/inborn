@@ -17,11 +17,14 @@ export function importDisplayName(id: string): string {
 export const modelLabel = (id: string): string => NAMES[id] ?? (id.startsWith(IMPORT_PREFIX) ? importDisplayName(id).toUpperCase() : id.toUpperCase());
 export const modelNames = (): Record<string, string> => ({ ...NAMES });
 
+/* Every writer does the same job for the reader, whichever file the phone gets, so they share one name and one line. */
+const copyKey = (id: string): string => (id.startsWith("writer-") ? "writer" : id);
+
 /** The engine used when no model is installed yet (packages/core NullLM); it answers with one fixed line and loads nothing. */
 export const NULL_MODEL_ID = "null";
 
 /** What a line calls the engine: the loaded model, or the localized "no model" wording, never the raw id. */
-export const chipLabel = (t: Translate, modelId: string): string => (modelId === NULL_MODEL_ID ? t("onboarding.model.none") : t(`models.name.${modelId}`, { defaultValue: modelLabel(modelId) }));
+export const chipLabel = (t: Translate, modelId: string): string => (modelId === NULL_MODEL_ID ? t("onboarding.model.none") : t(`models.name.${copyKey(modelId)}`, { defaultValue: modelLabel(modelId) }));
 
 /** The chat's load log line, naming its subject; null for the no-model engine, which has nothing to report (QA F16). Shape `<engine> loaded … in N ms` is what scripts/web-smoke.mjs reads. */
 export function describeLoad(engineId: string, modelId: string, uri: string, ms: number): string | null {
@@ -33,11 +36,11 @@ export function describeLoad(engineId: string, modelId: string, uri: string, ms:
 export type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** A model's name in the user's language: the companions carry a locale key, so one pack has one name on every screen (F346); chat tiers keep the catalog name. */
-export const modelName = (t: Translate, model: Pick<CatalogModel, "id" | "name">): string => t(`models.name.${model.id}`, { defaultValue: model.name });
+export const modelName = (t: Translate, model: Pick<CatalogModel, "id" | "name">): string => t(`models.name.${copyKey(model.id)}`, { defaultValue: model.name });
 
 /* The manifest is signed, so its English text cannot be translated in place; the locale files carry a key per catalog id
    and the manifest line is the fallback for imported and Hugging Face files, which have no key. */
-export const modelCopy = (t: Translate, model: Pick<CatalogModel, "id" | "goodFor">): string => (model.goodFor ? t(`models.copy.${model.id}.goodFor`, { defaultValue: model.goodFor }) : "");
+export const modelCopy = (t: Translate, model: Pick<CatalogModel, "id" | "goodFor">): string => (model.goodFor ? t(`models.copy.${copyKey(model.id)}.goodFor`, { defaultValue: model.goodFor }) : "");
 
 /* Photo packs and the document index served features that are gone; their files stay until the reader removes them. */
 const UNUSED_ROLES: readonly CatalogModel["role"][] = ["vision", "embedding"];

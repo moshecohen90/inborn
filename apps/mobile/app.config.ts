@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 import PICK_TYPES from "./src/documents/pickTypes.json";
+import ANDROID_WRITERS from "../../packages/core/src/catalog/androidWriters.json";
 import { writeBuildInfo } from "./scripts/build-info.cjs";
 
 /* Release Android builds must not declare INTERNET (spec §5.1, D3). Metro needs it in development only. */
@@ -173,9 +174,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
 });
 
-/* Tier keys for INBORN_PACKS="writer" (a subset for Play internal testing; unset = all). Pack names and asset names must match the catalog's play-asset-pack deliveries.
+/* Tier keys for INBORN_PACKS="writer-e2b" (a subset for Play internal testing; unset = all a phone can be offered). Pack names and asset names must match the catalog's play-asset-pack deliveries.
    Every pack is on-demand: an install-time pack counts in the size the store shows, and a fast-follow one starts downloading before the user chose anything. */
 const ALL_PACKS = {
+  /* The text models, by catalog id; which of them a store build carries is androidWriters.json's to say. Pieces of one file, cut by scripts/android-packs.mjs --split. */
+  "writer-e4b": [
+    { name: "inborn_model_writer_e4b_1", deliveryType: "on-demand", assets: { "gemma-4-E4B-it.litertlm.1of3": "gemma-4-E4B-it.litertlm.1of3" } },
+    { name: "inborn_model_writer_e4b_2", deliveryType: "on-demand", assets: { "gemma-4-E4B-it.litertlm.2of3": "gemma-4-E4B-it.litertlm.2of3" } },
+    { name: "inborn_model_writer_e4b_3", deliveryType: "on-demand", assets: { "gemma-4-E4B-it.litertlm.3of3": "gemma-4-E4B-it.litertlm.3of3" } },
+  ],
+  "writer-e2b": [
+    { name: "inborn_model_writer_e2b_1", deliveryType: "on-demand", assets: { "gemma-4-E2B-it.litertlm.1of2": "gemma-4-E2B-it.litertlm.1of2" } },
+    { name: "inborn_model_writer_e2b_2", deliveryType: "on-demand", assets: { "gemma-4-E2B-it.litertlm.2of2": "gemma-4-E2B-it.litertlm.2of2" } },
+  ],
   writer: [{ name: "inborn_model_writer", deliveryType: "on-demand", assets: { "Ternary-Bonsai-2-4B-Q2_0.gguf": "Ternary-Bonsai-2-4B-Q2_0.gguf" } }],
   /* The two better listeners; the smallest one is inside the app (withBundledSpeech). */
   listener: [
@@ -187,10 +198,11 @@ const ALL_PACKS = {
 
 function selectedPacks() {
   const raw = process.env.INBORN_PACKS?.trim();
-  if (!raw) return Object.values(ALL_PACKS).flat();
-  return raw.split(",").flatMap((k: string) => {
+  const offered = (key: string) => !key.startsWith("writer") || ANDROID_WRITERS.some((w) => w.model === key);
+  if (!raw) return Object.entries(ALL_PACKS).flatMap(([key, packs]) => (offered(key) ? [...packs] : []));
+  return raw.split(",").flatMap((k: string): (typeof ALL_PACKS)[keyof typeof ALL_PACKS][number][] => {
     const packs = ALL_PACKS[k.trim() as keyof typeof ALL_PACKS];
     if (!packs) throw new Error(`INBORN_PACKS: unknown pack "${k}" (known: ${Object.keys(ALL_PACKS).join(", ")})`);
-    return packs;
+    return [...packs];
   });
 }

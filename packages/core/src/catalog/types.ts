@@ -6,13 +6,13 @@ export type License = "Apache-2.0" | "MIT";
 /** Catalog entries carry one of `License`; files an earlier version imported carry whatever their source declared. */
 export type LicenseTag = License | (string & {});
 
-export type OfferSurface = "mobile" | "web";
+export type OfferSurface = "ios" | "android" | "web";
 
 export type Delivery =
   /** Inside the app bundle (iOS Instant). */
   | { kind: "bundled"; file: string }
-  /** Play Asset Delivery: Play downloads, the app never opens a socket (§5.1). */
-  | { kind: "play-asset-pack"; pack: string; mode: "install-time" | "fast-follow" | "on-demand"; file: string }
+  /** Play Asset Delivery: Play downloads, the app never opens a socket (§5.1). With `bytes`, the pack holds only the next piece of the model file (Play caps a pack at 1.5 GB) and the vault joins the pieces in this order. */
+  | { kind: "play-asset-pack"; pack: string; mode: "install-time" | "fast-follow" | "on-demand"; file: string; bytes?: number }
   | { kind: "apple-asset-pack"; pack: string }
   /** Resolved against `CatalogManifest.baseUrl`; the only network path outside the stores. */
   | { kind: "https"; path: string; mirror?: string };
@@ -68,6 +68,8 @@ export interface CatalogModel {
   minRamGB: number;
   recommendedRamGB: number;
   contextLength: number;
+  /** How much of a paper this model answers best from when it reads it whole; absent = it answers better from picked lines. */
+  paperTokens?: number;
   vision: boolean;
   tools: boolean;
   /** Plain-language "what it is good for" shown on the cartridge (§6.1). */
@@ -78,8 +80,8 @@ export interface CatalogModel {
   /** Chat models carry one; companions and imports do not. */
   fit?: ModelFit;
   delivery: Delivery[];
-  /** Where the app offers this model for download: "mobile" = the iOS and Android app, "web" = the browser and the desktop shell. Absent = everywhere. */
-  offeredIn?: OfferSurface;
+  /** Where the app offers this model for download: "mobile" = the iOS and Android app, "web" = the browser and the desktop shell. Absent = everywhere. Android picks its chat model by memory (androidWriters.json). */
+  offeredIn?: OfferSurface | "mobile";
   proOnly: boolean;
   /** Catalog engine ABI the app must have to run this file ("Update the app to run this"). */
   minEngine: number;
@@ -97,4 +99,4 @@ export interface CatalogManifest {
 }
 
 /** What the running app can execute; a manifest entry above it is shown greyed with "Update the app". */
-export const ENGINE_VERSION = 2;
+export const ENGINE_VERSION = 3;

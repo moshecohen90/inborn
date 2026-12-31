@@ -6,7 +6,7 @@
 /** Directories the vault and the Play joiner own; their contents (shards, companions, vault.json, .part files) are model state. */
 export const MODEL_DIRECTORIES: readonly string[] = ["models", "assetpacks-joined"];
 
-const MODEL_FILE = /\.(gguf|bin)$/i;
+const MODEL_FILE = /\.(gguf|litertlm|bin)$/i;
 
 export interface WipeEntry {
   name: string;

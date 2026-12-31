@@ -39,7 +39,7 @@ export function ModelFiles({ onChanged }: { onChanged: () => void }) {
   useDevModels();
 
   const here = entries.filter((e) => e.state.kind !== "not-installed");
-  const offered = entries.filter((e) => e.state.kind === "not-installed" && offeredHere(e.model) && e.plan && ramFit(e.model, vault.device.ramGB) !== "no");
+  const offered = entries.filter((e) => e.state.kind === "not-installed" && offeredHere(e.model, vault.device.ramGB) && e.plan && ramFit(e.model, vault.device.ramGB) !== "no");
   const installed = here.filter((e) => e.state.kind === "ready").map((e) => e.model.id).join();
   useEffect(onChanged, [installed, onChanged]);
 

@@ -18,8 +18,6 @@ export interface Capabilities {
   continuation?: boolean;
   /** Honours `GenOpts.maxTokens: 0`. */
   readsAhead?: boolean;
-  /** A paper of up to this many tokens is read whole before a question about it; without it only the lines that match the question are. */
-  paperTokens?: number;
 }
 
 export interface LoadOptions {

@@ -22,7 +22,7 @@ its notes and the documents made from it. Where a dated section below disagrees 
 - `packages/i18n` — i18next + ICU; `locales/en.json` is the single source. Adding a language = one JSON file.
 - `packages/ui` — FARADAY tokens (dark + light, default follows the device) and a Tailwind/NativeWind preset.
 - `scripts/check-android-permissions.sh` — release gate: fails if the Android build declares INTERNET.
-- `scripts/check-android-bundle.sh` — release gate: fails if an AAB has no `base/assets/tessdata/{eng,heb}.traineddata` (no OCR) or any `base/assets/ios` entry.
+- `scripts/check-android-bundle.sh` — release gate: fails if an AAB has no `base/assets/tessdata/{eng,heb}.traineddata` (no OCR), lacks a pack the catalog offers on Android, or has any `base/assets/ios` entry.
 - `scripts/serve-web.mjs` — static host for the web export with COOP/COEP, a `'self'`-only CSP and Range support; `scripts/web-smoke.mjs` — headless proof of the browser tier.
 
 ## Run
@@ -227,12 +227,13 @@ java -jar $BT install-apks --apks=/tmp/inborn.apks --device-id=<serial>    # slo
 BUNDLETOOL=$BT ../../../scripts/check-android-permissions.sh $AAB          # OK: no INTERNET permission.
 ../../../scripts/check-android-bundle.sh $AAB                             # OK: OCR data + every pack in, iOS assets out.
 ```
-A **store bundle is built with `INBORN_PACKS` unset**, which is every pack of `ALL_PACKS` (`app.config.ts`): `instant`,
-`fast`, `embed`, `speech`, `vision` and the two `sharp` shards, ~5.2 GB of models. `INBORN_PACKS=instant,fast` and the like
-exist only to shorten an internal build, and a device that installs one cannot reach Sharp, dictation or image input at all
-— the app has no INTERNET permission, so Play is the only way a model gets to it. `check-android-bundle.sh` reads the pack
-list out of `ALL_PACKS` and fails the bundle when one is missing. Play's limits: base + install-time ≤ 4 GB, fast-follow +
-on-demand ≤ 30 GB, **each pack ≤ 1.5 GB** — which is why Sharp ships as two `llama-gguf-split` shards, one pack each.
+A **store bundle is built with `INBORN_PACKS` unset**, which is every pack the catalog offers on Android
+(`node scripts/android-packs.mjs` prints them; which writer a phone gets is one line per memory size in
+`packages/core/src/catalog/androidWriters.json`). `INBORN_PACKS=listener` and the like exist only to shorten an internal build:
+the app has no INTERNET permission, so Play is the only way a model gets to it, and `check-android-bundle.sh` fails the
+bundle when a pack is missing. Play's limits: base + install-time ≤ 4 GB, fast-follow + on-demand ≤ 30 GB, **each pack
+≤ 1.5 GB**. A larger file is cut into pieces, one pack each, that the app joins again: put the whole files into the models
+folder and run `INBORN_MODELS_DIR=<dir> node scripts/android-packs.mjs --split` once before the build.
 `install-apks` pushes the 532 MB pack APK into `/sdcard/Android/data/com.inbornapp.mobile/files/local_testing/`; on a slow
 USB link push `asset-slices/inborn_model-master.apk` from the `.apks` zip there yourself. First launch: Play Core's local
 testing service delivers the pack (`FakeAssetPackService … notifyModuleCompleted` in logcat); every launch after that logs

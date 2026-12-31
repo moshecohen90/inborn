@@ -11,7 +11,9 @@ const t = (dict: Record<string, string>) => (key: string, options?: Record<strin
 
 describe("catalog copy has a locale key", () => {
   it("en.json repeats the goodFor line of every model the app can answer or transcribe with, word for word", () => {
-    for (const m of BUNDLED_MANIFEST.models) if (m.role === "chat" || m.role === "speech") expect(en[`models.copy.${m.id}.goodFor`], m.id).toBe(m.goodFor);
+    for (const m of BUNDLED_MANIFEST.models) if (m.role === "chat" || m.role === "speech") {
+      expect(modelCopy(t(en), { ...m, goodFor: "no key" }), m.id).toBe(m.goodFor);
+    }
   });
   it("resolves the user's language and never leaves a raw key on screen", () => {
     const ja = load("ja.json");

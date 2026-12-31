@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": 11,
-  "publishedAt": "2026-12-26",
+  "version": 12,
+  "publishedAt": "2026-12-31",
   "baseUrl": "https://models.inbornapp.com/v1",
   "models": [
     {
@@ -289,6 +289,175 @@
       "minEngine": 1
     },
     {
+      "id": "writer-e4b",
+      "role": "chat",
+      "tier": "fast",
+      "name": "Summaries and answers",
+      "vendor": "Google",
+      "family": "Gemma 4",
+      "params": "E4B",
+      "quant": "mixed",
+      "arch": "gemma4",
+      "file": "gemma-4-E4B-it.litertlm",
+      "bytes": 3486040064,
+      "sha256": "5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d",
+      "license": "Apache-2.0",
+      "minRamGB": 8,
+      "recommendedRamGB": 8,
+      "contextLength": 32768,
+      "vision": false,
+      "tools": false,
+      "goodFor": "Turns recordings and papers into notes, and answers questions about them.",
+      "battery": "high",
+      "goodLanguages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "pt",
+        "ja",
+        "ko",
+        "zh"
+      ],
+      "fit": {
+        "uses": {
+          "chat": "best",
+          "writing": "good",
+          "summarize": "best",
+          "translate": "good",
+          "code": "weak",
+          "documents": "best",
+          "voice": "good",
+          "math": "weak"
+        },
+        "languages": {
+          "en": "native",
+          "es": "good",
+          "fr": "good",
+          "de": "good",
+          "pt": "good",
+          "ja": "good",
+          "ko": "good",
+          "zh": "good",
+          "zh-Hant": "good",
+          "zh-Hans": "basic",
+          "it": "basic",
+          "ru": "basic",
+          "ar": "basic",
+          "he": "basic"
+        },
+        "weakAt": "Code and math; facts that are not in the text you give it."
+      },
+      "delivery": [
+        {
+          "kind": "play-asset-pack",
+          "pack": "inborn_model_writer_e4b_1",
+          "mode": "on-demand",
+          "file": "gemma-4-E4B-it.litertlm.1of3",
+          "bytes": 1162013355
+        },
+        {
+          "kind": "play-asset-pack",
+          "pack": "inborn_model_writer_e4b_2",
+          "mode": "on-demand",
+          "file": "gemma-4-E4B-it.litertlm.2of3",
+          "bytes": 1162013355
+        },
+        {
+          "kind": "play-asset-pack",
+          "pack": "inborn_model_writer_e4b_3",
+          "mode": "on-demand",
+          "file": "gemma-4-E4B-it.litertlm.3of3",
+          "bytes": 1162013354
+        },
+        {
+          "kind": "https",
+          "path": "gemma-4-E4B-it.litertlm"
+        }
+      ],
+      "offeredIn": "android",
+      "proOnly": false,
+      "minEngine": 3,
+      "paperTokens": 6000
+    },
+    {
+      "id": "writer-e2b",
+      "role": "chat",
+      "tier": "fast",
+      "name": "Summaries and answers",
+      "vendor": "Google",
+      "family": "Gemma 4",
+      "params": "E2B",
+      "quant": "mixed",
+      "arch": "gemma4",
+      "file": "gemma-4-E2B-it.litertlm",
+      "bytes": 2481831936,
+      "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+      "license": "Apache-2.0",
+      "minRamGB": 6,
+      "recommendedRamGB": 6,
+      "contextLength": 32768,
+      "vision": false,
+      "tools": false,
+      "goodFor": "Turns recordings and papers into notes, and answers questions about them.",
+      "battery": "high",
+      "goodLanguages": [
+        "en"
+      ],
+      "fit": {
+        "uses": {
+          "chat": "good",
+          "writing": "good",
+          "summarize": "good",
+          "translate": "good",
+          "code": "weak",
+          "documents": "good",
+          "voice": "good",
+          "math": "weak"
+        },
+        "languages": {
+          "en": "native",
+          "es": "basic",
+          "fr": "basic",
+          "de": "basic",
+          "pt": "basic",
+          "ja": "basic",
+          "ko": "basic",
+          "zh": "basic",
+          "zh-Hant": "basic",
+          "zh-Hans": "basic",
+          "it": "basic",
+          "ru": "basic",
+          "ar": "basic",
+          "he": "basic"
+        },
+        "weakAt": "Code and math; long papers, and facts that are not in the text you give it."
+      },
+      "delivery": [
+        {
+          "kind": "play-asset-pack",
+          "pack": "inborn_model_writer_e2b_1",
+          "mode": "on-demand",
+          "file": "gemma-4-E2B-it.litertlm.1of2",
+          "bytes": 1240915968
+        },
+        {
+          "kind": "play-asset-pack",
+          "pack": "inborn_model_writer_e2b_2",
+          "mode": "on-demand",
+          "file": "gemma-4-E2B-it.litertlm.2of2",
+          "bytes": 1240915968
+        },
+        {
+          "kind": "https",
+          "path": "gemma-4-E2B-it.litertlm"
+        }
+      ],
+      "offeredIn": "android",
+      "proOnly": false,
+      "minEngine": 3
+    },
+    {
       "id": "writer",
       "role": "chat",
       "tier": "fast",
@@ -358,7 +527,7 @@
           "path": "Ternary-Bonsai-2-4B-Q2_0.gguf"
         }
       ],
-      "offeredIn": "mobile",
+      "offeredIn": "ios",
       "proOnly": false,
       "minEngine": 2
     },
@@ -613,5 +782,5 @@
       "minEngine": 1
     }
   ],
-  "signature": "0b4b8ec202858732c80fc800103ca1d151a4dff9bd0b5681f24e4d53323227c383b03c6d81183327a2e38369d2f5d6f612413afe6664d402f7df5a241784d007"
+  "signature": "041acba5360162cd35b659b6a5bb6b54647f7e8159cf5a056f0cd3b99b150e44d54e7ef3f2b967584931c3833fffca4f6a57e7ba4f3ec5cf02ccd7b1963fb708"
 }
