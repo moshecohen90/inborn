@@ -1,7 +1,7 @@
 name: bench
 on:
   push:
-    branches: [relaunch-bench15]
+    branches: [relaunch-bench16]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"s":"bench3","m":"e4b","r":"explain2","d":"h0","p":"0/1","n":"gh","f":"^c[1-5]$","w":"more-"},{"s":"bench3","m":"e4b","r":"explain2","d":"h1","p":"0/1","n":"gh","f":"^c([6-9]|10)$","w":"more-"},{"s":"bench3","m":"e4b","r":"explain2","d":"h2","p":"0/1","n":"gh","f":"^c1[1-4]$","w":"more-"},{"s":"bench3","m":"e4b","r":"explain2","d":"h3","p":"0/1","n":"gh","f":"^c1[5-8]$","w":"more-"},{"s":"bench3","m":"e4b","r":"explain2","d":"h4","p":"0/1","n":"gh","f":"boat|business|divorce|employment|lease|loan|machine|policy","w":"more-"}]
+        include: [{"s":"bench2n","m":"cpm1","r":"whole","d":"all","p":"0/1","n":0,"f":".","w":"fresh-"},{"s":"bench2","m":"cpm1","r":"private-friend","d":"private","p":"0/1","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"um08","r":"whole","d":"all","p":"0/1","n":0,"f":".","w":"fresh-"},{"s":"bench2","m":"um08","r":"private-friend","d":"private","p":"0/1","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"cpm2","r":"whole","d":"all","p":"0/1","n":0,"f":".","w":"fresh-"},{"s":"bench2","m":"cpm2","r":"private-friend","d":"private","p":"0/1","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"um2","r":"whole","d":"all","p":"0/1","n":0,"f":".","w":"fresh-"},{"s":"bench2","m":"um2","r":"private-friend","d":"private","p":"0/1","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"nan3","r":"whole","d":"all","p":"0/2","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"nan3","r":"whole","d":"all","p":"1/2","n":1,"f":".","w":"fresh-"},{"s":"bench2","m":"nan3","r":"private-friend","d":"private","p":"0/1","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"mar4","r":"whole","d":"all","p":"0/2","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"mar4","r":"whole","d":"all","p":"1/2","n":1,"f":".","w":"fresh-"},{"s":"bench2","m":"mar4","r":"private-friend","d":"private","p":"0/1","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"gra3","r":"whole","d":"all","p":"0/2","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"gra3","r":"whole","d":"all","p":"1/2","n":1,"f":".","w":"fresh-"},{"s":"bench2","m":"gra3","r":"private-friend","d":"private","p":"0/1","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"bolt","r":"whole","d":"all","p":"0/2","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"bolt","r":"whole","d":"all","p":"1/2","n":1,"f":".","w":"fresh-"},{"s":"bench2","m":"bolt","r":"private-friend","d":"private","p":"0/1","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"dory","r":"whole","d":"all","p":"0/2","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"dory","r":"whole","d":"all","p":"1/2","n":1,"f":".","w":"fresh-"},{"s":"bench2","m":"dory","r":"private-friend","d":"private","p":"0/1","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"g12","r":"whole","d":"all","p":"0/3","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"g12","r":"whole","d":"all","p":"1/3","n":1,"f":".","w":"fresh-"},{"s":"bench2n","m":"g12","r":"whole","d":"all","p":"2/3","n":2,"f":".","w":"fresh-"},{"s":"bench2","m":"g12","r":"private-friend","d":"private","p":"0/2","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2","m":"g12","r":"private-friend","d":"private","p":"1/2","n":1,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"mini","r":"whole","d":"all","p":"0/2","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"mini","r":"whole","d":"all","p":"1/2","n":1,"f":".","w":"fresh-"},{"s":"bench2","m":"mini","r":"private-friend","d":"private","p":"0/1","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"ink","r":"whole","d":"all","p":"0/3","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"ink","r":"whole","d":"all","p":"1/3","n":1,"f":".","w":"fresh-"},{"s":"bench2n","m":"ink","r":"whole","d":"all","p":"2/3","n":2,"f":".","w":"fresh-"},{"s":"bench2","m":"ink","r":"private-friend","d":"private","p":"0/2","n":0,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2","m":"ink","r":"private-friend","d":"private","p":"1/2","n":1,"f":"x","w":"p-","q":"private-all.json"},{"s":"bench2n","m":"cpm1","r":"app","d":"all","p":"0/1","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"um08","r":"app","d":"all","p":"0/1","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"cpm2","r":"app","d":"all","p":"0/1","n":0,"f":".","w":"fresh-"},{"s":"bench2n","m":"um2","r":"app","d":"all","p":"0/1","n":0,"f":".","w":"fresh-"}]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +26,17 @@ jobs:
             q35) M=unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf; H=00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4;;
             27b) M=prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/main/Ternary-Bonsai-2.5-27B-Q2_0.gguf; H=84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa;;
             mini) M=openbmb/MiniCPM5-15B-A2.5B-GGUF/resolve/main/MiniCPM5-15B-A2.5B-Q4_K_M.gguf; H=658e7b698a9ad0a7bd061b9a676a48c5c6acc0cf8bb98e327d6b3c8b306cf523;;
+            um08) M=inclusionAI/Uni-Merge-Qwen3.5-0.8B-General-10in1/resolve/main/gguf/Uni-Merge-Qwen3.5-0.8B-General-10in1-Q4_K_M.gguf; H=b090fda8c1a7159bfc6aad707be43cd1fca0b1b28bd69ed1404a4ff6620e27a6;;
+            cpm1) M=openbmb/MiniCPM5-1B-GGUF/resolve/main/MiniCPM5-1B-Q4_K_M.gguf; H=81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa;;
+            cpm2) M=openbmb/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q4_K_M.gguf; H=ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd;;
+            um2) M=inclusionAI/Uni-Merge-Qwen3.5-2B-General-10in1/resolve/main/gguf/Uni-Merge-Qwen3.5-2B-General-10in1-Q4_K_M.gguf; H=c4459529b79dffce2e5810bd290580e6ea467dc119d9183089701c2472978b46;;
+            nan3) M=Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q4_K_M.gguf; H=13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8;;
+            mar4) M=SimeronAI/Marlin-4B/resolve/main/Marlin-4B-Q4_K_M.gguf; H=0cc87d65eadfa1323765ff362e1e21645d139e5ebb1487c8a382c6667a63faa6;;
+            gra3) M=ibm-granite/granite-4.2-3b-GGUF/resolve/main/granite-4.2-3b-Q4_K_M.gguf; H=e0406663965846ae22a403456eb826ccce5f450840491f71952f18a7cb78e7d5;;
+            dory) M=litert-community/NVIDIA-Nemotron-Labs-Dory2.0-4B/resolve/main/NVIDIA-Nemotron-Labs-Dory2.0-4B_int4.litertlm; H=606c0722e44aab9a659bb166dd237a51b5a8148a48ce6faf08214bdd2c5e564b;;
+            bolt) M=litert-community/NVIDIA-Nemotron-3.5-Bolt-E4B/resolve/main/NVIDIA-Nemotron-3.5-Bolt-E4B_int4.litertlm; H=aaa6f232d03ead39a799296b31b68f6f281a5ed443e692cc5bc5228af817a2c8;;
+            g12) M=unsloth/gemma-4-12B-it-qat-GGUF/resolve/main/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf; H=90fd44e29e0d7cffeb0fd00dc73cfdab9ed0b0e95306ecf7821ea634c940c370;;
+            ink) M=ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF/resolve/main/Inkling-2-Mini-GSQ-RCO-Q2_K_XL.gguf; H=df264db473adf61660f1968726646a73599e295e882d6a120f675363bd8179e0;;
           esac
           curl -fsSL --retry 5 -o engine.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13705/llama-b13705-bin-ubuntu-arm64.tar.gz
           curl -fsSL --retry 5 -o model.gguf "https://huggingface.co/$M"
@@ -35,14 +46,23 @@ jobs:
             curl -fsSL --retry 5 -o eyes.gguf https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/mmproj-gemma-4-E4B-it-Q8_0.gguf
             echo "9257f21a0f5358204b4a612cff83fad2e56412f4f607f0049331ce60c0cf9d34  eyes.gguf" | sha256sum -c
           fi
+          if [ "${{ matrix.m }}" = bolt ] || [ "${{ matrix.m }}" = dory ]; then
+            mkdir wheels && python3 -m venv py && py/bin/pip -q download --no-deps -d wheels litert-lm-api==0.21.0
+            echo "6d8a4fae92bbdd2cbb6dfcd9134201c4f1db1fda20e6b370babbae66637f612e  $(ls wheels/*.whl)" | sha256sum -c
+            py/bin/pip -q install wheels/*.whl
+          fi
           mkdir engine && tar -xzf engine.tgz -C engine --strip-components=1
       - timeout-minutes: 280
         run: |
-          ./engine/llama-server -m model.gguf ${{ matrix.see && '--mmproj eyes.gguf' || '' }} -c 12288 -np 1 --jinja --reasoning-format deepseek --host 127.0.0.1 --port 8391 > server.log 2>&1 &
+          if [ "${{ matrix.m }}" = bolt ] || [ "${{ matrix.m }}" = dory ]; then
+            mv model.gguf model.litertlm; py/bin/python bench2/lite.py model.litertlm 8391 cpu > server.log 2>&1 &
+          else
+            ./engine/llama-server -m model.gguf ${{ matrix.see && '--mmproj eyes.gguf' || '' }} -c 12288 -np 1 --jinja --reasoning-format deepseek --host 127.0.0.1 --port 8391 > server.log 2>&1 &
+          fi
           for _ in $(seq 180); do curl -fs http://127.0.0.1:8391/health && break; sleep 2; done
           cd ${{ matrix.s }} && PRIV=${{ matrix.q || 'private.json' }} PORT=8391 PAR=1 PART=${{ matrix.p }} node ${{ startsWith(matrix.s, 'bench2') && 'run2.mjs' || 'run3.mjs' }} ${{ matrix.r }} out-${{ matrix.m }}-${{ matrix.r }}-${{ matrix.d }}-${{ matrix.n }}.jsonl '${{ matrix.f }}'
       - if: always()
-        run: grep -E "eval time" server.log | tail -4; tail -3 server.log
+        run: grep -E "eval time" server.log | tail -4; tail -3 server.log | cut -c1-600
       - if: always()
         uses: actions/upload-artifact@v4
         with:
