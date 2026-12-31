@@ -5,9 +5,17 @@ import { OUT, PKG, act, adb, faults, go, hold, launch, loud, log, name, locale, 
 
 await setUp();
 for (const theme of ["light", "dark"]) {
+  sh(`cmd uimode night ${theme === "dark" ? "yes" : "no"}`);
+  sh(`pm clear ${PKG}`);
+  await launch();
+  await run("opening", [
+    wait("opening", 60000), pause(2500), shot("00a-opening"), press("opening-continue"), wait("opening-proof"), pause(1200), shot("00b-proof"),
+    ...sheet("proof-row-own", "proof-own-sheet", "00c-own-page"), press("proof-code"), pause(900), shot("00d-code"),
+    press("opening-continue"), wait("opening-first"), pause(900), shot("00e-first"), press("opening-first-paper"), pause(500), shot("00f-first-paper"),
+    act(() => touch.first("opening-later", "opening-continue")), wait("paywall-price-offline"), pause(900), shot("00g-premium"), press("paywall-free"), wait("begin"), pause(900), shot("00h-landing"), press("begin-close"), pause(900), shot("00i-new-home"),
+  ], theme);
   sh(`am force-stop ${PKG}`);
   put("prefs.json", prefs(theme));
-  sh(`cmd uimode night ${theme === "dark" ? "yes" : "no"}`);
   await launch();
   await sleep(2500);
   const first = await run("home", [wait("home", 60000), pause(2500), shot("01-home"), { op: "dump" }], theme);
@@ -17,6 +25,7 @@ for (const theme of ["light", "dark"]) {
   if (!law) { writeFileSync(join(OUT, `${name}-${theme}-noitems.log`), adb("logcat", "-d", "-t", "4000")); continue; }
   await run("home2", [
     ...sheet("record-talk", "record-sheet", "02-consent"),
+    press("home-ask"), wait("empty-headline"), pause(1500), shot("02b-ask-focused"), go(""), wait("home"), pause(900),
     hold(`item-${law}`), wait("item-menu"), pause(500), shot("03-row-menu"), press("item-menu-close"), pause(500),
   ], theme);
   await run("lawyer", [
@@ -39,14 +48,14 @@ for (const theme of ["light", "dark"]) {
     press("row-wipe"), pause(900), shot("23-wipe"),
     go("settings/storage"), pause(1500), shot("24-storage"), go("settings/language"), pause(1000), shot("25-language"), go("settings/reports"), pause(1000), shot("26-reports"),
     go("settings/about"), pause(1000), shot("27-about"), go("settings/licenses"), pause(1500), shot("28-licenses"),
-    go("proof"), pause(1800), shot("29-proof"), press("proof-details"), pause(600), act(() => touch.swipeUp()), pause(600), shot("30-proof-2"), go("proof/airplane"), pause(1200), shot("31-airplane"),
+    go("proof"), pause(1800), shot("29-proof"), press("proof-details"), pause(600), act(() => touch.swipeUp()), pause(600), shot("30-proof-2"), go("proof/airplane"), pause(1200), shot("31-airplane"), act(() => touch.swipeUp()), pause(600), shot("31b-airplane-2"),
     go("paywall"), wait("paywall-price-offline"), pause(700), shot("32-paywall"), act(() => touch.swipeUp()), pause(500), shot("33-paywall-2"),
     go("search"), pause(900), shot("34-search"), { op: "type", testID: "search-input", text: { en: "deposit", de: "Kündigung", es: "fianza", fr: "dépôt", ja: "敷金", ko: "보증금", "pt-BR": "caução", "zh-Hant": "押金" }[locale] ?? "deposit" }, pause(1500), shot("35-search-hits"),
-    go("documents"), pause(1200), shot("36-documents"), go("chat"), pause(1500), shot("37-chat"), go("chats"), pause(1000), shot("38-chats"),
+    go("documents"), pause(1200), shot("36-documents"), go("chat"), wait("empty-headline"), pause(1500), shot("37-chat"), go("chats"), pause(1000), shot("38-chats"),
     go("legal/privacy"), pause(1500), shot("39-privacy"),
   ], theme);
   await run("recording", [
-    go(""), wait("home"), pause(1000), press("record"), wait("recording", 20000), pause(3500), shot("40-recording"), press("recording-pause"), pause(900), shot("41-paused"), press("recording-pause"), pause(2500), press("recording-stop"), pause(4000), shot("42-stopped"), pause(12000), shot("43-heard"), ...sheet("open-folder", "folder-sheet", "45-folder"), go(""), pause(1500), shot("44-home-after"),
+    go(""), wait("home"), pause(1000), press("dictate"), wait("recording", 20000), pause(3500), shot("40-recording"), press("recording-pause"), pause(900), shot("41-paused"), press("recording-pause"), pause(2500), press("recording-stop"), pause(4000), shot("42-stopped"), pause(12000), shot("43-heard"), ...sheet("open-folder", "folder-sheet", "45-folder"), go(""), pause(1500), shot("44-home-after"),
   ], theme);
 }
 writeFileSync(join(OUT, `${name}.log`), adb("logcat", "-d", "-t", "6000", "ReactNativeJS:V", "AndroidRuntime:E", "*:S"));

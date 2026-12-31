@@ -61,6 +61,14 @@ export const touch = {
     const [cx, cy] = [(l + r) >> 1, (t + b) >> 1];
     sh(`input swipe ${cx} ${cy} ${cx} ${cy} 900`);
   },
+  /* The first of these that is on the screen: a button that stands there only in some states, or else its neighbour. */
+  first: (...ids) => {
+    const on = nodes();
+    const x = ids.map((id) => on.find((v) => v.id === id)).find(Boolean);
+    if (!x) { faults.push(`none of ${ids}`); return log("  none of", ids.join(" ")); }
+    const [l, t, r, b] = x.b;
+    sh(`input tap ${(l + r) >> 1} ${(t + b) >> 1}`);
+  },
   back: () => sh("input keyevent 4"),
   swipeUp: () => sh("input swipe 500 1400 500 300 400"),
 };

@@ -115,6 +115,6 @@ await finish(async () => {
   /* Last, because it leaves a recording of an empty room. The phone's own bar, for the airplane in it. */
   async function recording(kind) {
     realBar();
-    await run(`recording${kind}`, [go(""), wait("home"), pause(1000), press("record"), wait("recording", 20000), pause(7000), shot(`airplane${kind}`), press("recording-stop"), pause(2500)], "store");
+    await run(`recording${kind}`, [go(""), wait("home"), pause(1000), press("dictate"), wait("recording", 20000), pause(7000), shot(`airplane${kind}`), press("recording-stop"), pause(2500)], "store");
   }
 });
