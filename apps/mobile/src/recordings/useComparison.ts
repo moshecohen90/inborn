@@ -10,6 +10,9 @@ function useWords(lines: TranscriptLine[] | null): TranscriptLine[] | null {
   return kept.current;
 }
 
+/* Long enough that the wait for the next timer does not add up, short enough that a tap is answered at once. */
+const TURN_MS = 40;
+
 /** What changed between two papers, worked out in steps so the screen stays alive under a long contract. Null lines: not yet. */
 export function useComparison(older: TranscriptLine[] | null, newer: TranscriptLine[] | null, photo: boolean): { result: Comparison | null; failed: boolean } {
   const before = useWords(older);
@@ -20,9 +23,12 @@ export function useComparison(older: TranscriptLine[] | null, newer: TranscriptL
     const steps = comparing(before, after, { photo });
     let timer: ReturnType<typeof setTimeout>;
     const step = () => {
+      const until = Date.now() + TURN_MS;
       try {
-        const turn = steps.next();
-        if (turn.done) return setShown({ result: turn.value, failed: false });
+        do {
+          const turn = steps.next();
+          if (turn.done) return setShown({ result: turn.value, failed: false });
+        } while (Date.now() < until);
       } catch (e: unknown) {
         console.warn("[compare]", e);
         return setShown({ result: null, failed: true });
