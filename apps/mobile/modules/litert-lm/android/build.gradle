@@ -24,8 +24,8 @@ def stageNotices = tasks.register("stageEngineNotices") {
     def folder = engineNotices.get().dir("litert-lm").asFile
     folder.deleteDir()
     folder.mkdirs()
-    enginePackages().each { found ->
-      def name = found.id.componentIdentifier.module
+    def got = enginePackages().collect { found ->
+      def (group, name) = [found.id.componentIdentifier.group.tokenize(".").last(), found.id.componentIdentifier.module]
       def text = new java.util.zip.ZipFile(found.file).withCloseable { zip ->
         ["LICENSE", "THIRD_PARTY_NOTICE.txt"].collect { part ->
           def entry = zip.getEntry(part)
@@ -33,11 +33,14 @@ def stageNotices = tasks.register("stageEngineNotices") {
           zip.getInputStream(entry).getText("UTF-8").trim()
         }.join("\n\n")
       }
-      new File(folder, "${name}.txt").setText(text, "UTF-8")
-    }
-    def got = folder.list().sort()
-    def due = ["litert-gpu.txt", "litert-ynnpack.txt", "litertlm-android.txt"]
-    if (got != due) throw new GradleException("[litert-lm] notices of ${got}, expected ${due}: bring docs/legal/NOTICE.json in line.")
+      /* The packages of one release carry the same two million characters; the app carries them once. */
+      def file = new File(folder, "${group}.txt")
+      if (file.exists() && file.getText("UTF-8") != text) throw new GradleException("[litert-lm] ${name} has notices of its own now: give it a file of its own.")
+      file.setText(text, "UTF-8")
+      name
+    }.sort()
+    def due = ["litert-gpu", "litert-ynnpack", "litertlm-android"]
+    if (got != due) throw new GradleException("[litert-lm] packages ${got}, expected ${due}: bring docs/legal/NOTICE.json in line.")
   }
 }
 
