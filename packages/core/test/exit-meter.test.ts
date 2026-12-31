@@ -42,9 +42,11 @@ describe("exit meter", () => {
 });
 
 describe("network allowlist + log", () => {
-  it("android has no host at all; every other platform has our models host alone, and only after a tap", () => {
+  it("android has no host at all; an iPhone has the models, a computer the update check, a browser also the page itself", () => {
     expect(networkAllowlist("android")).toEqual([]);
-    for (const platform of ["ios", "web", "desktop"] as const) expect(networkAllowlist(platform), platform).toEqual([{ host: "models.inbornapp.com", when: "explicit" }]);
+    expect(networkAllowlist("ios")).toEqual([{ host: "models.inbornapp.com", use: "models" }]);
+    expect(networkAllowlist("desktop")).toEqual([{ host: "updates.inbornapp.com", use: "update" }]);
+    expect(networkAllowlist("web").map((a) => a.host)).toEqual(["app.inbornapp.com", "models.inbornapp.com"]);
   });
   it("counts what a request itself sends, so OUT is never shown as zero for a download", () => {
     const url = "https://models.inbornapp.com/a/model.gguf?x=1";

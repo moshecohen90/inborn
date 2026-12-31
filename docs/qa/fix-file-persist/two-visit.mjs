@@ -290,7 +290,7 @@ try {
     vectorsUsed: report.visit2.log.some((l) => /\[rag\] strict=\w+ (?!words-only).*cos=0\.[1-9]/.test(l)),
   };
   report.checks = checks;
-  /* Instant paraphrases; whether it quoted the fact is reported, not gated (README round 93 "Open"). */
+  /* Instant paraphrases; whether it quoted the fact is reported, not gated (docs/engineering-log.md round 93 "Open"). */
   report.factInAnswer = Object.fromEntries(report.visit2.ask.map((a) => [a.file, FILES[a.file].want.test(a.answer)]));
   report.pass = Object.values(checks).every(Boolean);
   console.log(JSON.stringify({ checks, factInAnswer: report.factInAnswer, damaged, rowsAfter: report.visit2.rowsAfter, ask: report.visit2.ask.map((a) => ({ file: a.file, answer: a.answer.slice(0, 90), sources: a.sources, wordsOnly: a.wordsOnly })), long: { afterReload: report.visit2.longAfterReload, afterResume: report.visit2.longAfterResume, answer: report.visit2.longAsk.answer.slice(0, 90), sources: report.visit2.longAsk.sources }, reattach: { answer: report.visit2.reattach.answer.slice(0, 90), sources: report.visit2.reattach.sources, notices: report.visit2.reattach.notices } }, null, 1));

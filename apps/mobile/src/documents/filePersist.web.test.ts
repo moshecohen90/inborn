@@ -184,3 +184,18 @@ describe("F399 · the library across two visits", () => {
     expect(library.document("gone")).toMatchObject({ status: "failed", error: "missing" });
   });
 });
+
+describe("a document is read from this page only", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("refuses the address of another site before any request", async () => {
+    const files = await visit();
+    const asked = vi.fn(async () => new Response("own"));
+    vi.stubGlobal("location", new URL("https://app.inbornapp.com/chat"));
+    vi.stubGlobal("fetch", asked);
+    for (const other of ["https://example.com/a.pdf", "//example.com/a.pdf", "http://localhost:9/a.pdf", "data:text/plain,a"])
+      await expect(files.readBytes(other)).rejects.toMatchObject({ reason: "missing" });
+    expect(asked).not.toHaveBeenCalled();
+    expect(new TextDecoder().decode(await files.readBytes("/examples/note.txt"))).toBe("own");
+  });
+});

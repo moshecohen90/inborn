@@ -441,7 +441,7 @@ function installDesktopEvents(): void {
     // The engine is chosen once per run (engine.ts); a first import becomes usable by reloading the page.
     if (!vaultModel && payload) window.location.reload();
   });
-  /* The WKWebView behind this window fires neither `resize` nor `visualViewport.resize` when the Tauri window is
+  /* The web view behind this window fires neither `resize` nor `visualViewport.resize` when the Tauri window is
      resized, so `Dimensions` — and with it every `useWindowDimensions` consumer, the §8.9 shell included — would
      stay frozen at the width of the first paint. Tauri's own resize event is the one that does arrive. */
   void listen("tauri://resize", () => dispatchViewportResize(window, new Event("resize")));

@@ -17,7 +17,7 @@ export const modelFile = (fileName: string): File => new File(vaultDir(), fileNa
 export const partialFile = (fileName: string): File => new File(vaultDir(), `${fileName}.part`);
 export const recordFile = (): File => new File(vaultDir(), "vault.json");
 
-/** M1 dev path (README "Run on a phone"): a GGUF pushed by hand into the document directory. */
+/** M1 dev path (docs/engineering-log.md "Run on a phone"): a GGUF pushed by hand into the document directory. */
 export const DEV_MODEL_FILE = "instant.gguf";
 export const devFallbackFile = (): File => new File(Paths.document, DEV_MODEL_FILE);
 

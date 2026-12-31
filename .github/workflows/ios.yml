@@ -18,7 +18,7 @@ jobs:
         part: ["pnpm typecheck", "pnpm lint", "pnpm --filter @inborn/mobile test --shard=1/2", "pnpm --filter @inborn/mobile test --shard=2/2"]
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       - uses: actions/setup-node@v4
         with: { node-version: 20.19.4, cache: pnpm }
       - run: pnpm install --frozen-lockfile
@@ -41,7 +41,7 @@ jobs:
       DEVELOPMENT_TEAM: SIMULATOR0
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20.19.4

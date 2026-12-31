@@ -39,7 +39,7 @@ export function Proof() {
   const platform = Platform.OS === "android" ? "android" : Platform.OS === "ios" ? "ios" : "web";
   const device = deviceNoun();
   const inBrowser = deviceClass() === "browser";
-  const allow = networkAllowlist(platform);
+  const allow = networkAllowlist(platform !== "web" ? platform : inBrowser ? "web" : "desktop");
   /* Said only when it is not as it should be; otherwise the page has its name there. */
   const broken = sealState === "unsealed" ? t("proof.unsealed") : sealState === "lan" ? t("proof.lan") : null;
   const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "0.0.1";
@@ -121,7 +121,7 @@ export function Proof() {
             {allow.length === 0 ? <Line text={t("proof.allowlist.none")} /> : null}
             {Platform.OS === "android" ? <Line text={t("proof.allowlist.play")} /> : null}
             {allow.map((a) => (
-              <Line key={a.host} mono={a.host} text={t("proof.allowlist.models")} />
+              <Line key={a.host} mono={a.host} text={t(`proof.allowlist.${a.use}`)} />
             ))}
           </Section>
 

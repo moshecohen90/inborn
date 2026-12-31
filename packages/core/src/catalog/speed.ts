@@ -21,7 +21,7 @@ export type ChipClass =
 
 export type SpeedRange = readonly [min: number, max: number];
 
-/* tok/s from §6.4 measurements plus the device runs (README): OnePlus 6T Instant 12–15.5 / Fast 5–5.8 / Sharp 0.5 (CPU only), iPhone 13 Pro 36, headless Chromium 33/7. */
+/* tok/s from §6.4 measurements plus the device runs (docs/engineering-log.md): OnePlus 6T Instant 12–15.5 / Fast 5–5.8 / Sharp 0.5 (CPU only), iPhone 13 Pro 36, headless Chromium 33/7. */
 const TABLE: Record<ChipClass, Partial<Record<Tier, SpeedRange>>> = {
   "ios-entry": { instant: [15, 25], fast: [8, 14] },
   "ios-mid": { instant: [25, 36], fast: [15, 24], sharp: [8, 12] },

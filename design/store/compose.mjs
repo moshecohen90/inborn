@@ -45,7 +45,7 @@ const FACES = {
 const LATIN = { file: "SourceSerif4-opsz-wght.ttf", size: 137, lead: 1.04, track: -0.024 };
 const url = (f) => pathToFileURL(f).href;
 const styles = ({ file }) => {
-  if (!existsSync(join(FONTS, file))) throw new Error(`design/store/fonts/${file} is missing; README, "Store pictures", says where it comes from`);
+  if (!existsSync(join(FONTS, file))) throw new Error(`design/store/fonts/${file} is missing; docs/engineering-log.md, "Store pictures", says where it comes from`);
   return `${readFileSync(join(DECK, "deck.css"), "utf8")}@font-face{font-family:Head;font-weight:200 900;src:url("${url(join(FONTS, file))}")}`;
 };
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));

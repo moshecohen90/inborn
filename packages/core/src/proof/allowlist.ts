@@ -1,15 +1,33 @@
-/** The only hosts the app may ever open a socket to, per platform (spec §5.1). Android: none, the store delivers. */
-export const MODELS_HOST = "models.inbornapp.com";
+import { APP_ORIGIN, MODELS_ORIGIN } from "../site/origins";
+
+const hostOf = (origin: string): string => origin.replace(/^https:\/\//, "");
+
+/** Our three hosts. No other host may be opened by the app; `test/network-surface.test.ts` holds the code to it. */
+export const MODELS_HOST = hostOf(MODELS_ORIGIN);
+export const APP_HOST = hostOf(APP_ORIGIN);
+/** The desktop app's update check; the same host as `UPDATE_HOST` in `apps/desktop/src-tauri/src/updater.rs`. */
+export const UPDATES_HOST = "updates.inbornapp.com";
 
 export type NetworkPlatform = "android" | "ios" | "web" | "desktop";
 
 export interface AllowlistEntry {
   host: string;
-  /** "store" = the OS/store fetches, not the app; "explicit" = only after the user taps a download. */
-  when: "never" | "store" | "explicit";
+  /** "models" and "update" only after a tap; "page" = the browser loading Inborn itself. */
+  use: "models" | "update" | "page";
 }
 
-export const networkAllowlist = (platform: NetworkPlatform): AllowlistEntry[] => (platform === "android" ? [] : [{ host: MODELS_HOST, when: "explicit" }]);
+/** Android: none, Google Play delivers. The computer app imports its model as a file, so it has the update check alone. */
+const ALLOWED: Record<NetworkPlatform, AllowlistEntry[]> = {
+  android: [],
+  ios: [{ host: MODELS_HOST, use: "models" }],
+  web: [
+    { host: APP_HOST, use: "page" },
+    { host: MODELS_HOST, use: "models" },
+  ],
+  desktop: [{ host: UPDATES_HOST, use: "update" }],
+};
+
+export const networkAllowlist = (platform: NetworkPlatform): AllowlistEntry[] => ALLOWED[platform];
 
 export interface TransferRecord {
   host: string;

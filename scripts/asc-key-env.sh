@@ -3,7 +3,7 @@
 # xcodebuild -exportArchive and altool look for it.
 #   eval "$(scripts/asc-key-env.sh)"      # stage the key, export INBORN_ASC_*
 #   scripts/asc-key-env.sh --cleanup      # delete every staged copy when the run is over
-# Default entry is the Admin key: an App Manager key is refused by cloud-managed distribution signing (README,
+# Default entry is the Admin key: an App Manager key is refused by cloud-managed distribution signing (docs/engineering-log.md,
 # "iOS release: which App Store Connect key"). Override with INBORN_ASC_KEYCHAIN=<service>:<account>; read-only
 # callers that do not sign may point it at the App Manager key `inborn-asc-api`.
 set -euo pipefail

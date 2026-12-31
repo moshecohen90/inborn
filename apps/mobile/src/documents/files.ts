@@ -56,6 +56,8 @@ async function blobOf(uri: string): Promise<Blob> {
   }
   /* A `blob:inborn/…` key names a file of an earlier page load: it is gone, and fetching it only trips the CSP. */
   if (uri.startsWith("blob:")) throw new ExtractError("missing", `the browser no longer holds ${uri}`);
+  /* A document is read from this page only: an address of another site would be a request in the user's name. */
+  if (new URL(uri, location.href).host !== location.host) throw new ExtractError("missing", "not a file of this page");
   const r = await fetch(uri);
   return r.blob();
 }
