@@ -1,15 +1,14 @@
-// The two screens of a new install and what each way out of them leads to, then the free documents of a month from the first one to the wall.
+// The three steps of a new install, the Premium page after them and what each way out leads to, then the free documents of a month from the first one to the wall.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HERE, OUT, PKG, act, get, go, launch, locale, name, nodes, pause, press, put, run, setUp, sh, shot, sleep, talkOf, touch, wait } from "./kit.mjs";
-import { check, finish, items, look, paywall, ready, share, stage, texts } from "./real.mjs";
+import { check, finish, look, paywall, ready, share, stage, texts } from "./real.mjs";
 
 const app = join(HERE, "../../..");
 const FREE = Number(/FREE_DOCUMENTS = (\d+)/.exec(readFileSync(join(app, "packages/core/src/recordings/allowance.ts"), "utf8"))[1]);
 const words = JSON.parse(readFileSync(join(app, `packages/i18n/locales/${locale}.json`), "utf8"));
-const titleOf = (who) => JSON.parse(readFileSync(talkOf(who).replace(/m4a$/, "json"), "utf8")).title;
-const OPENING = /^(opening|check-opening)/;
+const OPENING = /^opening/;
 const FREE_LINES = /^(free-|item-walled|make-form|standing-form)/;
 const night = (theme) => sh(`cmd uimode night ${theme === "dark" ? "yes" : "no"}`);
 const used = (n) => [{ op: "documentsUsed", n }, pause(600)];
@@ -23,47 +22,40 @@ async function fresh(label, theme) {
   await launch();
   await run(`${label}-new`, [wait("opening", 60_000), pause(2500), shot(`${label}-new`)], theme);
   const seen = await look();
-  check(`${label}-new`, seen.has("opening") && !seen.has("home") && seen.get("opening-written"), texts(seen, OPENING));
-}
-/** Home, with the example of this profession above the other one. */
-async function ledBy(label, who) {
-  const seen = await look();
-  const [first] = items(seen).slice(-1);
-  const top = seen.get(`item-${first}`) ?? "";
-  check(label, seen.has("home") && !seen.has("opening") && !seen.has("paywall") && top.includes(titleOf(who)), top);
+  check(`${label}-new`, seen.has("opening") && seen.has("opening-skip") && !seen.has("home") && !seen.has("paywall"), texts(seen, OPENING));
 }
 const FIRST_PRICE = /^(paywall-(title|once|price-offline|free|continue|why)|price-|buy-|owned)/;
-/** The second screen: what Premium is and costs, with a way on that costs nothing. */
+/** What Premium is and costs, with a way on that costs nothing. */
 async function offered(label) {
   const seen = await look();
   const has = (re) => [...seen.keys()].some((k) => re.test(k));
   check(label, seen.has("paywall-values") && has(/^price-(?!loading)/) && has(/^buy-/) && seen.get("paywall-free") === words["paywall.free"] && !seen.has("paywall-why"), texts(seen, FIRST_PRICE));
 }
+const toProof = [press("opening-continue"), wait("opening-proof"), pause(900)];
+const toFirst = [...toProof, press("opening-continue"), wait("opening-first"), pause(900)];
+/* The model stays where it is: a walk without a store has nothing to fetch it from. */
+const onward = act(() => touch.first("opening-later", "opening-continue"));
 /* No store answers in an emulator: the price stands there once the screen stops waiting for one. */
-const onward = (label, by = "opening-continue") => [press(by), wait("paywall-title"), wait("paywall-price-offline"), pause(700), shot(label)];
+const toPremium = (label) => [...toFirst, onward, wait("paywall-title"), wait("paywall-price-offline"), pause(700), shot(label)];
 const gone = (testID) => ({ ...wait(testID), gone: true });
-/* Home stands behind the second screen all along. */
+/* Home stands behind the Premium page all along. */
 const arrive = (label) => [gone("paywall"), wait("home"), pause(1200), shot(label)];
-const PLAY = { op: "value", testID: "opening-play" };
-const said = (r) => r?.steps.filter((s) => s.op === "value").at(-1)?.value?.props.accessibilityLabel;
+/** The phone's home, with nothing of the opening left over it. */
+const plain = (seen) => seen.has("home") && !seen.has("opening") && !seen.has("paywall") && !seen.has("begin");
 
-async function choice(chosen, who, theme, leave) {
+/** Through the three steps with one thing chosen to begin with; it stands open once the Premium page is gone, and only that once. */
+async function begun(chosen, theme, leave, right) {
   await fresh(chosen, theme);
-  const playing = said(await run(`${chosen}-chosen`, [press(`opening-${chosen}`), pause(1500), shot(`${chosen}-chosen`), press("opening-play"), pause(900), PLAY, shot(`${chosen}-playing`)], theme));
-  let after = playing;
-  for (let i = 0; i < 30 && after === playing; i++) {
-    await sleep(1000);
-    after = said(await run("play", [PLAY], "live"));
-  }
-  check(`${chosen}-plays`, playing === words["recorder.pause"] && after === words["item.player.play"], `${playing} -> ${after}`);
-  await run(`${chosen}-premium`, onward(`${chosen}-premium`), theme);
+  await run(`${chosen}-chosen`, [...toFirst, press(`opening-first-${chosen}`), pause(600), shot(`${chosen}-chosen`)], theme);
+  await run(`${chosen}-premium`, [onward, wait("paywall-price-offline"), pause(700), shot(`${chosen}-premium`)], theme);
   await offered(`${chosen}-premium`);
   if (typeof leave === "function") leave();
-  await run(`${chosen}-home`, [...(typeof leave === "string" ? [press(leave)] : []), ...arrive(`${chosen}-home`)], theme);
-  await ledBy(`${chosen}-home`, who);
+  await run(`${chosen}-lands`, [...(typeof leave === "string" ? [press(leave)] : []), gone("paywall"), pause(2500), shot(`${chosen}-lands`)], theme);
+  const there = await look();
+  check(`${chosen}-lands`, right(there), [...there.keys()].filter((k) => /^(begin|chat|empty|home|composer)/.test(k)).join(" "));
   await launch();
-  await run(`${chosen}-later`, [wait("home", 60_000), pause(1500)], theme);
-  await ledBy(`${chosen}-later`, who);
+  await run(`${chosen}-later`, [wait("home", 60_000), pause(1500), shot(`${chosen}-later`)], theme);
+  check(`${chosen}-later`, plain(await look()));
 }
 /** Does the steps while a finger answers what the system asks in front of the app, with the button whose id fits. */
 async function answering(label, steps, theme, button) {
@@ -98,26 +90,31 @@ async function shown(label, steps, theme, right) {
 
 await setUp();
 await finish(async () => {
-  await choice("law", "lawyer", "light", "close-paywall");
-  await choice("medicine", "doctor", "dark", touch.back);
-  await choice("other", "lawyer", "light", "paywall-free");
+  await begun("ask", "light", "close-paywall", (s) => s.has("empty-headline"));
+  await begun("paper", "dark", touch.back, (s) => s.has("begin-scan") && s.has("begin-file"));
+  await begun("talk", "light", "paywall-free", (s) => s.has("begin-dictate") && s.has("begin-talk"));
 
   await fresh("dictate", "light");
-  await run("dictate-premium", [...onward("dictate-premium", "opening-skip"), press("paywall-free"), ...arrive("dictate-first")], "light");
-  const asked = await answering("dictate", [press("record"), wait("recording", 60_000), pause(3000), shot("dictate-recorder")], "light", /^permission_allow(_foreground_only)?_button$/);
+  await run("dictate-first", [press("opening-skip"), ...arrive("dictate-first")], "light");
+  check("dictate-first", plain(await look()));
+  const asked = await answering("dictate", [press("dictate"), wait("recording", 60_000), pause(3000), shot("dictate-recorder")], "light", /^permission_allow(_foreground_only)?_button$/);
   const recorder = await look();
   check("dictate", asked.length && recorder.has("recording"), `${asked.join(", ")} | ${recorder.get("recording-time")}`);
   await run("dictate-stop", [press("recording-stop"), pause(4000), ...home], "light");
   check("dictate-home", (await look()).has("home"));
 
   await fresh("refused", "dark");
-  await run("refused-first", [...onward("refused-premium"), press("close-paywall"), ...arrive("refused-first")], "dark");
-  await answering("refused", [press("record"), wait("record-sheet", 60_000), pause(800), shot("refused-sheet"), press("record-sheet-close"), pause(800)], "dark", /^permission_deny(_and_dont_ask_again)?_button$/);
+  await run("refused-first", [press("opening-skip"), ...arrive("refused-first")], "dark");
+  await answering("refused", [press("dictate"), wait("record-sheet", 60_000), pause(800), shot("refused-sheet"), press("record-sheet-close"), pause(800)], "dark", /^permission_deny(_and_dont_ask_again)?_button$/);
   check("refused", (await look()).has("home"));
 
-  /* Left before the second screen, the first one stands there again. */
+  /* The phone's own back goes one step back, and only from the first step out of the app. */
   await fresh("back", "light");
-  await run("back-chosen", [press("opening-medicine"), pause(1500)], "light");
+  await run("back-third", toFirst, "light");
+  touch.back();
+  await run("back-second", [wait("opening-proof"), pause(900), shot("back-second")], "light");
+  touch.back();
+  await run("back-first", [wait("opening"), pause(900), shot("back-first")], "light");
   touch.back();
   await sleep(2500);
   const front = sh("dumpsys activity activities | grep -m1 topResumedActivity");
@@ -126,37 +123,39 @@ await finish(async () => {
   await run("back-again", [wait("opening", 60_000), pause(2500), shot("back-again")], "light");
   check("back-again", (await look()).has("opening"));
 
-  /* A document and back, two quick taps, then the app is gone while the second screen stands: none of it asks twice. */
-  await run("terms", [press("opening-continue"), wait("paywall-title"), pause(900), press("paywall-terms"), wait("legal-terms"), pause(1500), shot("terms")], "light");
+  /* A document and back, then the app is gone while the Premium page stands: none of it asks twice. */
+  await run("terms", [...toPremium("terms-before"), press("paywall-terms"), wait("legal-terms"), pause(1500), shot("terms")], "light");
   touch.back();
   await run("terms-back", [gone("legal-terms"), wait("paywall-price-offline"), pause(900), shot("terms-back")], "light");
   await offered("terms-back");
   await launch();
   await run("killed", [wait("home", 60_000), pause(1500), shot("killed-home")], "light");
-  await ledBy("killed", "doctor");
+  check("killed", plain(await look()));
 
+  /* Two quick taps go one step, not two. */
   await fresh("twice", "light");
   const button = nodes().find((n) => n.id === "opening-continue").b;
   const [x, y] = [(button[0] + button[2]) >> 1, (button[1] + button[3]) >> 1];
   sh(`input tap ${x} ${y} & input tap ${x} ${y} & wait`);
-  await run("twice", [wait("paywall-price-offline"), pause(700), press("close-paywall"), ...arrive("twice-home")], "light");
-  await ledBy("twice", "lawyer");
+  await run("twice", [pause(1500), shot("twice")], "light");
+  const after = await look();
+  check("twice", after.has("opening-proof") || after.has("opening-first"), texts(after, OPENING));
 
   await fresh("owner", "light");
-  await run("owner", [{ op: "setTier", tier: "pro" }, pause(800), press("opening-continue"), ...arrive("owner-home")], "light");
+  await run("owner", [{ op: "setTier", tier: "pro" }, pause(800), ...toFirst, onward, wait("empty-headline"), pause(1200), shot("owner-lands")], "light");
   check("owner", !(await look()).has("paywall-title"));
 
   await fresh("bought", "dark");
-  await run("bought", [...onward("bought-before"), { op: "setTier", tier: "pro" }, pause(1500), shot("bought")], "dark");
+  await run("bought", [...toPremium("bought-before"), { op: "setTier", tier: "pro" }, pause(1500), shot("bought")], "dark");
   const has = await look();
   check("bought", has.has("owned") && has.has("paywall-continue") && !has.has("paywall-free"), texts(has, FIRST_PRICE));
-  await run("bought-home", [press("paywall-continue"), ...arrive("bought-home")], "dark");
+  await run("bought-lands", [press("paywall-continue"), gone("paywall"), wait("empty-headline"), pause(1200), shot("bought-lands")], "dark");
 
   sh("settings put system font_scale 2.0");
   await fresh("large", "light");
-  await run("large", [...onward("large-premium"), act(touch.swipeUp), pause(900), shot("large-premium-2")], "light");
+  await run("large", [...toProof, shot("large-proof"), press("opening-continue"), wait("opening-first"), pause(900), shot("large-first"), onward, wait("paywall-price-offline"), pause(700), shot("large-premium"), act(touch.swipeUp), pause(900), shot("large-premium-2")], "light");
   await offered("large");
-  await run("large-home", [press("paywall-free"), ...arrive("large-home")], "light");
+  await run("large-lands", [press("paywall-free"), gone("paywall"), wait("empty-headline"), pause(1200), shot("large-lands")], "light");
   sh("settings put system font_scale 1.0");
 
   sh(`pm clear ${PKG}`);

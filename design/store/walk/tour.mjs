@@ -7,6 +7,8 @@ await setUp();
 for (const theme of ["light", "dark"]) {
   sh(`cmd uimode night ${theme === "dark" ? "yes" : "no"}`);
   sh(`pm clear ${PKG}`);
+  /* Clearing takes the answers away with everything else, and nobody here answers the system. */
+  for (const p of ["RECORD_AUDIO", "POST_NOTIFICATIONS", "CAMERA"]) sh(`pm grant ${PKG} android.permission.${p}`);
   await launch();
   await run("opening", [
     wait("opening", 60000), pause(2500), shot("00a-opening"), press("opening-continue"), wait("opening-proof"), pause(1200), shot("00b-proof"),
