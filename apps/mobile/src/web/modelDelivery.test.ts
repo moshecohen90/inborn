@@ -3,7 +3,7 @@ import { fetchManifest, parseManifest, type WebModelSource } from "./modelDelive
 import { webReady, type WebBoot } from "./boot";
 
 const ORIGIN = "https://app.inbornapp.com";
-const m = (id: string, tier: WebModelSource["tier"], bytes: number, url = `/models/${id}.gguf`, extra = {}) => ({ id, tier, file: `${id}.gguf`, bytes, delivery: [{ kind: "cdn", url }], ...extra });
+const m = (id: string, tier: WebModelSource["tier"], bytes: number, url = `/models/${id}.gguf`, extra = {}) => ({ id, tier, file: `${id}.gguf`, bytes, sha256: "0f", delivery: [{ kind: "cdn", url }], ...extra });
 
 describe("parseManifest", () => {
   it("keeps same-origin and allow-listed CDN models, drops every other host", () => {
@@ -14,6 +14,9 @@ describe("parseManifest", () => {
     );
     expect(models.map((x) => x.id)).toEqual(["instant", "fast"]);
     expect(models[1]).toMatchObject({ url: "https://models.inbornapp.com/fast.gguf", sha256: "AB", name: "fast" });
+  });
+  it("drops a model with no hash: what cannot be checked is not downloaded", () => {
+    expect(parseManifest({ models: [m("instant", "instant", 100, undefined, { sha256: undefined })] }, [], ORIGIN)).toEqual([]);
   });
   it("ignores rows without a file or size", () => {
     expect(parseManifest({ models: [{ id: "x", file: "", bytes: 0, delivery: [{ kind: "cdn", url: "/models/x.gguf" }] }] }, [], ORIGIN)).toEqual([]);

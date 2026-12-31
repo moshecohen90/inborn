@@ -2,7 +2,7 @@
 //! keychain (spec §5.3). The webview issues the same SQL as the phones (`storage/schema.ts`); it
 //! never sees the key or the file path.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use rusqlite::types::{ToSqlOutput, Value as SqlValue, ValueRef};
@@ -115,6 +115,61 @@ pub fn db_open(app: AppHandle, store: State<'_, Store>) -> Result<Opened, String
   let fts: bool = conn.query_row("SELECT count(*) FROM pragma_compile_options WHERE compile_options LIKE 'ENABLE_FTS5'", [], |r| r.get::<_, i64>(0)).map(|n| n > 0).unwrap_or(false);
   let quarantined = store.quarantined.lock().map_err(|e| e.to_string())?.clone();
   Ok(Opened { kind: "sqlcipher", fts, quarantined })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Wiped {
+  pub deleted: usize,
+  /// Files and keychain items that would not go; the webview tells the user when this is not zero.
+  pub left: usize,
+  pub kept_models: usize,
+}
+
+/// By name, never the whole folder: it also holds the window's size and, in a QA build, the key file. `inborn.db`
+/// as a prefix covers the WAL parts and a quarantined copy; `dev-run.json` is what dev builds measured.
+fn holds_user_data(name: &str) -> bool {
+  name.starts_with(DB_FILE) || crate::licence::FILES.contains(&name) || name == "dev-run.json"
+}
+
+/// Deletes the entries of `dir` that `select` names and returns (deleted, left); one that will not go never stops the rest.
+fn delete_entries(dir: &Path, select: impl Fn(&str) -> bool) -> (usize, usize) {
+  let Ok(entries) = std::fs::read_dir(dir) else { return (0, usize::from(dir.exists())) };
+  let (mut deleted, mut left) = (0, 0);
+  for path in entries.flatten().filter(|e| select(&e.file_name().to_string_lossy())).map(|e| e.path()) {
+    let gone = if path.is_dir() { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) };
+    match gone {
+      Ok(()) => deleted += 1,
+      Err(_) => left += 1,
+    }
+  }
+  (deleted, left)
+}
+
+/// "Delete everything" on the computer, the same reach as the phone's wipe: chats, documents and their index (one
+/// database), licence, every keychain item, and the models when asked. The next `db_open` starts a new key and file.
+#[tauri::command]
+pub async fn db_wipe(app: AppHandle, store: State<'_, Store>, engine: State<'_, crate::engine::Engine>, models: bool) -> Result<Wiped, String> {
+  if models {
+    // Windows refuses to delete a model file the engine still has mapped.
+    let _ = crate::engine::lm_unload(engine).await;
+  }
+  // Held to the end, so nothing can open a new database between the files and their key.
+  let mut conn = store.conn.lock().map_err(|e| e.to_string())?;
+  *conn = None;
+  store.quarantined.lock().map_err(|e| e.to_string())?.clear();
+  let data = db_path(&app)?;
+  let (mut deleted, mut left) = delete_entries(data.parent().unwrap_or(&data), holds_user_data);
+  if models {
+    let (d, l) = crate::models::vault_dir(&app).map_or((0, 1), |vault| delete_entries(&vault, |_| true));
+    deleted += d;
+    left += l;
+  }
+  for account in crate::licence::KEYCHAIN_ACCOUNTS.into_iter().chain([KEYCHAIN_ACCOUNT]) {
+    left += usize::from(crate::secrets::forget(KEYCHAIN_SERVICE, account).is_err());
+  }
+  let kept_models = if models { 0 } else { crate::models::list(&app).map_or(0, |files| files.len()) };
+  Ok(Wiped { deleted, left, kept_models })
 }
 
 fn bind(value: &Value) -> ToSqlOutput<'static> {
@@ -230,6 +285,57 @@ mod tests {
   fn quarantine_reports_nothing_kept_when_there_was_no_file() {
     let dir = scratch("empty");
     assert_eq!(quarantine(&dir.join(DB_FILE)), "");
+    let _ = std::fs::remove_dir_all(&dir);
+  }
+
+  /// Every file that can hold a chat, a document or the licence goes, whatever state the database was left in;
+  /// the window geometry, the model vault and a QA build's own key file stay.
+  #[test]
+  fn wipe_takes_every_file_that_holds_user_data_and_nothing_else() {
+    let dir = scratch("wipe");
+    let ours = ["inborn.db", "inborn.db-wal", "inborn.db-shm", "inborn.db-journal", "inborn.db.corrupt-17", "inborn.db.corrupt-17-wal", "licence.json", "licence.bin", "dev-run.json"];
+    let kept = [".window-state.json", "qa-keys.json"];
+    for name in ours.iter().chain(&kept) {
+      std::fs::write(dir.join(name), b"x").unwrap();
+    }
+    std::fs::create_dir_all(dir.join("models")).unwrap();
+    std::fs::write(dir.join("models/instant.gguf"), b"GGUF").unwrap();
+    std::fs::write(dir.join("models/big.gguf.partial"), b"GGUF").unwrap();
+
+    assert_eq!(delete_entries(&dir, holds_user_data), (ours.len(), 0));
+    let mut names: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    names.sort();
+    assert_eq!(names, [".window-state.json", "models", "qa-keys.json"]);
+    assert_eq!(delete_entries(&dir.join("models"), |_| true), (2, 0));
+    assert_eq!(delete_entries(&dir.join("never-made"), |_| true), (0, 0));
+    let _ = std::fs::remove_dir_all(&dir);
+  }
+
+  #[cfg(unix)]
+  #[test]
+  fn wipe_reports_what_it_could_not_delete() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = scratch("wipe-left");
+    std::fs::write(dir.join(DB_FILE), b"x").unwrap();
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o500)).unwrap();
+    assert_eq!(delete_entries(&dir, holds_user_data), (0, 1));
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+  }
+
+  /// The app keeps running after a wipe: the same path opens again, empty, under a new key.
+  #[test]
+  fn a_wiped_store_opens_again_empty_under_a_new_key() {
+    let dir = scratch("wipe-reopen");
+    let path = dir.join(DB_FILE);
+    let conn = open_keyed(&path, &"ab".repeat(32)).unwrap();
+    conn.execute_batch("PRAGMA journal_mode = WAL; CREATE TABLE chats (id TEXT); INSERT INTO chats VALUES ('c1');").unwrap();
+    drop(conn);
+    assert_eq!(delete_entries(&dir, holds_user_data).1, 0);
+    let fresh = open_keyed(&path, &"cd".repeat(32)).unwrap();
+    let tables = query_all(&fresh, "SELECT count(*) AS n FROM sqlite_master", &[]).unwrap();
+    assert_eq!(tables[0]["n"], Value::from(0));
+    drop(fresh);
     let _ = std::fs::remove_dir_all(&dir);
   }
 

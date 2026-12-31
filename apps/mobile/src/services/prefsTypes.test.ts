@@ -51,6 +51,16 @@ describe("the opening (shown once, to a new install)", () => {
   });
 });
 
+describe("the list of downloads the proof page shows", () => {
+  const model = { host: "models.inbornapp.com", bytesOut: 900, bytesIn: 5_000_000, at: 3, purpose: "model" as const };
+  it("outlives the launch it was made in", () => {
+    expect(mergePrefs({ ...good, transfers: [model] }, 5).transfers).toEqual([model]);
+  });
+  it("starts empty when an older file has none", () => {
+    expect(mergePrefs({ installedAt: 1 }, 5).transfers).toEqual([]);
+  });
+});
+
 describe("mergePrefs theme migration (F309: 'system' becomes 'auto')", () => {
   it("migrates a pre-round-65 'system' themeMode to 'auto'", () => {
     expect(mergePrefs({ installedAt: 1, themeMode: "system" }, 5).themeMode).toBe("auto");

@@ -4,6 +4,7 @@ import { askedInWords, askOpening, askPlan, crisisNumbersIn, detectCrisis, detec
 import { i18next } from "@inborn/i18n";
 import { getEngine, loadSession, wasStoppedByGuard } from "../../engine";
 import { useRecordings } from "../../recordings";
+import { countSent } from "../../proof/countSent";
 import type { RecordingsService } from "../../recordings/service";
 import { useAppServices } from "../../services/AppServices";
 import { stands } from "./basis";
@@ -23,13 +24,15 @@ export interface Asked {
   /** `none`: no line has anything to do with the question. `thanks`: it was no question. */
   state: "writing" | "done" | "none" | "thanks" | "replaced" | "failed";
   care: CrisisResource[] | null;
+  /** What left the device since the question was asked; null when it could not be counted. */
+  sent: number | null;
 }
 
 const ANSWER_TOKENS = 400;
 
 /** Questions about one item or many, answered from their lines; "And how much was it?" goes on from the one before. Nothing is stored. `open`: a question may come any moment. */
 export function useAsk(service: RecordingsService, ids: readonly string[], open: boolean) {
-  const { prefs, engine } = useAppServices();
+  const { prefs, engine, watchSent } = useAppServices();
   const { state } = useRecordings();
   const [entries, setEntries] = useState<Asked[]>([]);
   const shown = useRef(entries);
@@ -120,14 +123,17 @@ export function useAsk(service: RecordingsService, ids: readonly string[], open:
       const key = next.current++;
       const last = shown.current.find((e) => e.state === "done");
       const thanks = shown.current.length > 0 && isAcknowledgement(question);
-      setEntries((all) => [{ key, question, text: "", reply: "", sources: [], basis: [], talk: false, state: thanks ? "thanks" : "writing", care: null }, ...all.filter((e) => e.state !== "writing")]);
+      setEntries((all) => [{ key, question, text: "", reply: "", sources: [], basis: [], talk: false, state: thanks ? "thanks" : "writing", care: null, sent: null }, ...all.filter((e) => e.state !== "writing")]);
       if (thanks) return;
-      void answer(key, question, last ? { question: last.question, reply: last.reply, refs: last.basis } : null, mine.signal).catch((e: unknown) => {
-        console.warn("[ask]", e);
-        if (!mine.signal.aborted) setEntries((all) => all.map((x) => (x.key === key ? { ...x, state: "failed" } : x)));
-      });
+      const counted = countSent(watchSent(), (sent) => setEntries((all) => all.map((x) => (x.key === key ? { ...x, sent } : x))));
+      void answer(key, question, last ? { question: last.question, reply: last.reply, refs: last.basis } : null, mine.signal)
+        .catch((e: unknown) => {
+          console.warn("[ask]", e);
+          if (!mine.signal.aborted) setEntries((all) => all.map((x) => (x.key === key ? { ...x, state: "failed" } : x)));
+        })
+        .finally(counted);
     },
-    [answer],
+    [answer, watchSent],
   );
   /** An answer that is not whole is not kept: half a sentence about a meeting can say the opposite of the whole one. */
   const stop = useCallback(() => {

@@ -86,3 +86,11 @@ describe("desktop migrations", () => {
     expect(db.exec(SQL.listPersonas)[0]?.values.flat()).toEqual(expect.arrayContaining(["Editor", "Write short."]));
   });
 });
+
+describe("desktop with an empty model vault", () => {
+  it("still gets an engine, so the first launch is not a blank window", async () => {
+    current = await installFakeTauri();
+    const { tauriEngine } = await import("../src/adapters/tauri");
+    expect(tauriEngine()?.model.id).toBe("null");
+  });
+});

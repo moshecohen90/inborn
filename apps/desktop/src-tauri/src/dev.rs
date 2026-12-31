@@ -1,5 +1,5 @@
 //! Measurement channel for headless runs: the Chat screen bundled with `EXPO_PUBLIC_AUTOPROMPT=1`
-//! writes its numbers here, the same way the phones write `Documents/dev-run.json`.
+//! writes its numbers here, the same way the phones write `Documents/dev-run.json`. Never in a shipped build.
 
 use tauri::{AppHandle, Manager};
 

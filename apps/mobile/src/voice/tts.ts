@@ -120,12 +120,17 @@ export async function speak(text: string, opts: SpeakOptions): Promise<SpeakOutc
     }
   } else {
     const voice = pickVoice(await localVoices(), language);
+    /* Asked to speak without naming a voice, a browser may take one that runs on its maker's server. */
+    if (!voice) {
+      if (current === token) current = null;
+      return "no-voice";
+    }
     for (const chunk of chunks) {
       if (token.cancelled) break;
       await new Promise<void>((resolve) => {
         Speech.speak(chunk, {
-          language: voice?.language ?? language,
-          ...(voice ? { voice: voice.identifier } : {}),
+          language: voice.language,
+          voice: voice.identifier,
           rate: opts.rate ?? 1,
           onStart,
           onDone: resolve,
@@ -156,9 +161,3 @@ export async function stopSpeaking(): Promise<void> {
 }
 
 export const isSpeaking = (): boolean => current !== null;
-
-/** True when the device has a local voice for the language (the read-aloud row is hidden otherwise on the web). */
-export async function hasVoiceFor(language: string): Promise<boolean> {
-  if (androidEngines) return (await androidEngineFor(language)) !== null;
-  return pickVoice(await localVoices(), language) !== undefined;
-}

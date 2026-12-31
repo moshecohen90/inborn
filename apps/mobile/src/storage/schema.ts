@@ -5,6 +5,7 @@ export const PRAGMAS_SQL = `
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 PRAGMA busy_timeout = 5000;
+PRAGMA secure_delete = ON;
 `;
 
 export interface Migration {

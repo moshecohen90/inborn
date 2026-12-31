@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { wipe, type WebStorageEnv } from "./wipe";
 import { IdbChatRepository } from "./web/idbRepository";
 
@@ -119,10 +119,60 @@ describe("web wipe (F378)", () => {
     const { factory, env } = await seeded();
     const open = await IdbChatRepository.open({ factory });
     const t0 = Date.now();
-    await wipe({ models: false }, { ...env, blockedTimeoutMs: 200 });
+    const report = await wipe({ models: false }, { ...env, blockedTimeoutMs: 200 });
     expect(Date.now() - t0).toBeLessThan(2000);
+    expect(report.leftFiles).toBe(1);
     open.close();
     await new Promise((r) => setTimeout(r, 20));
     expect(await names(factory)).toEqual([]);
+  });
+});
+
+describe("desktop wipe", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The Rust side keeps the chats: the page's own storage being empty says nothing about them. */
+  function shell(answer: () => Promise<unknown>) {
+    const invoke = vi.fn(answer);
+    vi.stubGlobal("window", { __TAURI__: { core: { invoke } } });
+    return invoke;
+  }
+
+  it("asks the shell to delete its files and keys, and the page's storage goes too", async () => {
+    const { env, factory, session } = await seeded();
+    const invoke = shell(async () => ({ deleted: 4, left: 0, keptModels: 1 }));
+    const report = await wipe({ models: false }, env);
+    expect(invoke.mock.calls).toEqual([["db_wipe", { models: false }]]);
+    expect(await names(factory)).toEqual([]);
+    expect(session.length).toBe(0);
+    expect(report.leftFiles).toBe(0);
+    expect(report.deletedFiles).toBe(5);
+  });
+
+  it("passes on the choice to delete the models", async () => {
+    const { env } = await seeded();
+    const invoke = shell(async () => ({ deleted: 6, left: 0, keptModels: 0 }));
+    await wipe({ models: true }, env);
+    expect(invoke).toHaveBeenCalledWith("db_wipe", { models: true });
+  });
+
+  it("says so when the shell left something or failed, and still clears the page", async () => {
+    const first = await seeded();
+    shell(async () => ({ deleted: 3, left: 2, keptModels: 0 }));
+    expect((await wipe({ models: false }, first.env)).leftFiles).toBe(2);
+    const second = await seeded();
+    shell(async () => {
+      throw new Error("keychain locked");
+    });
+    expect((await wipe({ models: false }, second.env)).leftFiles).toBe(1);
+    expect(second.session.length).toBe(0);
+  });
+
+  it("never calls the shell in a browser", async () => {
+    const { env } = await seeded();
+    const invoke = vi.fn();
+    vi.stubGlobal("window", {});
+    await wipe({ models: false }, env);
+    expect(invoke).not.toHaveBeenCalled();
   });
 });

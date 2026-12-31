@@ -3,7 +3,7 @@ import { DevSettings, I18nManager, Platform, StyleSheet, Text, View } from "reac
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
 import { LOCK_TIMEOUTS } from "@inborn/core";
-import { LOCALE_NAMES, biometricLabel } from "@inborn/i18n";
+import { biometricLabel } from "@inborn/i18n";
 import type { ThemeMode } from "@inborn/ui";
 import { useTheme } from "../../services/theme";
 import { useAppServices } from "../../services/AppServices";
@@ -18,6 +18,7 @@ import { WipeSheet } from "./WipeSheet";
 import { WordsSheet } from "./WordsSheet";
 import { useRecordings } from "../../recordings/current";
 import { securityRows, turnedOffBy } from "./securityRows";
+import { languageName } from "../../lib/languageName";
 import { reportProblem } from "../../lib/problemReport";
 import { lockCopy, timeoutLabel, wipeWarning } from "../../lock/lockCopy";
 import { useType } from "../../services/type";
@@ -257,15 +258,6 @@ export function Settings() {
       {service ? <WordsSheet visible={wordsOpen && words.length > 0} onClose={() => setWordsOpen(false)} words={words} onForget={(w) => void service.forget(w)} /> : null}
     </Screen>
   );
-}
-
-export function languageName(tag: string): string {
-  if (tag in LOCALE_NAMES) return LOCALE_NAMES[tag as keyof typeof LOCALE_NAMES];
-  try {
-    return new Intl.DisplayNames([tag], { type: "language" }).of(tag) ?? tag;
-  } catch {
-    return tag;
-  }
 }
 
 const styles = StyleSheet.create({ inset: { paddingTop: 8 }, label: { paddingTop: 12 } });

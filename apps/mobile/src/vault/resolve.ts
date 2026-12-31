@@ -13,6 +13,5 @@ export function resolveEngine(): ResolvedEngine | null {
   if (Platform.OS === "web") return null;
   const active = getVault().activeModel();
   if (!active) return null;
-  console.log(`[inborn] engine model ${active.model.id} from ${active.path}`);
   return { engine: new LlamaRnLM(), model: { id: active.model.id, uri: active.path } };
 }

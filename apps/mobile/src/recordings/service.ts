@@ -153,14 +153,6 @@ export interface Example {
   lines: TranscriptLine[];
   form: FormId;
   items: Pick<FormItem, "section" | "lines">[];
-  /** The sentence the first screen shows, and the words of it that were taken back while speaking. */
-  opening: { lines: number[]; dropped: string };
-}
-
-/** One of them with its row in the list. */
-export interface Sample {
-  row: Recording;
-  example: Example;
 }
 
 export interface RecordingsState {
@@ -183,6 +175,8 @@ export interface RecordingsState {
   gift: string | null;
   /** Every dictation that became a document, and when. */
   documents: DocumentsMade;
+  /** How many times two versions of a paper were compared here. */
+  comparisons: number;
   /** The first dictation of this month that stayed plain text because the free documents were used. */
   walled: { id: string; month: string } | null;
   /** The better listener was fetched from this one's page: it can be written out again once the file is here. */
@@ -223,7 +217,7 @@ const onPaper = (lines: readonly TranscriptLine[], language: string | null): Tra
  * the rows alone (how far the transcript and the notes reach), so whatever was interrupted continues at the next launch.
  */
 export class RecordingsService {
-  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, again: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, documents: {}, walled: null, better: null, learned: [], revision: 0 };
+  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, again: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, documents: {}, comparisons: 0, walled: null, better: null, learned: [], revision: 0 };
   private readonly listeners = new Set<() => void>();
   private readonly once = new Set<string>();
   private readonly offMic: () => void;
@@ -244,7 +238,6 @@ export class RecordingsService {
   private readonly decoded = new Set<string>();
   private decoding: Promise<unknown> = Promise.resolve();
   private left: { rows: Recording[]; names: string[] } = { rows: [], names: [] };
-  private shipped: () => Example[] = () => [];
 
   constructor(private readonly d: RecordingsDeps) {
     this.offMic = d.onMic({
@@ -275,6 +268,7 @@ export class RecordingsService {
     const learned = await this.d.store.state("words");
     const gift = await this.d.store.state("gift");
     const documents = await this.d.store.state("documents");
+    const comparisons = await this.d.store.state("comparisons");
     const walled = await this.d.store.state("walled");
     const better = (await this.d.store.state("better")) || null;
     const asked = await this.d.store.state("asked");
@@ -283,7 +277,7 @@ export class RecordingsService {
     const mic = this.d.mic.state();
     /* The page can be reloaded over a recording that never stopped. */
     const live = rows.find((r) => r.stage === "recording" && r.audio && mic.state !== "idle" && mic.path?.endsWith(r.audio));
-    this.set({ gift, documents: documents ? (JSON.parse(documents) as DocumentsMade) : {}, walled: walled ? (JSON.parse(walled) as RecordingsState["walled"]) : null, better, asked: new Set(asked ? (JSON.parse(asked) as string[]).filter((id) => rows.some((r) => r.id === id)) : []), learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
+    this.set({ gift, documents: documents ? (JSON.parse(documents) as DocumentsMade) : {}, comparisons: Number(comparisons ?? 0), walled: walled ? (JSON.parse(walled) as RecordingsState["walled"]) : null, better, asked: new Set(asked ? (JSON.parse(asked) as string[]).filter((id) => rows.some((r) => r.id === id)) : []), learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
   }
 
   /** Once per app run, after `load`: interrupted recordings are sealed, orphaned files go, and unfinished work goes on. */
@@ -482,6 +476,13 @@ export class RecordingsService {
     this.set({ documents });
   }
 
+  /** Counted once the changes are on the screen. */
+  async countComparison(): Promise<void> {
+    const comparisons = this.state.comparisons + 1;
+    await this.d.store.putState("comparisons", String(comparisons));
+    this.set({ comparisons });
+  }
+
   /** QA builds only: this many were made this month, the real ones among them. */
   async pretendDocuments(n: number): Promise<void> {
     const real = Object.entries(this.state.documents).filter(([id]) => !id.startsWith("qa-"));
@@ -589,7 +590,6 @@ export class RecordingsService {
 
   /** Once per phone, so that the first look at the list shows what a dictation becomes. */
   async addExamples(examples: () => Example[]): Promise<void> {
-    this.shipped = examples;
     if (DEV_OPENING ? this.state.recordings.some((r) => r.origin === "sample") : this.state.recordings.length || (await this.d.store.state("example"))) return;
     for (const e of examples()) {
       const id = newId();
@@ -609,19 +609,6 @@ export class RecordingsService {
       await this.d.store.putState("example", id);
     }
     await this.refresh();
-  }
-
-  /** Those still in the list; empty when their files cannot be read. */
-  samples(): Sample[] {
-    try {
-      return this.shipped().flatMap((example) => {
-        const row = this.state.recordings.find((r) => r.origin === "sample" && r.language === example.language && r.forms[0] === example.form);
-        return row ? [{ row, example }] : [];
-      });
-    } catch (e: unknown) {
-      console.warn("[recordings] examples", e);
-      return [];
-    }
   }
 
   async read(id: string): Promise<Written> {

@@ -1,0 +1,58 @@
+diff --git a/ios/ExpoSpeechRecognitionModule.swift b/ios/ExpoSpeechRecognitionModule.swift
+index daec776b992bab07796a0c790681f6f8b03b2e1b..890318f194c6ad9ce8a62d0cb8cd9b310404f2f8 100644
+--- a/ios/ExpoSpeechRecognitionModule.swift
++++ b/ios/ExpoSpeechRecognitionModule.swift
+@@ -538,7 +538,7 @@ public class ExpoSpeechRecognitionModule: Module {
+         sendEvent("error", ["error": "not-allowed", "message": recognitionError.message])
+       case .notPermittedToRecord:
+         sendEvent("error", ["error": "not-allowed", "message": recognitionError.message])
+-      case .recognizerIsUnavailable:
++      case .recognizerIsUnavailable, .onDeviceRecognitionUnsupported:
+         sendEvent("error", ["error": "service-not-allowed", "message": recognitionError.message])
+       case .invalidAudioSource:
+         sendEvent("error", ["error": "audio-capture", "message": recognitionError.message])
+diff --git a/ios/ExpoSpeechRecognizer.swift b/ios/ExpoSpeechRecognizer.swift
+index c474f805a250ace52347118ff7f94d24d46af91c..996b926bb8985fdc4d5ae10f47db8620017f94b4 100644
+--- a/ios/ExpoSpeechRecognizer.swift
++++ b/ios/ExpoSpeechRecognizer.swift
+@@ -9,6 +9,7 @@ enum RecognizerError: Error {
+   case notAuthorizedToRecognize
+   case notPermittedToRecord
+   case recognizerIsUnavailable
++  case onDeviceRecognitionUnsupported
+   case invalidAudioSource
+   case audioInputBusy
+   case audioSessionInterrupted
+@@ -21,6 +22,7 @@ enum RecognizerError: Error {
+     case .notAuthorizedToRecognize: return "Not authorized to recognize speech"
+     case .notPermittedToRecord: return "Not permitted to record audio"
+     case .recognizerIsUnavailable: return "Recognizer is unavailable"
++    case .onDeviceRecognitionUnsupported: return "This language is not recognized on the device"
+     case .invalidAudioSource: return "Invalid audio source"
+     case .audioInputBusy: return "The audio input is busy"
+     case .audioSessionInterrupted: return "Audio session was interrupted"
+@@ -219,6 +221,13 @@ actor ExpoSpeechRecognizer: ObservableObject {
+       return
+     }
+ 
++    // On-device was required: never let the audio go to Apple's servers instead.
++    if options.requiresOnDeviceRecognition && !recognizer.supportsOnDeviceRecognition {
++      errorHandler(RecognizerError.onDeviceRecognitionUnsupported)
++      reset(andEmitEnd: true)
++      return
++    }
++
+     do {
+       let request = Self.prepareRequest(
+         options: options,
+@@ -576,9 +585,7 @@ actor ExpoSpeechRecognizer: ObservableObject {
+     // These won't get emitted to the user, however
+     request.shouldReportPartialResults = options.interimResults || !options.continuous
+ 
+-    if recognizer.supportsOnDeviceRecognition {
+-      request.requiresOnDeviceRecognition = options.requiresOnDeviceRecognition
+-    }
++    request.requiresOnDeviceRecognition = options.requiresOnDeviceRecognition
+ 
+     if let taskHint = options.iosTaskHint {
+       request.taskHint = taskHint.sfSpeechRecognitionTaskHint

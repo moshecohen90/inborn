@@ -90,6 +90,11 @@ describe("DOCX", () => {
     const long = await x.open({ uri: "f://long.docx", name: "long.docx", kind: "docx", bytes: 1 });
     expect(long.pages).toBeGreaterThan(2);
     await expect(x.open({ uri: "f://bad.docx", name: "bad.docx", kind: "docx", bytes: 1 })).rejects.toThrow(/corrupt|zip/i);
+    /* The size a zip declares is what gets allocated, so the declared size alone must stop it. */
+    const bomb = docx(paged);
+    const view = new DataView(bomb.buffer, bomb.byteOffset, bomb.length);
+    for (let i = 0; i + 4 <= bomb.length; i++) if (view.getUint32(i, true) === 0x02014b50) view.setUint32(i + 24, 0x7fffffff, true);
+    await expect(new DocxExtractor(bytesOf({ "f://bomb.docx": bomb })).open({ uri: "f://bomb.docx", name: "bomb.docx", kind: "docx", bytes: 1 })).rejects.toMatchObject({ reason: "too-large" });
   });
 
   it("handles Hebrew runs and numeric entities", () => {

@@ -1,6 +1,7 @@
 // Prevents an extra console window on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(any(debug_assertions, feature = "qa"))]
 mod dev;
 mod engine;
 mod licence;
@@ -58,6 +59,7 @@ fn main() {
       store::db_run,
       store::db_all,
       store::db_batch,
+      store::db_wipe,
       licence::licence_secret,
       licence::licence_device_id,
       licence::licence_load,
@@ -69,11 +71,11 @@ fn main() {
       models::models_list,
       models::models_pick,
       models::models_remove,
-      shell::seal_state,
       shell::documents_read,
       shell::desktop_info,
       updater::updater_check,
       updater::updater_install,
+      #[cfg(any(debug_assertions, feature = "qa"))]
       dev::dev_write_result,
       #[cfg(feature = "qa")]
       qa::qa_result,

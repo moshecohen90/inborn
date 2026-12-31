@@ -16,11 +16,11 @@ import { font, useType } from "../../services/type";
 import { chipLabel } from "../../lib/models";
 import { offlineKey } from "../../lib/offlineWording";
 import { useRecordings } from "../../recordings";
+import { useWriter } from "../../recordings/useWriter";
 import { RecordSheet } from "../home/RecordSheet";
 import { useRecord } from "../home/useRecord";
 
 type Phase = "idle" | "loading" | "streaming" | "done" | "error";
-const SUGGESTED = "What's 17 × 23?";
 /* S03 shows one short plain line ("391."); tables and lists belong to the chat, not the proof. */
 const AIRPLANE_SYSTEM = `${SAFETY_BASELINE} Answer in one or two short sentences of plain text: no Markdown, no tables, no lists.`;
 
@@ -31,10 +31,15 @@ interface Props {
 
 /** S03: the user cuts the network with their own hands and watches the work get done anyway, and nothing sent. */
 export function AirplaneTest(props: Props) {
-  return Platform.OS === "web" ? <ByQuestion {...props} /> : <ByVoice {...props} />;
+  return Platform.OS === "web" ? <ByQuestion {...props} /> : <OnPhone {...props} />;
 }
 
-/** On a phone: a dictation, the thing the app is for, written down with the network off. */
+/** A question is the better test, and it needs the model; dictation works from the first minute. */
+function OnPhone(props: Props) {
+  const [ready] = useState(useWriter().kind === "ready");
+  return ready ? <ByQuestion {...props} /> : <ByVoice {...props} />;
+}
+
 function ByVoice({ onDone, doneLabel }: Props) {
   const type = useType();
   const { t } = useTranslation();
@@ -52,6 +57,7 @@ function ByVoice({ onDone, doneLabel }: Props) {
   return (
     <Steps
       traffic={traffic}
+      why="airplane.why"
       done={written}
       footer={written ? <Button testID="airplane-saw-it" title={doneLabel} onPress={onDone} /> : <Button testID="airplane-dictate" title={t("home.dictate")} onPress={dictate} />}
       second={<Text style={[type.body, { color: theme.text }]}>{t("airplane.step2.dictate")}</Text>}
@@ -67,7 +73,7 @@ function ByQuestion({ onDone, doneLabel }: Props) {
   const { theme } = useTheme();
   const { engine } = useAppServices();
   const traffic = useTraffic();
-  const [question, setQuestion] = useState(SUGGESTED);
+  const [question, setQuestion] = useState(() => t("airplane.example"));
   const [answer, setAnswer] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +113,7 @@ function ByQuestion({ onDone, doneLabel }: Props) {
   return (
     <Steps
       traffic={traffic}
+      why={Platform.OS === "web" ? offlineKey("airplane.why") : "airplane.why.ask"}
       done={phase === "done"}
       footer={
         phase === "done" ? (
@@ -164,13 +171,26 @@ function useTraffic(): Traffic {
   };
 }
 
-function Steps({ traffic, done, footer, second, children }: { traffic: Traffic; done: boolean; footer: ReactNode; second: ReactNode; children?: ReactNode }) {
+/** What the end of the test may say: only what this device measured or saw. */
+function useVerdict(outSince: number): string | null {
+  const { meter } = useAppServices();
+  const { offline } = useConnectivity();
+  const wasOffline = useRef(offline);
+  useEffect(() => {
+    if (offline) wasOffline.current = true;
+  }, [offline]);
+  if (offline) return offlineKey("airplane.keepIt");
+  if (meter.measured) return outSince === 0 ? offlineKey("airplane.stillZero") : null;
+  if (!wasOffline.current) return null;
+  return Platform.OS === "web" ? "airplane.stillZeroOffline" : "airplane.back";
+}
+
+function Steps({ traffic, why, done, footer, second, children }: { traffic: Traffic; why: string; done: boolean; footer: ReactNode; second: ReactNode; children?: ReactNode }) {
   const type = useType();
   const { t } = useTranslation();
   const { theme } = useTheme();
-  const { meter } = useAppServices();
   const net = useConnectivity();
-  const outSince = traffic.out;
+  const verdict = useVerdict(traffic.out);
   const card = [shellStyles.card, { borderColor: theme.border, backgroundColor: theme.surface1 }];
   return (
     <Screen header={{ back: true }} mesh testID="airplane-test" footer={footer}>
@@ -179,7 +199,7 @@ function Steps({ traffic, done, footer, second, children }: { traffic: Traffic; 
       </Text>
       {/* The reason, before the instruction: the old screen asked for Airplane Mode without ever saying why (F122). */}
       <Text testID="airplane-why" style={[type.body, { color: theme.text2 }]}>
-        {t(offlineKey("airplane.why"))}
+        {t(why)}
       </Text>
       {/* Each numbered step is its own card, so step 1 stops reading like the tail of the screen before it (F122). */}
       <View testID="airplane-step-1" style={card}>
@@ -203,9 +223,9 @@ function Steps({ traffic, done, footer, second, children }: { traffic: Traffic; 
         {second}
       </View>
       {children}
-      {done && (net.offline || (meter.measured && outSince === 0)) ? (
+      {done && verdict ? (
         <Text testID="airplane-verdict" style={[type.bodySmall, { color: net.offline ? theme.sealed : theme.text2 }]}>
-          {net.offline ? t(offlineKey("airplane.keepIt")) : t(offlineKey("airplane.stillZero"))}
+          {t(verdict)}
         </Text>
       ) : null}
     </Screen>
@@ -215,7 +235,7 @@ function Steps({ traffic, done, footer, second, children }: { traffic: Traffic; 
 const styles = StyleSheet.create({
   step: { flexDirection: "row", alignItems: "center", gap: 12 },
   grow: { flex: 1 },
-  pill: { minHeight: 48, paddingHorizontal: 12, justifyContent: "center", borderWidth: 1, borderRadius: 999 , flexDirection: "row", alignItems: "center", gap: 6 },
+  pill: { minHeight: 48, paddingHorizontal: 12, justifyContent: "center", borderWidth: 1, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", gap: 6 },
   input: { minHeight: 48, borderWidth: 1, borderRadius: radius.control, paddingHorizontal: 14, ...font("sans"), fontSize: 16 },
   answer: { gap: 6, paddingTop: 4 },
   answerHead: { flexDirection: "row", alignItems: "center", gap: 8 },

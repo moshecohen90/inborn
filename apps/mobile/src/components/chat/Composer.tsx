@@ -36,6 +36,8 @@ interface ComposerProps {
   /** Dictation state: the field pulses amber while listening, the mic turns into a stop square. */
   mic?: "idle" | "starting" | "listening" | "transcribing";
   inputRef?: RefObject<TextInput | null>;
+  /** The field as the middle of an empty page: taller, with the green edge. */
+  roomy?: boolean;
 }
 
 const LINE = 25;
@@ -50,7 +52,7 @@ const MIN_FIELD = 45;
 const webInput = web ? ({ outlineStyle: "none" } as object) : null;
 
 /** Anchored composer (§9.6): well field, amber focus border, grows to six lines, 44 pt targets; attach and mic sit in text-2, dimmed while they wait for M5. */
-export function Composer({ value, onChange, onSend, onStop, busy, disabled, line = null, placeholder, onAttach, attachedCount = 0, onMic, mic = "idle", inputRef }: ComposerProps) {
+export function Composer({ value, onChange, onSend, onStop, busy, disabled, line = null, placeholder, onAttach, attachedCount = 0, onMic, mic = "idle", inputRef, roomy = false }: ComposerProps) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
@@ -95,7 +97,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, disabled, line
           ) : null}
         </View>
       ) : null}
-      <View testID={listening ? "composer-listening" : undefined} style={[styles.box, { backgroundColor: theme.well, borderColor: listening ? theme.accent : focused ? `${theme.accent}99` : theme.border }]}>
+      <View testID={listening ? "composer-listening" : undefined} style={[styles.box, roomy ? styles.roomy : null, { backgroundColor: theme.well, borderColor: listening ? theme.accent : roomy ? theme.sealed : focused ? `${theme.accent}99` : theme.border }]}>
         <Pressable
           testID="attach"
           accessibilityRole="button"
@@ -165,6 +167,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 },
   lineText: { flex: 1 },
   lineAction: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  roomy: { minHeight: 64, borderWidth: 1.5, alignItems: "center" },
   box: { flexDirection: "row", alignItems: "flex-end", borderWidth: 1, borderRadius: radius.control, paddingLeft: 4, paddingRight: 4 },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   micStop: { width: 16, height: 16, borderRadius: 3 },

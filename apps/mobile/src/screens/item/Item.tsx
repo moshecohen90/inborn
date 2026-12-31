@@ -295,7 +295,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
           </Pressable>
         </View>
       ) : null}
-      <AskSheet visible={sheet === "ask"} onClose={closeSheet} service={service} ids={ids} scope={paper ? "paper" : "talk"} place={(l) => placeIn(t, row, l.startMs)} onSource={showSource} />
+      <AskSheet visible={sheet === "ask"} onClose={closeSheet} service={service} ids={ids} scope={paper ? "paper" : "talk"} place={(l, first) => (first && pages?.shown(pageAt(l.startMs)) ? t("ask.source.page", { page: pageAt(l.startMs) }) : placeIn(t, row, l.startMs))} onSource={showSource} />
       <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} onFailed={() => setSheet("share")} />
       <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} writes={writer.kind === "ready"} onRetake={retake} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
       <PaperSheet flow={more} visible={sheet === null && !word} />

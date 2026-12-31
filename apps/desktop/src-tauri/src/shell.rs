@@ -1,5 +1,5 @@
-//! Desktop chrome (spec §8.9): app menu with the keyboard shortcuts, tray icon with the seal
-//! state, drag-and-drop import, and the events the web layer listens to.
+//! Desktop chrome (spec §8.9): app menu with the keyboard shortcuts, tray icon that says when the
+//! update check has the network open, drag-and-drop import, and the events the web layer listens to.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -15,7 +15,6 @@ use crate::models;
 use crate::strings::t;
 
 pub const SHORTCUT: &str = "inborn:shortcut";
-pub const SEAL: &str = "inborn:seal";
 pub const DOCUMENTS_DROPPED: &str = "inborn:documents-dropped";
 
 /// A folder dropped by accident (a home directory, a synced drive) must not enqueue a hundred thousand imports.
@@ -67,39 +66,20 @@ pub fn expand_drop(paths: &[PathBuf]) -> (Vec<PathBuf>, Vec<PathBuf>) {
   files.into_iter().partition(|p| is_gguf(p))
 }
 
-#[derive(Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct SealState {
-  pub sealed: bool,
-  /// Why the seal is open (only ever the explicit update check); empty while sealed.
-  pub note: String,
-  pub out_bytes: u64,
-}
-
+/// The tray line that says whether the shell has the network open.
 #[derive(Default)]
-pub struct Seal {
-  state: Mutex<Option<SealState>>,
-  tray: Mutex<Option<(TrayIcon, MenuItem<tauri::Wry>)>>,
-}
+pub struct Seal(Mutex<Option<(TrayIcon, MenuItem<tauri::Wry>)>>);
 
 impl Seal {
-  pub fn set(&self, app: &AppHandle, sealed: bool, note: &str) {
-    let state = SealState { sealed, note: note.to_string(), out_bytes: 0 };
-    let label = if sealed { t("desktop.tray.sealed").replace("{out}", "0 B") } else { t("desktop.tray.unsealed").replace("{note}", note) };
-    if let Ok(guard) = self.tray.lock() {
+  /// `open_for`: why the network is open (only ever the update the user asked for); `None` once it is closed.
+  pub fn set(&self, open_for: Option<&str>) {
+    let label = open_for.map_or_else(|| t("desktop.tray.sealed"), |note| t("desktop.tray.unsealed").replace("{note}", note));
+    if let Ok(guard) = self.0.lock() {
       if let Some((tray, item)) = guard.as_ref() {
         let _ = item.set_text(&label);
         let _ = tray.set_tooltip(Some(format!("Inborn · {label}")));
       }
     }
-    if let Ok(mut guard) = self.state.lock() {
-      *guard = Some(state.clone());
-    }
-    let _ = app.emit(SEAL, state);
-  }
-
-  pub fn current(&self) -> SealState {
-    self.state.lock().ok().and_then(|g| g.clone()).unwrap_or(SealState { sealed: true, note: String::new(), out_bytes: 0 })
   }
 }
 
@@ -182,7 +162,7 @@ fn build_menu(app: &App) -> tauri::Result<Menu<tauri::Wry>> {
 
 fn build_tray(app: &App) -> tauri::Result<()> {
   let handle = app.handle();
-  let status = MenuItemBuilder::with_id("seal", t("desktop.tray.sealed").replace("{out}", "0 B")).enabled(false).build(handle)?;
+  let status = MenuItemBuilder::with_id("seal", t("desktop.tray.sealed")).enabled(false).build(handle)?;
   let backend = MenuItemBuilder::with_id("backend", t("desktop.tray.backend").replace("{backend}", BACKEND)).enabled(false).build(handle)?;
   let menu = MenuBuilder::new(handle)
     .item(&status)
@@ -199,7 +179,7 @@ fn build_tray(app: &App) -> tauri::Result<()> {
   }
   let tray = builder.build(app)?;
   let seal: State<'_, Seal> = app.state();
-  if let Ok(mut guard) = seal.tray.lock() {
+  if let Ok(mut guard) = seal.0.lock() {
     *guard = Some((tray, status));
   }
   Ok(())
@@ -293,11 +273,6 @@ pub fn documents_read(path: String, dropped: State<'_, Dropped>) -> Result<tauri
     return Err(format!("{path} is larger than {MAX_DOCUMENT_BYTES} bytes"));
   }
   std::fs::read(&wanted).map(tauri::ipc::Response::new).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub fn seal_state(seal: State<'_, Seal>) -> SealState {
-  seal.current()
 }
 
 #[tauri::command]

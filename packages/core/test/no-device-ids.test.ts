@@ -1,16 +1,20 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { join, extname } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const repo = join(__dirname, "../../..");
 
-/** Built from fragments so this guard file cannot trip its own guard. */
-const FORBIDDEN: Record<string, string> = {
-  "iPhone 13 Pro UDID (Moshe's device)": ["00008110", "001465382661801E"].join("-"),
-  "OnePlus 6T adb serial (Moshe's device)": ["9867", "7cba"].join(""),
-  "App Store Connect key id": ["H2SHY", "VHQ23"].join(""),
-};
+/** Only four digits of each hash: enough to recognise the value in a file, too few to work it out from here. */
+const FORBIDDEN: { label: string; shape: RegExp; hash: string }[] = [
+  { label: "a test iPhone's device id", shape: /(?<![0-9A-Fa-f])[0-9A-F]{8}-[0-9A-F]{16}(?![0-9A-Fa-f])/g, hash: "bb8e" },
+  { label: "a test phone's serial", shape: /(?<![0-9A-Za-z])[0-9a-f]{8}(?![0-9A-Za-z])/g, hash: "c802" },
+  { label: "a store key id", shape: /(?<![0-9A-Za-z])[0-9A-Z]{10}(?![0-9A-Za-z])/g, hash: "3200" },
+];
+const hashOf = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 4);
+const found = (content: string) =>
+  FORBIDDEN.filter(({ shape, hash }) => [...new Set(content.match(shape))].some((value) => hashOf(value) === hash)).map((f) => f.label);
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const BINARY_EXT = new Set([
@@ -47,9 +51,7 @@ describe("no personal device identifiers or ASC key ids in tracked files", () =>
       } catch {
         continue; // not readable as utf8 text (binary without a recognised extension)
       }
-      for (const [label, literal] of Object.entries(FORBIDDEN)) {
-        if (content.includes(literal)) hits.push(`${rel}: ${label}`);
-      }
+      for (const label of found(content)) hits.push(`${rel}: ${label}`);
     }
     expect(hits).toEqual([]);
   });
@@ -66,9 +68,7 @@ describe("the history sweep exists beside the HEAD scan", () => {
     const src = readFileSync(script, "utf8");
     expect(statSync(script).mode & 0o111, "not executable").toBeGreaterThan(0);
     for (const label of ["iPhone UDID", "OnePlus 6T serial", "ASC key id"]) expect(src).toContain(label);
-    expect(src, "the script must not carry the literals it hunts for").not.toContain(FORBIDDEN["iPhone 13 Pro UDID (Moshe's device)"]!);
-    expect(src).not.toContain(FORBIDDEN["OnePlus 6T adb serial (Moshe's device)"]!);
-    expect(src).not.toContain(FORBIDDEN["App Store Connect key id"]!);
+    expect(found(src), "the script must not carry the values it hunts for").toEqual([]);
   });
 
   it("the README states that the history was not rewritten as a decision, not as an impossibility", () => {

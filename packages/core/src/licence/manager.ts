@@ -1,5 +1,5 @@
 import { deriveCacheKey, openCache, sealCache } from "./cache";
-import { fallbackPrice, offersFor, resolveEntitlement, updateCache, type Offer, type Price } from "./entitlement";
+import { fallbackPrice, offersFor, resolveEntitlement, tierOf, updateCache, type Offer, type Price } from "./entitlement";
 import { can, type Feature } from "./gates";
 import { needsAcknowledgement } from "./play";
 import { PRODUCT_IDS, type Entitlement, type EntitlementCache, type ProductId, type PurchaseProof, type Rejection, type Store, type LicenceTier, type VerifiedPurchase, type VerifyResult } from "./types";
@@ -7,7 +7,7 @@ import { PRODUCT_IDS, type Entitlement, type EntitlementCache, type ProductId, t
 /**
  * Platform-independent purchase state machine (spec §12.4, §8.7 states, §10.7 #48–#52). The app plugs in a
  * `PurchaseProvider` (StoreKit 2 / Play Billing / licence keys), a sealed-file `CacheStorage` and a verifier; this
- * class owns ordering, grace, pending purchases, acknowledgement and the "You own Pro" / "store unreachable" states.
+ * class owns ordering, the cached answer, pending purchases, acknowledgement and the "You own Pro" / "store unreachable" states.
  */
 
 export interface RawPurchase {
@@ -96,7 +96,7 @@ export interface LicenceState {
   rejected: Rejection[];
 }
 
-const FREE: Entitlement = { tier: "free", purchase: null, fromCache: false, graceEndsAt: null };
+const FREE: Entitlement = { tier: "free", purchase: null, fromCache: false };
 
 /** The code of a failure that a connection would cure. */
 export const STORE_UNREACHABLE = "store-unreachable";
@@ -158,7 +158,7 @@ export class LicenceManager {
     const sealed = await this.opts.cache.load().catch(() => null);
     this.cache = sealed ? openCache(this.key, sealed) : null;
     if (sealed && !this.cache) this.log("licence cache unreadable; ignoring it");
-    this.set({ entitlement: resolveEntitlement({ fresh: null, cache: this.cache, store: this.store ?? undefined, now: this.now() }) });
+    this.set({ entitlement: resolveEntitlement({ fresh: null, cache: this.cache, store: this.store ?? undefined }) });
     const p = this.opts.provider;
     this.unsubscribe.push(
       p.onPurchase((raw) => void this.onPurchase(raw)),
@@ -181,17 +181,20 @@ export class LicenceManager {
     await this.opts.provider.disconnect().catch(() => undefined);
   }
 
-  /** Ask the store what is owned and what things cost; falls back to the cache with the 30-day grace. */
+  /** Ask the store what is owned and what things cost; without an answer, what the cache says stands. */
   async refresh(): Promise<void> {
     const p = this.opts.provider;
     if (!p.store) {
-      this.set({ storeReachable: false, entitlement: resolveEntitlement({ fresh: null, cache: this.cache, now: this.now() }) });
+      this.set({ storeReachable: false, entitlement: resolveEntitlement({ fresh: null, cache: this.cache }) });
       return;
     }
     let fresh: VerifiedPurchase[] | null = null;
     try {
       await p.connect();
-      fresh = await this.verifyAll(await p.currentPurchases());
+      const owned = await p.currentPurchases();
+      /* Without a connection Play says "nothing bought" from its own cache. Only an answer that comes with prices may take a purchase away; licence keys have no prices, their file is the answer. */
+      if (!owned.length && p.store !== "licence-key" && tierOf(this.cache?.purchases ?? [], p.store).purchase && !(await this.loadPrices())) throw new Error("no purchases and no prices");
+      fresh = await this.verifyAll(owned);
       this.cache = updateCache(this.cache, fresh, p.store, this.now());
       await this.persist();
       this.set({ storeReachable: true });
@@ -199,7 +202,7 @@ export class LicenceManager {
       this.log(`store unreachable: ${String(e)}`);
       this.set({ storeReachable: false });
     }
-    this.set({ entitlement: resolveEntitlement({ fresh, cache: this.cache, store: p.store, now: this.now() }) });
+    this.set({ entitlement: resolveEntitlement({ fresh, cache: this.cache, store: p.store }) });
     if (fresh) await this.loadPrices();
   }
 
@@ -273,7 +276,7 @@ export class LicenceManager {
     }
     this.cache = updateCache(this.cache, [result.purchase], p.store, this.now());
     await this.persist();
-    this.set({ storeReachable: true, entitlement: resolveEntitlement({ fresh: [result.purchase], cache: this.cache, store: p.store, now: this.now() }), purchase: { kind: "done", productId: result.purchase.productId } });
+    this.set({ storeReachable: true, entitlement: resolveEntitlement({ fresh: [result.purchase], cache: this.cache, store: p.store }), purchase: { kind: "done", productId: result.purchase.productId } });
     return result;
   }
 
@@ -310,7 +313,7 @@ export class LicenceManager {
     const merged = [...(this.cache?.purchases.filter((x) => x.store === store && x.transactionId !== raw.transactionId) ?? []), ...verified];
     this.cache = updateCache(this.cache, merged, store, this.now());
     await this.persist();
-    this.set({ storeReachable: true, entitlement: resolveEntitlement({ fresh: merged, cache: this.cache, store, now: this.now() }), purchase: { kind: "done", productId } });
+    this.set({ storeReachable: true, entitlement: resolveEntitlement({ fresh: merged, cache: this.cache, store }), purchase: { kind: "done", productId } });
   }
 
   private onError(e: PurchaseFailure): void {
@@ -347,7 +350,8 @@ export class LicenceManager {
     return out;
   }
 
-  private async loadPrices(): Promise<void> {
+  /** True when the store named a price now. */
+  private async loadPrices(): Promise<boolean> {
     try {
       const products = await this.opts.provider.products(PRODUCT_IDS);
       const prices: Partial<Record<ProductId, Price>> = {};
@@ -359,8 +363,10 @@ export class LicenceManager {
         if (sp.id === "inborn.pro" && sp.familyShareable) familyShareable = true;
       }
       this.set({ prices, familyShareable });
+      return Object.keys(prices).length > 0;
     } catch (e) {
       this.log(`products unavailable: ${String(e)}`);
+      return false;
     }
   }
 

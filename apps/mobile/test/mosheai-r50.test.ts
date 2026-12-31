@@ -49,7 +49,7 @@ describe("item 16 · a Hebrew answer mirrors its labels with its text", () => {
 describe("item 17 · desktop height is not phone rhythm on the low-traffic screens", () => {
   it("an empty chat centres instead of hugging the bottom the conversation would have filled", () => {
     const src = read("screens/Chat.tsx");
-    expect(src).toContain("rows.length ? null : styles.listEmpty");
+    expect(src).toContain("rows.length || starting ? null : styles.listEmpty");
     expect(src).toContain('listEmpty: { justifyContent: "center" }');
   });
 });

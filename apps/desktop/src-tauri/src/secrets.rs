@@ -32,37 +32,60 @@ fn random_hex(bytes: usize) -> String {
 
 /// `bytes * 2` hex characters for `account`, created on first use and stable afterwards.
 pub fn hex(service: &str, account: &str, bytes: usize) -> Result<String, String> {
-  #[cfg(feature = "qa")]
-  if let Some(path) = std::env::var_os("INBORN_QA_KEY_FILE") {
-    return qa_file_hex(std::path::Path::new(&path), account, bytes);
-  }
-  keychain_hex(service, account, bytes)
-}
-
-fn keychain_hex(service: &str, account: &str, bytes: usize) -> Result<String, String> {
-  let entry = keyring::Entry::new(service, account).map_err(|e| e.to_string())?;
-  match entry.get_password() {
-    Ok(existing) if existing.len() == bytes * 2 => Ok(existing),
-    Ok(_) | Err(keyring::Error::NoEntry) => {
+  match get(service, account)? {
+    Some(existing) if existing.len() == bytes * 2 => Ok(existing),
+    _ => {
       let hex = random_hex(bytes);
-      entry.set_password(&hex).map_err(|e| e.to_string())?;
+      set(service, account, &hex)?;
       Ok(hex)
     }
+  }
+}
+
+pub fn get(service: &str, account: &str) -> Result<Option<String>, String> {
+  #[cfg(feature = "qa")]
+  if let Some(path) = std::env::var_os("INBORN_QA_KEY_FILE") {
+    return Ok(qa_read(std::path::Path::new(&path)).remove(account));
+  }
+  match keyring::Entry::new(service, account).and_then(|entry| entry.get_password()) {
+    Ok(secret) => Ok(Some(secret)),
+    Err(keyring::Error::NoEntry) => Ok(None),
+    Err(e) => Err(e.to_string()),
+  }
+}
+
+pub fn set(service: &str, account: &str, secret: &str) -> Result<(), String> {
+  #[cfg(feature = "qa")]
+  if let Some(path) = std::env::var_os("INBORN_QA_KEY_FILE") {
+    return qa_change(std::path::Path::new(&path), account, Some(secret));
+  }
+  keyring::Entry::new(service, account).and_then(|entry| entry.set_password(secret)).map_err(|e| e.to_string())
+}
+
+/// Forgetting what was never there is not a failure.
+pub fn forget(service: &str, account: &str) -> Result<(), String> {
+  #[cfg(feature = "qa")]
+  if let Some(path) = std::env::var_os("INBORN_QA_KEY_FILE") {
+    return qa_change(std::path::Path::new(&path), account, None);
+  }
+  match keyring::Entry::new(service, account).and_then(|entry| entry.delete_credential()) {
+    Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
     Err(e) => Err(e.to_string()),
   }
 }
 
 #[cfg(feature = "qa")]
-fn qa_file_hex(path: &std::path::Path, account: &str, bytes: usize) -> Result<String, String> {
-  let mut map: BTreeMap<String, String> = std::fs::read(path)
-    .ok()
-    .and_then(|raw| serde_json::from_slice(&raw).ok())
-    .unwrap_or_default();
-  if map.get(account).map(|v| v.len()) == Some(bytes * 2) {
-    return Ok(map[account].clone());
-  }
-  let hex = random_hex(bytes);
-  map.insert(account.to_string(), hex.clone());
+fn qa_read(path: &std::path::Path) -> BTreeMap<String, String> {
+  std::fs::read(path).ok().and_then(|raw| serde_json::from_slice(&raw).ok()).unwrap_or_default()
+}
+
+#[cfg(feature = "qa")]
+fn qa_change(path: &std::path::Path, account: &str, secret: Option<&str>) -> Result<(), String> {
+  let mut map = qa_read(path);
+  match secret {
+    Some(secret) => map.insert(account.to_string(), secret.to_string()),
+    None => map.remove(account),
+  };
   if let Some(dir) = path.parent() {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
   }
@@ -72,7 +95,7 @@ fn qa_file_hex(path: &std::path::Path, account: &str, bytes: usize) -> Result<St
     use std::os::unix::fs::PermissionsExt;
     let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
   }
-  Ok(hex)
+  Ok(())
 }
 
 #[cfg(test)]
@@ -86,15 +109,23 @@ mod tests {
 
   #[cfg(feature = "qa")]
   #[test]
-  fn qa_key_file_keeps_a_secret_stable_across_calls() {
+  fn qa_key_file_keeps_a_secret_until_it_is_forgotten() {
     let path = std::env::temp_dir().join(format!("inborn-qa-key-{}.json", std::process::id()));
     let _ = std::fs::remove_file(&path);
-    let first = super::qa_file_hex(&path, "chat-db-key", 32).unwrap();
-    let again = super::qa_file_hex(&path, "chat-db-key", 32).unwrap();
-    let other = super::qa_file_hex(&path, "licence-cache-key", 32).unwrap();
-    assert_eq!(first, again);
+    std::env::set_var("INBORN_QA_KEY_FILE", &path);
+    let hex = |account| super::hex("unused", account, 32).unwrap();
+    let first = hex("chat-db-key");
+    let other = hex("licence-cache-key");
+    assert_eq!(first, hex("chat-db-key"));
     assert_ne!(first, other);
     assert_eq!(first.len(), 64);
+
+    super::forget("unused", "chat-db-key").unwrap();
+    super::forget("unused", "never-made").unwrap();
+    assert_eq!(super::get("unused", "chat-db-key").unwrap(), None);
+    assert_ne!(first, hex("chat-db-key"), "a wiped key must never come back");
+    assert_eq!(other, hex("licence-cache-key"));
+    std::env::remove_var("INBORN_QA_KEY_FILE");
     let _ = std::fs::remove_file(&path);
   }
 }

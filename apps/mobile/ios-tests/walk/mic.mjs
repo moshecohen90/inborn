@@ -11,7 +11,7 @@ const seconds = (seen) => (seen.get("recording-time") ?? "").split(":").reduce((
 
 await ready();
 await finish(async () => {
-  await run("begin", [go(""), wait("home"), pause(1000), press("record"), wait("recording", 30_000), pause(1500)], "live");
+  await run("begin", [go(""), wait("home"), pause(1000), press("record-talk"), wait("recording", 30_000), pause(1500)], "live");
   const from = Date.now();
   const voice = spawn("afplay", [talkOf("doctor")], { stdio: "ignore" });
   const ended = new Promise((done) => voice.on("exit", done));

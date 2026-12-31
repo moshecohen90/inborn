@@ -34,7 +34,7 @@ describe("round 134N · the app's own answer to a question about the assistant",
 
   it("in English: the identity, the model line, the device", () => {
     expect(selfAnswer("identity", "en", { device: "phone", model: "Fast" })).toBe(
-      "I'm Inborn, a private assistant that runs on this phone. Nothing you write or attach leaves it. I help with questions, writing, translation and documents. Right now Fast is answering.",
+      "I'm Inborn, a private AI assistant that runs on this phone. Nothing you write or attach leaves it unless you send it. I help with questions, writing, translation and documents. Right now Fast is answering.",
     );
     expect(selfAnswer("identity", "en", { device: "phone" })).not.toContain("answering");
     expect(selfAnswer("capabilities", "en", { device: "browser", model: "Fast" })).toBe(

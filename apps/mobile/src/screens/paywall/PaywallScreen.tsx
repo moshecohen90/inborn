@@ -11,6 +11,7 @@ import { useWide } from "../../lib/useLayout";
 import { useLongPage } from "../../lib/useLongPage";
 import { DEV_AUTOBUY, DEV_RESULT_FILE, devBuild } from "../../licence/devFlags";
 import { useLicenceState } from "../../licence/hooks";
+import { askStore } from "../../licence/licence";
 import { writeLicenceResult } from "../../licence/storage";
 import { useWriter } from "../../recordings/useWriter";
 import { font, useType } from "../../services/type";
@@ -70,14 +71,15 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
     };
   }, [waiting]);
 
-  /* A first launch without a connection must be able to buy later without a restart. */
+  /* On iPhone this page is where the App Store is asked, every time it opens: an approved Ask to Buy or a refund is found here. A first launch without a connection must be able to buy later without a restart. */
   useEffect(() => {
     if (!manager?.store) return;
     const retry = () => {
       const offer = manager.offers()[0];
-      if (manager.state.phase === "ready" && offer && !manager.priceOf(offer.productId).fromStore) void manager.refresh();
+      if (manager.state.phase === "ready" && offer && !manager.priceOf(offer.productId).fromStore) void askStore();
     };
-    retry();
+    if (Platform.OS === "ios") void askStore();
+    else retry();
     const sub = AppState.addEventListener("change", (s) => (s === "active" ? retry() : undefined));
     return () => sub.remove();
   }, [manager]);
@@ -100,16 +102,35 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
   useEffect(() => {
     if (!devBuild() || !DEV_AUTOBUY || !state || state.phase !== "ready") return;
     if (state.purchase.kind === "done" || state.purchase.kind === "failed" || state.restore.kind === "done" || state.restore.kind === "failed") {
-      writeLicenceResult(DEV_RESULT_FILE, { step: "after", tier: state.entitlement.tier, purchase: state.purchase, restore: state.restore, storeReachable: state.storeReachable, fromCache: state.entitlement.fromCache, graceEndsAt: state.entitlement.graceEndsAt, rejected: state.rejected, transactionId: state.entitlement.purchase?.transactionId, environment: state.entitlement.purchase?.environment });
+      writeLicenceResult(DEV_RESULT_FILE, { step: "after", tier: state.entitlement.tier, purchase: state.purchase, restore: state.restore, storeReachable: state.storeReachable, fromCache: state.entitlement.fromCache, rejected: state.rejected, transactionId: state.entitlement.purchase?.transactionId, environment: state.entitlement.purchase?.environment });
     }
   }, [state]);
 
+  const page = [styles.flex, { backgroundColor: theme.bg, paddingTop: modal && Platform.OS === "ios" ? 12 : insets.top }];
+  const footStyle = [styles.foot, { borderTopColor: long ? theme.border : "transparent", paddingBottom: insets.bottom + 12 }];
+  const cross = (
+    <Pressable testID="close-paywall" accessibilityRole="button" accessibilityLabel={t("paywall.close")} onPress={onClose} style={styles.close}>
+      <Icon name="x" size={20} color={theme.text2} />
+    </Pressable>
+  );
+  const goOn = (
+    <Pressable testID="paywall-free" accessibilityRole="button" onPress={onClose} style={styles.goOn}>
+      <Text style={[type.bodySmall, type.strong, styles.underlined, styles.goOnText, { color: theme.text }]}>{intro ? t("paywall.free") : t("paywall.notNow")}</Text>
+    </Pressable>
+  );
+
   if (!manager || !state) {
-    return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
+    return (
+      <View style={page}>
+        <View style={styles.bar}>{cross}</View>
+        <View style={styles.flex} />
+        {intro ? <View style={footStyle}>{goOn}</View> : null}
+      </View>
+    );
   }
 
   const store = manager.store;
-  const { tier, purchase, fromCache, graceEndsAt } = state.entitlement;
+  const { tier, purchase } = state.entitlement;
   const owned = tier !== "free";
   const offer = manager.offers()[0];
   const price = offer ? manager.priceOf(offer.productId) : null;
@@ -122,7 +143,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
   const when = (ms: number) => new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric" }).format(new Date(ms));
 
   const status = (): { text: string; tone: "info" | "danger" } | null => {
-    if (owned) return store && state.storeReachable === false ? { text: t("paywall.offline"), tone: "info" } : null;
+    if (owned) return store && state.storeReachable === false ? { text: Platform.OS === "android" ? t("paywall.offline.android") : t("paywall.offline"), tone: "info" } : null;
     switch (paywallStatus(state)) {
       case "buyFailed": {
         const code = state.purchase.kind === "failed" ? state.purchase.code : "";
@@ -139,7 +160,6 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
       case "pending":
         return { text: t("paywall.pending"), tone: "info" };
     }
-    if (store && state.storeReachable === false && fromCache && graceEndsAt) return { text: t("paywall.graceExpired"), tone: "danger" };
     return null;
   };
   const line = status();
@@ -160,8 +180,8 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
         <Text style={[type.bodySmall, type.strong, { color: theme.text2 }]}>{t("paywall.key.title")}</Text>
       </Pressable>
     ) : (
-      <Pressable testID="restore" accessibilityRole="button" accessibilityState={{ disabled: buying || restoring }} disabled={buying || restoring} onPress={fresh(() => manager.restore())} style={styles.recover}>
-        <Text style={[type.bodySmall, type.strong, { color: theme.text2 }]}>{t("paywall.restore")}</Text>
+      <Pressable testID="restore" accessibilityRole="button" accessibilityLabel={t("paywall.restore")} accessibilityState={{ disabled: buying || restoring }} disabled={buying || restoring} onPress={fresh(() => manager.restore())} style={styles.recover}>
+        <Text style={[type.bodySmall, type.strong, { color: theme.text2 }]}>{large ? t("paywall.restore") : t("paywall.restore.short")}</Text>
       </Pressable>
     );
   const small = [type.caption, styles.small, { color: theme.text3 }];
@@ -189,18 +209,16 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
               </View>
             ) : null}
             {offer ? <Button testID={`buy-${offer.productId}`} title={t("paywall.buy")} trailing={buying ? <ActivityIndicator color={theme.text3} /> : undefined} disabled={waiting || restoring || state.purchase.kind === "pending" || store === "licence-key"} onPress={() => (Date.now() - shownAt.current < SECOND_TAP_MS ? undefined : fresh(() => manager.buy(offer.productId))())} /> : null}
-            <Button testID="paywall-free" variant="link" title={intro ? t("paywall.free") : t("paywall.notNow")} onPress={onClose} />
+            {goOn}
           </>
         )}
       </Actions>
     );
 
   return (
-    <View testID="paywall" style={[styles.flex, { backgroundColor: theme.bg, paddingTop: modal && Platform.OS === "ios" ? 12 : insets.top }]}>
+    <View testID="paywall" style={page}>
       <View style={styles.bar}>
-        <Pressable testID="close-paywall" accessibilityRole="button" accessibilityLabel={t("paywall.close")} onPress={onClose} style={styles.close}>
-          <Icon name="x" size={20} color={theme.text2} />
-        </Pressable>
+        {cross}
         {large ? null : recover}
       </View>
       <BannerSpacer />
@@ -212,7 +230,6 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
           </Text>
           <Text style={[type.body, { color: theme.text2 }]}>{owned ? t("paywall.owned.sub", { store: storeName(t, store) }) : t("paywall.sub")}</Text>
           {owned && purchase?.familyShared ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.familyShared")}</Text> : null}
-          {owned && fromCache && graceEndsAt ? <Text style={[type.bodySmall, { color: theme.text2 }]}>{t("paywall.grace", { when: when(graceEndsAt) })}</Text> : null}
         </View>
         {reason && !intro && !owned ? (
           <Text testID="paywall-why" style={[type.body, styles.why, { color: theme.accent, borderColor: theme.accent }]}>
@@ -243,7 +260,7 @@ export function PaywallScreen({ onClose, reason, onOpenDoc, modal, intro }: Payw
         {devBuild() && state.rejected.length ? <Text style={small}>{`refused: ${state.rejected.join(", ")}`}</Text> : null}
         {wide ? foot : null}
       </ScrollView>
-      {wide || !foot ? null : <View style={[styles.foot, { borderTopColor: long ? theme.border : "transparent", paddingBottom: insets.bottom + 12 }]}>{foot}</View>}
+      {wide || !foot ? null : <View style={footStyle}>{foot}</View>}
       {keySheet ? <LicenceKeySheet manager={manager} theme={theme} onClose={() => setKeySheet(false)} /> : null}
     </View>
   );
@@ -265,9 +282,11 @@ const styles = StyleSheet.create({
   underlined: { textDecorationLine: "underline" },
   lines: { gap: 4 },
   small: { ...font("sans"), textAlign: "center" },
+  goOn: { minHeight: MIN_TOUCH, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+  goOnText: { textAlign: "center" },
   foot: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   wideFoot: { maxWidth: PAGE - 32 },
-  price: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 },
+  price: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },
   blank: { width: 72, height: 20, marginVertical: 4, borderRadius: 6 },
   once: { flexGrow: 1 },
   onceLaunch: { width: "100%" },

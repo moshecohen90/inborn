@@ -122,7 +122,7 @@ const PARTS = {
     for (const theme of ["light", "dark"]) {
       put("prefs.json", JSON.stringify({ ...JSON.parse(prefs(theme)), openingSeen: undefined }));
       await launch();
-      await run("opening", [wait("opening", MIN), pause(2500), shot("opening"), press("opening-medicine"), pause(1200), shot("opening-medicine"), press("opening-continue"), wait("paywall-title"), pause(4000), shot("premium-step"), { op: "dump" }], theme);
+      await run("opening", [wait("opening", MIN), pause(2500), shot("opening"), press("opening-continue"), wait("opening-proof"), pause(1200), shot("opening-proof"), press("opening-continue"), wait("opening-first"), pause(1200), shot("opening-first"), press("opening-later"), wait("paywall-title"), pause(4000), shot("premium-step"), { op: "dump" }], theme);
       log(texts(await look(), /^(paywall|price|buy)/));
       await run("first-home", [press("close-paywall"), gone("paywall"), wait("home"), pause(1500), shot("home")], theme);
     }
@@ -149,7 +149,7 @@ const PARTS = {
     await run("mic-home", [go(""), wait("home"), pause(800)], "live");
     const before = new Set(items(await look()));
     let over = false;
-    const begin = run("mic-begin", [press("record"), wait("recording", MIN), pause(3000), shot("recording")], "live").finally(() => (over = true));
+    const begin = run("mic-begin", [press("record-talk"), wait("recording", MIN), pause(3000), shot("recording")], "live").finally(() => (over = true));
     while (!over) {
       await sleep(800);
       const allow = nodes().find((n) => n.id === "permission_allow_button");

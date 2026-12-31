@@ -19,13 +19,17 @@ export interface TransferRecord {
   purpose: "model" | "other";
 }
 
-/** Session network log (spec S50 "View network log"): everything the app itself transferred, in order. */
+/** The network log (S50): everything the app itself transferred, in order. */
 export class NetworkLog {
   private readonly records: TransferRecord[] = [];
   private readonly listeners = new Set<() => void>();
 
   record(r: TransferRecord): void {
     this.records.push(r);
+    for (const l of this.listeners) l();
+  }
+  clear(): void {
+    this.records.length = 0;
     for (const l of this.listeners) l();
   }
   list(): readonly TransferRecord[] {

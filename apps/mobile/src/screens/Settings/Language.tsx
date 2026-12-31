@@ -4,7 +4,7 @@ import { LAUNCH_LOCALES, i18next } from "@inborn/i18n";
 import { useAppServices } from "../../services/AppServices";
 import { Screen } from "../../components/shell/Screen";
 import { Row } from "../../components/shell/primitives";
-import { languageName } from "./Settings";
+import { languageName } from "../../lib/languageName";
 
 /** The app's own language, from the launch locales (§7.8 D13, pseudo in dev builds). */
 export function Language() {

@@ -35,7 +35,7 @@ case "$f" in
     grep -q "<uses-sdk" "$f" && ! grep -q "xmlns:tools" "$f" || {
       echo "FAIL: $f is not a merged manifest. Use android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"; exit 2; }
     manifest="$(cat "$f")"
-    perms="$(tr -d '\n' < "$f" | grep -o '<uses-permission[^>]*>' | sed -n "s/.*android:name=\"\([^\"]*\)\".*/uses-permission: name='\1'/p")" ;;
+    perms="$(tr -d '\n' < "$f" | { grep -o '<uses-permission[^>]*>' || true; } | sed -n "s/.*android:name=\"\([^\"]*\)\".*/uses-permission: name='\1'/p")" ;;
   *.aab)
     bt="${BUNDLETOOL:-}"; [ -n "$bt" ] || { echo "AAB needs bundletool: set BUNDLETOOL=/path/bundletool.jar"; exit 2; }
     tmp="$(mktemp -d)"; java -jar "$bt" build-apks --bundle="$f" --output="$tmp/out.apks" --mode=universal >/dev/null
@@ -46,6 +46,11 @@ esac
 echo "$perms"
 
 declared="$(echo "$perms" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" | sort -u)"
+# An unreadable file gives an empty list, and an empty list has nothing forbidden in it: both are failures, not passes.
+[ -n "$declared" ] || { echo "FAIL: no permissions could be read from $f, so nothing was checked."; exit 1; }
+if [ "${f##*.}" = "xml" ]; then app="$(tr -d '\n' < "$f" | sed -n 's/.*<manifest[^>]* package="\([^"]*\)".*/\1/p')"
+else app="$(echo "$perms" | sed -n 's/^package: //p' | head -1)"; fi
+[ "$app" = "com.inbornapp.mobile" ] || { echo "FAIL: this is ${app:-an unnamed app}, not com.inbornapp.mobile."; exit 1; }
 bad=()
 while IFS= read -r p; do
   [ -z "$p" ] && continue

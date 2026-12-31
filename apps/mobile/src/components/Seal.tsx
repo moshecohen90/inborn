@@ -16,7 +16,7 @@ interface SealProps {
   generating?: boolean;
   color?: string;
   glow?: string;
-  /** 0..1 while loading. */
+  /** 0..1 while loading; at 0 only the dots, which read "not measured" or "not here yet". */
   progress?: number;
   haptics?: boolean;
   onSealed?: () => void;
@@ -48,6 +48,7 @@ export function Seal({ size, label, state, generating = false, color, glow, prog
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const cx = size / 2;
+  const dots = Math.max(12, Math.round(c / (stroke * 1.75)));
   const openGap = c * OPEN_FRACTION;
   const highlightStroke = stroke * sealMark.highlightStroke;
   /* Under two device pixels the highlight is a blur, so the clasp stays a plain amber arc (28 px on a 1× screen). */
@@ -174,19 +175,21 @@ export function Seal({ size, label, state, generating = false, color, glow, prog
           <AnimatedCircle cx={cx} cy={cx} r={cx} fill={`url(#${bloomId})`} opacity={bloom} />
           {resolved === "loading" ? (
             <>
-              <Circle cx={cx} cy={cx} r={r} stroke={theme.text3} strokeWidth={stroke} strokeDasharray={`${stroke} ${stroke * 2}`} fill="none" strokeLinecap="round" />
-              <Circle
-                cx={cx}
-                cy={cx}
-                r={r}
-                stroke={theme.accent}
-                strokeWidth={stroke}
-                strokeDasharray={`${c} ${c}`}
-                strokeDashoffset={c * (1 - Math.min(1, Math.max(0, progress)))}
-                fill="none"
-                strokeLinecap="round"
-                transform={`rotate(-90 ${cx} ${cx})`}
-              />
+              <Circle cx={cx} cy={cx} r={r} stroke={theme.text3} strokeWidth={stroke} strokeDasharray={`0.01 ${c / dots - 0.01}`} fill="none" strokeLinecap="round" />
+              {progress > 0 ? (
+                <Circle
+                  cx={cx}
+                  cy={cx}
+                  r={r}
+                  stroke={theme.accent}
+                  strokeWidth={stroke}
+                  strokeDasharray={`${c} ${c}`}
+                  strokeDashoffset={c * (1 - Math.min(1, progress))}
+                  fill="none"
+                  strokeLinecap="round"
+                  transform={`rotate(-90 ${cx} ${cx})`}
+                />
+              ) : null}
             </>
           ) : resolved === "unsealed" ? (
             <>

@@ -4,7 +4,8 @@ import { normalizeLocale } from "@inborn/core";
 
 /**
  * System dictation (spec §7.4, §5.6): the OS recogniser with the on-device flag forced on.
- * - iOS: `requiresOnDeviceRecognition` makes SFSpeechRecognizer refuse to use the server (iOS 13+).
+ * - iOS: `requiresOnDeviceRecognition`. Apple ignores the flag for a language it cannot write down on the phone, so
+ *   our patch of the library ends the session there with "service-not-allowed" instead (patches/expo-speech-recognition).
  * - Android 13+: the on-device service, and only for a locale whose offline pack is on the phone; without the pack
  *   Google's service would try the network.
  * Everywhere else the speech model inside the app takes over (whisper.native.ts).
@@ -38,7 +39,7 @@ export async function systemDictationOnDevice(locale: string): Promise<boolean> 
     if (!ExpoSpeechRecognitionModule.isRecognitionAvailable() || !ExpoSpeechRecognitionModule.supportsOnDeviceRecognition()) return false;
     const wanted = normalizeLocale(locale).toLowerCase().split("-")[0]!;
     const { installedLocales, locales } = await ExpoSpeechRecognitionModule.getSupportedLocales(Platform.OS === "android" ? { androidRecognitionServicePackage: ANDROID_ON_DEVICE_SERVICE } : {});
-    /* iOS lists on-device locales as installed for the recogniser it can run locally; Android lists downloaded packs. */
+    /* Android lists downloaded packs. iOS lists every language it knows, on the phone or not; the patched start settles it. */
     const pool = Platform.OS === "ios" && !installedLocales.length ? locales : installedLocales;
     return pool.some((l) => l.replace("_", "-").toLowerCase().split("-")[0] === wanted);
   } catch (e: unknown) {

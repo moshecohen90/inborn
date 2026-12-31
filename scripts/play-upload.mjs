@@ -4,9 +4,11 @@
 //
 //   node scripts/play-upload.mjs --aab <app-release.aab> [--track internal] [--status completed|draft]
 //                                [--package com.inbornapp.mobile] [--name "1.0.0 (1)"] [--dry-run]
+// The bundle itself must pass scripts/check-android-permissions.sh first (BUNDLETOOL=/path/bundletool.jar).
 //   node scripts/play-upload.mjs --next-version-code            # highest versionCode Play knows + 1
 //
 // Credentials: see scripts/lib/play-api.mjs (INBORN_PLAY_SA_JSON or INBORN_PLAY_SA_KEYCHAIN).
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { API, UPLOAD, accessToken, client, commitEdit, loadServiceAccount, parseArgs } from "./lib/play-api.mjs";
@@ -43,6 +45,8 @@ async function main() {
   if (!aab || !fs.existsSync(aab)) throw new Error("--aab <file> is required");
   const size = fs.statSync(aab).size;
   console.log(`package ${pkg}, track ${track}, status ${status}, aab ${path.basename(aab)} (${(size / 1e6).toFixed(0)} MB)`);
+  const gate = spawnSync("bash", [path.join(import.meta.dirname, "check-android-permissions.sh"), aab], { stdio: "inherit" });
+  if (gate.status !== 0) throw new Error("the bundle did not pass check-android-permissions.sh, nothing was uploaded");
   if (args["dry-run"]) {
     const edit = await api.post(`${API}/${pkg}/edits`, {});
     const tracks = await api.get(`${API}/${pkg}/edits/${edit.id}/tracks`);

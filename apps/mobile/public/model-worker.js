@@ -201,8 +201,8 @@ export async function awaitPublished(dir, file, bytes, tries = 400, delayMs = 50
 }
 
 /**
- * Downloads `url` into OPFS `models/<file>`, resuming a partial file, verifying sha256 when one is given.
- * @param {{ url: string, file: string, bytes?: number, sha256?: string }} job
+ * Downloads `url` into OPFS `models/<file>`, resuming a partial file, verifying its sha256.
+ * @param {{ url: string, file: string, bytes?: number, sha256: string }} job
  * @param {(m: object) => void} post
  * @param {AbortSignal} signal
  */
@@ -281,7 +281,7 @@ export async function download(job, post, signal) {
     if (head && head.length < 4) assertModelBytes(job.file, null, head);
     if (total !== null && have !== total) throw new Error(`incomplete: ${have} of ${total} bytes`);
     const digest = hasher.hex();
-    if (job.sha256 && digest !== job.sha256.toLowerCase()) {
+    if (digest !== String(job.sha256 ?? "").toLowerCase()) {
       access.truncate(0);
       access.flush();
       throw new Error("checksum mismatch: the file on this origin is not the one in the manifest");

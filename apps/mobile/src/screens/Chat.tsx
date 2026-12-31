@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { AccessibilityInfo, AppState, FlatList, Keyboard, Linking, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type TextInput } from "react-native";
-import { useFocusEffect, useIsFocused } from "expo-router";
+import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getLocales } from "expo-localization";
@@ -80,6 +80,7 @@ import { flushQueued, planSend } from "../images/intake";
 import { Seal, type SealState } from "../components/Seal";
 import { AssistantMessage, type AssistantRow } from "../components/chat/AssistantMessage";
 import { UserMessage } from "../components/chat/UserMessage";
+import { ChatStart } from "../components/chat/ChatStart";
 import { Composer, type ComposerLine } from "../components/chat/Composer";
 import { chatBlockedByStorage, reportStorageFull } from "../services/storageFull";
 import { AttachSheet } from "../components/chat/AttachSheet";
@@ -92,6 +93,7 @@ import { emptyTurn, silenced } from "../lib/emptyAnswer";
 import { noteGenerationEnded } from "../lib/pausedTurn";
 import { PartialAnswerSaver } from "../lib/partialAnswer";
 import { EmptyModel } from "../components/chat/EmptyModel";
+import { useModelLine } from "../components/chat/modelLine";
 import { claimsFileContent, planDocsTurn, readingPagesLine, summaryScope } from "../lib/docsGate";
 import { dismissAfterSend } from "../lib/keyboardDismiss";
 import { readsPhotos } from "../documents/extract";
@@ -107,6 +109,7 @@ import { useType } from "../services/type";
 import { copyText } from "../lib/clipboard";
 import { shareFile } from "../lib/share";
 import { noteAnswerCost } from "../lib/lastAnswer";
+import { countSent, sentInAll } from "../proof/countSent";
 import { NULL_MODEL_ID, chipLabel, describeLoad } from "../lib/models";
 import { getVault } from "../vault/store";
 import { GET_APP_URL } from "../web/links";
@@ -149,6 +152,8 @@ export interface ChatProps {
   onOpenChats: () => void;
   /** The way back to the recordings, where those are the first screen. */
   onHome?: () => void;
+  /** True until the field has taken the keyboard once. */
+  focusOnOpen?: RefObject<boolean>;
   onChatCreated: (chatId: string) => void;
   /** Desktop menu / hardware keyboard (§14.4): ⌘N lands here when this screen is the one in front. */
   onNewChat?: () => void;
@@ -180,7 +185,7 @@ const photoName = (label: string, at = new Date()): string => `${label} ${at.get
 
 const CONTINUE_PROMPT = CONTINUE_INSTRUCTION;
 
-export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewChat, onOpenStorage, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
+export function Chat({ store, chatId, onHome, focusOnOpen, onOpenChats, onChatCreated, onNewChat, onOpenStorage, onSwitchModel, sealState, sealProgress, seed, onSeedConsumed }: ChatProps) {
   const type = useType();
   const fontScale = useFontScale();
   const { t, i18n } = useTranslation();
@@ -188,7 +193,10 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   const insets = useSafeAreaInsets();
   const lift = useKeyboardLift();
   /* §11.1 Guideline 1.2 / §11.2 AI-content: family-safe mode, on by default, switched in Settings → Chat. */
-  const familySafe = useAppServices().prefs.contentSafety;
+  const { prefs, watchSent, reading } = useAppServices();
+  const router = useRouter();
+  const openProof = useCallback(() => router.push("/proof"), [router]);
+  const familySafe = prefs.contentSafety;
   const { engine, model } = getEngine();
   const inputRef = useRef<TextInput | null>(null);
   const focused = useRef(true);
@@ -215,7 +223,6 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   useEffect(() => drafts.write(chatRef.current, { text: draft, editing: editingId }), [draft, editingId]);
   const [busy, setBusy] = useState(false);
   useUpdateHold(busy);
-  const [liveTps, setLiveTps] = useState(0);
   const [tokenScale, setTokenScale] = useState(1);
   const [actionRow, setActionRow] = useState<Row | null>(null);
   const [reportRow, setReportRow] = useState<ChatMessage | null>(null);
@@ -261,6 +268,15 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   useEffect(() => {
     void library.ready();
   }, [library]);
+  /* Opened to ask: the keyboard comes up once the page has arrived, and only the first time. */
+  useEffect(() => {
+    if (!focusOnOpen?.current) return;
+    const timer = setTimeout(() => {
+      focusOnOpen.current = false;
+      inputRef.current?.focus();
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [focusOnOpen]);
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
@@ -441,11 +457,18 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
     let savedId = existingMessageId ?? null;
     const partial = new PartialAnswerSaver();
     const patch = (fn: (r: Row) => Row) => setRows((all) => all.map((x) => (x.id === rowId ? fn(x) : x)));
+    const sentBefore = existingMessageId ? (rowsRef.current.find((x) => x.id === existingMessageId)?.usage?.sentBytes ?? null) : undefined;
+    let sent: number | null = null;
+    const counted = countSent(watchSent(), (now) => {
+      sent = sentBefore === undefined ? now : sentInAll(sentBefore, now);
+      patch((x) => ({ ...x, sent }));
+    });
     /* The pending row was labelled at render time; a guard switch since then means another model answers it. */
     if (!existingMessageId) patch((x) => (x.modelId === model.id ? x : { ...x, modelId: model.id }));
     const answerWithoutModel = async (key: string, values?: Record<string, unknown>, safety?: SafetyMark) => {
+      counted();
       const saved = await store.appendMessage({ chatId: chatIdNow, role: "assistant", content: t(key, values ?? {}), modelId: model.id, ...(safety ? { safety } : {}) });
-      setRows((all) => all.map((x) => (x.id === rowId ? saved : x)));
+      setRows((all) => all.map((x) => (x.id === rowId ? { ...saved, sent } : x)));
     };
     /* §8.8 row 5a: the answer on screen is also on disk, marked as a system stop, so a jetsam kill leaves it there to Continue. */
     const writeThrough = async (): Promise<void> => {
@@ -500,8 +523,9 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
           ? selfAnswer(self.kind, self.lang, { device: deviceNoun(), model: findModel(BUNDLED_MANIFEST, model.id)?.name })
           : offlineAnswer(liveData!.kind, liveData!.lang, { device: deviceNoun() });
         console.log(self ? `[chat] identity kind=${self.kind} lang=${self.lang} model=${model.id}` : `[chat] offline kind=${liveData!.kind} lang=${liveData!.lang} model=${model.id}`);
+        counted();
         const saved = await store.appendMessage({ chatId: chatIdNow, role: "assistant", content, modelId: model.id });
-        setRows((all) => all.map((x) => (x.id === rowId ? saved : x)));
+        setRows((all) => all.map((x) => (x.id === rowId ? { ...saved, sent } : x)));
         return;
       }
       /* An attached file with nothing to search says so instead of answering from the model's weights (QA F34). */
@@ -620,18 +644,17 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
           const snapshot = shown();
           patch((x) => ({ ...x, content: snapshot }));
           if (partial.due(Date.now(), reply.length)) await writeThrough();
-          if (tokens % 8 === 0) {
-            setLiveTps((tokens * 1000) / Math.max(1, Date.now() - firstAt));
-            /* F50: catching it mid-stream is what keeps the text off the screen; the check below still catches what the last chunk added. */
-            if (screenText(reply, familySafe).flagged) {
-              familySafeHit = true;
-              ac.abort();
-            }
+          /* F50: catching it mid-stream is what keeps the text off the screen; the check below still catches what the last chunk added. */
+          if (tokens % 8 === 0 && screenText(reply, familySafe).flagged) {
+            familySafeHit = true;
+            ac.abort();
           }
         }
         if (d.done) usage = d.done;
       }
       live = false;
+      counted();
+      if (usage && sent !== null) usage = { ...usage, sentBytes: sent };
       /* Not behind __DEV__: QA counts what the user never saw. Lengths only, no text. */
       if (ruleNet && shown() !== reply) console.log(`[chat] rule-echo kept ${shown().length}/${reply.length} chars`);
       /* F-134N-1: a crisis number the model made up is never shown; the app's verified card takes its place. */
@@ -730,7 +753,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
           ...(safety ? { safety } : {}),
           ...(citations?.length ? { citations } : {}),
         });
-        setRows((all) => all.map((x) => (x.id === rowId ? { ...saved, loop: loopCut } : x)));
+        setRows((all) => all.map((x) => (x.id === rowId ? { ...saved, loop: loopCut, sent } : x)));
         rowId = saved.id;
         keptId = saved.id;
       }
@@ -749,9 +772,9 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
         patch((x) => ({ ...x, streaming: false, error }));
       }
     } finally {
+      counted();
       abort.current = null;
       setBusy(false);
-      setLiveTps(0);
       /* The sources are measured after `busy` drops, so the follow window stays open a little longer (QA N1: the end sat under the composer). */
       settleUntil.current = Date.now() + SETTLE_MS;
       /* Not the animated scrollToEnd: its stale last-cell target overrode the pins and left the end a line under the composer with the keyboard up (QA N1). */
@@ -997,9 +1020,11 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
   /* Photos of an older version stay in the chat, but the model no longer sees them, so that answer cannot be asked for again. */
   const canRetry = !lastUserRow?.images?.length;
   const noModel = model.id === NULL_MODEL_ID;
-  const getModel = noModel && sealState !== "loading" ? <EmptyModel onGet={() => onOpenStorage?.()} /> : null;
+  const modelLine = useModelLine();
+  /* The line above the field says where the model stands; the card is for what one line cannot say. */
+  const getModel = noModel && !modelLine && sealState !== "loading" ? <EmptyModel onGet={() => onOpenStorage?.()} /> : null;
   const sealOverride = sealState && sealState !== "sealed" && sealState !== "generating" ? sealState : undefined;
-  const sealLabel = sealOverride === "loading" ? t("chat.delivering") : t("chat.sealed");
+  const sealLabel = sealOverride === "loading" ? t("chat.delivering") : sealOverride === "unsealed" ? t("proof.unsealed") : t("chat.sealed");
   const attachedNames = docs.documents.map((d) => d.name);
   const onPicked = (r: PickOutcome) => {
     if (r.kind === "error") flash(t(`documents.error.${r.error}`, { defaultValue: r.error }));
@@ -1066,6 +1091,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
     const name = chipLabel(t, model.id);
     if (toast) return { id: "toast", text: toast };
     if (status.kind === "error") return { id: "status-line", tone: "danger", text: status.missing ? t("chat.modelMissing", { model: name }) : t("chat.loadFailed", { model: name, error: status.error }) };
+    if (noModel && modelLine) return modelLine;
     if (noModel) return rows.length ? { id: "status-line", text: name } : null;
     if (status.kind === "loading") return { id: "composer-waiting", tone: "accent", busy: true, text: t(queued ? "chat.queued" : "chat.loading", { model: name }) };
     if (preparingPhotos) return { id: "composer-preparing", tone: "accent", busy: true, text: t("chat.image.preparing", { count: preparingPhotos }) };
@@ -1177,8 +1203,8 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
         <View style={styles.sealWrap}>
           <Seal size={28} color={sealMark.ring} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={busy} label={sealLabel} />
           {compactChrome(fontScale) ? null : (
-            <Text testID="seal-label" numberOfLines={1} style={[type.monoLabel, styles.sealLabel, { color: theme.sealed }]}>
-              {busy && liveTps > 0 ? t("chat.liveTps", { tps: liveTps.toFixed(0) }) : sealLabel}
+            <Text testID="seal-label" numberOfLines={1} style={[type.monoLabel, styles.sealLabel, { color: sealOverride === "unsealed" ? theme.danger : theme.sealed }]}>
+              {sealLabel}
             </Text>
           )}
         </View>
@@ -1187,6 +1213,13 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
       <BannerSpacer />
     </>
   );
+  /* On a computer the empty chat is the home, and the field stands in its middle until the first question. */
+  const starting = wide && Platform.OS === "web" && !rows.length;
+  const started = useRef(starting);
+  useEffect(() => {
+    if (started.current && !starting) inputRef.current?.focus();
+    started.current = starting;
+  }, [starting]);
   const bottom = (
     <>
       {attachedNames.length ? (
@@ -1202,31 +1235,30 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
           ))}
         </View>
       ) : null}
-      {/* With no model there is nothing to type to; what to do about it stands in the middle of the page. */}
-      {noModel && !rows.length ? null : (
-        <Composer
-          inputRef={inputRef}
-          onAttach={() => setAttachOpen(true)}
-          attachedCount={attachedNames.length}
-          onMic={onMic}
-          mic={micPhase}
-          value={draft}
-          onChange={setDraft}
-          onSend={send}
-          onStop={() => {
-            stopReason.current = "user";
-            abort.current?.abort();
-          }}
-          busy={busy}
-          disabled={status.kind === "error" || noModel}
-          line={composerLine()}
-          placeholder={t("chat.placeholder")}
-        />
-      )}
+      {/* The question can be written while the model is still on its way; only Send waits for it. */}
+      <Composer
+        inputRef={inputRef}
+        onAttach={() => setAttachOpen(true)}
+        attachedCount={attachedNames.length}
+        onMic={onMic}
+        mic={micPhase}
+        value={draft}
+        onChange={setDraft}
+        onSend={send}
+        onStop={() => {
+          stopReason.current = "user";
+          abort.current?.abort();
+        }}
+        busy={busy}
+        disabled={status.kind === "error" || noModel}
+        line={composerLine()}
+        placeholder={t("chat.placeholder")}
+        roomy={starting}
+      />
     </>
   );
 
-  const bottomBlock = wide ? <View style={styles.column}>{bottom}</View> : bottom;
+  const bottomBlock = starting ? null : wide ? <View style={styles.column}>{bottom}</View> : bottom;
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg, paddingTop: liquidGlass ? 0 : insets.top + 8, paddingBottom: lift || insets.bottom }]}>
@@ -1238,7 +1270,7 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
         data={rows}
         keyExtractor={(r) => r.id}
         /* The list hugs the bottom so a conversation grows upward; an empty chat has nothing to hug, and at desktop height that left 380 px of nothing above the seal (QA F235). */
-        contentContainerStyle={[styles.list, rows.length ? null : styles.listEmpty, wide ? styles.column : null, liquidGlass ? { paddingTop: topH + 8, paddingBottom: bottomInset } : null]}
+        contentContainerStyle={[styles.list, rows.length || starting ? null : styles.listEmpty, wide ? styles.column : null, liquidGlass ? { paddingTop: topH + 8, paddingBottom: bottomInset } : null]}
         onScroll={onScroll}
         onLayout={onListLayout}
         scrollEventThrottle={64}
@@ -1257,11 +1289,14 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
           if ((busy || Date.now() < settleUntil.current) && following()) pinToEnd();
         }}
         ListHeaderComponent={safety ? <SafetyCard resources={safety} onDismiss={() => setSafety(null)} /> : null}
-        ListEmptyComponent={
+        ListEmptyComponent={starting ? (
+          <ChatStart composer={<View>{bottom}</View>} model={getModel} onOpenFile={importFile} onAddPhoto={readsPhotos() ? () => void attachPhoto("library") : undefined} onShown={() => inputRef.current?.focus()} />
+        ) : (
           <View style={styles.empty}>
-            <Seal size={72} color={sealMark.ring} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={false} label={sealLabel} />
+            <Seal size={72} color={sealMark.ring} glow={theme.accent} state={sealOverride} progress={sealProgress} generating={false} haptics={false} label={sealLabel} />
             <Text testID="empty-headline" style={[type.title, styles.headline, { color: theme.text }]}>
-              {t("onboarding.headline", { device: deviceNoun() })}
+              {t("home.headline")}
+              <Text style={{ color: theme.sealed }}>{`\n${t("home.stays", { device: deviceNoun() })}`}</Text>
             </Text>
             {Platform.OS === "web" ? null : (
               <Text testID="empty-scope" style={[type.bodySmall, styles.headline, { color: theme.text2 }]}>
@@ -1270,14 +1305,14 @@ export function Chat({ store, chatId, onHome, onOpenChats, onChatCreated, onNewC
             )}
             {getModel}
           </View>
-        }
+        )}
         /* A chat kept from an older version whose model is gone. */
         ListFooterComponent={rows.length ? getModel : null}
         renderItem={({ item }) =>
           item.role === "user" ? (
             <UserMessage message={item} onLongPress={() => setActionRow(item)} />
           ) : (
-            <AssistantMessage row={item} onLongPress={() => setActionRow(item)} onContinue={item.id === lastAssistant?.id ? () => void continueRow(item) : undefined} onRegenerate={item.id === lastAssistant?.id && canRetry ? () => void regenerate(item) : undefined} />
+            <AssistantMessage row={item} newest={item.id === lastAssistant?.id} downloading={reading.fetching} onProof={openProof} onLongPress={() => setActionRow(item)} onContinue={item.id === lastAssistant?.id ? () => void continueRow(item) : undefined} onRegenerate={item.id === lastAssistant?.id && canRetry ? () => void regenerate(item) : undefined} />
           )
         }
       />

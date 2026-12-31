@@ -3,42 +3,48 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { useIsFocused, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { clock, formatBytes, formOf, type FormId } from "@inborn/core";
-import { Icon, MIN_TOUCH, radius, type IconName } from "@inborn/ui";
+import { clock, formOf, type FormId } from "@inborn/core";
+import { compactChrome, Icon, MIN_TOUCH, radius } from "@inborn/ui";
 import { releaseShared } from "../../../modules/share-target";
-import { SheetItem } from "../../components/chat/Sheet";
+import { Sheet as ActionSheet, SheetItem } from "../../components/chat/Sheet";
+import { IconButton } from "../../components/IconButton";
+import { LanguageButton } from "../../components/LanguageButton";
+import { ProofDoor } from "../../components/ProofDoor";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { Chip } from "../../components/shell/Chip";
 import { MonoLabel } from "../../components/shell/primitives";
 import { NotSaved } from "../../components/shell/NotSaved";
 import { RenameField } from "../../components/shell/RenameField";
 import { Sheet } from "../../components/shell/Sheet";
+import { Tile } from "../../components/shell/Tile";
 import { readsPhotos } from "../../documents/extract";
 import { sharedName } from "../../documents/office";
 import { listClipping } from "../../lib/listClipping";
+import { deviceNoun } from "../../lib/deviceNoun";
 import { useSaving } from "../../lib/saving";
 import { afterSheetClose } from "../../lib/sheetHandover";
-import { useLargeText, useTheme } from "../../lib/theme";
+import { useFontScale, useLargeText, useTheme } from "../../lib/theme";
 import { useContentMaxWidth } from "../../lib/useLayout";
 import { useUndo } from "../../lib/useUndo";
-import { openPaywall, useLicenceState } from "../../licence";
+import { openPaywall, readyForOffer, useLicenceState } from "../../licence";
 import { useRecordings } from "../../recordings";
 import { folderNamed, foldersOf } from "../../recordings/folders";
 import { useLevel } from "../../recordings/useLevel";
+import { useWriter } from "../../recordings/useWriter";
 import { useAppServices } from "../../services/AppServices";
 import { DEV_OPENING } from "../../services/prefsTypes";
 import { useType } from "../../services/type";
-import { AskRow } from "../ask/AskRow";
 import { AskSheet } from "../ask/AskSheet";
 import { FolderSheet } from "../item/FolderSheet";
 import { FormsSheet } from "../item/FormsSheet";
+import { AskField } from "./AskField";
+import type { First } from "./first";
 import { ItemRow } from "./ItemRow";
+import { ModelCard } from "./ModelCard";
 import { Opening } from "./Opening";
 import { PaperSheet } from "./PaperSheet";
-import { RecordButton } from "./RecordButton";
 import { RecordSheet } from "./RecordSheet";
 import { freeAgain, placeIn, rowMeta } from "./meta";
-import { byProfession, leadFirst } from "./samples";
 import { TopBar } from "./TopBar";
 import { usePaper } from "./usePaper";
 import { useRecord } from "./useRecord";
@@ -48,7 +54,7 @@ const EXAMPLE_UNTIL = 3;
 /* As many folders as fit beside each other in a swipe or two; the rest are one tap further. */
 const FOLDERS_SHOWN = 6;
 
-/** The first screen on a phone: one thing to do, and what was kept so far. */
+/** The main screen on a phone: ask, four ways to bring something in, and what was kept so far. */
 export function Home() {
   const theme = useTheme();
   const type = useType();
@@ -57,10 +63,12 @@ export function Home() {
   const router = useRouter();
   const maxWidth = useContentMaxWidth();
   const { service, state } = useRecordings();
-  const { meter, prefs, updatePrefs, arrivals, arrivalsTaken } = useAppServices();
+  const { reading, active, newChat, prefs, updatePrefs, arrivals, arrivalsTaken } = useAppServices();
   /* Bought on another screen: what the free documents say here goes at once. */
-  const { manager: licence } = useLicenceState();
+  useLicenceState();
+  const writer = useWriter();
   const large = useLargeText();
+  const compact = compactChrome(useFontScale());
   const all = state?.recordings;
   const folders = useMemo(() => foldersOf(all ?? []), [all]);
   const [opened, setOpened] = useState<string | null>(null);
@@ -98,7 +106,18 @@ export function Home() {
   const busy = !service || !!state?.importing || !!paper.reading;
   /* Whoever came with a file sees what becomes of it, not the first screen. */
   const [arrived, setArrived] = useState(false);
-  const samples = useMemo(() => (prefs.openingSeen || !service ? null : byProfession(service.samples())), [prefs.openingSeen, service, all]);
+  /* What the opening was told to begin with; it starts once this screen is the one in front. */
+  const [landing, setLanding] = useState<First | null>(null);
+  const [begin, setBegin] = useState<First | null>(null);
+  useEffect(() => {
+    if (!landing || !inFront || !prefs.openingSeen) return;
+    setLanding(null);
+    afterSheetClose(() => {
+      if (!front.current) return;
+      if (landing === "ask") router.push("/chat?focus=1");
+      else setBegin(landing);
+    });
+  }, [landing, inFront, prefs.openingSeen, router]);
   useEffect(() => {
     if (busy || !arrivals.length) return;
     arrivalsTaken();
@@ -115,29 +134,30 @@ export function Home() {
   if (!service || !state) return null;
 
   const { live, work } = state;
+  const device = deviceNoun();
   const arriving = state.importing
     ? { name: state.importing.name, line: t("home.importing", { percent: Math.floor(state.importing.share * 100) }), cancel: service.cancelImport }
     : paper.reading
       ? { name: paper.reading.name, line: t("home.readingPages", { page: paper.reading.page, pages: paper.reading.pages }), cancel: paper.cancel }
       : null;
   const own = state.recordings.filter((r) => r.origin !== "sample").length;
-  if (samples && (!own || DEV_OPENING) && !arrived && !arrivals.length && !arriving && !live)
+  if (!prefs.openingSeen && (!own || DEV_OPENING) && !arrived && !arrivals.length && !arriving && !live)
     return (
       <Opening
-        service={service}
-        samples={samples}
-        leads={prefs.leads}
-        onLeads={(leads) => updatePrefs({ leads })}
-        onNext={() => {
+        onSkip={() => updatePrefs({ openingSeen: true })}
+        onDone={(first) => {
           if (!front.current) return;
-          if (!licence?.store || !licence.offers().length) return updatePrefs({ openingSeen: true });
-          front.current = false;
-          openPaywall(undefined, { intro: true });
+          setLanding(first);
+          void readyForOffer().then((offer) => {
+            if (!front.current) return;
+            if (!offer) return updatePrefs({ openingSeen: true });
+            front.current = false;
+            openPaywall(undefined, { intro: true });
+          });
         }}
       />
     );
-  const listed = state.recordings.filter((r) => r.id !== pending && !leaving.includes(r.id) && r.id !== live?.id && (folder ? r.folder === folder : r.origin !== "sample" || own < EXAMPLE_UNTIL));
-  const items = leadFirst(listed, prefs.leads);
+  const items = state.recordings.filter((r) => r.id !== pending && !leaving.includes(r.id) && r.id !== live?.id && (folder ? r.folder === folder : r.origin !== "sample" || own < EXAMPLE_UNTIL));
   const fresh = own === 0;
   const chosen = menu && state.recordings.find((r) => r.id === menu.id);
   const closeMenu = () => setMenu(null);
@@ -161,39 +181,42 @@ export function Home() {
     setChoosing(false);
     updatePrefs({ dictationForm });
   };
+  const ask = () => {
+    if (folder) return setAsking(true);
+    /* A new chat that is already open keeps the words typed into it. */
+    if (active.id !== null) newChat();
+    router.push("/chat?focus=1");
+  };
+  const start = (what: () => void) => {
+    setBegin(null);
+    afterSheetClose(what);
+  };
   const column = { width: "100%", maxWidth, alignSelf: "center" } as const;
 
   const top = (
-    <View style={styles.top}>
+    <View style={[styles.top, fresh ? styles.topNew : null]}>
       {fresh ? (
-        <View style={styles.intro}>
-          <Text accessibilityRole="header" style={[type.display, styles.centred, { color: theme.text }]}>
-            {t("home.headline")}
-          </Text>
-          <Text style={[type.body, styles.centred, styles.sub, { color: theme.text2 }]}>{t("home.sub")}</Text>
-        </View>
+        <Text accessibilityRole="header" style={[type.display, { color: theme.text }]}>
+          {t("home.headline")}
+          <Text style={{ color: theme.sealed }}>{`\n${t("home.stays", { device })}`}</Text>
+        </Text>
       ) : null}
-      {live ? <LiveRecording paused={live.paused} onPress={() => router.push("/recording")} /> : <RecordButton size={fresh ? 120 : 88} label={t("home.dictate")} onPress={() => flow.begin("dictation")} />}
+      {live ? <LiveRecording paused={live.paused} onPress={() => router.push("/recording")} /> : null}
+      <AskField testID="home-ask" label={folder ? t("folder.ask") : fresh ? t("home.ask.short") : t("home.ask.long", { device })} onPress={ask} />
+      {writer.kind === "ready" ? null : <ModelCard testID="home-model" writer={writer} place="home" />}
+      <View style={styles.tiles}>
+        {readsPhotos() ? <Tile testID="scan-paper" icon="camera" label={t("home.scan")} disabled={!!arriving} onPress={paper.scan} /> : null}
+        <Tile testID="open-file" icon="file" label={t("home.openFile")} disabled={!!arriving} onPress={() => void paper.open()} />
+        <Tile testID="record-talk" icon="users" label={t("home.recordTalk")} disabled={!!live} onPress={() => flow.begin("mic")} />
+        <Tile testID="dictate" icon="mic" label={t("home.dictate")} disabled={!!live} onPress={() => flow.begin("dictation")} />
+      </View>
       {/* Chosen on the first dictation's own page; until then there is nothing to decide here. */}
-      {(standing || folder) && !live ? (
+      {standing && !live ? (
         <View style={styles.standing}>
-          <View style={styles.pills}>
-            {standing ? (
-              <Pressable testID="standing-form" accessibilityRole="button" accessibilityLabel={t("home.form", { form: t(`form.${standing}`) })} onPress={() => setChoosing(true)} style={[styles.pill, { borderColor: theme.border }]}>
-                <Text style={[type.bodySmall, { color: theme.text2 }]}>{t(`form.${standing}`)}</Text>
-                <Icon name="chevronDown" size={16} color={theme.text3} />
-              </Pressable>
-            ) : null}
-            {folder ? (
-              <Pressable testID="leave-folder" accessibilityRole="button" accessibilityLabel={t("folder.leave", { folder })} onPress={() => setOpened(null)} style={[styles.pill, { borderColor: theme.border }]}>
-                <Icon name="folder" size={16} color={theme.text2} />
-                <Text numberOfLines={1} style={[type.bodySmall, styles.pillText, { color: theme.text }]}>
-                  {folder}
-                </Text>
-                <Icon name="x" size={16} color={theme.text3} />
-              </Pressable>
-            ) : null}
-          </View>
+          <Pressable testID="standing-form" accessibilityRole="button" accessibilityLabel={t("home.form", { form: t(`form.${standing}`) })} onPress={() => setChoosing(true)} style={[styles.pill, { borderColor: theme.border }]}>
+            <Text style={[type.bodySmall, { color: theme.text2 }]}>{t(`form.${standing}`)}</Text>
+            <Icon name="chevronDown" size={16} color={theme.text3} />
+          </Pressable>
           {standingForm && service.documentsLeft() === 0 ? (
             <Text testID="free-until" style={[type.bodySmall, styles.centred, large ? null : styles.until, { color: theme.text2 }]}>
               {t("form.free.until", { date: freeAgain(i18n.language) })}
@@ -201,13 +224,6 @@ export function Home() {
           ) : null}
         </View>
       ) : null}
-      {fresh ? <Text style={[type.bodySmall, styles.centred, { color: theme.text2 }]}>{t("home.airplane")}</Text> : null}
-      <View style={styles.tiles}>
-        <Tile testID="record-talk" icon="users" label={t("home.recordTalk")} disabled={!!live} onPress={() => flow.begin("mic")} />
-        {readsPhotos() ? <Tile testID="scan-paper" icon="camera" label={t("home.scan")} onPress={paper.scan} /> : null}
-        <Tile testID="open-file" icon="file" label={t("home.openFile")} disabled={!!arriving} onPress={() => void paper.open()} />
-        <Tile testID="open-chat" icon="message" label={t("home.ask")} onPress={() => router.push("/chat")} />
-      </View>
       {arriving ? (
         <View testID="importing" style={[styles.importing, { borderColor: theme.border, backgroundColor: theme.surface1 }]}>
           <View style={styles.flex}>
@@ -219,7 +235,12 @@ export function Home() {
           <IconButton testID="cancel-import" icon="x" label={t("chats.cancel")} onPress={arriving.cancel} />
         </View>
       ) : null}
-      {items.length ? <MonoLabel style={styles.listLabel}>{t("home.list")}</MonoLabel> : null}
+      {items.length || folder ? (
+        <View style={styles.listRow}>
+          <MonoLabel style={styles.flex}>{t("home.list", { device })}</MonoLabel>
+          {folder ? <IconButton testID="folder-menu-open" icon="more" label={t("chats.more")} onPress={() => setFolderMenu("open")} /> : null}
+        </View>
+      ) : null}
       {folders.length ? (
         <ScrollView testID="folders" horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.chipRow} contentContainerStyle={styles.chips}>
           <Chip testID="folder-all" label={t("folder.all")} on={!folder} onPress={() => setOpened(null)} />
@@ -229,14 +250,6 @@ export function Home() {
           {folders.length > shown.length ? <Chip testID="folder-more" label={t("chats.more")} onPress={() => setPicking({ open: true, id: null })} /> : null}
         </ScrollView>
       ) : null}
-      {folder ? (
-        <View style={styles.folderRow}>
-          <View style={styles.flex}>
-            <AskRow testID="ask-folder" label={t("folder.ask")} onAsk={() => setAsking(true)} />
-          </View>
-          <IconButton testID="folder-menu-open" icon="more" label={t("chats.more")} onPress={() => setFolderMenu("open")} />
-        </View>
-      ) : null}
     </View>
   );
 
@@ -244,6 +257,7 @@ export function Home() {
     <View testID="home" style={[styles.flex, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
       <TopBar>
         {state.recordings.length ? <IconButton testID="open-search" icon="search" label={t("chats.search")} onPress={() => router.push("/search")} /> : null}
+        <LanguageButton compact={compact || !fresh} />
         <IconButton testID="open-settings" icon="settings" label={t("settings.title")} onPress={() => router.push("/settings")} />
       </TopBar>
       <BannerSpacer />
@@ -257,11 +271,13 @@ export function Home() {
         contentContainerStyle={[styles.list, column]}
       />
       {/* The one number every private app should be able to show; it opens the proof. */}
-      <Pressable testID="open-proof" accessibilityRole="button" onPress={() => router.push("/proof")} style={[styles.footer, { borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <Text style={[type.mono, styles.centred, { color: theme.text3 }]}>{meter.measured && meter.out === 0 ? t("home.sentNothing") : t("home.sent", { sent: meter.measured ? formatBytes(meter.out) : t("storage.durable.state.unknown") })}</Text>
-      </Pressable>
+      <View style={[styles.foot, { borderTopColor: theme.border, backgroundColor: theme.surface1, paddingBottom: insets.bottom }]}>
+        <View style={column}>
+          <ProofDoor testID="open-proof" reading={reading} />
+        </View>
+      </View>
       {pending || notDeleted ? (
-        <View testID="undo-toast" style={[styles.toast, { backgroundColor: theme.surface2, borderColor: theme.border, bottom: insets.bottom + 56 }]}>
+        <View testID="undo-toast" style={[styles.toast, { backgroundColor: theme.surface2, borderColor: theme.border, bottom: insets.bottom + 68 }]}>
           <Text numberOfLines={1} style={[type.body, styles.flex, { color: theme.text }]}>
             {pending ? t("home.deleted") : t("vault.error.unknown")}
           </Text>
@@ -272,6 +288,19 @@ export function Home() {
           ) : null}
         </View>
       ) : null}
+      <ActionSheet testID="begin" visible={!!begin && inFront} onClose={() => setBegin(null)} title={begin ? t(`opening.first.${begin}`) : ""}>
+        {begin === "paper" ? (
+          <>
+            {readsPhotos() ? <SheetItem testID="begin-scan" label={t("home.scan")} onPress={() => start(paper.scan)} /> : null}
+            <SheetItem testID="begin-file" label={t("home.openFile")} onPress={() => start(() => void paper.open())} />
+          </>
+        ) : (
+          <>
+            <SheetItem testID="begin-dictate" label={t("home.dictate")} onPress={() => start(() => flow.begin("dictation"))} />
+            <SheetItem testID="begin-talk" label={t("home.recordTalk")} onPress={() => start(() => flow.begin("mic"))} />
+          </>
+        )}
+      </ActionSheet>
       <RecordSheet flow={flow} visible={inFront} onOpenFile={() => void paper.open()} />
       <PaperSheet flow={paper} visible={inFront} />
       <FormsSheet visible={choosing} onClose={() => setChoosing(false)} title={t("home.formTitle")} lead={standingForm?.group ?? prefs.leads} chosen={standing} onPick={stand} onClean={() => stand("clean")} />
@@ -366,58 +395,23 @@ function LiveRecording({ paused, onPress }: { paused: boolean; onPress: () => vo
   );
 }
 
-function Tile({ icon, label, onPress, disabled, testID }: { icon: IconName; label: string; onPress: () => void; disabled?: boolean; testID: string }) {
-  const theme = useTheme();
-  const type = useType();
-  const large = useLargeText();
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, large ? styles.wide : null, { borderColor: theme.border, backgroundColor: pressed ? theme.surface2 : theme.surface1, opacity: disabled ? 0.4 : 1 }]}
-    >
-      <Icon name={icon} size={20} color={theme.text2} />
-      <Text style={[type.bodySmall, styles.flex, { color: theme.text }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function IconButton({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID: string }) {
-  const theme = useTheme();
-  return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.iconButton}>
-      <Icon name={icon} size={22} color={theme.text2} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  iconButton: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: "center", justifyContent: "center" },
-  list: { paddingHorizontal: 16, paddingBottom: 96, flexGrow: 1 },
-  top: { gap: 20, paddingTop: 24 },
-  intro: { gap: 8 },
+  list: { paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 },
+  top: { gap: 16, paddingTop: 12 },
+  topNew: { paddingTop: 16 },
   centred: { textAlign: "center" },
-  sub: { maxWidth: 480, alignSelf: "center" },
   standing: { alignItems: "center", gap: 4 },
   until: { maxWidth: 320 },
-  pills: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: MIN_TOUCH, maxWidth: "100%", paddingHorizontal: 16, borderWidth: 1, borderRadius: radius.pill },
-  pillText: { flexShrink: 1 },
   chipRow: { marginHorizontal: -16, flexGrow: 0 },
   chips: { gap: 8, paddingHorizontal: 16 },
-  folderRow: { flexDirection: "row", alignItems: "center" },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  tile: { flexGrow: 1, flexBasis: "45%", minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 14, borderWidth: 1, borderRadius: radius.card },
-  wide: { flexBasis: "100%" },
   importing: { flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingVertical: 8, borderWidth: 1, borderRadius: radius.card },
-  listLabel: { paddingTop: 8 },
+  listRow: { flexDirection: "row", alignItems: "center", minHeight: 28 },
   live: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: 10, minHeight: 56, paddingHorizontal: 20, borderWidth: 1, borderRadius: radius.pill },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  footer: { alignItems: "center", justifyContent: "center", paddingTop: 12, minHeight: MIN_TOUCH, borderTopWidth: StyleSheet.hairlineWidth },
+  foot: { borderTopWidth: StyleSheet.hairlineWidth },
   toast: { position: "absolute", left: 16, right: 16, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 48, borderWidth: 1, borderRadius: radius.control },
   undo: { minHeight: MIN_TOUCH, justifyContent: "center" },
 });

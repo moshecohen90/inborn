@@ -1215,18 +1215,16 @@ describe("RecordingsService", () => {
     const p = phone();
     await p.up();
     const examples = (): Example[] => [
-      { title: "Harbour Street", language: "en", durationMs: 60_000, audio: "asset://law.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "The client called.", clean: "The client called." }], form: "attendance", items: [{ section: "facts", lines: [1] }], opening: { lines: [1], dropped: "" } },
-      { title: "Knee pain", language: "en", durationMs: 50_000, audio: "asset://visit.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "Knee pain.", clean: "Knee pain." }], form: "visit", items: [{ section: "subjective", lines: [1] }], opening: { lines: [1], dropped: "" } },
+      { title: "Harbour Street", language: "en", durationMs: 60_000, audio: "asset://law.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "The client called.", clean: "The client called." }], form: "attendance", items: [{ section: "facts", lines: [1] }] },
+      { title: "Knee pain", language: "en", durationMs: 50_000, audio: "asset://visit.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "Knee pain.", clean: "Knee pain." }], form: "visit", items: [{ section: "subjective", lines: [1] }] },
     ];
     await p.service.addExamples(examples);
     const rows = p.service.getState().recordings;
     expect(rows).toMatchObject([{ origin: "sample", title: "Knee pain", forms: ["visit"] }, { origin: "sample", title: "Harbour Street", stage: "ready", forms: ["attendance"], formDue: null }]);
     expect((await p.service.read(rows[1]!.id)).forms[0]!.items).toMatchObject([{ section: "facts", text: "The client called." }]);
-    expect(p.service.samples().map((s) => [s.row.id, s.example.title])).toEqual([[rows[1]!.id, "Harbour Street"], [rows[0]!.id, "Knee pain"]]);
     for (const r of rows) await p.service.remove(r.id);
     await p.service.addExamples(examples);
     expect(p.service.getState().recordings).toEqual([]);
-    expect(p.service.samples()).toEqual([]);
     expect(p.log).not.toContain("write");
   });
 });

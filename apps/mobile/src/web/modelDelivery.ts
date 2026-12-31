@@ -9,7 +9,7 @@ export interface WebModelSource {
   name: string;
   file: string;
   bytes: number;
-  sha256?: string;
+  sha256: string;
   url: string;
   chatTemplate?: string;
 }
@@ -29,7 +29,7 @@ export interface ManifestModel {
   delivery?: { kind: string; url?: string }[];
 }
 
-/** Keeps only models delivered by CDN from an allowed origin; other hosts are dropped, not tried (spec §5.1 allowlist). */
+/** Keeps only models with a hash to check, delivered by CDN from an allowed origin; the rest are dropped, not tried. */
 export function parseManifest(body: { models?: ManifestModel[] }, allowedOrigins: string[] = [], origin = location.origin): WebModelSource[] {
   const allowed = (url: string): boolean => {
     try {
@@ -42,8 +42,8 @@ export function parseManifest(body: { models?: ManifestModel[] }, allowedOrigins
   const out: WebModelSource[] = [];
   for (const m of body.models ?? []) {
     const url = m.delivery?.find((d) => d.kind === "cdn" && d.url)?.url;
-    if (!url || !m.file || !m.bytes || !allowed(url)) continue;
-    out.push({ id: m.id, tier: m.tier ?? "instant", name: m.name ?? m.id, file: m.file, bytes: m.bytes, url, ...(m.sha256 ? { sha256: m.sha256 } : {}), ...(m.chatTemplate ? { chatTemplate: m.chatTemplate } : {}) });
+    if (!url || !m.file || !m.bytes || !m.sha256 || !allowed(url)) continue;
+    out.push({ id: m.id, tier: m.tier ?? "instant", name: m.name ?? m.id, file: m.file, bytes: m.bytes, url, sha256: m.sha256, ...(m.chatTemplate ? { chatTemplate: m.chatTemplate } : {}) });
   }
   return out;
 }
@@ -130,7 +130,7 @@ export class WebModelDelivery {
         else finish(m);
       };
       worker.onerror = (ev) => finish({ type: "error", message: ev.message || "model worker failed to start" });
-      const job = { type: "download", url: source.url, file: source.file, bytes: source.bytes, ...(source.sha256 ? { sha256: source.sha256 } : {}) };
+      const job = { type: "download", url: source.url, file: source.file, bytes: source.bytes, sha256: source.sha256 };
       worker.postMessage(job);
     });
   }

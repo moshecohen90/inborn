@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
+import { LanguageButton } from "../LanguageButton";
+import { ProofDoor } from "../ProofDoor";
 import { useAppServices } from "../../services/AppServices";
 import { useTheme } from "../../services/theme";
 import { Chats } from "../../screens/Chats";
@@ -21,7 +22,7 @@ function Link({ testID, label, onPress }: { testID: string; label: string; onPre
   );
 }
 
-/** S20: the chats drawer plus its footer: Settings and Proof, and Documents in the sidebar. The phone pushes it as a route; the wide shell keeps it in the sidebar (§8.9). */
+/** S20: the chats drawer plus its footer: Settings, the language and the count of what was sent, and Documents in the sidebar. The phone pushes it as a route; the wide shell keeps it in the sidebar (§8.9). */
 export function ChatsPane({ embedded = false, onClose }: { embedded?: boolean; onClose: () => void }) {
   const s = useAppServices();
   const router = useRouter();
@@ -60,7 +61,11 @@ export function ChatsPane({ embedded = false, onClose }: { embedded?: boolean; o
         ) : null}
         <View style={styles.links}>
           <Link testID="drawer-settings" label={t("settings.title")} onPress={() => router.push("/settings")} />
-          <Link testID="drawer-proof" label={`◯ ${t("proof.title")}`} onPress={() => router.push("/proof")} />
+          <View style={styles.space} />
+          <LanguageButton />
+        </View>
+        <View style={styles.door}>
+          <ProofDoor small testID="drawer-proof" reading={s.reading} />
         </View>
       </View>
     </View>
@@ -71,6 +76,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   list: { flex: 1 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 8, gap: 4 },
-  links: { flexDirection: "row", gap: 24 },
+  links: { flexDirection: "row", alignItems: "center", gap: 24 },
+  space: { flex: 1 },
+  door: { marginHorizontal: -16 },
   link: { minHeight: 44, justifyContent: "center" },
 });

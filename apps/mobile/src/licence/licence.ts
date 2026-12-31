@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { LicenceManager } from "@inborn/core";
 import { DEV_TIER, LAUNCH_AT } from "./devFlags";
 import { createStoreProvider } from "./provider";
@@ -6,8 +7,27 @@ import { verifyProof } from "./verify";
 
 let instance: LicenceManager | null = null;
 let starting: Promise<LicenceManager> | null = null;
+let asking: Promise<void> | null = null;
 
-/** The one licence manager of the process, handed out as soon as it knows what this device remembers; the store's answer follows through `subscribe`. */
+/** On iPhone Inborn itself would be the one to connect, so the App Store waits for the Premium page or Restore. Play is asked through the Play app. */
+const ASKS_AT_START = Platform.OS !== "ios";
+/** How long the way to the Premium page waits for the store; the page itself can show a slower one. */
+const OFFER_PATIENCE_MS = 1_500;
+
+const ask = (manager: LicenceManager): Promise<void> => (asking ??= (manager.state.phase === "ready" ? manager.refresh() : manager.start()).finally(() => (asking = null)));
+
+/** Asks the store what is owned and what it costs; callers at the same time share one answer. */
+export const askStore = async (): Promise<void> => ask(await getLicence());
+
+/** Whether the Premium page has something to sell to this person. A store that is slow or out of reach counts as yes: the page says so itself. */
+export async function readyForOffer(): Promise<boolean> {
+  const manager = await getLicence();
+  if (!manager.store) return false;
+  if (manager.state.storeReachable === null) await Promise.race([ask(manager), new Promise((r) => setTimeout(r, OFFER_PATIENCE_MS))]);
+  return manager.offers().length > 0;
+}
+
+/** The one licence manager of the process, handed out as soon as it knows what this device remembers; the store's answer, once asked, follows through `subscribe`. */
 export function getLicence(): Promise<LicenceManager> {
   if (instance) return Promise.resolve(instance);
   if (!starting) {
@@ -26,7 +46,7 @@ export function getLicence(): Promise<LicenceManager> {
       if (DEV_TIER) manager.pretendTier(DEV_TIER);
       await manager.open();
       instance = manager;
-      void manager.start();
+      if (ASKS_AT_START) void ask(manager);
       return manager;
     })();
   }
@@ -53,10 +73,10 @@ export async function wipeLicence(): Promise<void> {
 /* The wipe deleted the database key the cache key is derived from; the boot after it creates the new one. */
 let rekeyPending = false;
 
-/** After the boot that follows Delete everything: the cache is sealed under the new database key, and the store says again what was bought. */
+/** After the boot that follows Delete everything: the cache is sealed under the new database key, and the store says again what was bought (on iPhone when Premium or Restore asks it). */
 export async function rekeyLicence(): Promise<void> {
   if (!instance || !rekeyPending) return;
   rekeyPending = false;
   instance.rekey(await storageSecretHex());
-  await instance.refresh();
+  if (ASKS_AT_START) await instance.refresh();
 }

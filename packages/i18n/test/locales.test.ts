@@ -95,7 +95,7 @@ describe("ledger labels in CJK locales (QA F32)", () => {
 });
 
 /**
- * Round 48 (F212, F213). `proof.outIn` was the headline number of the trust screen and sat in English in
+ * Round 48 (F212, F213). the headline number of the trust screen and sat in English in
  * all seven translations; `de.json` carried the only em dash in the nine files; `en.json` the only curly quotes; and
  * `voice.onDevice` said PHONE on a tablet, a Mac and a browser while every neighbouring string used the select.
  */
@@ -104,7 +104,7 @@ describe("round 48 copy rules", () => {
   const load = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, string>;
 
   /* The readout of the one screen whose job is to be read: an English label here is an untranslated headline. */
-  const READOUT = ["proof.outIn", "proof.connections", "proof.sinceInstall"];
+  const READOUT = ["proof.sinceInstall"];
   it("the Proof readout is translated in every locale, not left in English", () => {
     for (const f of real.filter((x) => x !== "en.json")) {
       const d = load(f);

@@ -3,9 +3,9 @@
  * text (insertions kept, deletions dropped; spec S40). Page breaks (explicit and Word's lastRenderedPageBreak)
  * become page anchors; without any, the text is sectioned like a TXT file.
  */
-import { unzipSync } from "fflate";
 import { ExtractError, type DocSource, type ExtractedPage, type OpenedDocument, type TextExtractor } from "../types";
 import { paginate } from "./text";
+import { unzipParts } from "./unzip";
 
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'" };
 export function decodeXml(s: string): string {
@@ -70,13 +70,7 @@ export class DocxExtractor implements TextExtractor {
   async open(source: DocSource): Promise<OpenedDocument> {
     const bytes = await this.readBytes(source.uri);
     if (!bytes.length) throw new ExtractError("empty");
-    let entries: Record<string, Uint8Array>;
-    try {
-      entries = unzipSync(bytes, { filter: (f) => f.name === "word/document.xml" });
-    } catch (e: unknown) {
-      throw new ExtractError("corrupt", e instanceof Error ? e.message : "not a zip");
-    }
-    const xmlBytes = entries["word/document.xml"];
+    const xmlBytes = unzipParts(bytes, (name) => name === "word/document.xml")["word/document.xml"];
     if (!xmlBytes) throw new ExtractError("corrupt", "no word/document.xml");
     const text = documentXmlToText(new TextDecoder().decode(xmlBytes));
     const explicit = text.split(PAGE_BREAK).map((p) => p.trim());

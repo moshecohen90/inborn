@@ -31,7 +31,7 @@ export function useLicenceState(): { manager: LicenceManager | null; state: Lice
 export interface EntitlementView {
   tier: LicenceTier;
   entitlement: Entitlement | null;
-  /** Still reading the cache / asking the store. */
+  /** The store has not answered yet; on iPhone that lasts until the Premium page asks it. */
   loading: boolean;
   can: (feature: Feature) => boolean;
 }

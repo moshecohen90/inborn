@@ -17,7 +17,7 @@ describe("round 134N · a question about the assistant is answered by the app, w
   it("the answer is the app's template in the asker's language, persisted as an assistant row, and the turn returns before the model", () => {
     expect(card).toContain("? selfAnswer(self.kind, self.lang, { device: deviceNoun(), model: findModel(BUNDLED_MANIFEST, model.id)?.name })");
     expect(card).toContain('const saved = await store.appendMessage({ chatId: chatIdNow, role: "assistant", content, modelId: model.id });');
-    expect(card).toContain("setRows((all) => all.map((x) => (x.id === rowId ? saved : x)));");
+    expect(card).toContain("setRows((all) => all.map((x) => (x.id === rowId ? { ...saved, sent } : x)));");
     expect(card).toMatch(/return;\s*\}\s*(?:\/\*[^\n]*\*\/\s*)?$/);
     expect(card).not.toMatch(/engine\.generate|buildPrompt|turnSystemPrompt/);
     expect(generate.indexOf("const self = ")).toBeLessThan(generate.indexOf("engine.generate("));
@@ -35,7 +35,7 @@ describe("round 134N · a question about the assistant is answered by the app, w
       const m = selfQuestionMatch(q, "en");
       return m ? selfAnswer(m.kind, m.lang, { device: "phone", model: "Fast" }) : null;
     };
-    expect(answer("hey! what is this app?")).toBe("I'm Inborn, a private assistant that runs on this phone. Nothing you write or attach leaves it. I help with questions, writing, translation and documents. Right now Fast is answering.");
+    expect(answer("hey! what is this app?")).toBe("I'm Inborn, a private AI assistant that runs on this phone. Nothing you write or attach leaves it unless you send it. I help with questions, writing, translation and documents. Right now Fast is answering.");
     expect(answer("what can you do?")).toMatch(/^I'm Inborn, and I can answer questions, write and edit text, translate/);
     expect(answer("מי אתה?")).toMatch(/^אני Inborn/);
     expect(answer("give me a pancake recipe")).toBeNull();

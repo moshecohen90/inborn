@@ -21,7 +21,7 @@ mod tests {
 
   #[test]
   fn desktop_keys_exist() {
-    for key in ["desktop.menu.newChat", "desktop.tray.sealed", "desktop.tray.quit", "desktop.import.noSpace", "desktop.update.none"] {
+    for key in ["desktop.menu.newChat", "desktop.tray.sealed", "desktop.tray.quit", "desktop.import.noSpace", "desktop.update.none", "desktop.update.available", "desktop.update.install", "desktop.update.later"] {
       assert_ne!(t(key), key, "{key} missing from en.json");
     }
   }

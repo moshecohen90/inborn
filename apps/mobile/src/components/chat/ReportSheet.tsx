@@ -25,7 +25,7 @@ export function ReportSheet({ message, onClose, onSave, onEmail }: Props) {
   const { t } = useTranslation();
   const [reason, setReason] = useState<ReportReason>("wrong");
   const [note, setNote] = useState("");
-  const [include, setInclude] = useState(true);
+  const [include, setInclude] = useState(false);
   const [saved, setSaved] = useState(false);
   const build = (): ReportInput => ({
     reason,

@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { AskedLine } from "@inborn/core";
 import { Icon, MIN_TOUCH, radius } from "@inborn/ui";
 import { SafetyCard } from "../../components/chat/SafetyCard";
+import { SentLine } from "../../components/SentLine";
 import { Sheet, SheetItem } from "../../components/chat/Sheet";
 import { shape } from "../../components/chat/styles";
-import { Button, ctaColors, MonoLabel } from "../../components/shell/primitives";
+import { Button, ctaColors } from "../../components/shell/primitives";
 import { useTheme } from "../../lib/theme";
 import type { RecordingsService } from "../../recordings/service";
 import { useWriter } from "../../recordings/useWriter";
+import { useAppServices } from "../../services/AppServices";
 import { useType } from "../../services/type";
 import { Quote } from "../item/Quote";
 import { WriterCard } from "../item/WriterCard";
@@ -33,7 +36,7 @@ interface Props {
   service: RecordingsService;
   ids: readonly string[];
   scope: AskScope;
-  place: (line: AskedLine) => string;
+  place: (line: AskedLine, first: boolean) => string;
   /** The item a line is from, where the answer may stand on several. */
   from?: (line: AskedLine) => string;
   onSource: (line: AskedLine) => void;
@@ -46,7 +49,13 @@ export function AskSheet({ visible, onClose, service, ids, scope, place, from, o
   const { t } = useTranslation();
   const writer = useWriter();
   const { entries, ask, stop, busy } = useAsk(service, ids, visible && writer.kind === "ready");
+  const router = useRouter();
+  const { reading } = useAppServices();
   const [text, setText] = useState("");
+  const openProof = () => {
+    onClose();
+    router.push("/proof");
+  };
   const send = (question: string) => {
     if (!question.trim() || busy) return;
     setText("");
@@ -81,7 +90,7 @@ export function AskSheet({ visible, onClose, service, ids, scope, place, from, o
             )}
           </View>
           {entries.length ? (
-            entries.map((e) => <Answer key={e.key} entry={e} slow={writer.slow} scope={scope} place={place} from={from} onSource={onSource} onRetry={() => send(e.question)} />)
+            entries.map((e, i) => <Answer key={e.key} entry={e} slow={writer.slow} newest={i === 0} downloading={reading.fetching} onProof={openProof} scope={scope} place={place} from={from} onSource={onSource} onRetry={() => send(e.question)} />)
           ) : (
             <View style={styles.examples}>
               {EXAMPLES[scope].map((key) => (
@@ -99,10 +108,13 @@ export function AskSheet({ visible, onClose, service, ids, scope, place, from, o
 interface AnswerProps extends Pick<Props, "scope" | "place" | "from" | "onSource"> {
   entry: Asked;
   slow: boolean;
+  newest: boolean;
+  downloading: boolean;
+  onProof: () => void;
   onRetry: () => void;
 }
 
-function Answer({ entry, slow, scope, place, from, onSource, onRetry }: AnswerProps) {
+function Answer({ entry, slow, newest, downloading, onProof, scope, place, from, onSource, onRetry }: AnswerProps) {
   const theme = useTheme();
   const type = useType();
   const { t } = useTranslation();
@@ -112,7 +124,7 @@ function Answer({ entry, slow, scope, place, from, onSource, onRetry }: AnswerPr
   return (
     <View testID="ask-answer" style={styles.answer}>
       {care && !careSeen ? <SafetyCard resources={care} onDismiss={() => setCareSeen(true)} /> : null}
-      <MonoLabel>{entry.question}</MonoLabel>
+      <Text style={[type.bodySmall, type.strong, { color: theme.text2 }]}>{entry.question}</Text>
       <Text selectable aria-live="polite" style={[type.body, { color: text ? theme.text : theme.text2 }]}>
         {said}
       </Text>
@@ -122,13 +134,18 @@ function Answer({ entry, slow, scope, place, from, onSource, onRetry }: AnswerPr
           {t("ask.voices")}
         </Text>
       ) : null}
-      {sources.map((l) => (
-        <Quote key={`${l.recordingId}-${l.no}`} testID={`source-${l.no}`} text={l.text} place={place(l)} from={from?.(l)} onPress={() => onSource(l)} />
+      {sources.map((l, i) => (
+        <Quote key={`${l.recordingId}-${l.no}`} testID={`source-${l.no}`} text={l.text} place={place(l, i === 0)} from={from?.(l)} active={i === 0} onPress={() => onSource(l)} />
       ))}
       {state === "done" && !sources.length ? (
         <Text testID="ask-no-source" style={[type.bodySmall, { color: theme.text2 }]}>
           {t("ask.noSource")}
         </Text>
+      ) : null}
+      {state === "writing" || state === "done" ? (
+        <View style={styles.sent}>
+          <SentLine sent={entry.sent} live={state === "writing"} newest={newest} downloading={downloading} onOpen={onProof} />
+        </View>
       ) : null}
       {state === "failed" ? <Button testID="ask-retry" variant="secondary" title={t("vault.retry")} onPress={onRetry} /> : null}
     </View>
@@ -151,4 +168,5 @@ const styles = StyleSheet.create({
   round: { width: MIN_TOUCH - 8, height: MIN_TOUCH - 8, borderRadius: radius.pill, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   examples: { marginHorizontal: -12 },
   answer: { gap: 10 },
+  sent: { marginTop: -4 },
 });

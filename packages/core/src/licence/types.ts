@@ -33,8 +33,6 @@ export const USD_PRICES: Record<ProductId, number> = {
 };
 
 export const LAUNCH_WINDOW_DAYS = 30;
-/** Last known entitlement is honoured this long without reaching the store (§12.4). */
-export const GRACE_DAYS = 30;
 /** Play refunds an unacknowledged one-time purchase after this (§12.4). */
 export const PLAY_ACKNOWLEDGE_DAYS = 3;
 
@@ -80,10 +78,8 @@ export interface Entitlement {
   tier: LicenceTier;
   /** The purchase that grants `tier`, or null on Free. */
   purchase: VerifiedPurchase | null;
-  /** True when the tier comes from the 30-day cache rather than a fresh store answer. */
+  /** True when the tier comes from the sealed cache rather than a fresh store answer. */
   fromCache: boolean;
-  /** When the cached entitlement stops being honoured without store contact; null when the store answered. */
-  graceEndsAt: number | null;
 }
 
 /** What is written to the sealed cache file. */

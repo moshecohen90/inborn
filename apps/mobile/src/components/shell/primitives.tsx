@@ -14,7 +14,7 @@ export function MonoLabel({ children, color, style, testID }: { children: ReactN
   const { i18n } = useTranslation();
   /* Uppercase and tracking carry the label in Latin and do nothing to CJK, where Plex also falls back: those
      locales get the step in weight and ink instead, or a section header reads as body text (§9.3, round 51). */
-  const cjk = CJK_LOCALES.has(i18n.language.split("-")[0] ?? "");
+  const cjk = isCjk(i18n.language);
   return (
     <Text testID={testID} style={[type.monoLabel, cjk ? styles.monoLabelCjk : null, { color: color ?? (cjk ? theme.text2 : theme.text3) }, style]}>
       {children}
@@ -23,6 +23,7 @@ export function MonoLabel({ children, color, style, testID }: { children: ReactN
 }
 
 const CJK_LOCALES = new Set(["ja", "ko", "zh"]);
+export const isCjk = (language: string): boolean => CJK_LOCALES.has(language.split("-")[0] ?? "");
 
 export function Mono({ children, color, style, testID }: { children: ReactNode; color?: string; style?: StyleProp<TextStyle>; testID?: string }) {
   const { theme } = useTheme();

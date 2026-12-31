@@ -3,6 +3,7 @@ import { IDB_NAME } from "./web/idbRepository";
 import { DOCUMENTS_IDB_NAME, forgetRagStore } from "../documents/db";
 import { forgetFiles } from "../documents/files";
 import { MODEL_KEY } from "../web/prefs";
+import { isTauri, wipeDesktop } from "../adapters/tauri";
 
 export interface WipeOptions {
   /** Also delete model files the user imported or the dev path pushed (Play-delivered packs belong to Play). */
@@ -81,12 +82,24 @@ async function databaseNames(factory: IDBFactory): Promise<string[]> {
   return [...new Set([...WEB_DATABASES, ...(listed ?? []).map((d) => d.name ?? "").filter(Boolean)])];
 }
 
-/** Web (expo-sqlite cannot be bundled here, see persistent.ts): IndexedDB, web storage, Cache Storage and OPFS, models only on request. */
+/** Web (expo-sqlite cannot be bundled here, see persistent.ts): IndexedDB, web storage, Cache Storage and OPFS, models only on request.
+    On the computer the same page also has the desktop shell's own files and keychain items to delete. */
 export async function wipe(opts: WipeOptions, env: WebStorageEnv = pageEnv()): Promise<WipeReport> {
-  const report: WipeReport = { deletedFiles: 0, keptModels: 0, deletedDatabases: 0, deletedCaches: 0 };
+  const report = { deletedFiles: 0, keptModels: 0, deletedDatabases: 0, deletedCaches: 0, leftFiles: 0 };
   /* A pending snapshot write would recreate the documents database right after it is deleted. */
   forgetRagStore();
   forgetFiles();
+  if (isTauri()) {
+    try {
+      const desktop = await wipeDesktop(opts.models);
+      report.deletedFiles += desktop.deleted;
+      report.keptModels += desktop.keptModels;
+      report.leftFiles += desktop.left;
+    } catch (e: unknown) {
+      console.warn("[wipe] desktop", e);
+      report.leftFiles++;
+    }
+  }
   const kept = opts.models ? [] : KEEP_WITH_MODELS.map((k) => [k, env.local?.getItem(k) ?? null] as const);
   for (const s of [env.local, env.session]) {
     try {
@@ -98,13 +111,17 @@ export async function wipe(opts: WipeOptions, env: WebStorageEnv = pageEnv()): P
   for (const [k, v] of kept) if (v !== null) env.local?.setItem(k, v);
   if (env.indexedDB) {
     for (const name of await databaseNames(env.indexedDB)) {
-      if (await deleteDatabase(env.indexedDB, name, env.blockedTimeoutMs ?? 5000)) report.deletedDatabases!++;
+      if (await deleteDatabase(env.indexedDB, name, env.blockedTimeoutMs ?? 5000)) report.deletedDatabases++;
+      else report.leftFiles++;
     }
   }
   if (env.caches) {
     for (const name of await env.caches.keys().catch(() => [] as string[])) {
       if (APP_SHELL_CACHE.test(name)) continue;
-      if (await env.caches.delete(name).catch(() => false)) report.deletedCaches!++;
+      await env.caches.delete(name).then(
+        () => report.deletedCaches++,
+        () => report.leftFiles++,
+      );
     }
   }
   if (env.storage?.getDirectory) {
@@ -118,7 +135,7 @@ export async function wipe(opts: WipeOptions, env: WebStorageEnv = pageEnv()): P
         }
         await root.removeEntry(name, { recursive: true }).then(
           () => report.deletedFiles++,
-          () => undefined,
+          () => report.leftFiles++,
         );
       }
     } catch {

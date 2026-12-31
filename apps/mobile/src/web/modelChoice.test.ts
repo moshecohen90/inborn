@@ -11,7 +11,7 @@ import type { ModelStatus } from "./opfs";
 const SOURCES: WebModelSource[] = BUNDLED_MANIFEST.models
   .filter((m) => offeredOn(m, "web"))
   .filter((m) => m.role === "chat" && !m.proOnly && !m.parts && m.delivery.some((d) => d.kind === "https"))
-  .map((m) => ({ id: m.id, tier: m.tier!, name: m.name, file: m.file, bytes: m.bytes, url: `/models/${m.id}.gguf` }));
+  .map((m) => ({ id: m.id, tier: m.tier!, name: m.name, file: m.file, bytes: m.bytes, url: `/models/${m.id}.gguf`, sha256: "0f" }));
 
 const gate = (over: Partial<DeviceGate> = {}): DeviceGate => ({ formFactor: "desktop", maxTier: "sharp", ramGB: 8, cores: 8, iphone: false, webgpu: false, ...over });
 const ids = (g: DeviceGate, installed: string[] = []) => webModelChoices({ sources: SOURCES, gate: g, installed, languageCode: "en" }).map((c) => c.source.id);
@@ -57,7 +57,7 @@ describe("F311 · the browser door offers a choice, best for this device first",
       { ...base, id: "small", tier: "instant" as const, bytes: 1 },
       { ...base, id: "big", tier: "fast" as const, bytes: 2 },
     ];
-    const sources: WebModelSource[] = twins.map((m) => ({ id: m.id, tier: m.tier, name: m.id, file: `${m.id}.gguf`, bytes: m.bytes, url: `/models/${m.id}.gguf` }));
+    const sources: WebModelSource[] = twins.map((m) => ({ id: m.id, tier: m.tier, name: m.id, file: `${m.id}.gguf`, bytes: m.bytes, url: `/models/${m.id}.gguf`, sha256: "0f" }));
     const pick = (installed: string[]) => webModelChoices({ sources, gate: gate(), installed, languageCode: "en", catalog: twins }).find((c) => c.recommended)?.source.id;
     expect(pick([])).toBe("big");
     expect(pick(["small"])).toBe("big");

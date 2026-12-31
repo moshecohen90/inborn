@@ -130,7 +130,7 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     expect(cache.saves).toBe(1);
   });
 
-  it("works from the sealed cache when the store is unreachable, and drops to Free after 30 days without contact", async () => {
+  it("works from the sealed cache for good when the store is unreachable", async () => {
     const provider = new FakeProvider();
     provider.owned = [raw()];
     const cache = new MemoryCache();
@@ -139,18 +139,69 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     provider.reachable = false;
     const offline = build(provider, cache, () => NOW + 3 * DAY);
     await offline.manager.start();
-    expect(offline.manager.state).toMatchObject({ storeReachable: false, entitlement: { tier: "pro", fromCache: true, graceEndsAt: NOW + 30 * DAY } });
+    expect(offline.manager.state).toMatchObject({ storeReachable: false, entitlement: { tier: "pro", fromCache: true } });
     expect(offline.manager.priceOf(PRODUCTS.pro).fromStore).toBe(false);
 
-    const late = build(provider, cache, () => NOW + 31 * DAY);
+    const late = build(provider, cache, () => NOW + 3_650 * DAY);
     await late.manager.start();
-    expect(late.manager.state.entitlement).toMatchObject({ tier: "free", fromCache: true, graceEndsAt: NOW + 30 * DAY });
-    expect(late.manager.offers().map((o) => o.productId)).toEqual([PRODUCTS.pro]);
+    expect(late.manager.state.entitlement).toMatchObject({ tier: "pro", fromCache: true });
+    expect(late.manager.offers()).toEqual([]);
 
-    /* The store answers again: fresh tier, contact time renewed. */
     provider.reachable = true;
     await late.manager.refresh();
-    expect(late.manager.state.entitlement).toMatchObject({ tier: "pro", fromCache: false, graceEndsAt: null });
+    expect(late.manager.state.entitlement).toMatchObject({ tier: "pro", fromCache: false });
+  });
+
+  it("the cache alone is enough: Premium stands before any store was asked", async () => {
+    const provider = new FakeProvider();
+    provider.owned = [raw()];
+    const cache = new MemoryCache();
+    await build(provider, cache).manager.start();
+    const asked: string[] = [];
+    provider.connect = async () => void asked.push("connect");
+    const { manager } = build(provider, cache, () => NOW + 400 * DAY);
+    await manager.open();
+    expect(manager.tier).toBe("pro");
+    expect(asked).toEqual([]);
+  });
+
+  it("'nothing bought' without prices is Play without a connection, not a refund; with prices it is one", async () => {
+    const provider = new FakeProvider("play");
+    provider.owned = [raw()];
+    provider.listed = ON_SALE;
+    const cache = new MemoryCache();
+    /* The Apple fixture stands in for a Play proof: only its store matters here. */
+    const verify = (r: RawPurchase) => {
+      const v = verifyAppleJws((r.proof as { jws: string }).jws, { extraRoots: [chain.root], now: NOW });
+      return v.ok ? { ok: true as const, purchase: { ...v.purchase, store: "play" as const } } : v;
+    };
+    const manager = new LicenceManager({ provider, cache, storageSecretHex: SECRET, randomNonce: () => new Uint8Array(randomBytes(24)), verify, now: () => NOW });
+    await manager.start();
+    expect(manager.tier).toBe("pro");
+
+    provider.owned = [];
+    provider.listed = [{ id: "inborn.pro", displayPrice: "", currency: "", price: null }];
+    await manager.refresh();
+    expect(manager.state).toMatchObject({ storeReachable: false, entitlement: { tier: "pro", fromCache: true } });
+    await manager.restore();
+    expect(manager.state.restore).toEqual({ kind: "failed", code: STORE_UNREACHABLE });
+    expect(manager.tier).toBe("pro");
+
+    provider.listed = ON_SALE;
+    await manager.refresh();
+    expect(manager.state).toMatchObject({ storeReachable: true, entitlement: { tier: "free", purchase: null, fromCache: false } });
+  });
+
+  it("a licence key taken off this computer is gone at once: its file is the store, and it names no prices", async () => {
+    const provider = new FakeProvider("licence-key");
+    const key = signLicenceKey({ v: 1, id: "ORDER-8", sku: "inborn.pro", seats: 1, issuedAt: NOW - DAY }, PRIV);
+    provider.owned = [await provider.redeemLicenceKey(key)];
+    const { manager } = build(provider);
+    await manager.start();
+    expect(manager.tier).toBe("pro");
+    provider.owned = [];
+    await manager.refresh();
+    expect(manager.tier).toBe("free");
   });
 
   it("a cache written under another device's secret is ignored", async () => {

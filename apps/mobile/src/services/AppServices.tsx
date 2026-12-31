@@ -10,7 +10,7 @@ import { closeRecordings, getRecordings, openRecordings } from "../recordings";
 import { setClipboardExpiry, watchClipboardReturn } from "../lib/clipboard";
 import { textFile } from "../lib/share";
 import { captionOf } from "../share/caption";
-import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload, writeSizesFor } from "@inborn/core";
+import { accumulate, ChatStore, InMemoryChatRepository, NetworkLog, type Chat, type ChatRepository, type DeliverySource, type SharedFile, type SharePayload, type TransferRecord, writeSizesFor } from "@inborn/core";
 import { prepareEngine, type Engine } from "../adapters";
 import { getEngine, hasSessionOverride, isGenerating, resetEngine, subscribeActivity, subscribeEngineState } from "../engine";
 import { getVault } from "../vault/store";
@@ -28,6 +28,8 @@ import { meterKind, sample, type MeterKind } from "../proof/meterSource";
 import { priorTransfers } from "../proof/webDelivery";
 import { drainTransfers, subscribeTransfers } from "../proof/transfers";
 import type { SealState } from "../components/Seal";
+import { bytesSince } from "../proof/countSent";
+import { readProof, type Reading } from "../proof/reading";
 import { defaultPrefs, mergePrefs, type Prefs } from "./prefsTypes";
 import { deletePrefs, readPrefsRaw, writePrefsRaw } from "./prefsStore";
 import { applyThemeMode } from "./theme";
@@ -77,9 +79,10 @@ export interface AppServices {
   /** Screen is being mirrored or recorded (iOS). */
   captured: boolean;
   sealState: SealState;
-  setSealState(s: SealState): void;
   networkLog: NetworkLog;
   meter: Meter;
+  /** The one number and verdict every proof on screen reads. */
+  reading: Reading;
   active: ActiveChat;
   openChat(chat: Chat): void;
   newChat(): void;
@@ -97,6 +100,8 @@ export interface AppServices {
   modelChanged(): void;
   /** The §7.8 advice card switched the default model: the same chat remounts and loads it. */
   reloadChat(): void;
+  /** Starts counting what leaves the device; each call of the result reads the count again. */
+  watchSent(): () => number | null;
   delivery: DeliveryState | null;
   setDelivery(d: DeliveryState | null): void;
   /** §8.8: hand the chat to Instant while the device is hot / low; `switchBack` returns to the model in use before. */
@@ -151,6 +156,10 @@ const bootGate = createBootGate<Booted>();
 
 const METER_POLL_MS = 2000;
 const METER_WRITE_MS = 5000;
+const OPENED_AT = Date.now();
+
+/* A download the app itself runs is logged only when a file is whole, so until then "no connections" would be a guess. */
+const downloading = () => Platform.OS !== "web" && getVault().entries().some(({ state }) => state.kind === "delivering" && !state.paused && !state.waitingForNetwork);
 
 export function AppServicesProvider({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
   const [prefs, setPrefs] = useState<Prefs>(() => mergePrefs(readPrefsRaw(), Date.now()));
@@ -158,14 +167,14 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
   const [generation, setGeneration] = useState(0);
   const [active, setActive] = useState<ActiveChat>({ id: null, key: 0 });
   const [arrivals, setArrivals] = useState<readonly SharedFile[]>([]);
-  const [sealState, setSealState] = useState<SealState>("sealed");
+  const [fetching, setFetching] = useState(false);
   const [delivery, setDelivery] = useState<DeliveryState | null>(null);
   const [captured, setCaptured] = useState(false);
   const [logTick, setLogTick] = useState(0);
   const [chatsVersion, setChatsVersion] = useState(0);
   const networkLog = useMemo(() => {
     const log = new NetworkLog();
-    for (const r of priorTransfers()) log.record(r);
+    for (const r of [...priorTransfers(), ...prefs.transfers]) log.record(r);
     return log;
   }, []);
   const prefsRef = useRef(prefs);
@@ -323,9 +332,13 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
 
   // The vault's own requests (model bytes) reach the S50 log through the transfer bus.
   useEffect(() => {
-    for (const r of drainTransfers()) networkLog.record(r);
-    return subscribeTransfers((r) => networkLog.record(r));
-  }, [networkLog]);
+    const keep = (r: TransferRecord) => {
+      networkLog.record(r);
+      updatePrefs((p) => ({ transfers: [...p.transfers, r] }));
+    };
+    drainTransfers().forEach(keep);
+    return subscribeTransfers(keep);
+  }, [networkLog, updatePrefs]);
 
   // The vault drives the §8.8 "delivering" strip and the seal; on first launch the fast-follow pack hot-swaps the engine when it lands.
   useEffect(() => {
@@ -341,6 +354,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
           : live.state.kind === "verifying"
             ? { id: live.model.id, status: "verifying", progress: 1, totalBytes: live.model.bytes, source: live.state.via }
             : null;
+      setFetching(downloading());
       setDelivery((d) => (d?.status === next?.status && d?.id === next?.id && d?.waiting === next?.waiting && Math.round((d?.progress ?? 0) * 100) === Math.round((next?.progress ?? 0) * 100) ? d : next));
       /* Compared by file, not id: the vault re-resolves after every install ("fast" lands and outranks "instant"), while the engine keeps whatever it loaded at boot. A guard switch (§6.5) is a run-time override the vault must not undo. */
       const wanted = vault.activeModel()?.path;
@@ -385,12 +399,13 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       writePrefsRaw(fresh);
     });
     setPrefs(fresh);
+    networkLog.clear();
     drafts.clear();
     setActive({ id: null, key: 0 });
     setBooted(null);
     setGeneration((g) => g + 1);
     if (!whole) reportWipeLeft();
-  }, []);
+  }, [networkLog]);
 
   const openAgain = useCallback(async () => {
     await bootedRef.current?.store.close().catch((e: unknown) => console.warn("[storage] close before retry", e));
@@ -403,6 +418,8 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
   const lock = useAppLock({ prefs: prefs.lock, onWipe: () => wipeAll({ models: false }) });
   lockRef.current = lock;
 
+  const watchSent = useCallback(() => (meterKind() === "counter" ? bytesSince(() => sample()?.tx ?? null) : () => null), []);
+
   const meter = useMemo<Meter>(() => {
     const kind = meterKind();
     const totals = networkLog.totals();
@@ -411,6 +428,8 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
     return { out: totals.out, in: Math.max(totals.in, web?.rx ?? 0), connections: totals.connections, kind, measured: true, since: prefs.installedAt };
     // logTick re-runs this when the session log grows.
   }, [prefs.meter, prefs.installedAt, networkLog, logTick, counterReads]);
+
+  const reading = useMemo(() => readProof(meter, networkLog.list(), OPENED_AT, fetching), [meter, networkLog, fetching]);
 
   const value = useMemo<AppServices | null>(() => {
     if (!booted) return null;
@@ -421,10 +440,11 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       lock,
       captured,
       /* No model yet and a pack on its way: the seal shows "delivering" until the engine hot-swaps (§8.8). */
-      sealState: booted.engine.model.id === "null" && (delivery?.status === "delivering" || delivery?.status === "verifying") ? "loading" : sealState,
-      setSealState,
+      sealState: booted.engine.model.id === "null" && (delivery?.status === "delivering" || delivery?.status === "verifying") ? "loading" : reading.broken ? "unsealed" : "sealed",
       networkLog,
       meter,
+      reading,
+      watchSent,
       active,
       openChat: (chat) => setActive((a) => ({ id: chat.id, key: a.key + 1 })),
       newChat: () => {
@@ -475,7 +495,7 @@ export function AppServicesProvider({ children, fallback = null }: { children: R
       wipeAll,
       openAgain,
     };
-  }, [booted, prefs, updatePrefs, lock, captured, sealState, networkLog, meter, active, arrivals, delivery, wipeAll, openAgain, chatsVersion]);
+  }, [booted, prefs, updatePrefs, lock, captured, networkLog, meter, reading, watchSent, active, arrivals, delivery, wipeAll, openAgain, chatsVersion]);
 
   if (!value) return <>{fallback}</>;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

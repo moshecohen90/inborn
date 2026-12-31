@@ -60,3 +60,9 @@ export function watchClipboardReturn(): () => void {
 }
 
 export const copyText = (text: string): Promise<void> => clipboard.copy(text);
+
+/** Our own public words, meant to be pasted into another app: not marked private and never cleared. */
+export async function copyPublic(text: string): Promise<void> {
+  if (Platform.OS === "web") await webClipboard()?.writeText(text);
+  else await Clipboard.setStringAsync(text);
+}

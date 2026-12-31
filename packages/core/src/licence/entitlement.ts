@@ -1,4 +1,4 @@
-import { GRACE_DAYS, LAUNCH_WINDOW_DAYS, PRODUCTS, TIER_OF_PRODUCT, USD_PRICES, type Entitlement, type EntitlementCache, type ProductId, type Store, type LicenceTier, type VerifiedPurchase } from "./types";
+import { LAUNCH_WINDOW_DAYS, PRODUCTS, TIER_OF_PRODUCT, USD_PRICES, type Entitlement, type EntitlementCache, type ProductId, type Store, type LicenceTier, type VerifiedPurchase } from "./types";
 
 const DAY_MS = 86_400_000;
 
@@ -22,20 +22,11 @@ export function tierOf(purchases: readonly VerifiedPurchase[], store?: Store): {
 }
 
 /**
- * Entitlement from what the store said now (`fresh`) or from the sealed cache when the store could not be reached.
- * The cached answer is honoured GRACE_DAYS after the last store contact (spec §12.4), then the tier drops to Free
- * until a store answer or a Restore; nothing is deleted.
+ * Entitlement from what the store said now (`fresh`) or from the sealed cache when it was not asked or not reached.
+ * It is bought once, so the cached answer has no end: only a later store answer (a refund) takes it away.
  */
-export function resolveEntitlement(input: { fresh: readonly VerifiedPurchase[] | null; cache: EntitlementCache | null; store?: Store; now: number }): Entitlement {
-  if (input.fresh) {
-    const { tier, purchase } = tierOf(input.fresh, input.store);
-    return { tier, purchase, fromCache: false, graceEndsAt: null };
-  }
-  if (!input.cache) return { tier: "free", purchase: null, fromCache: true, graceEndsAt: null };
-  const graceEndsAt = input.cache.storeContactAt + GRACE_DAYS * DAY_MS;
-  if (input.now > graceEndsAt) return { tier: "free", purchase: null, fromCache: true, graceEndsAt };
-  const { tier, purchase } = tierOf(input.cache.purchases, input.store);
-  return { tier, purchase, fromCache: true, graceEndsAt: tier === "free" ? null : graceEndsAt };
+export function resolveEntitlement(input: { fresh: readonly VerifiedPurchase[] | null; cache: EntitlementCache | null; store?: Store }): Entitlement {
+  return { ...tierOf(input.fresh ?? input.cache?.purchases ?? [], input.store), fromCache: !input.fresh };
 }
 
 /** Merge a store answer into the cache: fresh purchases replace same-store entries, other stores' entries are kept. */

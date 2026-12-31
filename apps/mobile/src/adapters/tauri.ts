@@ -1,6 +1,7 @@
 /* Desktop (Tauri v2): the same LocalLM and ChatRepository contracts, served by the Rust side over Tauri's IPC.
    IPC is not a socket (`ipc:` / `http://ipc.localhost` are in-process schemes); the webview still has no network. */
 import {
+  NullLM,
   SEARCH_LIMIT,
   matchesTerms,
   newId,
@@ -61,11 +62,6 @@ export interface LoadedInfo {
   desc: string;
   sizeMb: number;
   nParams: number;
-}
-export interface SealState {
-  sealed: boolean;
-  note: string;
-  outBytes: number;
 }
 type WireDelta = Delta & { error?: string };
 type SqlValue = string | number | null;
@@ -405,12 +401,13 @@ export class TauriChatRepository implements ChatRepository {
   }
 }
 
-/* --- desktop surface: vault, seal, shortcuts, updater --- */
+/* --- desktop surface: vault, wipe, shortcuts, updater --- */
 
 export const listModels = (): Promise<ModelFile[]> => invoke<ModelFile[]>("models_list");
 export const pickModel = (): Promise<void> => invoke("models_pick");
 export const removeModel = (id: string): Promise<void> => invoke("models_remove", { id });
-export const sealState = (): Promise<SealState> => invoke<SealState>("seal_state");
+/** The shell's half of "Delete everything": database, licence and keychain items, and the model files when asked. */
+export const wipeDesktop = (models: boolean): Promise<{ deleted: number; left: number; keptModels: number }> => invoke("db_wipe", { models });
 export const checkForUpdates = (): Promise<{ available: boolean; currentVersion: string; version: string | null; notes: string | null }> => invoke("updater_check");
 export const installUpdate = (): Promise<void> => invoke("updater_install");
 
@@ -448,7 +445,7 @@ function installDesktopEvents(): void {
      resized, so `Dimensions` — and with it every `useWindowDimensions` consumer, the §8.9 shell included — would
      stay frozen at the width of the first paint. Tauri's own resize event is the one that does arrive. */
   void listen("tauri://resize", () => dispatchViewportResize(window, new Event("resize")));
-  for (const name of ["inborn:import-failed", "inborn:documents-dropped", "inborn:seal", "inborn:update"]) {
+  for (const name of ["inborn:import-failed", "inborn:documents-dropped", "inborn:update"]) {
     void listen<unknown>(name, ({ payload }) => {
       if (name === "inborn:import-failed") console.warn("[tauri] import failed:", payload);
       window.dispatchEvent(new CustomEvent(name, { detail: payload }));
@@ -469,7 +466,9 @@ export async function prepareTauri(): Promise<void> {
 }
 
 export function tauriEngine(): Engine | null {
-  if (!isTauri() || !vaultModel) return null;
+  if (!isTauri()) return null;
+  /* Never null here: the browser engine next in line throws unless its own boot ran, and the desktop does not run it. */
+  if (!vaultModel) return { engine: new NullLM("No model is installed yet.", 60), model: { id: "null", uri: "bundled://null" } };
   return { engine: new TauriLM(), model: { id: vaultModel.id, uri: vaultModel.path } };
 }
 

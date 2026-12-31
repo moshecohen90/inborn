@@ -4,9 +4,9 @@
  * Shared strings, inline strings, formula results, booleans and ISO dates are read; number formats (a date stored as
  * 45123) are not resolved, the raw number is kept.
  */
-import { unzipSync } from "fflate";
 import { ExtractError, type DocSource, type ExtractedPage, type OpenedDocument, type TextExtractor } from "../types";
 import { decodeXml } from "./docx";
+import { unzipParts } from "./unzip";
 
 export interface SheetInfo {
   name: string;
@@ -106,12 +106,7 @@ export class XlsxExtractor implements TextExtractor {
   async open(source: DocSource): Promise<OpenedDocument> {
     const bytes = await this.readBytes(source.uri);
     if (!bytes.length) throw new ExtractError("empty");
-    let parts: Record<string, Uint8Array>;
-    try {
-      parts = unzipSync(bytes, { filter: (f) => f.name === "xl/workbook.xml" || f.name === "xl/_rels/workbook.xml.rels" || f.name === "xl/sharedStrings.xml" });
-    } catch (e: unknown) {
-      throw new ExtractError("corrupt", e instanceof Error ? e.message : "not a zip");
-    }
+    const parts = unzipParts(bytes, (name) => name === "xl/workbook.xml" || name === "xl/_rels/workbook.xml.rels" || name === "xl/sharedStrings.xml");
     if (!parts["xl/workbook.xml"]) throw new ExtractError("corrupt", "no xl/workbook.xml");
     const sheets = listSheets(decode(parts["xl/workbook.xml"]), decode(parts["xl/_rels/workbook.xml.rels"]));
     const strings = sharedStrings(decode(parts["xl/sharedStrings.xml"]));
@@ -121,7 +116,7 @@ export class XlsxExtractor implements TextExtractor {
       page: async (i): Promise<ExtractedPage> => {
         const sheet = sheets[i];
         if (!sheet) return { page: i + 1, text: "", needsOcr: false };
-        const xml = decode(unzipSync(bytes, { filter: (f) => f.name === sheet.path })[sheet.path]);
+        const xml = decode(unzipParts(bytes, (name) => name === sheet.path)[sheet.path]);
         return { page: i + 1, text: sheetToLines(xml, sheet.name, strings).join("\n"), needsOcr: false };
       },
       close: async () => undefined,

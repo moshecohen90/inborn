@@ -1,4 +1,4 @@
-export { speak, stopSpeaking, isSpeaking, hasVoiceFor, ttsAvailable } from "./tts";
+export { speak, stopSpeaking, isSpeaking, ttsAvailable } from "./tts";
 export { useDictation, type DictationController, type DictationPhase, type DictationProblem } from "./useDictation";
 export { systemDictationSupported, systemDictationOnDevice, requestMicPermission } from "./dictation";
 export { getWhisper, whisperAvailable, type Transcription } from "./whisper";

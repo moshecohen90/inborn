@@ -8,7 +8,7 @@ exports[`the identity and capabilities cards speak in one voice > the texts, per
   },
   "en": {
     "capabilities": "I'm Inborn, and I can answer questions, write and edit text, translate, and explain things step by step. Attach a PDF or a Word file and I'll read it and answer about it. All of it happens on this phone.",
-    "identity": "I'm Inborn, a private assistant that runs on this phone. Nothing you write or attach leaves it. I help with questions, writing, translation and documents. Right now Fast is answering.",
+    "identity": "I'm Inborn, a private AI assistant that runs on this phone. Nothing you write or attach leaves it unless you send it. I help with questions, writing, translation and documents. Right now Fast is answering.",
   },
   "es": {
     "capabilities": "Soy Inborn y puedo responder preguntas, escribir y corregir textos, traducir y explicar las cosas paso a paso. Adjunta un PDF o un archivo de Word y lo leo para responderte sobre él. Todo ocurre en este teléfono.",

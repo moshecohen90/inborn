@@ -1,4 +1,4 @@
-import type { Form, FormId, MeterState } from "@inborn/core";
+import type { Form, FormId, MeterState, TransferRecord } from "@inborn/core";
 import type { ThemeMode } from "@inborn/ui";
 
 /** Shows the opening once more on a phone that has been in use. */
@@ -32,6 +32,8 @@ export interface Prefs {
   /** The profession chosen in the opening: its forms and its example come first. */
   leads: Form["group"] | null;
   meter: MeterState;
+  /** What the app itself fetched since it was installed: "since install" on the proof page is true only if this outlives a launch. */
+  transfers: TransferRecord[];
 }
 
 export const defaultPrefs = (now: number): Prefs => ({
@@ -47,6 +49,7 @@ export const defaultPrefs = (now: number): Prefs => ({
   openingSeen: false,
   leads: null,
   meter: { outBytes: 0, inBytes: 0, lastTx: 0, lastRx: 0, since: now },
+  transfers: [],
 });
 
 /** A stored value the app can trust as prefs: an object carrying its install date (partial files and "null" are not). */
@@ -64,7 +67,7 @@ export function mergePrefs(raw: unknown, now: number): Prefs {
   const d = defaultPrefs(now);
   if (!raw || typeof raw !== "object") return d;
   const r = raw as Partial<Prefs> & { themeMode?: ThemeMode | "system" };
-  const merged = { ...d, ...r, openingSeen: r.openingSeen ?? !DEV_OPENING, lock: { ...d.lock, ...(r.lock ?? {}) }, meter: { ...d.meter, ...(r.meter ?? {}) } };
+  const merged = { ...d, ...r, openingSeen: r.openingSeen ?? !DEV_OPENING, lock: { ...d.lock, ...(r.lock ?? {}) }, meter: { ...d.meter, ...(r.meter ?? {}) }, transfers: Array.isArray(r.transfers) ? r.transfers : [] };
   // F309: pre-round-65 prefs stored the old "system" value; it means the same thing "auto" means now.
   if ((merged.themeMode as string) === "system") merged.themeMode = "auto";
   return merged;

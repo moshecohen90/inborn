@@ -1,7 +1,6 @@
 //! Desktop licence file (spec §12.4 row 4, §14.4). The webview verifies Paddle licence keys offline
-//! (Ed25519, `@inborn/core`); this side only persists: the accepted key + device id in `licence.json`,
-//! the sealed entitlement cache in `licence.bin`, and a random 32-byte secret in the OS keychain that keys
-//! the cache. The device id is a random value made once, not a hardware serial, so nothing fingerprints the machine.
+//! (Ed25519, `@inborn/core`); this side only persists: the accepted key + device id and a random 32-byte
+//! secret that keys the cache in the OS keychain, and the sealed entitlement cache in `licence.bin`. The device id is a random value made once, not a hardware serial, so nothing fingerprints the machine.
 //! Microsoft Store / Mac App Store receipts would plug in beside `licence_load` with the same shape.
 
 use std::path::PathBuf;
@@ -12,8 +11,13 @@ use tauri::{AppHandle, Manager};
 const KEYCHAIN_SERVICE: &str = "com.inbornapp.desktop";
 const KEYCHAIN_SECRET: &str = "licence-cache-key";
 const KEYCHAIN_DEVICE: &str = "licence-device-id";
+const KEYCHAIN_LICENCE: &str = "licence";
+/// Where earlier builds kept the licence in plain text; read once, then moved to the keychain.
 const KEY_FILE: &str = "licence.json";
 const CACHE_FILE: &str = "licence.bin";
+/// What "Delete everything" takes besides the chats.
+pub const FILES: [&str; 2] = [KEY_FILE, CACHE_FILE];
+pub const KEYCHAIN_ACCOUNTS: [&str; 3] = [KEYCHAIN_SECRET, KEYCHAIN_DEVICE, KEYCHAIN_LICENCE];
 
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -58,24 +62,34 @@ pub fn licence_device_id() -> Result<String, String> {
 
 #[tauri::command]
 pub fn licence_load(app: AppHandle) -> Result<Option<StoredLicence>, String> {
-  let path = data_file(&app, KEY_FILE)?;
-  match std::fs::read(&path) {
-    Ok(bytes) => Ok(serde_json::from_slice(&bytes).ok()),
-    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-    Err(e) => Err(e.to_string()),
+  if let Some(raw) = crate::secrets::get(KEYCHAIN_SERVICE, KEYCHAIN_LICENCE)? {
+    return Ok(serde_json::from_str(&raw).ok());
   }
+  let path = data_file(&app, KEY_FILE)?;
+  let raw = match std::fs::read_to_string(&path) {
+    Ok(raw) => raw,
+    Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+    Err(e) => return Err(e.to_string()),
+  };
+  let stored = serde_json::from_str(&raw).ok();
+  if stored.is_some() && crate::secrets::set(KEYCHAIN_SERVICE, KEYCHAIN_LICENCE, &raw).is_ok() {
+    remove_if_present(path)?;
+  }
+  Ok(stored)
 }
 
 #[tauri::command]
 pub fn licence_save(app: AppHandle, key: String, device_id: String) -> Result<(), String> {
   let activated_at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
   let stored = StoredLicence { key, device_id, activated_at };
-  let bytes = serde_json::to_vec(&stored).map_err(|e| e.to_string())?;
-  std::fs::write(data_file(&app, KEY_FILE)?, bytes).map_err(|e| e.to_string())
+  let raw = serde_json::to_string(&stored).map_err(|e| e.to_string())?;
+  crate::secrets::set(KEYCHAIN_SERVICE, KEYCHAIN_LICENCE, &raw)?;
+  remove_if_present(data_file(&app, KEY_FILE)?)
 }
 
 #[tauri::command]
 pub fn licence_clear(app: AppHandle) -> Result<(), String> {
+  crate::secrets::forget(KEYCHAIN_SERVICE, KEYCHAIN_LICENCE)?;
   remove_if_present(data_file(&app, KEY_FILE)?)
 }
 

@@ -1,0 +1,58 @@
+diff --git a/ios/ExpoShareIntentModule.swift b/ios/ExpoShareIntentModule.swift
+index e52b6d089f8625d399c371daf14a9fe010d5fede..6b6d481aa1d37e30117413600297787f01cef18b 100644
+--- a/ios/ExpoShareIntentModule.swift
++++ b/ios/ExpoShareIntentModule.swift
+@@ -84,7 +84,7 @@ public class ExpoShareIntentModule: Module {
+                             return nil
+                         }
+                         guard let json = toJson(data: sharedMediaFiles) else { return "[]" }
+-                        return "{ \"files\": \(json), \"type\": \"\(url.fragment!)\" }"
++                        return "{ \"files\": \(json), \"type\": \"\(url.fragment ?? "")\" }"
+                     } else {
+                         return "empty"
+                     }
+@@ -103,7 +103,7 @@ public class ExpoShareIntentModule: Module {
+                             return nil
+                         }
+                         guard let json = toJson(data: sharedMediaFiles) else { return "[]" }
+-                        return "{ \"files\": \(json), \"type\": \"\(url.fragment!)\" }"
++                        return "{ \"files\": \(json), \"type\": \"\(url.fragment ?? "")\" }"
+                     } else {
+                         return "empty"
+                     }
+@@ -116,7 +116,7 @@ public class ExpoShareIntentModule: Module {
+                             return WebUrl.init(url: $0.url, meta: $0.meta)
+                         }
+                         guard let json = toJson(data: sharedWebUrls) else { return "[]" }
+-                        return "{ \"weburls\": \(json), \"type\": \"\(url.fragment!)\" }"
++                        return "{ \"weburls\": \(json), \"type\": \"\(url.fragment ?? "")\" }"
+                     } else {
+                         return "empty"
+                     }
+@@ -127,7 +127,7 @@ public class ExpoShareIntentModule: Module {
+                         latestText = sharedArray.joined(separator: ",")
+                         let optionalString = latestText
+                         if let unwrapped = optionalString {
+-                            return try? ShareIntentText(text: unwrapped, type: url.fragment!)
++                            return try? ShareIntentText(text: unwrapped, type: url.fragment ?? "")
+                                 .toJSON()
+                         }
+                         return latestText!
+@@ -140,7 +140,7 @@ public class ExpoShareIntentModule: Module {
+                 let optionalString = latestText
+                 // now unwrap it
+                 if let unwrapwebUrl = optionalString {
+-                    return try? ShareIntentText(text: unwrapwebUrl, type: url.fragment!).toJSON()
++                    return try? ShareIntentText(text: unwrapwebUrl, type: url.fragment ?? "").toJSON()
+                 } else {
+                     return "empty"
+                 }
+@@ -148,7 +148,7 @@ public class ExpoShareIntentModule: Module {
+             self.sendEvent(
+                 "onError",
+                 [
+-                    "value": "file type is Invalid \(url.fragment!)"
++                    "value": "file type is Invalid \(url.fragment ?? "")"
+                 ])
+             return "error"
+         }

@@ -1,3 +1,4 @@
+
 /** One inference interface for every platform (spec §5.2). No implementation here may touch the network. */
 export type EngineId = "llama.rn" | "apple-fm" | "wllama" | "tauri" | "chrome-nano" | "null";
 
@@ -77,6 +78,8 @@ export interface Usage {
   completionTokens: number;
   ttftMs: number;
   tokPerSec: number;
+  /** Bytes that left the device while this answer was written; absent where they could not be counted. */
+  sentBytes?: number;
 }
 
 export interface ToolCall {

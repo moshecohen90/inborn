@@ -73,20 +73,24 @@ describe("the paywall says what Premium does beside what Free does", () => {
 });
 
 /** Moshe 28.12.2026: Premium is a step of the opening, and it can be skipped. */
-describe("Premium is the second step of the opening", () => {
+describe("Premium comes once the opening is done", () => {
   const home = read("screens/home/Home.tsx");
-  const opening = read("screens/home/Opening.tsx");
   const screen = read("screens/paywall/PaywallScreen.tsx");
-  it("both ways out of the first step lead to it", () => {
-    expect(opening.match(/onPress=\{next\}/g)).toHaveLength(2);
-    expect(home).toContain("openPaywall(undefined, { intro: true })");
+  it("skipping the opening skips Premium too", () => {
+    expect(home).toContain("onSkip={() => updatePrefs({ openingSeen: true })}");
   });
   it("whoever has nothing to buy goes straight on", () => {
-    expect(home).toContain("if (!licence?.store || !licence.offers().length) return updatePrefs({ openingSeen: true })");
+    expect(home).toMatch(/if \(!offer\) return updatePrefs\(\{ openingSeen: true \}\);[\s\S]{0,60}openPaywall\(undefined, \{ intro: true \}\);/);
   });
   it("going on without buying stands under the button that buys, and the cross does the same", () => {
-    expect(screen).toContain('<Button testID="paywall-free" variant="link" title={intro ? t("paywall.free") : t("paywall.notNow")} onPress={onClose} />');
+    expect(screen).toMatch(/testID="paywall-free"[^>]*onPress=\{onClose\}/);
+    expect(screen).toMatch(/styles\.underlined, styles\.goOnText, \{ color: theme\.text \}\]\}>\{intro \? t\("paywall\.free"\) : t\("paywall\.notNow"\)\}/);
     expect(screen).toMatch(/testID="close-paywall"[^>]*onPress=\{onClose\}/);
+  });
+  it("both stand in the first frame, before the licence is read", () => {
+    const early = screen.slice(screen.indexOf("if (!manager || !state) {"), screen.indexOf("const store = manager.store;"));
+    expect(early).toContain("{cross}");
+    expect(early).toContain("{goOn}");
   });
   it("the second tap on the step before cannot buy: both buttons stand on one spot", () => {
     expect(screen).toContain("Date.now() - shownAt.current < SECOND_TAP_MS ? undefined : fresh(");

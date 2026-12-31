@@ -4,23 +4,28 @@ import { useTranslation } from "react-i18next";
 import { citationsForAnswer, directionOf, type ChatMessage } from "@inborn/core";
 import { Citations } from "../../documents/Citations";
 import { useTheme } from "../../lib/theme";
+import { SentLine } from "../SentLine";
 import { Markdown } from "./Markdown";
 import { useType } from "../../services/type";
 import { Icon } from "@inborn/ui";
 import { firstLineForSpeech, nextAnnouncement } from "../../lib/announce";
 import { actionsMenuProps } from "../../lib/actionKeys";
 
-export type AssistantRow = ChatMessage & { streaming?: boolean; error?: string; loop?: boolean };
+export type AssistantRow = ChatMessage & { streaming?: boolean; error?: string; loop?: boolean; sent?: number | null };
 
 interface Props {
   row: AssistantRow;
+  /** The last answer of the chat. */
+  newest: boolean;
+  downloading: boolean;
+  onProof: () => void;
   onLongPress: () => void;
   onContinue?: () => void;
   onRegenerate?: () => void;
 }
 
 /** Flat, full-width answer (§9.6): mono label, Markdown body, collapsed reasoning, states for stopped / loop / error. */
-export const AssistantMessage = memo(function AssistantMessage({ row, onLongPress, onContinue, onRegenerate }: Props) {
+export const AssistantMessage = memo(function AssistantMessage({ row, newest, downloading, onProof, onLongPress, onContinue, onRegenerate }: Props) {
   /* A cut loop is persisted as stoppedBy "loop" (F369), so the notice survives a reload; `row.loop` covers the live turn. */
   const looped = !!row.loop || row.stoppedBy === "loop";
   const type = useType();
@@ -45,7 +50,7 @@ export const AssistantMessage = memo(function AssistantMessage({ row, onLongPres
   /* The body mirrors with its own text direction; the label, the disclosures and the state row used to stay hard left,
      600 px from a right-aligned Hebrew answer (QA F234). One flag mirrors the whole block. */
   const rtl = dir === "rtl";
-  return (
+  const body = (
     <Pressable testID="assistant-message" onLongPress={onLongPress} delayLongPress={350} {...actionsMenuProps(onLongPress, Platform.OS)} {...(onHeader ? { accessible: false } : summary)} style={styles.root}>
       <Text {...(onHeader ? summary : {})} style={[type.monoLabel, rtl ? styles.end : null, { color: theme.text3 }]}>
         {header}
@@ -92,6 +97,13 @@ export const AssistantMessage = memo(function AssistantMessage({ row, onLongPres
       ) : null}
       {!row.streaming && row.content && row.citations?.length ? <CitationChips content={row.content} citations={row.citations} /> : null}
     </Pressable>
+  );
+  /* Beside the answer, not in it: a button inside an accessible row cannot be reached by a screen reader. */
+  return (
+    <View style={styles.root}>
+      {body}
+      {row.error && !row.content ? null : <SentLine sent={row.sent === undefined ? row.usage?.sentBytes : row.sent} live={!!row.streaming} newest={newest} downloading={downloading} onOpen={onProof} end={rtl} />}
+    </View>
   );
 });
 

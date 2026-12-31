@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { deriveCacheKey, openCache, sealCache } from "../src/licence/cache";
 import { fallbackPrice, launchPriceActive, offersFor, resolveEntitlement, tierOf, updateCache } from "../src/licence/entitlement";
 import { FEATURES, FEATURE_LIST, can } from "../src/licence/gates";
-import { GRACE_DAYS, PRODUCTS, USD_PRICES, type EntitlementCache, type VerifiedPurchase } from "../src/licence/types";
+import { PRODUCTS, USD_PRICES, type EntitlementCache, type VerifiedPurchase } from "../src/licence/types";
 import { NOW } from "./licence-fixtures";
 
 const DAY = 86_400_000;
@@ -41,22 +41,18 @@ describe("tier resolution (spec §12.1, D5)", () => {
   });
 });
 
-describe("grace and cache (spec §12.4: last known entitlement kept 30 days)", () => {
+describe("the cache: what was bought once stays until the store takes it back", () => {
   const cache: EntitlementCache = { version: 1, purchases: [purchase()], storeContactAt: NOW - 5 * DAY };
 
   it("a fresh store answer is authoritative and never marked as cached", () => {
-    expect(resolveEntitlement({ fresh: [purchase()], cache, now: NOW })).toMatchObject({ tier: "pro", fromCache: false, graceEndsAt: null });
-    expect(resolveEntitlement({ fresh: [], cache, now: NOW })).toMatchObject({ tier: "free", fromCache: false });
+    expect(resolveEntitlement({ fresh: [purchase()], cache })).toMatchObject({ tier: "pro", fromCache: false });
+    expect(resolveEntitlement({ fresh: [], cache })).toMatchObject({ tier: "free", fromCache: false });
   });
 
-  it("without the store the cache is honoured until the grace ends, then the tier drops to Free (nothing deleted)", () => {
-    const within = resolveEntitlement({ fresh: null, cache, now: NOW });
-    expect(within).toMatchObject({ tier: "pro", fromCache: true, graceEndsAt: cache.storeContactAt + GRACE_DAYS * DAY });
-    const atEdge = resolveEntitlement({ fresh: null, cache, now: cache.storeContactAt + GRACE_DAYS * DAY });
-    expect(atEdge.tier).toBe("pro");
-    const after = resolveEntitlement({ fresh: null, cache, now: cache.storeContactAt + GRACE_DAYS * DAY + 1 });
-    expect(after).toMatchObject({ tier: "free", fromCache: true, graceEndsAt: cache.storeContactAt + GRACE_DAYS * DAY });
-    expect(resolveEntitlement({ fresh: null, cache: null, now: NOW })).toMatchObject({ tier: "free", fromCache: true, graceEndsAt: null });
+  it("without the store the cache is honoured however old it is; a purchase known as refunded grants nothing", () => {
+    expect(resolveEntitlement({ fresh: null, cache: { ...cache, storeContactAt: 0 } })).toMatchObject({ tier: "pro", fromCache: true, purchase: { transactionId: "t1" } });
+    expect(resolveEntitlement({ fresh: null, cache: { ...cache, purchases: [purchase({ revokedAt: NOW - DAY })] } })).toEqual({ tier: "free", purchase: null, fromCache: true });
+    expect(resolveEntitlement({ fresh: null, cache: null })).toEqual({ tier: "free", purchase: null, fromCache: true });
   });
 
   it("updateCache replaces this store's purchases, keeps other stores', and stamps the contact time", () => {

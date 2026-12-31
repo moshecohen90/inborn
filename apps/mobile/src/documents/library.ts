@@ -398,7 +398,7 @@ export class DocumentLibrary {
     });
     await opened.close().catch(() => undefined);
     const pages = Math.max(1, result.indexedPages);
-    console.log(`[documents] ${doc.name}: ${result.status}${result.error ? ` (${result.error})` : ""} · ${result.indexedPages}/${result.pages} pages · ${result.chunkCount} chunks · ${Date.now() - started} ms (${Math.round((Date.now() - started) / pages)} ms/page)`);
+    console.log(`[documents] ${doc.kind}: ${result.status}${result.error ? ` (${result.error})` : ""} · ${result.indexedPages}/${result.pages} pages · ${result.chunkCount} chunks · ${Date.now() - started} ms (${Math.round((Date.now() - started) / pages)} ms/page)`);
     this.progress.delete(id);
     this.commit(result);
     this.retriever?.invalidate();
