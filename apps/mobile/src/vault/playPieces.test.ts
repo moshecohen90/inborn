@@ -37,6 +37,7 @@ let dieAt: string | null = null;
 let capacity = Infinity;
 let peak = 0;
 let ram = 8;
+let chipName: string | null = "Snapdragon 8 Gen 2";
 let network: "wifi" | "none" = "wifi";
 /* What Play answers a fetch with, once; without one the pack arrives. */
 const answers = new Map<string, { status: number; errorCode?: number }>();
@@ -156,8 +157,15 @@ vi.mock("../../modules/asset-packs", () => ({
   },
 }));
 vi.mock("./record", () => ({ readRecord: () => structuredClone(record), writeRecord: (r: VaultRecord) => void (record = structuredClone(r)) }));
-vi.mock("./device", () => ({ readDevice: () => ({ os: "android", chip: "mid", ramGB: ram }), freeDiskBytes: () => Math.min(capacity, 64 * GB) - used() }));
-vi.mock("./network", () => ({ networkKind: async () => network, onNetworkChange: () => () => undefined }));
+vi.mock("./device", () => ({ readDevice: () => ({ os: "android", chip: "mid", ramGB: ram, chipName }), freeDiskBytes: () => Math.min(capacity, 64 * GB) - used() }));
+const networkWatchers = new Set<() => void>();
+vi.mock("./network", () => ({
+  networkKind: async () => network,
+  onNetworkChange: (l: () => void) => {
+    networkWatchers.add(l);
+    return () => void networkWatchers.delete(l);
+  },
+}));
 vi.mock("./hash", () => ({
   fileSha256: async (f: FakeFile) => {
     log.push("hash");
@@ -192,6 +200,7 @@ beforeEach(() => {
   capacity = Infinity;
   peak = 0;
   ram = 8;
+  chipName = "Snapdragon 8 Gen 2";
   network = "wifi";
   dialog = 1;
   goodSum = true;
@@ -323,7 +332,7 @@ describe("a writer that comes in three packs", () => {
     await settle();
     expect(v.state(model.id)).toMatchObject({ kind: "delivering", waitingForNetwork: true, bytes: pieces[0]!.bytes });
     network = "wifi";
-    v.setWifiOnly(false);
+    for (const l of networkWatchers) l();
     expect((await installing).kind).toBe("ready");
     expect(log.filter((l) => l === `fetch ${ONE}`)).toHaveLength(1);
   });
@@ -398,6 +407,18 @@ describe("a writer that comes in three packs", () => {
     const again = await start();
     expect(kind(again)).toBe("not-installed");
     expect(used()).toBe(0);
+  });
+
+  it("a phone that has its file keeps it when a later version would offer another, and is shown no second download", async () => {
+    const chats = (v: Vault) => v.offered().filter((m) => m.role === "chat").map((m) => m.id);
+    const v = await start();
+    await v.install(model.id, TAP);
+    chipName = null;
+    const later = await start();
+    expect(later.activeModel()?.model.id).toBe(model.id);
+    expect(chats(later)).toEqual([model.id]);
+    await later.remove(model.id);
+    expect(chats(later)).toEqual(["writer-e2b"]);
   });
 });
 

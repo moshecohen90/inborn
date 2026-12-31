@@ -1,4 +1,4 @@
 [
-  { "minRamGB": 8, "model": "writer-e4b" },
-  { "minRamGB": 6, "model": "writer-e2b" }
+  { "minRamGB": 8, "newChip": true, "model": "writer-e4b" },
+  { "minRamGB": 6, "newChip": false, "model": "writer-e2b" }
 ]

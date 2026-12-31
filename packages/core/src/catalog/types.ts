@@ -80,7 +80,7 @@ export interface CatalogModel {
   /** Chat models carry one; companions and imports do not. */
   fit?: ModelFit;
   delivery: Delivery[];
-  /** Where the app offers this model for download: "mobile" = the iOS and Android app, "web" = the browser and the desktop shell. Absent = everywhere. Android picks its chat model by memory (androidWriters.json). */
+  /** Where the app offers this model for download: "mobile" = the iOS and Android app, "web" = the browser and the desktop shell. Absent = everywhere. Android picks its chat model by memory and chip (androidWriters.json). */
   offeredIn?: OfferSurface | "mobile";
   proOnly: boolean;
   /** Catalog engine ABI the app must have to run this file ("Update the app to run this"). */

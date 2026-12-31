@@ -8,6 +8,7 @@ import { DEV_RAM_GB, devBuild } from "./devFlags";
 export interface DeviceInfo extends DeviceProfile {
   chip: ChipClass;
   os: "ios" | "android" | "web" | "macos" | "windows";
+  chipName: string | null;
 }
 
 /** The one RAM reading every screen shares (chat, vault S30): physical bytes, or the dev override, or null on the web. */
@@ -38,7 +39,8 @@ export function readDevice(pro = false): DeviceInfo {
   const ramGB = ramGBFromBytes(bytes) ?? 8;
   const cls = deviceClass();
   const platform = os();
-  return { ramGB, deviceClass: cls, pro, os: platform, chip: chipClassFor({ os: platform, ramGB, appleSilicon: platform === "macos", chipName: chipName() }) };
+  const chip = chipName();
+  return { ramGB, deviceClass: cls, pro, os: platform, chipName: chip, chip: chipClassFor({ os: platform, ramGB, appleSilicon: platform === "macos", chipName: chip }) };
 }
 
 export function freeDiskBytes(): number {

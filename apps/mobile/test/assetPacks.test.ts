@@ -29,7 +29,7 @@ describe("the Play pack catalogue", () => {
     const carried = catalogPacks.filter((p) => names.includes(p.pack));
     expect(carried.map((p) => p.pack).sort()).toEqual([...names].sort());
     const chat = (id: string) => BUNDLED_MANIFEST.models.find((m) => m.id === id)!.role === "chat";
-    expect(new Set(carried.map((p) => p.id).filter(chat))).toEqual(new Set([androidWriter(8), androidWriter(6)]));
+    expect(new Set(carried.map((p) => p.id).filter(chat))).toEqual(new Set([androidWriter({ ramGB: 8, chipName: "Snapdragon 8 Gen 2" }), androidWriter({ ramGB: 6 })]));
     for (const p of catalogPacks) if (!chat(p.id)) expect(names, p.pack).toContain(p.pack);
   });
 

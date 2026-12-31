@@ -50,6 +50,10 @@ export interface ChipInput {
 
 /* Token generation is memory-bound: pre-2022 flagships and Tensor G1/G2 ship LPDDR4X, so 8 GB of RAM buys no speed (6T: 12-15 tok/s on Instant). */
 const OLD_ANDROID_CHIP = /snapdragon\s+(6\d\d|7\d\d|8[0-9]{2}|8 gen 1)\b|tensor(\s+g[12])?$|exynos\s+(9|2[01])\d\d|kirin|helio|dimensity\s+[1-9]\d{2,3}\b/i;
+/* The graphics chips that carry the large text model, first sold in 2022. Named one by one: a chip nobody here has heard of gets the smaller file. */
+const NEW_ANDROID_CHIP = /^(snapdragon (8s?\+? gen \d|8 elite|7\+ gen [23])|dimensity (8[1-9]\d\d|9\d{3})|tensor g([3-9]|\d\d)|exynos 2[2-9]\d\d)\b/i;
+export const isNewAndroidChip = (chipName: string | null | undefined): boolean => !!chipName && NEW_ANDROID_CHIP.test(chipName);
+
 export const isLegacyAndroidChip = (chipName: string | null | undefined): boolean => !!chipName && OLD_ANDROID_CHIP.test(chipName);
 
 export function chipClassFor({ os, ramGB, appleSilicon, discreteGpu, chipName }: ChipInput): ChipClass {

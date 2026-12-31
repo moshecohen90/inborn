@@ -418,8 +418,14 @@ export class VaultStore {
     ]);
   }
 
-  private offers(model: CatalogModel): boolean {
-    return offeredHere(model, this.device.ramGB);
+  /** Whether this surface puts the model forward on this device. */
+  offers(model: CatalogModel): boolean {
+    return offeredHere(model, { ...this.device, held: this.held() });
+  }
+
+  /** Models on the disk or on their way there. */
+  private held(): string[] {
+    return [...this.states.entries()].filter(([, s]) => isInstalled(s) || s.kind === "delivering" || s.kind === "verifying").map(([id]) => id);
   }
 
   /** The catalog models to put in front of the user here: what this surface offers, and whatever is already on the disk. */
@@ -482,8 +488,7 @@ export class VaultStore {
 
   /** Free disk now; a model already here or on its way needs none. Every recommendation this vault makes reads it. */
   room(): StorageRoom {
-    const onDisk = [...this.states.entries()].filter(([, s]) => isInstalled(s) || s.kind === "delivering" || s.kind === "verifying").map(([id]) => id);
-    return { freeBytes: freeDiskBytes(), onDisk };
+    return { freeBytes: freeDiskBytes(), onDisk: this.held() };
   }
 
   private recommended(room: StorageRoom | null): CatalogModel | undefined {

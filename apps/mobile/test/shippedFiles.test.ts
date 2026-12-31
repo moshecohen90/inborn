@@ -37,7 +37,7 @@ describe("the release gate refuses a build without the files the catalog ships, 
   const dir = mkdtempSync(path.join(tmpdir(), "inborn-models-"));
   const bytes = { model: Buffer.from("writer-bytes"), speech: Buffer.from("speech-bytes") };
   const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
-  const writer = androidWriter(8)!;
+  const writer = androidWriter({ ramGB: 8 })!;
   /* One file in two packs, the way a model over Play's 1.5 GB is carried. */
   const pack = (n: number) => ({ kind: "play-asset-pack", pack: `w_${n}`, mode: "on-demand", file: `w.bin.${n}of2`, bytes: 6 });
   const catalog = path.join(dir, "manifest.json");

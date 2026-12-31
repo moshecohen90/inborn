@@ -14,6 +14,10 @@ describe("device naming", () => {
     expect(androidChipName(null, "ONEPLUS A6013")).toBe("Snapdragon 845");
     expect(androidChipName("unknown", "Pixel 6")).toBe("Tensor");
     expect(androidChipName("ranchu", "sdk_gphone64_arm64")).toBeNull();
+    expect(androidChipName("Tensor G2", "Pixel 7")).toBe("Tensor G2");
+    expect(androidChipName("Tensor G3", "Pixel 8")).toBe("Tensor G3");
+    expect(androidChipName("s5e9945", "SM-S921B")).toBe("Exynos 2400");
+    expect(androidChipName("MT6895Z_A/TCZA", null)).toBe("Dimensity 8100");
     expect(androidChipName(null, null)).toBeNull();
   });
 });

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_MANIFEST, androidWriter, offeredOn, chipClassFor, defaultTier, expectedSpeed, isLegacyAndroidChip, maxTier, pickDefault, ramFit, type DeviceProfile } from "../src/index";
+import { BUNDLED_MANIFEST, androidChipName, androidWriter, offeredOn, chipClassFor, defaultTier, expectedSpeed, isLegacyAndroidChip, maxTier, pickDefault, ramFit, type DeviceProfile } from "../src/index";
 
 const models = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "web"));
 const onIphone = BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "ios"));
-const onAndroid = (ramGB: number) => BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "android", ramGB));
+const onAndroid = (ramGB: number, chipName: string | null = "Snapdragon 8 Gen 2") => BUNDLED_MANIFEST.models.filter((m) => offeredOn(m, "android", { ramGB, chipName }));
 const phone = (ramGB: number, pro = false): DeviceProfile => ({ ramGB, deviceClass: "phone", pro });
 const desktop = (ramGB: number, pro = false, gpuGB?: number): DeviceProfile => ({ ramGB, deviceClass: "desktop", pro, gpuGB });
 
@@ -30,13 +30,35 @@ describe("pickDefault (spec §6.3)", () => {
     for (const ram of [6, 8, 12, 16]) expect(pickDefault(onIphone, phone(ram))?.id, `${ram} GB`).toBe("writer");
     for (const ram of [3, 4]) expect(pickDefault(onIphone, phone(ram)), `${ram} GB`).toBeUndefined();
   });
-  it("an Android phone is offered the one text model its memory carries, and below 6 GB none at all", () => {
+  it("an Android phone with a new chip is offered the one text model its memory carries, and below 6 GB none at all", () => {
     for (const [ram, id] of [[6, "writer-e2b"], [7, "writer-e2b"], [8, "writer-e4b"], [12, "writer-e4b"], [16, "writer-e4b"]] as const) {
-      expect(androidWriter(ram), `${ram} GB`).toBe(id);
+      expect(androidWriter({ ramGB: ram, chipName: "Snapdragon 8 Gen 2" }), `${ram} GB`).toBe(id);
       expect(onAndroid(ram).filter((m) => m.role === "chat").map((m) => m.id), `${ram} GB`).toEqual([id]);
       expect(pickDefault(onAndroid(ram), phone(ram))?.id, `${ram} GB`).toBe(id);
     }
     for (const ram of [3, 4]) expect(onAndroid(ram).filter((m) => m.role === "chat"), `${ram} GB`).toEqual([]);
+  });
+  it("the large text model goes only to phones whose chip is known to carry it, whatever their memory", () => {
+    const writerOf = (soc: string | null, ramGB = 12) => androidWriter({ ramGB, chipName: androidChipName(soc, null) });
+    const carries = [
+      "SM8450", "SM8475", "SM8550", "SM8635", "SM8650-AC", "SM8735", "SM8750", "SM8845", "SM8850", "SM8950", "SM8975", "SM7475", "SM7675",
+      "MT6895", "MT6896Z/CZA", "MT6897", "MT6899", "MT6983", "MT6985", "MT6989", "MT6991", "MT6993", "MT6995",
+      "Tensor G3", "Tensor G4", "Tensor G5", "Tensor G6", "Tensor G10", "zuma", "zuma pro", "s5e9925", "s5e9945", "S5E9955", "s5e9965",
+    ];
+    for (const soc of carries) expect(writerOf(soc, 8), soc).toBe("writer-e4b");
+    const smaller = ["SDM845", "SM8150", "SM8250", "SM8350", "SM7325", "SM7450", "SM7550", "SM7750", "SM6450", "MT6877", "MT6891", "MT6893", "Tensor", "Tensor G2", "gs101", "gs201", "s5e9840", "s5e8845", "ranchu", "unknown", "", null];
+    for (const soc of smaller) expect(writerOf(soc), String(soc)).toBe("writer-e2b");
+    for (const soc of carries) expect(writerOf(soc, 6), soc).toBe("writer-e2b");
+  });
+  it("a OnePlus 6T with 8 GB is offered the 2.48 GB file", () => {
+    const [writer] = onAndroid(8, androidChipName(null, "ONEPLUS A6013")).filter((m) => m.role === "chat");
+    expect(writer!.id).toBe("writer-e2b");
+    expect((writer!.bytes / 1e9).toFixed(2)).toBe("2.48");
+  });
+  it("a phone keeps the text model it already holds, and is not asked for another download", () => {
+    expect(androidWriter({ ramGB: 8, chipName: "Snapdragon 845", held: ["speech", "writer-e4b"] })).toBe("writer-e4b");
+    expect(androidWriter({ ramGB: 12, chipName: "Snapdragon 8 Elite", held: ["writer-e2b"] })).toBe("writer-e2b");
+    expect(androidWriter({ ramGB: 12, chipName: "Snapdragon 8 Elite", held: ["writer"] })).toBe("writer-e4b");
   });
   it("every phone is offered the speech models, whatever its memory", () => {
     for (const ram of [3, 6, 8]) expect(onAndroid(ram).filter((m) => m.role === "speech").map((m) => m.id)).toEqual(onIphone.filter((m) => m.role === "speech").map((m) => m.id));
