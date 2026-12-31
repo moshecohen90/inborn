@@ -46,7 +46,7 @@ for (const theme of ["light", "dark"]) {
     await run("dictation", [
       go(`item/${talk}`), wait("item"), pause(1500), shot("11-dictation"),
       hold("line-2"), wait("line-edit"), pause(500), shot("12-line-edit"), press("line-edit-close"), pause(500),
-      ...sheet("doc-more", "forms-sheet", "13-forms"),
+      ...sheet("make-form", "forms-sheet", "13-forms"),
       ...sheet("open-ask", "ask-sheet", "14-ask-dictation"),
       ...sheet("open-menu", "item-menu", "15-menu-dictation"),
     ], theme);
