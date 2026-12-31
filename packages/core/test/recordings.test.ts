@@ -12,6 +12,7 @@ import {
   FREE_DOCUMENTS, FREE_WRITTEN_MS, documentsLeft, nextMonth,
   isPhantom,
   leftOut,
+  lineKey,
   lineAt,
   linesFromSlice,
   pauseIn,
@@ -494,20 +495,23 @@ describe("a paper", () => {
     expect(shown[3]!.lines).toHaveLength(3);
   });
 
+  /** The model's reply: a kind for every line it was shown, "fact" unless the test names another. */
+  const kindsOf = (named: Record<number, string> = {}) => (user: string) => JSON.stringify(Object.fromEntries([...user.matchAll(/^(\d+)\| (.*)$/gm)].map(([, no, text]) => [lineKey({ no: Number(no), text: text! }), named[Number(no)] ?? "fact"])));
+
   const sorted = (lines: TranscriptLine[], reply: (user: string) => string, asked: string[] = []) =>
     writePaperNotes(lines, {
       language: "en",
       complete: async (m) => {
-        asked.push(m[1]!.content);
-        return reply(m[1]!.content);
+        asked.push(m.at(-1)!.content);
+        return reply(m.at(-1)!.content);
       },
     });
 
-  it("has its own sentences as notes: the model names lines, and every one of them is kept", async () => {
+  it("has its own sentences as notes: the model says what each line is, and every one of them is kept", async () => {
     const lines = paperLines(letter);
     const pay = lines.find((l) => l.text.includes("15 January"))!;
     const asked: string[] = [];
-    const notes = (await sorted(lines, () => JSON.stringify({ tasks: [pay.no], dates: [pay.no, 99], decisions: [] }), asked))!;
+    const notes = (await sorted(lines, kindsOf({ [pay.no]: "must_do", 99: "deadline" }), asked))!;
     expect(asked).toHaveLength(1);
     expect(asked[0]).toContain(`${pay.no}| ${pay.text}`);
     expect(notes.items.every((i) => i.text === "")).toBe(true);
@@ -521,21 +525,43 @@ describe("a paper", () => {
 
   it("keeps a list with the words that open it, and leaves letterhead, headings and the closing name out", async () => {
     const lines = paperLines(["Muebles del Centro, S.A.\n\nPurchase agreement\n\n1. Payment\n\nThe price is paid in two parts:\n\n- 4,000 euros on signing\n\n- 6,000 euros on delivery\n\n2. Keys\n\nThe seller keeps the keys until then.\n\nAna Ruiz"]);
-    const notes = (await sorted(lines, () => '{"tasks":[],"dates":[],"decisions":[]}'))!;
+    const notes = (await sorted(lines, kindsOf()))!;
     expect(notes.title).toBe("Purchase agreement");
     expect(paperItems(notes.items, lines).map((i) => i.text)).toEqual(["The price is paid in two parts: 4,000 euros on signing; 6,000 euros on delivery", "The seller keeps the keys until then."]);
   });
 
+  it("asks about every line it will show, so none can be passed over, with room to answer for each", async () => {
+    const lines = paperLines(letter);
+    let schema: { required?: string[] } = {};
+    let room = 0;
+    const notes = (await writePaperNotes(lines, { language: "en", complete: async (m, s, maxTokens) => ((schema = s), (room = maxTokens), kindsOf()(m.at(-1)!.content)) }))!;
+    expect(schema.required!.map((key) => Number.parseInt(key, 10))).toEqual(notes.items.map((i) => i.lines[0]));
+    expect(room).toBeGreaterThan(notes.items.length * 20);
+  });
+
+  it("puts what has to be done, a booked visit, a deadline and a decision under their own headings, and the rest below", async () => {
+    const said = ["Bring your insurance card.", "Ward visit: Monday, 9:30.", "The form has to be here by Friday.", "We do not accept the damage to the door.", "You were seen on 3 May.", "The tenant is liable for loss of the keys.", "The rent is 900 euros."];
+    const lines = said.map((text, i) => ({ no: i + 1, startMs: i, endMs: i, text }));
+    const notes = (await sorted(lines, kindsOf({ 1: "must_do", 2: "appointment", 3: "deadline", 4: "decided", 5: "happened", 6: "explained", 7: "a kind nobody asked for" })))!;
+    expect(notes.items.map((i) => i.kind)).toEqual(["task", "date", "date", "decision", "point", "point", "point"]);
+  });
+
+  it("knows the headings of a Chinese contract, and keeps a numbered sentence as a note", async () => {
+    const lines = paperLines(["房屋租賃契約\n\n一、當事人\n\n出租人為林女士。\n\n二、租金\n\n租金每月一萬八千元。\n\n三、承租人應於每月一日前付款。"]);
+    const notes = (await sorted(lines, kindsOf()))!;
+    expect(paperItems(notes.items, lines).map((i) => i.text)).toEqual(["出租人為林女士。", "租金每月一萬八千元。", "三、承租人應於每月一日前付款。"]);
+  });
+
   it("keeps every row of a numbered list", async () => {
     const lines = paperLines(["Dear Ms Bell,\n\nPlease bring to the meeting:\n\n1. Passport\n\n2. Bank statement\n\n3. Signed lease\n\nWe look forward to seeing you."]);
-    const notes = (await sorted(lines, () => '{"tasks":[],"dates":[],"decisions":[]}'))!;
+    const notes = (await sorted(lines, kindsOf()))!;
     expect(paperItems(notes.items, lines).map((i) => i.text)).toContain("Please bring to the meeting: 1. Passport; 2. Bank statement; 3. Signed lease");
   });
 
   it("shows what has to be done by a day under \"By when\", also when the model saw only a point in it", async () => {
     const kinds = async (language: string, ...said: string[]) => {
       const lines = said.map((text, i) => ({ no: i + 1, startMs: i, endMs: i, text }));
-      const notes = (await writePaperNotes(lines, { language, complete: async () => '{"tasks":[],"dates":[],"decisions":[]}' }))!;
+      const notes = (await writePaperNotes(lines, { language, complete: async (m) => kindsOf()(m.at(-1)!.content) }))!;
       return lines.map((l) => notes.items.find((i) => i.lines.includes(l.no))?.kind);
     };
     expect(await kinds("en", "Please pay GBP 2,346.80 no later than 27 November 2026.", "If you dispute any part of this invoice, tell us in writing within 14 days of its date.", "The lease runs from 1 March 2026 to 28 February 2027.")).toEqual(["date", "date", "point"]);
@@ -584,12 +610,12 @@ describe("a paper", () => {
   it("goes on where it stopped, part by part, and has no notes when a reply cannot be read", async () => {
     const lines = talk(Array.from({ length: 200 }, (_, i) => `Clause ${i + 1}: the tenant pays the repair of the garden wall within thirty days.`));
     const asked: string[] = [];
-    const all = (await sorted(lines, () => '{"tasks":[],"dates":[],"decisions":[]}', asked))!;
+    const all = (await sorted(lines, kindsOf(), asked))!;
     expect(asked.length).toBeGreaterThan(5);
     expect(all.items.map((i) => i.lines)).toEqual(lines.map((l) => [l.no]));
     let kept: readonly NotesPart[] = [];
     let calls = 0;
-    const complete = async () => (++calls > 2 ? "no" : '{"tasks":[],"dates":[],"decisions":[]}');
+    const complete = async (m: { content: string }[]) => (++calls > 2 ? "no" : kindsOf()(m.at(-1)!.content));
     expect(await writePaperNotes(lines, { language: "en", complete, onPart: (read) => void (kept = [...read]) })).toBeNull();
     expect(kept).toHaveLength(2);
     calls = -1000;

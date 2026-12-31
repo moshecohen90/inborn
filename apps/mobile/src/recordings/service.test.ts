@@ -451,7 +451,7 @@ describe("RecordingsService", () => {
         if (w?.step === "notes" && w.share > 0) seen.push(w.slow);
       });
       p.world.model = "writer";
-      p.world.answer = async () => JSON.stringify({ tasks: [], dates: [], decisions: [] });
+      p.world.answer = kinds({});
       let at = 0;
       const clock = vi.spyOn(Date, "now").mockImplementation(() => (at += msPerLook));
       try {
@@ -538,7 +538,7 @@ describe("RecordingsService", () => {
   it("keeps a letter as an item, and writes its notes again when a page is added", async () => {
     const p = phone({ tier: "free" });
     await p.up();
-    p.world.answer = async () => JSON.stringify({ tasks: [3], dates: [3], decisions: [] });
+    p.world.answer = kinds({ 3: "must_do" });
     const id = await p.service.addPaper([{ kind: "photo", name: "Page 1", uri: "file:///tmp/one.JPG?x=1", pages: ["Dear customer,\n\nWater bill reminder\n\nPlease pay 84.20 by 3 March."] }], "en");
     await p.quiet();
     expect(p.store.rows.get(id)).toMatchObject({ origin: "paper", audio: null, stage: "ready", title: "Water bill reminder", durationMs: 5000, transcribedMs: 5000, sizeBytes: 7 });
@@ -630,7 +630,7 @@ describe("RecordingsService", () => {
   it("reads a thick document in, and writes its notes only when somebody asks", async () => {
     const p = phone();
     await p.up();
-    p.world.answer = async () => JSON.stringify({ tasks: [1], dates: [], decisions: [] });
+    p.world.answer = kinds({ 1: "must_do" });
     const pages = Array.from({ length: 21 }, (_, i) => `Clause ${i + 1} says what the tenant has to do.`);
     const id = await p.service.addPaper([{ kind: "file", name: "Harbour lease.docx", uri: "file:///tmp/a.docx", pages }], "en", "Harbour lease.docx");
     await p.quiet();

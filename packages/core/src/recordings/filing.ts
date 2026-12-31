@@ -73,11 +73,11 @@ const KINDS: Record<FormId, Kinds> = {
 /** A dictation filed by hand for each document, shown to the model before the speaker's own: [sentence, kind]. */
 const FILED: Record<string, Record<FormId, string[][]>> = { de, en, es, fr, ja, ko, pt, zh };
 
-const said = (l: TranscriptLine) => l.text.replace(/\n/g, " ");
+const said = (l: Pick<TranscriptLine, "text">) => l.text.replace(/\n/g, " ");
 const numbered = (lines: readonly TranscriptLine[]) => lines.map((l) => `${l.no}| ${said(l)}`).join("\n");
 
 /** The line's number and first words: the model has the line in front of it again when it answers. */
-export function lineKey(line: TranscriptLine): string {
+export function lineKey(line: Pick<TranscriptLine, "no" | "text">): string {
   const text = said(line).replace(/["\\\p{Cc}]/gu, "");
   return `${line.no} ${CJK.test(text) ? text.slice(0, 8) : text.split(/\s+/).slice(0, 4).join(" ")}`;
 }
