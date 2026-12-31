@@ -17,6 +17,7 @@ import {
   pauseIn,
   carryOver,
   opensWith,
+  paperBudget,
   PAGE_MS,
   pageAt,
   paperItems,
@@ -721,6 +722,13 @@ describe("questions", () => {
     expect(opensWith(askPlan("When?", [{ ...source, lines: visit.slice(1) }], "en")!.messages, opening)).toBe(false);
     expect(askOpening([{ ...source, lines: talk(Array.from({ length: 300 }, (_, i) => `We talked about the garden in week ${i}.`)) }], "en")).toBeNull();
     expect(askOpening([], "en")).toBeNull();
+  });
+
+  it("reads less of a paper at once when its letters take more of the writer's tokens", () => {
+    const paper = (text: string) => [{ ...source, lines: talk([text]) }];
+    expect(paperBudget(paper("The tenant pays on the first of the month."), 6000)).toBe(6000);
+    expect(paperBudget(paper("La locataire paie le premier du mois, à l'avance."), 6000)).toBe(6000);
+    for (const text of ["承租人應於每月一日前支付租金。", "賃借人は毎月1日に家賃を支払います。", "임차인은 매월 1일에 임대료를 지급합니다.", "Арендатор платит первого числа."]) expect(paperBudget(paper(text), 6000)).toBe(4000);
   });
 
   it("looks beside the last answer when a question names nothing itself", () => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocales } from "expo-localization";
-import { askedInWords, askOpening, askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, inWords, isAcknowledgement, opensWith, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type AskSource, type CrisisResource, type Message } from "@inborn/core";
+import { askedInWords, askOpening, askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, inWords, isAcknowledgement, opensWith, paperBudget, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type AskSource, type CrisisResource, type Message } from "@inborn/core";
 import { i18next } from "@inborn/i18n";
 import { getEngine, loadSession, wasStoppedByGuard } from "../../engine";
 import { useRecordings } from "../../recordings";
@@ -35,7 +35,8 @@ const WHOLE_ANSWER_TOKENS = 300;
 
 /** How much is read before the question when this model answers best from everything there is; undefined = the lines that match the question are picked. */
 function wholeOf(sources: readonly AskSource[]): number | undefined {
-  const most = getVault().activeModel()?.model.paperTokens;
+  const tokens = getVault().activeModel()?.model.paperTokens;
+  const most = tokens && paperBudget(sources, tokens);
   return most && askOpening(sources, null, most) ? most : undefined;
 }
 
