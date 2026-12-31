@@ -1,0 +1,36 @@
+name: relaunch-bench17
+on: { push: { branches: [relaunch-bench17] } }
+jobs:
+  quality:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        lang: [en, de, es, fr, pt, ja, ko, zh]
+        model:
+          - { key: e4b, url: "unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf", sha: df0fd4ee07072c607c29a0a1cb4f98918426cca12f45a2776bdd6ee6d09a4de3 }
+          - { key: e2b, url: "unsloth/gemma-4-E2B-it-qat-GGUF/resolve/main/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf", sha: e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20.19.4, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --filter @inborn/core...
+      - run: |
+          mkdir -p engine
+          curl -fsSL --retry 5 -o engine.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13705/llama-b13705-bin-ubuntu-arm64.tar.gz
+          echo "452325ec171304cba5061144e8d1bc087adddf2ed7eb944f1fef8c21ad386192  engine.tgz" | sha256sum -c
+          tar -xzf engine.tgz -C engine --strip-components=1
+          curl -fsSL --retry 5 -o model.gguf "https://huggingface.co/${{ matrix.model.url }}"
+          echo "${{ matrix.model.sha }}  model.gguf" | sha256sum -c
+      - run: |
+          ./engine/llama-server -m model.gguf -c 8192 -np 1 --jinja --host 127.0.0.1 --port 8080 > server.log 2>&1 &
+          for _ in $(seq 120); do curl -fs http://127.0.0.1:8080/health && break; sleep 2; done
+          N=${{ matrix.model.key }}-${{ matrix.lang }}
+          pnpm dlx tsx@4.20.6 packages/core/quality/run.ts --set dev,held --langs ${{ matrix.lang }} --place yes --out place-$N.jsonl | tee place-$N.txt
+          pnpm dlx tsx@4.20.6 packages/core/quality/ask.ts --langs ${{ matrix.lang }} --out ask-$N.jsonl | tee ask-$N.txt
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with: { name: "q17-${{ matrix.model.key }}-${{ matrix.lang }}", path: "*-${{ matrix.model.key }}-${{ matrix.lang }}.*", retention-days: 5 }
