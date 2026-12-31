@@ -61,5 +61,7 @@ function formStatus(form: FormId, writer: WriterView, idle: "held" | "stopped" |
 /** Minutes of a recording that stay sound only until Premium. */
 export function lockedMinutes(row: Recording, tier: LicenceTier): number {
   if (isPaper(row) || row.stage === "recording") return 0;
-  return Math.round(allowance(tier, row.durationMs).lockedMs / 60_000);
+  /* What was written while Premium was there stays, and is no longer "the rest". */
+  const unwritten = Math.max(0, row.durationMs - row.transcribedMs);
+  return Math.round(Math.min(allowance(tier, row.durationMs).lockedMs, unwritten) / 60_000);
 }

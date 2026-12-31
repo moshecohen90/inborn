@@ -316,6 +316,27 @@ describe("LicenceManager (spec §12.4, §8.7 states, §10.7 #48–#52)", () => {
     expect(manager.state.purchase).toEqual({ kind: "pending", productId: PRODUCTS.pro });
   });
 
+  it("a payment that was declined opens buying again at the next look at the store; one still waiting stays waiting", async () => {
+    const provider = new FakeProvider("play");
+    provider.listed = ON_SALE;
+    const { manager } = build(provider);
+    await manager.start();
+    await manager.buy(PRODUCTS.pro);
+    const waiting: RawPurchase = { productId: PRODUCTS.pro, transactionId: "p", state: "pending", proof: null, acknowledged: false };
+    provider.emit(waiting);
+    await flush();
+    provider.owned = [waiting];
+    await manager.refresh();
+    expect(manager.state.purchase).toEqual({ kind: "pending", productId: PRODUCTS.pro });
+    provider.reachable = false;
+    provider.owned = [];
+    await manager.refresh();
+    expect(manager.state.purchase).toEqual({ kind: "pending", productId: PRODUCTS.pro });
+    provider.reachable = true;
+    await manager.refresh();
+    expect(manager.state.purchase).toEqual({ kind: "idle" });
+  });
+
   it("restore re-reads the store; offline it reports failure and keeps the cached tier", async () => {
     const provider = new FakeProvider();
     const { manager } = build(provider);

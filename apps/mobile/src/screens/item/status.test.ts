@@ -87,5 +87,7 @@ describe("the minutes Premium would write", () => {
     expect(lockedMinutes(row(), "pro")).toBe(0);
     expect(lockedMinutes(row({ origin: "paper", audio: null }), "free")).toBe(0);
     expect(lockedMinutes(row({ durationMs: 32 * MIN }), "free")).toBe(0);
+    expect(lockedMinutes(row({ transcribedMs: 40 * MIN }), "free")).toBe(0);
+    expect(lockedMinutes(row({ transcribedMs: 0 }), "free")).toBe(10);
   });
 });
