@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { FREE_DOCUMENTS, type FormId, type NewRecording, type NotesDraft, type Recording, type RecordingForm, type RecordingNotes, type RecordingPaper, type RecordingStore, type TranscriptLine } from "@inborn/core";
+import { FREE_DOCUMENTS, PAGE_MS, pageAt, type FormId, type NewRecording, type NotesDraft, type Recording, type RecordingForm, type RecordingNotes, type RecordingPaper, type RecordingStore, type TranscriptLine } from "@inborn/core";
 import type { AudioSlice, RecorderState } from "../../modules/recorder";
 import type { Heard } from "./scribe";
 import { RecordingsService, WriterStopped, type Example, type RecordingsDeps } from "./service";
@@ -1040,17 +1040,6 @@ describe("RecordingsService", () => {
       expect(p.service.documentsLeft()).toBe(FREE_DOCUMENTS - 1);
     });
 
-    it("leaves the examples alone", async () => {
-      const p = phone();
-      await used(p, FREE_DOCUMENTS);
-      const id = await dictate(p, SAID);
-      p.store.rows.set(id, { ...p.store.rows.get(id)!, origin: "sample" });
-      await p.service.rename(id, "Example");
-      expect(p.service.mayMake(id)).toBe(true);
-      await p.service.askForm(id, "attendance");
-      await p.quiet();
-      expect([p.store.filled.length, Object.keys(p.service.getState().documents).length]).toEqual([1, FREE_DOCUMENTS]);
-    });
   });
 
   it("writes one dictation in several forms, writes one again and drops one", async () => {
@@ -1233,20 +1222,21 @@ describe("RecordingsService", () => {
     expect(notes!.items).toMatchObject([{ id: second!.id, done: true }]);
   });
 
-  it("puts the examples in an empty list once, finished", async () => {
+  it("puts the example lease in an empty list once, and writes no notes on it unasked", async () => {
     const p = phone();
     await p.up();
-    const examples = (): Example[] => [
-      { title: "Harbour Street", language: "en", durationMs: 60_000, audio: "asset://law.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "The client called.", clean: "The client called." }], form: "attendance", items: [{ section: "facts", lines: [1] }] },
-      { title: "Knee pain", language: "en", durationMs: 50_000, audio: "asset://visit.m4a", peaks: [1], lines: [{ no: 1, startMs: 0, endMs: 900, text: "Knee pain.", clean: "Knee pain." }], form: "visit", items: [{ section: "subjective", lines: [1] }] },
-    ];
-    await p.service.addExamples(examples);
-    const rows = p.service.getState().recordings;
-    expect(rows).toMatchObject([{ origin: "sample", title: "Knee pain", forms: ["visit"] }, { origin: "sample", title: "Harbour Street", stage: "ready", forms: ["attendance"], formDue: null }]);
-    expect((await p.service.read(rows[1]!.id)).forms[0]!.items).toMatchObject([{ section: "facts", text: "The client called." }]);
-    for (const r of rows) await p.service.remove(r.id);
-    await p.service.addExamples(examples);
-    expect(p.service.getState().recordings).toEqual([]);
+    const example = (): Example => ({ name: "Lease.pdf", language: "en", uri: "asset://lease-en.pdf", pages: ["Rent", "The tenant may leave after month six."] });
+    await p.service.addExample(example);
+    await p.quiet();
+    const [row, ...others] = p.service.getState().recordings;
+    expect(others).toEqual([]);
+    expect(row).toMatchObject({ origin: "sample", title: "Lease", titleSource: "user", stage: "ready", audio: null, language: "en", durationMs: 2 * PAGE_MS });
     expect(p.log).not.toContain("write");
+    const { lines, papers } = await p.service.read(row!.id);
+    expect(lines.map((l) => [pageAt(l.startMs), l.text])).toEqual([[1, "Rent"], [2, "The tenant may leave after month six."]]);
+    expect(papers).toMatchObject([{ kind: "pdf", name: "Lease.pdf", firstPage: 1, pages: 2 }]);
+    await p.service.remove(row!.id);
+    await p.service.addExample(example);
+    expect(p.service.getState().recordings).toEqual([]);
   });
 });

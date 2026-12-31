@@ -114,7 +114,7 @@ export function ItemMenu({ visible, onClose, service, row, written, form, writes
             ) : writes && !untold && !isDictated(row) && written?.lines.length ? (
               <SheetItem testID="item-renew" disabled={busy} label={t("item.menu.renew")} onPress={act(() => service.renewNotes(id))} />
             ) : null}
-            {paper || untold || row.origin === "sample" ? null : isDictated(row) ? (
+            {paper || untold ? null : isDictated(row) ? (
               <SheetItem testID="item-conversation" disabled={busy} label={t("item.menu.conversation")} onPress={act(() => onRetake("mic"))} />
             ) : (
               <SheetItem testID="item-dictation" disabled={busy} label={t("item.menu.dictation")} onPress={act(() => onRetake("dictation"))} />

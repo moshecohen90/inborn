@@ -9,11 +9,12 @@ import {
   formOf,
   isDictated,
   isPaper,
-  isThick, isUntold,
+  isUntold,
   learnable,
   leftOut,
   monthOf,
   newId,
+  notesOnRequest,
   PAGE_MS,
   paperItems,
   paperLines,
@@ -146,14 +147,12 @@ export interface Written {
 
 /** A finished dictation that came with the app. */
 export interface Example {
-  title: string;
+  /** The file's own name, in the language the app opened in. */
+  name: string;
   language: string;
-  durationMs: number;
-  audio: string;
-  peaks: number[];
-  lines: TranscriptLine[];
-  form: FormId;
-  items: Pick<FormItem, "section" | "lines">[];
+  uri: string;
+  /** What each page says: the file is ours, so nothing has to read it on the phone first. */
+  pages: string[];
 }
 
 export interface RecordingsState {
@@ -465,14 +464,14 @@ export class RecordingsService {
   /** Null without a limit. */
   documentsLeft = (): number | null => documentsLeft(this.d.tier(), this.state.documents, this.now());
 
-  /** A dictation counts once, whatever is made of it; what came with the app never does. */
+  /** A dictation counts once, whatever is made of it. */
   mayMake(id: string): boolean {
-    return this.documentsLeft() !== 0 || id in this.state.documents || this.state.recordings.some((r) => r.id === id && r.origin === "sample");
+    return this.documentsLeft() !== 0 || id in this.state.documents;
   }
 
   /** Counted once it is written, and once for a dictation, whatever is made of it. */
   private async countDocument(r: Recording): Promise<void> {
-    if (r.origin === "sample" || r.id in this.state.documents || this.documentsLeft() === null) return;
+    if (r.id in this.state.documents || this.documentsLeft() === null) return;
     const documents = { ...this.state.documents, [r.id]: monthOf(this.now()) };
     await this.d.store.putState("documents", JSON.stringify(documents));
     this.set({ documents });
@@ -598,27 +597,14 @@ export class RecordingsService {
     await this.first(id);
   }
 
-  /** Once per phone, so that the first look at the list shows what a dictation becomes. */
-  async addExamples(examples: () => Example[]): Promise<void> {
+  /** Once per phone, so that there is a paper to open and to ask before the first one of their own. */
+  async addExample(example: () => Example): Promise<void> {
     if (DEV_OPENING ? this.state.recordings.some((r) => r.origin === "sample") : this.state.recordings.length || (await this.d.store.state("example"))) return;
-    for (const e of examples()) {
-      const id = newId();
-      await this.d.files.adopt(e.audio, m4aName(id));
-      await this.d.store.add({
-        ...this.blank(id, "sample", "ready"),
-        title: e.title,
-        titleSource: "written",
-        audio: m4aName(id),
-        durationMs: e.durationMs,
-        sizeBytes: this.d.files.size(m4aName(id)),
-        peaks: e.peaks,
-      });
-      await this.d.store.commitLines(id, e.lines, e.durationMs, e.language);
-      const items = e.items.map((i) => ({ ...i, id: newId(), text: "" }));
-      await this.d.store.putForm({ ...this.unwritten(id, e.form), items, modelId: "example", coveredMs: e.durationMs });
-      await this.d.store.putState("example", id);
-    }
-    await this.refresh();
+    const { name, language, uri, pages } = example();
+    const id = newId();
+    const title = name.replace(/\.pdf$/, "");
+    await this.pages(id, [{ kind: "pdf", name, uri, pages }], { ...this.blank(id, "sample", "ready"), title, titleSource: "user", audio: null, language });
+    await this.d.store.putState("example", id);
   }
 
   async read(id: string): Promise<Written> {
@@ -976,7 +962,7 @@ export class RecordingsService {
   private owesWriting(r: Recording): Pick<Job, "step" | "form"> | null {
     if (r.stage !== "ready" || !r.transcribedMs || this.wordless.has(r.id)) return null;
     if (isDictated(r)) return r.formDue ? { step: "form", form: r.formDue } : null;
-    return !isUntold(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !(isThick(r) || this.d.writer.slow())) ? { step: "notes" } : null;
+    return !isUntold(r) && (r.notesMs === null || r.notesMs < r.transcribedMs) && (this.state.asked.has(r.id) || !(notesOnRequest(r) || this.d.writer.slow())) ? { step: "notes" } : null;
   }
 
   /** Dictations whose speaker did not name the sections of the form they are to become: those wait for the model. */

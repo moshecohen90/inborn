@@ -38,8 +38,8 @@ export interface Recording {
   correctedAt?: number;
 }
 
-/** One person spoke what they want written, so their own words are the document; the examples are dictations too. */
-export const isDictated = (r: Pick<Recording, "origin">): boolean => r.origin === "dictation" || r.origin === "sample";
+/** One person spoke what they want written, so their own words are the document. */
+export const isDictated = (r: Pick<Recording, "origin">): boolean => r.origin === "dictation";
 
 /** A sound from another app, until its owner says whether it is their dictation or a conversation: nothing is made of it before that. */
 export const isUntold = (r: Pick<Recording, "origin" | "notesMs">): boolean => r.origin === "import" && r.notesMs === null;

@@ -11,7 +11,7 @@ const scale = name.endsWith("-large") ? "1.3" : "1.0";
 const size = name.endsWith("-tablet") ? "1600x2560@320" : "";
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const paper = (file) => join(HERE, "papers", file);
-export const talkOf = (who) => join(HERE, "../../../apps/mobile/assets/examples", `example-${locale}-${who}.m4a`);
+export const talkOf = (who) => join(HERE, "talks", `example-${locale}-${who}.m4a`);
 export const PKG = "com.inbornapp.mobile.qa";
 export const DOC = `/data/data/${PKG}/files`;
 export const OUT = "shots";

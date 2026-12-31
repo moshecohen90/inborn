@@ -999,7 +999,7 @@ INBORN_PLAY_SA_KEYCHAIN=store-reviews:play-service-account node design/store/upl
   words are, the line in the margin; `wav.mjs`: the volume of the recording, for the drawn trace). Copy comes from
   `docs/store/listing.<locale>.json` (`screenshots[]`, `feature_graphic`).
 - Fonts in `design/store/fonts/` (gitignored, all OFL, from google/fonts): Source Serif 4, and Noto Serif JP / KR / TC, each the variable file.
-- The people, letters and talks in the pictures are invented: `design/store/walk/papers/`, `apps/mobile/assets/examples/`.
+- The people, letters and talks in the pictures are invented: `design/store/walk/papers/`, `design/store/walk/talks/`.
 - The iPhone simulator app is built with `node design/store/build.mjs`; `apps/mobile/ios-tests/ScreenshotDriverUITests.swift` taps in it.
 - Sets: Apple 6.9" 1320×2868, iPad 13" 2064×2752; Play phone 1080×1920, 7" 1200×1920 and 10" 1600×2560, feature
   graphic 1024×500, hi-res icon 512×512 from `apps/mobile/assets/icon.png`.

@@ -65,11 +65,11 @@ function captures(src, locale) {
   return { ...Object.fromEntries(files.map((f) => [f.slice(0, -4), { src: url(join(dir, f)), ...size(join(dir, f)), lines: lines[f] ?? [] }])), photo: { src: url(photo), w: 1500, h: 2000, lines: lines[`${locale}.jpg`] } };
 }
 
-/** The recording behind the pictures: the example the app itself plays, as strokes, as its sentences and as the document made from it. */
+/** The recording behind the pictures: a lawyer's dictation, as strokes, as its sentences and as the document made from it. */
 const heard = new Map();
 function recording(locale, app) {
   if (!heard.has(locale)) {
-    const f = join(ROOT, "apps/mobile/assets/examples", `example-${locale}-lawyer`);
+    const f = join(HERE, "walk/talks", `example-${locale}-lawyer`);
     const example = json(`${f}.json`);
     const { title, lines } = example;
     heard.set(locale, { title, lines: lines.map((l) => l.text), times: lines.map((l) => [l.startMs / 1000, l.endMs / 1000]), document: documentOf(example, app), ...envelope(`${f}.m4a`) });

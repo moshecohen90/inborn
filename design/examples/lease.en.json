@@ -1,0 +1,28 @@
+{
+  "file": "Lease",
+  "title": "Residential lease",
+  "note": "Example. The people and the address are invented.",
+  "page": "Page {n} of 4",
+  "pages": [
+    [
+      { "h": "1. The people", "p": ["Landlord: Margaret Ellis.", "Tenant: Daniel Reed."] },
+      { "h": "2. The home", "p": ["The landlord lets the tenant the two-room apartment at 14 Alder Street, second floor, with one parking space and a storage room in the basement."] },
+      { "h": "3. How long", "p": ["This lease begins on 1 March 2027 and runs for twelve months, until 29 February 2028.", "The landlord hands over two sets of keys on the first day."] }
+    ],
+    [
+      { "h": "4. Rent", "p": ["The rent is $1,450 a month. It is due on the first of each month, by bank transfer.", "A payment that is more than five days late costs $40."] },
+      { "h": "5. Deposit", "p": ["The tenant pays a deposit of $2,900 before moving in.", "The landlord returns it within 30 days of the end of the lease, less the cost of any damage beyond normal wear. The landlord lists each deduction in writing."] },
+      { "h": "6. Bills", "p": ["Water and heating are included in the rent. The tenant pays for electricity and internet."] }
+    ],
+    [
+      { "h": "7. Leaving early", "p": ["The tenant may end this lease after month six by giving two months' notice in writing.", "Before that, the tenant may leave only if a new tenant, accepted by the landlord, takes over the lease."] },
+      { "h": "8. Staying longer", "p": ["If neither side gives notice by 31 December 2027, the lease goes on from month to month on the same terms.", "The landlord may raise the rent once a year, by no more than 3 percent, and tells the tenant in writing 60 days before."] }
+    ],
+    [
+      { "h": "9. Repairs", "p": ["The landlord repairs the heating, the water pipes, the windows and the appliances that came with the home, within seven days of being told.", "The tenant pays for damage the tenant or a guest causes, and for small repairs up to $75 each."] },
+      { "h": "10. Living here", "p": ["One cat or one small dog is allowed. Smoking inside is not.", "The tenant may not rent the home to others without the landlord's written consent."] },
+      { "h": "11. Visits", "p": ["The landlord gives 24 hours' notice before entering, except in an emergency."] },
+      { "h": "Signed", "p": ["12 February 2027", "Margaret Ellis, landlord", "Daniel Reed, tenant"] }
+    ]
+  ]
+}

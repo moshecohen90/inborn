@@ -96,13 +96,12 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   const { id } = row;
   const paper = isPaper(row);
   const dictated = isDictated(row);
-  const own = row.origin !== "sample" && !paper;
   /* The text on the screen is about to be replaced: a correction would land in the new one. */
   const again = state.again?.id === id ? state.again : null;
   const fixed = !!again && !again.failed;
   const itemTier = service.tierOf(id);
   const writer = useWriter();
-  const listener = useListener(own ? row.language : null);
+  const listener = useListener(paper ? null : row.language);
   const { vault } = useVault();
   const hasListener = !!row.language && !!vault.locate(listenerFor(row.language));
   const player = usePlayer(row.audio ? service.path(row.audio) : null, row.durationMs);

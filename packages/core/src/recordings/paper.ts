@@ -9,11 +9,12 @@ export const PAGE_MS = 5000;
 /* Leaves more than a pause between two pages, so the notes are cut there first. */
 const LAST_PARAGRAPH = 3000;
 
-export const isPaper = (r: Pick<Recording, "origin">): boolean => r.origin === "paper";
+/** The example that comes with the app is a paper too. */
+export const isPaper = (r: Pick<Recording, "origin">): boolean => r.origin === "paper" || r.origin === "sample";
 
-/** Up to here the notes are written unasked. A thick file would keep the phone busy for hours nobody asked for. */
+/** Up to here the notes are written unasked. A thick file would keep the phone busy for hours nobody asked for; the example is nobody's paper. */
 export const AUTO_PAGES = 20;
-export const isThick = (r: Pick<Recording, "origin" | "durationMs">): boolean => isPaper(r) && r.durationMs > AUTO_PAGES * PAGE_MS;
+export const notesOnRequest = (r: Pick<Recording, "origin" | "durationMs">): boolean => r.origin === "sample" || (isPaper(r) && r.durationMs > AUTO_PAGES * PAGE_MS);
 
 /** 1-based. */
 export const pageAt = (ms: number): number => Math.floor(ms / PAGE_MS) + 1;
