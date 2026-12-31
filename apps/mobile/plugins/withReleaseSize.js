@@ -16,10 +16,13 @@ const RULES = `
 -keep class net.zetetic.** { *; }
 -keep class com.tom_roush.pdfbox.** { *; }
 -keep class com.tom_roush.fontbox.** { *; }
+-keep class com.google.ai.edge.litertlm.** { *; }
 -dontwarn com.gemalto.jp2.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.slf4j.**
 -dontwarn com.google.android.datatransport.**
+-dontwarn kotlin.reflect.full.**
+-dontwarn kotlin.reflect.jvm.**
 `;
 
 /*

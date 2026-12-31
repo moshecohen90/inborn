@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
+import { watchEngineBench } from "./engineBench";
 import { ensureDirs, takeScript, writeBoot, writeProgress, writeResult } from "./io";
 import { QA_BRIDGE_SENTINEL, createSurface, sleep, sweepAfterAck } from "./runtime";
 import { needsSweep, runScript } from "./steps";
@@ -87,6 +88,7 @@ export function QaBridge(): React.JSX.Element {
   useEffect(() => {
     let alive = true;
     void watch(() => anchor.current, () => alive);
+    void watchEngineBench(() => alive);
     return () => {
       alive = false;
     };

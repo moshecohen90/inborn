@@ -1,0 +1,29 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.inbornapp'
+version = '0.0.1'
+
+android {
+  namespace "com.inbornapp.litertlm"
+  defaultConfig {
+    versionCode 1
+    versionName "0.0.1"
+  }
+}
+
+/* The engine is built with a newer Kotlin than the app; it calls nothing the app's own Kotlin library lacks. */
+dependencies {
+  implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0") {
+    exclude group: "org.jetbrains.kotlin"
+    exclude group: "org.jetbrains.kotlinx"
+  }
+}
+
+kotlin {
+  compilerOptions {
+    freeCompilerArgs.add("-Xskip-metadata-version-check")
+  }
+}
