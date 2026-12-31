@@ -189,7 +189,7 @@ const TONGUES: Record<string, Tongue> = {
         points: "(?:les )?points (?:principaux|importants|clés)|(?:les )?points|(?:les )?détails|l['’]essentiel",
         decided: "décidé|(?:les |la )?décisions?|ce qui (?:est|a été) décidé|convenu",
         todo: "à faire|(?:les )?(?:tâches|actions)|(?:la |les )?prochaines? étapes?",
-        questions: "(?:les )?questions?(?: (?:ouvertes|en suspens))?|(?:reste )?à (?:savoir|éclaircir|vérifier)",
+        questions: "(?:les )?questions?(?: (?:en suspens|ouvertes))?|(?:reste )?à (?:savoir|éclaircir|vérifier)",
       },
       attendance: { matter: "dossier|affaire|objet|client(?:e)?|parties", facts: "(?:les )?faits|exposé des faits|contexte", advice: "conseils?(?: donnés?)?|avis(?: juridique)?|analyse juridique", instructions: "instructions(?: du client| de la cliente)?|décision (?:du client|de la cliente)", actions: "(?:reste )?à faire|(?:les )?prochaines étapes|suites?(?: à donner)?|actions|tâches" },
       client: { background: "contexte|rappel(?: des faits)?|introduction", progress: "avancement|point (?:de la )?situation|état (?:du dossier|d['’]avancement)|nouveautés?", next: "(?:les )?prochaines étapes|la suite|suites?(?: à donner)?" },
