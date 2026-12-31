@@ -54,6 +54,8 @@ export interface NativeLiteRtLm {
   remember(key: string, value: string | null): boolean;
   exitReason(pid: number): number | null;
   clearCache(keep: string | null): Promise<number>;
+  /** The licence and third-party notices of one engine package, about two million characters. */
+  notice(name: string): Promise<string>;
   addListener(event: "onText", listener: (e: { id: string; text: string }) => void): { remove(): void };
 }
 

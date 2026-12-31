@@ -247,6 +247,11 @@ class LiteRtLmModule : Module() {
       freed.toDouble()
     }
 
+    /** The licence and third-party notices of one engine package (build.gradle stages them). */
+    AsyncFunction("notice") { name: String ->
+      context().assets.open("litert-lm/$name.txt").bufferedReader().use { it.readText() }
+    }
+
     OnDestroy {
       stop()
       worker.execute { shut() }

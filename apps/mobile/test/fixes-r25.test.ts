@@ -79,6 +79,8 @@ describe("F54 · every model we distribute can show its licence on a device with
     sharp: "qwen3.5-4b",
     "sharp-phi": "phi-4-mini-instruct",
     writer: "ternary-bonsai-2-4b",
+    "writer-e4b": "gemma-4-e4b",
+    "writer-e2b": "gemma-4-e2b",
     "embed-e5": "multilingual-e5-large-instruct",
     "speech-cohere": "cohere-transcribe",
     "speech-whisper-small": "whisper-base",

@@ -23,6 +23,8 @@ interface Component {
   attribution?: string;
   obligations?: string[];
   restrictions?: string[];
+  /** The package whose own notice file the app carries. */
+  notices?: string;
   /** shipped / catalogue / planned / build-only (docs/legal/NOTICE.json). */
   scope: string;
 }
@@ -53,7 +55,7 @@ export function Licenses() {
           {c.homepage ?? c.licenseUrl}
         </Text>
       ) : null}
-      <Pressable testID={`licence-view-${c.id}`} accessibilityRole="button" hitSlop={6} onPress={() => setShowing({ name: c.name, license: c.license, ...(c.attribution ? { attribution: c.attribution } : {}), ...(c.licenseUrl ? { licenseUrl: c.licenseUrl } : {}) })}>
+      <Pressable testID={`licence-view-${c.id}`} accessibilityRole="button" hitSlop={6} onPress={() => setShowing({ name: c.name, license: c.license, ...(c.attribution ? { attribution: c.attribution } : {}), ...(c.licenseUrl ? { licenseUrl: c.licenseUrl } : {}), ...(c.notices ? { notices: c.notices } : {}) })}>
         <Text style={[type.bodySmall, type.strong, { color: theme.accent }]}>{t("licenses.view")}</Text>
       </Pressable>
     </View>

@@ -23,6 +23,7 @@ const RULES = `
 -dontwarn com.google.android.datatransport.**
 -dontwarn kotlin.reflect.full.**
 -dontwarn kotlin.reflect.jvm.**
+-dontwarn org.tensorflow.lite.**
 `;
 
 /*

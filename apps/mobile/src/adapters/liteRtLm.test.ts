@@ -46,6 +46,7 @@ class FakePhone {
         this.gpu = gpu;
         return 1;
       },
+      notice: async () => "",
       unload: async () => void this.texts.clear(),
       open: async (id, opts) => void this.texts.set(id, { text: "", opts }),
       copy: async (from, to) => void this.texts.set(to, { ...held(from) }),

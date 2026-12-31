@@ -1,3 +1,5 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
 plugins {
   id 'com.android.library'
   id 'expo-module-gradle-plugin'
@@ -6,17 +8,63 @@ plugins {
 group = 'com.inbornapp'
 version = '0.0.1'
 
+/* The packages carry their licence and third-party notices beside the code, where Android's packaging leaves them out;
+   the licences screen shows them from here (LiteRtLmModule.kt, notice). */
+def engineNotices = layout.buildDirectory.dir("generated/engineNotices")
+def enginePackages = {
+  configurations.releaseRuntimeClasspath.incoming.artifactView {
+    attributes { attribute(Attribute.of("artifactType", String), "aar") }
+    componentFilter { it instanceof ModuleComponentIdentifier && it.group.startsWith("com.google.ai.edge") }
+  }.artifacts
+}
+def stageNotices = tasks.register("stageEngineNotices") {
+  inputs.files({ enginePackages().artifactFiles })
+  outputs.dir(engineNotices)
+  doLast {
+    def folder = engineNotices.get().dir("litert-lm").asFile
+    folder.deleteDir()
+    folder.mkdirs()
+    enginePackages().each { found ->
+      def name = found.id.componentIdentifier.module
+      def text = new java.util.zip.ZipFile(found.file).withCloseable { zip ->
+        ["LICENSE", "THIRD_PARTY_NOTICE.txt"].collect { part ->
+          def entry = zip.getEntry(part)
+          if (entry == null) throw new GradleException("[litert-lm] ${name} carries no ${part}: the licences screen must show it.")
+          zip.getInputStream(entry).getText("UTF-8").trim()
+        }.join("\n\n")
+      }
+      new File(folder, "${name}.txt").setText(text, "UTF-8")
+    }
+    def got = folder.list().sort()
+    def due = ["litert-gpu.txt", "litert-ynnpack.txt", "litertlm-android.txt"]
+    if (got != due) throw new GradleException("[litert-lm] notices of ${got}, expected ${due}: bring docs/legal/NOTICE.json in line.")
+  }
+}
+
 android {
   namespace "com.inbornapp.litertlm"
   defaultConfig {
     versionCode 1
     versionName "0.0.1"
   }
+  sourceSets {
+    main {
+      assets.srcDir(engineNotices)
+    }
+  }
 }
 
-/* The engine is built with a newer Kotlin than the app; it calls nothing the app's own Kotlin library lacks. */
+/* srcDir() alone does not run the task that fills it (see doc-extract). */
+tasks.matching {
+  ((it.name.startsWith("merge") || it.name.startsWith("package")) && it.name.endsWith("Assets")) ||
+    it.name.endsWith("LintModel") || it.name.startsWith("lintAnalyze") || it.name.startsWith("lintVital")
+}.configureEach { dependsOn(stageNotices) }
+
+/* The engine is built with a newer Kotlin than the app; it calls nothing the app's own Kotlin library lacks.
+   litert-api (and Guava behind it) is LiteRT's own Kotlin interface, which the engine never calls. */
 dependencies {
   implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0") {
+    exclude module: "litert-api"
     exclude group: "org.jetbrains.kotlin"
     exclude group: "org.jetbrains.kotlinx"
   }
