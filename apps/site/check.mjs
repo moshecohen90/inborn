@@ -285,19 +285,9 @@ if (!shell) {
           .filter((el) => el.getBoundingClientRect().right > win + 1)
           .map((el) => `${el.tagName.toLowerCase()}.${(el.className || "").toString().split(" ")[0]}`)
           .slice(0, 4);
-        /* The one string CSS cannot wrap: a placeholder too long for the box is cut mid-word, and four of the eight
-           translations were (F317). Measuring it needs the text in the field, so it is put there and taken out again. */
-        const input = dom.getElementById("q");
-        let placeholder = null;
-        if (input) {
-          input.value = input.placeholder;
-          if (input.scrollWidth > input.clientWidth + 1) placeholder = { need: input.scrollWidth, have: input.clientWidth, text: input.placeholder };
-          input.value = "";
-        }
-        return { doc: dom.documentElement.scrollWidth, win, wide: [...new Set(wide)], placeholder };
+        return { doc: dom.documentElement.scrollWidth, win, wide: [...new Set(wide)] };
       });
       if (out.doc > out.win + 1) problems.push(`${file}: scrolls sideways at ${width} (${out.doc} > ${out.win})${out.wide.length ? ` — ${out.wide.join(", ")}` : ""}`);
-      if (out.placeholder) problems.push(`${file}: the composer placeholder is cut off at ${width} (needs ${out.placeholder.need}px in ${out.placeholder.have}px): "${out.placeholder.text}"`);
     }
     await ctx.close();
   }

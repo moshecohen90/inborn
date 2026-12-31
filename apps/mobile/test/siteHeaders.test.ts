@@ -14,7 +14,7 @@ beforeAll(async () => {
   headerProblems = mod.headerProblems;
 });
 
-const TEMPLATE = () => readFileSync(join(repo, "apps/site/public/_headers"), "utf8").replace(/\{\{APP_ORIGIN\}\}/g, "https://app.inbornapp.com");
+const TEMPLATE = () => readFileSync(join(repo, "apps/site/public/_headers"), "utf8");
 
 describe("F200 · the site's script-src gate", () => {
   it("passes the headers the site actually ships", () => {
@@ -39,7 +39,7 @@ describe("F200 · the site's script-src gate", () => {
   });
 
   it("keeps the form-action rule: 'none' or one https origin", () => {
-    expect(headerProblems(TEMPLATE().replace("form-action https://app.inbornapp.com", "form-action *"))).toEqual([expect.stringContaining("form-action")]);
-    expect(headerProblems(TEMPLATE().replace("form-action https://app.inbornapp.com", "form-action 'none'"))).toEqual([]);
+    expect(headerProblems(TEMPLATE().replace("form-action 'none'", "form-action *"))).toEqual([expect.stringContaining("form-action")]);
+    expect(headerProblems(TEMPLATE().replace("form-action 'none'", "form-action https://app.inbornapp.com"))).toEqual([]);
   });
 });

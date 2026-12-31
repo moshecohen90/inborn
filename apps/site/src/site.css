@@ -196,23 +196,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .hero h1 { font-size: clamp(36px, 5.2vw, 64px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 20px; max-width: 16ch; }
 .hero .lede { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; color: var(--text-2); max-width: 58ch; margin: 0 0 32px; }
 
-/* The composer is the demonstration, not a decoration: the page hands the typed line straight to the app. */
-.composer { display: flex; gap: 8px; max-width: 680px; background: var(--well); border: 1px solid var(--border); border-radius: 14px; padding: 8px; }
-.composer input {
-  flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0 14px;
-  background: transparent; border: 0; color: var(--text);
-  font: 400 16px/24px "IBM Plex Sans", system-ui, sans-serif;
-}
-.composer input::placeholder { color: var(--text-3); }
-.composer input:focus { outline: none; }
-.composer:focus-within { border-color: var(--accent); }
-.composer button {
-  flex: none; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px;
-  background: var(--cta-fill); color: var(--cta-text); cursor: pointer;
-  font: 500 15px/1 "IBM Plex Sans", system-ui, sans-serif;
-}
-.composer button:hover { filter: brightness(1.08); }
-.composer-note { max-width: 62ch; margin: 12px 0 0; }
+.open-note { max-width: 62ch; margin: 12px 0 0; }
 .readout {
   display: inline-flex; flex-wrap: wrap; gap: 6px 18px; margin: 28px 0 0; padding: 12px 18px;
   border: 1px solid var(--border); border-radius: 999px; background: var(--well);
@@ -324,9 +308,7 @@ main.wide + .bottom { margin-top: 0; }
   .lang { margin-inline-start: auto; }
   .lang-menu { inset-inline-end: -8px; }
   .btn.compact { margin-inline-start: 8px; }
-  .composer { flex-wrap: wrap; }
-  .composer input { flex-basis: 100%; }
-  .composer button { width: 100%; }
+  .hero-open { width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .btn, .top nav a, .card, .store, .post-link { transition: background-color 120ms cubic-bezier(.23, 1, .32, 1), border-color 120ms cubic-bezier(.23, 1, .32, 1), color 120ms cubic-bezier(.23, 1, .32, 1); }

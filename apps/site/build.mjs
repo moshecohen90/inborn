@@ -14,8 +14,7 @@
  *
  * Environment:
  *   SITE_ORIGIN   canonical origin for links, sitemap and JSON-LD (default packages/core/src/site/origins.json)
- *   APP_ORIGIN    where the hero composer posts the first message (the deployed web app); also the only
- *                 host allowed in the CSP `form-action`
+ *   APP_ORIGIN    the deployed web app the site's "Open Inborn" links lead to
  *   STORES_LIVE   "1" once the two store listings actually resolve; until then the download row says so
  */
 import { execFileSync } from "node:child_process";
@@ -748,9 +747,6 @@ export function build({ out = dist } = {}) {
   cpSync(path.join(here, "public"), out, { recursive: true });
   cpSync(BADGES_DIR, path.join(out, "badges"), { recursive: true });
   writeFileSync(path.join(out, "site.css"), readFileSync(path.join(src, "site.css")));
-  /* The hero composer is the one form on the site; form-action names exactly where it may post and nothing else. */
-  const headers = readFileSync(path.join(here, "public/_headers"), "utf8").replace(/\{\{APP_ORIGIN\}\}/g, appOrigin);
-  writeFileSync(path.join(out, "_headers"), headers);
 
   const set = pageSet();
   const built = [];
