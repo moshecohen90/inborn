@@ -256,6 +256,8 @@
   "documents.drop.skipped": "Not added: {names}",
   "documents.error.unsupported": "This file type is not supported.",
   "documents.error.too-large": "The file is too large to index.",
+  "documents.error.adobe-only": "Only Adobe Acrobat can open this form. Print it to a PDF there and add that file.",
+  "documents.filledIn": "What was filled in:",
   "documents.details.title": "DOCUMENT",
   "documents.details.type": "Type",
   "documents.details.pages": "Pages",

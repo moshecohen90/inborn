@@ -7,9 +7,24 @@ interface Day {
   day: string;
 }
 
-const NUMERIC = "\\d{1,2}[/.-]\\d{1,2}[/.-](?:\\d{4}|\\d{2})(?!\\d)";
+const NUMERIC = "\\d{1,2}[/.-]\\d{1,2}[/.-](?:\\d{4}|\\d{2})(?!\\d)|(?:19|20)\\d{2}-\\d{1,2}-\\d{1,2}(?!-?\\d)";
 
 const latin = (by: string, the: string, weekday: string, month: string, day: (weekday: string, month: string) => string): Day => ({ by, the, day: `${day(weekday, month)}|${NUMERIC}|(?:${weekday})` });
+
+/* Japanese and Chinese print also writes figures full width or in characters. */
+const FIGURE = "[\\d０-９]";
+const MONTH = `(?:${FIGURE}{1,2}|十[一二]?|[一二三四五六七八九])\\s*月`;
+const DAY = `(?:${FIGURE}{1,2}|[一二三]?十[一二三四五六七八九]?|[一二三四五六七八九])\\s*`;
+const YEAR = `(?:${FIGURE}{4}|[〇零一二三四五六七八九]{4})`;
+const COUNTED = `(?:${FIGURE}{1,3}|元|[一二三四五六七八九十百]{1,5})`;
+/** "2027/1/15", "115.1.15": a month and a day behind a year. A clause ("12.3.4"), an address of a machine and a telephone number are no day. */
+const byYear = (year: string): string => `(?<![\\d/.-]|[A-Za-z])(?:${year})\\s?[/.-]\\s?(?:0?[1-9]|1[0-2])\\s?[/.-]\\s?(?:3[01]|[12]\\d|0?[1-9])(?![/.-]?\\d)`;
+/** "1/15(木)": without a year only its weekday makes it a day. */
+const byWeekday = (weekday: string): string => `(?<![\\d/.])(?:0?[1-9]|1[0-2])\\s?[/.]\\s?(?:3[01]|[12]\\d|0?[1-9])\\.?\\s?${weekday}`;
+
+const JA_WEEKDAY = "[(（]\\s*[月火水木金土日](?:曜日?)?(?:\\s*[・･]\\s*[祝休])?\\s*[)）]";
+const KO_WEEKDAY = "[(（]\\s*[월화수목금토일](?:요일)?\\s*[)）]";
+const ZH_WEEKDAY = "[(（]\\s*(?:星期|週|周|禮拜|礼拜)?[一二三四五六日天]\\s*[)）]";
 
 /* "quarta" is also "fourth", 每週三次 is three times a week and 一週五天 five days of one: none of them names a day there. */
 const DAYS: Record<string, Day> = {
@@ -18,9 +33,9 @@ const DAYS: Record<string, Day> = {
   es: latin("a más tardar|antes del?|a partir del?|después del?|hasta|para|desde|al", "el", "lunes|martes|miércoles|jueves|viernes|sábado|domingo", "enero|febrero|marzo|abril|mayo|junio|julio|agosto|sept?iembre|octubre|noviembre|diciembre", (w, m) => `(?:(?:${w}),?\\s+)?(?:día\\s+)?(?:\\d{1,2}|primero)\\s+de\\s+(?:${m})(?:\\s+del?\\s+\\d{4}(?!\\d))?`),
   fr: latin("au plus tard|avant|jusqu['’]au|d['’]ici(?: au)?|à partir du|dès|pour|après|depuis|au|du", "le", "lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche", "janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre", (w, m) => `(?:(?:${w}),?\\s+(?:le\\s+)?)?(?:\\d{1,2}|1er)\\s+(?:${m})(?:\\s+\\d{4}(?!\\d))?`),
   pt: latin("no máximo até|até|antes d[eo]|a partir d[eo]|depois d[eo]|para|desde|em|no|na", "o|a", "(?:segunda|terça|quarta|quinta|sexta)(?:-feira|(?=\\s*(?:[.,;:!?]|$)|\\s+(?:às|à|que|de manhã|e|ou)\\s|\\s+(?:dia\\s+)?\\d{1,2}(?:\\s+de\\s|[/.-])))|sábado|domingo", "janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro", (w, m) => `(?:(?:${w}),?\\s+)?(?:dia\\s+)?(?:\\d{1,2}º?|primeiro)\\s+de\\s+(?:${m})(?:\\s+de\\s+\\d{4}(?!\\d))?`),
-  ja: { by: "", the: "", day: "(?:(?:\\d{4}|令和\\s*\\d{1,2})\\s*年\\s*)?\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日(?:\\s*[(（]?[月火水木金土日](?:曜日?)?[)）]|\\s*[月火水木金土日]曜日?)?|[月火水木金土日]曜日?" },
-  ko: { by: "", the: "", day: "(?:\\d{4}\\s*년\\s*)?\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일(?:\\s*[(]?[월화수목금토일](?:요일)?[)]|\\s*[월화수목금토일]요일)?|[월화수목금토일]요일" },
-  zh: { by: "", the: "", day: "(?:\\d{4}\\s*年\\s*)?\\d{1,2}\\s*月\\s*\\d{1,2}\\s*[日號号](?:\\s*[(（]?(?:星期|週|周|禮拜|礼拜)[一二三四五六日天][)）]?)?|(?<![每一两兩])(?:星期|週|周|禮拜|礼拜)[一二三四五六日天](?!次)" },
+  ja: { by: "", the: "", day: `(?:(?:${YEAR}|(?:令和|平成|昭和|大正|[RHS])\\s*${COUNTED})\\s*年\\s*)?${MONTH}\\s*${DAY}日(?:\\s*${JA_WEEKDAY}|\\s*[月火水木金土日]曜日?)?|(?:${byYear("(?:19|20)\\d{2}|[RHS]\\s?\\d{1,2}")})(?:\\s*${JA_WEEKDAY})?|${byWeekday(JA_WEEKDAY)}|[月火水木金土日]曜日?` },
+  ko: { by: "", the: "", day: `(?:(?:\\d{4}|['’‘]\\d{2})\\s*년\\s*)?\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일(?:\\s*${KO_WEEKDAY}|\\s*[월화수목금토일]요일)?|(?:${byYear("(?:19|20)\\d{2}|['’‘]\\d{2}")})\\.?(?:\\s*${KO_WEEKDAY})?|${byWeekday(KO_WEEKDAY)}|[월화수목금토일]요일` },
+  zh: { by: "", the: "", day: `(?:(?:(?:中華民國|中华民国|民國|民国)\\s*${COUNTED}|${YEAR}|[1-9]\\d{1,2}|一百[一二三四五六七八九十]{1,3})\\s*年\\s*)?(?:元月|${MONTH})\\s*${DAY}[日號号](?:\\s*${ZH_WEEKDAY}|\\s*(?:星期|週|周|禮拜|礼拜)[一二三四五六日天])?|(?:${byYear("(?:19|20)\\d{2}|1\\d{2}")})(?:\\s*${ZH_WEEKDAY})?|${byWeekday(ZH_WEEKDAY)}|(?<![每一两兩])(?:星期|週|周|禮拜|礼拜)[一二三四五六日天](?!次)` },
 };
 
 const codeOf = (language: string | null): string => (language ?? "").toLowerCase().split("-")[0]!;
@@ -45,11 +60,12 @@ export function daysIn(text: string, language: string | null): Dated[] {
 }
 
 /**
- * What makes a day or a stretch of time a deadline: "@" is a day, "#" a number. `says` is enough by itself; `reaches` ("until",
+ * What makes a day or a stretch of time a deadline: "@" is a day with its hour (`time`), "#" a number. `says` is enough by itself; `reaches` ("until",
  * "within") counts unless the sentence tells of what is `over` and holds no word of `duty`; what `span` takes away is a stretch ("from … to …").
  */
 interface Deadline {
   number: string;
+  time?: string;
   says: string;
   reaches: string;
   over: string;
@@ -59,7 +75,10 @@ interface Deadline {
 
 const count = (words: string): string => `(?:\\d{1,3}|${words})(?:\\s*\\(\\d{1,3}\\))?`;
 const JA_ASKS = "ください|下さい|お願い|お待ち|必要|べき|なけれ|ねば|ものとする|支払|納付|提出|返信|返送|できます|できる|有効|締切|締め切り";
-const CJK_COUNT = "(?:\\d{1,3}|[〇一二三四五六七八九十兩两]{1,3})\\s*";
+const CJK_COUNT = "(?:[\\d０-９]{1,3}|[〇一二三四五六七八九十兩两]{1,3})\\s*";
+
+/** "午後5時", "오후 6시 30분", "下午5:00" */
+const timeOf = (half: string, hour: string, minute: string, noon: string): string => `(?:\\s*の?\\s*(?:${noon}|(?:${half})?\\s*[\\d０-９一二三四五六七八九十]{1,3}\\s*(?:${hour}|[:：])\\s*(?:[\\d０-９]{1,2}\\s*(?:${minute})?|半|整|반)?))?`;
 
 const DEADLINES: Record<string, Deadline> = {
   en: {
@@ -103,8 +122,9 @@ const DEADLINES: Record<string, Deadline> = {
   },
   ja: {
     number: CJK_COUNT,
+    time: timeOf("午前|午後|朝|夕方|夜", "時", "分", "正午"),
     /* "まで" alone is "until": a deadline only beside what is asked for. */
-    says: `@\\s*(?:まで|迄)(?:に|(?=[^。]*(?:${JA_ASKS})))|期限`,
+    says: `@\\s*(?:まで|迄)(?:に|(?=[^。]*(?:${JA_ASKS})))|@\\s*(?:必着|消印有効)|期限`,
     reaches: "(?<!過去|直近|最近)\\s*#(?:日|週間|か月|ヶ月|カ月|ヵ月)\\s*以内",
     duty: JA_ASKS,
     over: "(?:まし|でし|だっ|い|し|っ|れ|け|え|め|べ)た(?=[。、）)]|$|が|ため|の(?:で|は|に))",
@@ -112,18 +132,21 @@ const DEADLINES: Record<string, Deadline> = {
   },
   ko: {
     number: CJK_COUNT,
-    says: "기한",
-    reaches: "@\\s*까지|#(?:일|주|개월|달)\\s*(?:이내|안에)",
+    time: timeOf("오전|오후|낮|저녁|밤", "시", "분", "정오|자정"),
+    says: "기한|마감\\s?(?:일|시한)",
+    reaches: "@\\s*(?:이?전\\s*)?까지|#(?:일|주|개월|달)\\s*(?:이내|안에)",
     duty: "십시오|세요|바랍|부탁|야 합|야 하|야 한|수 있|납부|지급|제출|회신|유효",
     over: "[았었였했됐셨갔왔졌렸겼났랐](?:습니다|다|음|고|으|던|지만)|(?:최근|지난)\\s*(?:\\d|[가-힣]\\s*[일주])",
-    span: "@\\s*(?:부터|에서)[^,.]{1,20}까지",
+    span: "@\\s*(?:부터|에서)\\s*(?:@|[^,.]{1,20})\\s*까지",
   },
   zh: {
     number: CJK_COUNT,
+    time: timeOf("上午|下午|中午|早上|晚上|晚間", "[時时點点]", "分", "中午|午夜"),
     says: "@\\s*(?:之前|以前|前(?![往後后述]|[來来](?![電电函信])))|期限|截止",
-    reaches: "#(?:天|日|週|周|個月|个月)\\s*(?:之內|之内|以內|以内|內|内)",
+    reaches: "@\\s*(?:為|为)?止|#(?:天|日|週|周|個月|个月)\\s*(?:之內|之内|以內|以内|內|内)",
     duty: "請|请|(?<!反)[應应]|[須须必需]|可以|可於|可在|[繳缴付]|將|将|提出|回[覆复]",
     over: "[了曾]|已|消失|痊[癒愈]|康[復复]|(?:近|過去|过去)\\s*(?:\\d|[一二三四五六七八九十兩两])",
+    span: "@\\s*起?\\s*[至到]\\s*@\\s*(?:[為为]?止)?",
   },
 };
 
@@ -135,7 +158,7 @@ export function setsDeadline(text: string, language: string | null): boolean {
   if (!days || !deadline) return false;
   const [before, behind] = days.by ? ["(?<![\\p{L}\\p{N}])", "(?![\\p{L}\\p{N}])"] : ["", ""];
   const holds = (said: string, words: string) => said.search(compiled(`${before}(?:${words})${behind}`, "iu")) >= 0;
-  const named = (words: string) => words.replaceAll("@", `(?:${days.day})`).replaceAll("#", deadline.number);
+  const named = (words: string) => words.replaceAll("@", `(?:${days.day})${deadline.time ?? ""}`).replaceAll("#", deadline.number);
   const bare = deadline.span ? text.replace(compiled(named(deadline.span), "giu"), " ") : text;
   if (holds(bare, named(deadline.says))) return true;
   return holds(bare, named(deadline.reaches)) && (holds(text, deadline.duty) || !holds(text, deadline.over));

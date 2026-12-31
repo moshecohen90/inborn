@@ -56,7 +56,7 @@ export function DocumentRow({ doc, progress, theme, selected, onPress, onToggleS
       </View>
       <View style={styles.actions}>
         {doc.status === "indexing" || doc.status === "queued" ? <Action label={t("documents.cancel")} theme={theme} onPress={onCancel} testID={`doc-cancel-${doc.id}`} /> : null}
-        {doc.status === "cancelled" || (doc.status === "failed" && doc.error !== "unsupported" && doc.error !== "corrupt" && doc.error !== "encrypted") ? <Action label={t("documents.resume")} theme={theme} onPress={onResume} testID={`doc-resume-${doc.id}`} /> : null}
+        {doc.status === "cancelled" || (doc.status === "failed" && doc.error !== "unsupported" && doc.error !== "corrupt" && doc.error !== "encrypted" && doc.error !== "adobe-only") ? <Action label={t("documents.resume")} theme={theme} onPress={onResume} testID={`doc-resume-${doc.id}`} /> : null}
       </View>
     </Pressable>
   );

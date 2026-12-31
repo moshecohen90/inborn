@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocales } from "expo-localization";
-import { askedInWords, askOpening, askPlan, crisisNumbersIn, detectCrisis, detectLanguage, helpResources, inWords, isAcknowledgement, opensWith, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
+import { answerLanguage, askedInWords, askOpening, askPlan, crisisNumbersIn, detectCrisis, helpResources, inWords, isAcknowledgement, opensWith, readAnswer, screenText, withoutCrisisNumbers, type AskedBefore, type AskedLine, type CrisisResource, type Message } from "@inborn/core";
 import { i18next } from "@inborn/i18n";
 import { getEngine, loadSession, wasStoppedByGuard } from "../../engine";
 import { useRecordings } from "../../recordings";
@@ -92,7 +92,7 @@ export function useAsk(service: RecordingsService, ids: readonly string[], open:
       if (care) show({ care });
       const sources = await service.sources(ids);
       /* Named, not left to the model: it answered a Japanese question in Chinese and a German one in English. */
-      const language = detectLanguage(question) ?? (before && detectLanguage(before.question)) ?? i18next.language;
+      const language = answerLanguage([question, before?.question], i18next.language);
       const plan = askPlan(question, sources, language, { before });
       const read = reading.current;
       if (read && !(plan && read.opening && opensWith(plan.messages, read.opening))) read.ac.abort();

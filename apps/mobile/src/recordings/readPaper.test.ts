@@ -34,6 +34,11 @@ describe("reading a paper", () => {
     const p = paper([{ text: "Page 1", needsOcr: true }, { text: "12", needsOcr: true }]);
     expect((await readPaper(source(), { extractors: [p.extractor], ocr: p.ocr, signal: new AbortController().signal })).pages).toEqual(["Page 1", PRINTED]);
   });
+  it("keeps what was typed into a scanned form beside the words OCR reads on it", async () => {
+    const filled = "What was filled in:\n- Tenant: Ana Ruiz";
+    const p = paper([{ text: "", needsOcr: true }, { text: `Ana Ruiz\n\n${filled}`, needsOcr: true, filled }]);
+    expect((await readPaper(source(), { extractors: [p.extractor], ocr: p.ocr, signal: new AbortController().signal })).pages).toEqual(["", `${PRINTED}\n\n${filled}`]);
+  });
   it("keeps the few printed words of a page", async () => {
     const p = paper([{ text: "Annex A", needsOcr: false }, { text: " \n ", needsOcr: false }]);
     expect((await readPaper(source(), { extractors: [p.extractor], ocr: p.ocr, signal: new AbortController().signal })).pages).toEqual(["Annex A", ""]);
