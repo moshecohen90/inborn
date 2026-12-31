@@ -285,6 +285,60 @@
      "followup"
     ]
    ]
+  },
+  {
+   "id": "es-notes-1",
+   "form": "notes",
+   "lines": [
+    [
+     "A ver, esto va del cumpleaños de la abuela.",
+     "about"
+    ],
+    [
+     "Cumple noventa y seremos unas treinta personas.",
+     "points"
+    ],
+    [
+     "El restaurante del puerto tiene una sala aparte.",
+     "points"
+    ],
+    [
+     "El menú sale a treinta y dos por cabeza, sin bebida.",
+     "points"
+    ],
+    [
+     "Lo hacemos a mediodía, no por la noche.",
+     "decided"
+    ],
+    [
+     "Hemos quedado en no contratar música.",
+     "decided"
+    ],
+    [
+     "Llamar al restaurante antes del miércoles.",
+     "todo"
+    ],
+    [
+     "Mi hermano se encarga de la tarta.",
+     "todo"
+    ],
+    [
+     "¿Quién recoge a los primos en la estación?",
+     "questions"
+    ],
+    [
+     "No tengo claro si la sala tiene rampa.",
+     "questions"
+    ],
+    [
+     "A ella le gustan más las fotos que los regalos.",
+     "points"
+    ],
+    [
+     "Tengo que buscar las fotos antiguas en el trastero.",
+     "todo"
+    ]
+   ]
   }
  ],
  "corrections": [

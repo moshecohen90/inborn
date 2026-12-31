@@ -304,6 +304,60 @@
      "other"
     ]
    ]
+  },
+  {
+   "id": "de-notes-1",
+   "form": "notes",
+   "lines": [
+    [
+     "Also, es geht um den Umzug in die neue Wohnung im März.",
+     "about"
+    ],
+    [
+     "Die Küche bleibt drin, der Vormieter will dafür achthundert Euro.",
+     "points"
+    ],
+    [
+     "Der Aufzug ist zu klein für das Sofa.",
+     "points"
+    ],
+    [
+     "Jana meint, zwei Helfer reichen nicht.",
+     "points"
+    ],
+    [
+     "Wir nehmen den Transporter für den ganzen Tag, das steht fest.",
+     "decided"
+    ],
+    [
+     "Das alte Bett kommt nicht mit.",
+     "decided"
+    ],
+    [
+     "Ich muss morgen den Strom ummelden.",
+     "todo"
+    ],
+    [
+     "Paul holt am Freitag die Kartons ab.",
+     "todo"
+    ],
+    [
+     "Wissen wir schon, wann die Schlüssel übergeben werden?",
+     "questions"
+    ],
+    [
+     "Unklar ist noch, ob wir vor dem Haus parken dürfen.",
+     "questions"
+    ],
+    [
+     "Der Keller ist trocken, das habe ich gesehen.",
+     "points"
+    ],
+    [
+     "Vor dem Zwanzigsten den Nachsendeauftrag stellen.",
+     "todo"
+    ]
+   ]
   }
  ],
  "corrections": [

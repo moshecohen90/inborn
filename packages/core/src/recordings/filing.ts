@@ -17,7 +17,17 @@ export const UNPLACED = "other";
 /** What a sentence does, and the section that puts it in. Measured: a small model names the kind better than the section. */
 type Kinds = readonly (readonly [kind: string, section: string, brief: string])[];
 
+const SPEAKER: Record<Form["group"], string> = { everyone: "someone's", law: "a lawyer's", medicine: "a clinician's" };
+
 const KINDS: Record<FormId, Kinds> = {
+  notes: [
+    ["subject", "about", "what this note is about: a person, a place, a plan or a thing, and when"],
+    ["fact_or_detail", "points", "something that happened, how things stand, a price, a number, a detail"],
+    ["idea_or_opinion", "points", "an idea, a wish, a reason, what the speaker thinks of it"],
+    ["decided", "decided", "something is settled, chosen, agreed or ruled out"],
+    ["to_do", "todo", "somebody will do, buy, send, call, book or bring something, or a date by which it must happen"],
+    ["open_question", "questions", "something nobody knows yet, or that must still be asked or found out"],
+  ],
   attendance: [
     ["who_and_when", "matter", "the client, the other side, what the matter is, who met, when, how and for how long"],
     ["event", "facts", "something that happened, was said or done, or how things stand now"],
@@ -94,7 +104,7 @@ export function placeMessages(lines: readonly TranscriptLine[], form: Form, lang
     {
       role: "system",
       content: [
-        `You file a ${form.group === "law" ? "lawyer's" : "clinician's"} dictation. Each line starts with its number. For every line, say what kind of line it is.`,
+        `You file ${SPEAKER[form.group]} dictation. Each line starts with its number. For every line, say what kind of line it is.`,
         "Kinds:",
         ...KINDS[form.id].map(([kind, , brief]) => `${kind}: ${brief}`),
         `${UNPLACED}: a word to the device, a greeting, or only the name of a section`,

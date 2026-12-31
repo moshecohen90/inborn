@@ -96,7 +96,7 @@ export interface RecordingPaper {
   addedAt: number;
 }
 
-export type FormId = "attendance" | "client" | "visit" | "referral" | "phone";
+export type FormId = "notes" | "attendance" | "client" | "visit" | "referral" | "phone";
 
 export interface FormItem {
   id: string;

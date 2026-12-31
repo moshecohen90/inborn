@@ -593,6 +593,120 @@
      "followup"
     ]
    ]
+  },
+  {
+   "id": "en-notes-1",
+   "form": "notes",
+   "lines": [
+    [
+     "Right, this one's about getting a dog.",
+     "about"
+    ],
+    [
+     "The shelter has a brown one, about four years old, called Biscuit.",
+     "points"
+    ],
+    [
+     "He's fine with cats but pulls on the lead.",
+     "points"
+    ],
+    [
+     "Vaccinations are included in the hundred and twenty they ask for.",
+     "points"
+    ],
+    [
+     "We decided not to get a puppy.",
+     "decided"
+    ],
+    [
+     "He won't be allowed upstairs, we both agree on that.",
+     "decided"
+    ],
+    [
+     "Ask the landlord in writing before we go any further.",
+     "todo"
+    ],
+    [
+     "Jonas is fixing the gap under the back fence at the weekend.",
+     "todo"
+    ],
+    [
+     "What do we do with him in August?",
+     "questions"
+    ],
+    [
+     "I'm not sure the insurance on the flat covers a dog.",
+     "questions"
+    ],
+    [
+     "Apparently he's afraid of thunder.",
+     "points"
+    ],
+    [
+     "I have to fill in the shelter's form by Thursday.",
+     "todo"
+    ],
+    [
+     "That's all.",
+     "other"
+    ]
+   ]
+  },
+  {
+   "id": "en-notes-2",
+   "form": "notes",
+   "lines": [
+    [
+     "So I walked home thinking about the evening pottery course.",
+     "about"
+    ],
+    [
+     "There are ten weeks, two hours each, on Wednesdays.",
+     "points"
+    ],
+    [
+     "Clay and firing are extra, roughly thirty for the whole course.",
+     "points"
+    ],
+    [
+     "The teacher used to run the studio on Mill Lane.",
+     "points"
+    ],
+    [
+     "What I'd really like is to make plates, not vases.",
+     "points"
+    ],
+    [
+     "I'm doing it, I've made up my mind.",
+     "decided"
+    ],
+    [
+     "Not the Monday group, it's too advanced.",
+     "decided",
+     "points"
+    ],
+    [
+     "Sign up before the fifteenth, places go fast.",
+     "todo"
+    ],
+    [
+     "Swap the Wednesday shift with Priya.",
+     "todo"
+    ],
+    [
+     "Can I use the wheel outside class hours?",
+     "questions"
+    ],
+    [
+     "Need to find out if they refund missed weeks.",
+     "questions",
+     "todo"
+    ],
+    [
+     "The bus back leaves at nine forty.",
+     "points"
+    ]
+   ]
   }
  ],
  "corrections": [

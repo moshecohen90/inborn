@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanByCode, formOf, lineKey, placeDictation, type FormId, type TranscriptLine } from "../src/recordings";
+import { cleanByCode, FORMS, formOf, lineKey, placeDictation, type FormId, type TranscriptLine } from "../src/recordings";
 import { isGreeting, isIdle, namesMeeting } from "../src/recordings/headings";
 
 const lines = (...texts: string[]): TranscriptLine[] => texts.map((text, i) => ({ no: i + 1, startMs: i * 5000, endMs: i * 5000 + 4000, text }));
@@ -201,13 +201,14 @@ describe("a slip put right inside a sentence", () => {
   });
 });
 
+const sorted = async (form: FormId, kinds: Record<number, string>, ...texts: string[]) => {
+  const said = lines(...texts);
+  const answer = Object.fromEntries(said.map((l) => [lineKey(l), kinds[l.no] ?? "other"]));
+  const out = await placeDictation(formOf(form)!, said, said.map((l) => ({ no: l.no, text: l.text })), { language: "en", complete: async () => JSON.stringify(answer) });
+  return out!.items.map((i) => [i.section, i.lines[0], !!i.check]);
+};
+
 describe("a dictation sorted into a document", () => {
-  const sorted = async (form: FormId, kinds: Record<number, string>, ...texts: string[]) => {
-    const said = lines(...texts);
-    const answer = Object.fromEntries(said.map((l) => [lineKey(l), kinds[l.no] ?? "other"]));
-    const out = await placeDictation(formOf(form)!, said, said.map((l) => ({ no: l.no, text: l.text })), { language: "en", complete: async () => JSON.stringify(answer) });
-    return out!.items.map((i) => [i.section, i.lines[0], !!i.check]);
-  };
   it("keeps every short finding the model could not place", async () => {
     expect(await sorted("visit", { 1: "complaint", 5: "treatment" }, "She fell on the stairs.", "No allergies.", "No known fracture.", "OK, let me see.", "Rest and ice.", "That's all, thank you.")).toEqual([
       ["subjective", 1, false],
@@ -229,6 +230,39 @@ describe("a dictation sorted into a document", () => {
   it("opens a letter with its greeting, and leaves it out of a note", async () => {
     expect((await sorted("client", { 2: "news" }, "Dear Mrs Carter,", "The landlord has answered."))[0]).toEqual(["background", 1, false]);
     expect((await sorted("visit", { 2: "complaint" }, "Good morning, everyone.", "Her knee is no better.")).map(([, no]) => no)).toEqual([2]);
+  });
+});
+
+describe("a tidy note, the document anybody can use", () => {
+  it("stands first among the documents, before those of a profession", () => {
+    expect(FORMS[0]!.id).toBe("notes");
+    expect(FORMS.filter((f) => f.group === "everyone").map((f) => f.id)).toEqual(["notes"]);
+  });
+  it("puts what was settled, what is to be done and what is still open where a reader looks for it", async () => {
+    const note = await sorted(
+      "notes",
+      { 1: "subject", 2: "fact_or_detail", 3: "idea_or_opinion", 4: "decided", 5: "to_do", 6: "open_question" },
+      "This is about the summer trip.",
+      "The cabin sleeps six.",
+      "I'd rather go by train.",
+      "We settled on the second week of July.",
+      "Ring the cabin's owner tomorrow.",
+      "Does anybody know whether it has a cooker?",
+      "The lake is ten minutes away.",
+    );
+    expect(note).toEqual([
+      ["about", 1, false],
+      ["points", 2, false],
+      ["points", 3, false],
+      ["decided", 4, false],
+      ["todo", 5, false],
+      ["questions", 6, false],
+      ["other", 7, false],
+    ]);
+  });
+  it("leaves its own name out, and keeps a sentence that only begins with it", async () => {
+    expect((await sorted("notes", { 2: "subject" }, "Tidy note.", "The summer trip.")).map(([, no]) => no)).toEqual([2]);
+    expect((await sorted("notes", { 1: "subject", 2: "to_do" }, "Notes from the parents' evening.", "Buy a satchel.")).map(([, no]) => no)).toEqual([1, 2]);
   });
 });
 

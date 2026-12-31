@@ -311,6 +311,60 @@
      "other"
     ]
    ]
+  },
+  {
+   "id": "pt-notes-1",
+   "form": "notes",
+   "lines": [
+    [
+     "Então, isso é sobre a horta do prédio.",
+     "about"
+    ],
+    [
+     "O terraço pega sol das nove às três.",
+     "points"
+    ],
+    [
+     "Cada vaso grande custa quarenta e cinco reais.",
+     "points"
+    ],
+    [
+     "A Bruna acha que é melhor começar com temperos.",
+     "points"
+    ],
+    [
+     "Ficou combinado que cada andar cuida de um dia.",
+     "decided"
+    ],
+    [
+     "Não vamos plantar tomate este ano.",
+     "decided"
+    ],
+    [
+     "Preciso pedir a autorização do síndico até sexta.",
+     "todo"
+    ],
+    [
+     "O Caio vai comprar a terra no sábado.",
+     "todo"
+    ],
+    [
+     "Será que o piso aguenta o peso?",
+     "questions"
+    ],
+    [
+     "Ainda não sabemos quem vai regar nas férias.",
+     "questions"
+    ],
+    [
+     "A torneira mais perto fica no corredor.",
+     "points"
+    ],
+    [
+     "Medir o terraço antes de comprar os vasos.",
+     "todo"
+    ]
+   ]
   }
  ],
  "corrections": [

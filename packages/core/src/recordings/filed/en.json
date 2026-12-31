@@ -1,4 +1,46 @@
 {
+"notes": [
+[
+"Start a new note.",
+"other"
+],
+[
+"This is about the old garden shed, Saturday morning.",
+"subject"
+],
+[
+"The roof has been leaking since the storm.",
+"fact_or_detail"
+],
+[
+"We're going to take it down rather than mend it.",
+"decided"
+],
+[
+"I need to ring Colin about borrowing his trailer.",
+"to_do"
+],
+[
+"A new one from the timber yard is four hundred and eighty pounds.",
+"fact_or_detail"
+],
+[
+"I'd quite like one with a window this time.",
+"idea_or_opinion"
+],
+[
+"No idea whether we need permission for it.",
+"open_question"
+],
+[
+"The tools can go in the garage until then, that's settled.",
+"decided"
+],
+[
+"And somebody has to empty it before the tenth.",
+"to_do"
+]
+],
 "attendance": [
 [
 "Start a new attendance note.",

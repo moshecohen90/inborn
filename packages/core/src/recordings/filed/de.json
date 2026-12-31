@@ -1,4 +1,46 @@
 {
+"notes": [
+[
+"Es geht um das alte Gartenhaus, Samstagvormittag.",
+"subject"
+],
+[
+"Seit dem Sturm regnet es durchs Dach.",
+"fact_or_detail"
+],
+[
+"Wir reißen es ab, repariert wird es nicht mehr.",
+"decided"
+],
+[
+"Ich muss Jürgen wegen seines Anhängers anrufen.",
+"to_do"
+],
+[
+"Ein neues kostet im Holzhandel vierhundertachtzig Euro.",
+"fact_or_detail"
+],
+[
+"Diesmal fände ich eins mit Fenster schön.",
+"idea_or_opinion"
+],
+[
+"Ob wir dafür eine Genehmigung brauchen, weiß ich noch nicht.",
+"open_question"
+],
+[
+"Das Werkzeug kommt so lange in die Garage, das steht fest.",
+"decided"
+],
+[
+"Und bis zum Zehnten muss es jemand ausräumen.",
+"to_do"
+],
+[
+"So, Aufnahme bitte beenden.",
+"other"
+]
+],
 "attendance": [
 [
 "Heute mit der Mandantin wegen der Mietkaution telefoniert.",

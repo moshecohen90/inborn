@@ -284,6 +284,60 @@
      "followup"
     ]
    ]
+  },
+  {
+   "id": "de-notes-1",
+   "form": "notes",
+   "lines": [
+    [
+     "So, das hier ist zum Schrebergarten von Onkel Rolf.",
+     "about"
+    ],
+    [
+     "Die Pacht liegt bei hundertachtzig Euro im Jahr.",
+     "points"
+    ],
+    [
+     "Im Verein muss man acht Stunden mitarbeiten.",
+     "points"
+    ],
+    [
+     "Der Apfelbaum trägt seit zwei Jahren kaum noch.",
+     "points"
+    ],
+    [
+     "Wir übernehmen den Garten, das haben wir gestern beschlossen.",
+     "decided"
+    ],
+    [
+     "Der Zaun bleibt erst einmal, wie er ist.",
+     "decided"
+    ],
+    [
+     "Bis Montag den Antrag beim Verein abgeben.",
+     "todo"
+    ],
+    [
+     "Sabine fragt den Nachbarn nach dem Rasenmäher.",
+     "todo"
+    ],
+    [
+     "Darf man dort eigentlich übernachten?",
+     "questions"
+    ],
+    [
+     "Ob das Wasser im Winter abgestellt wird, weiß ich noch nicht.",
+     "questions"
+    ],
+    [
+     "Die Laube hat sogar einen kleinen Ofen.",
+     "points"
+    ],
+    [
+     "Ich rufe morgen Rolf wegen der Schlüssel an.",
+     "todo"
+    ]
+   ]
   }
  ],
  "corrections": [

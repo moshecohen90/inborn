@@ -1,4 +1,46 @@
 {
+"notes": [
+[
+"C'est au sujet du vieil abri de jardin, samedi matin.",
+"subject"
+],
+[
+"Depuis la tempête, il pleut à travers le toit.",
+"fact_or_detail"
+],
+[
+"On le démonte, on ne le répare plus.",
+"decided"
+],
+[
+"Il faut que j'appelle Didier pour sa remorque.",
+"to_do"
+],
+[
+"Laisse une ligne blanche ici.",
+"other"
+],
+[
+"Un neuf coûte quatre cent quatre-vingts euros chez le marchand de bois.",
+"fact_or_detail"
+],
+[
+"Cette fois, j'en voudrais bien un avec une fenêtre.",
+"idea_or_opinion"
+],
+[
+"Je ne sais pas s'il faut une autorisation de la mairie.",
+"open_question"
+],
+[
+"En attendant, les outils vont au garage, c'est décidé.",
+"decided"
+],
+[
+"Et quelqu'un doit le vider avant le dix.",
+"to_do"
+]
+],
 "attendance": [
 [
 "Reçu le client ce matin pour le litige avec son garagiste.",
