@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, BackHandler, Easing, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -38,7 +38,10 @@ export function Opening({ onSkip, onDone }: Props) {
   const maxWidth = useContentMaxWidth();
   const writer = useWriter();
   const { long, scroll } = useLongPage();
-  const { shown, enter } = useFade();
+  const still = useRef(false);
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then((on) => (still.current = on));
+  }, []);
   const [step, setStep] = useState<Step>(1);
   const [moved, setMoved] = useState(false);
   const [first, setFirst] = useState<First>("ask");
@@ -46,7 +49,6 @@ export function Opening({ onSkip, onDone }: Props) {
   /* The phone may find out meanwhile that it has no model to fetch: then there is nothing to ask. */
   const at: Step = step === 3 && !asks ? 2 : step;
   const go = (to: Step) => {
-    enter();
     setMoved(true);
     setStep(to);
   };
@@ -84,9 +86,9 @@ export function Opening({ onSkip, onDone }: Props) {
         </View>
       )}
       <BannerSpacer />
-      <Animated.View key={at} style={[styles.flex, { opacity: shown }]}>
+      <FadeIn key={at} on={moved && !still.current}>
         <ScrollView {...scroll}>{at === 1 ? <Gets moved={moved} /> : at === 2 ? <Check modelHere={writer.kind === "ready"} /> : <Begin first={first} onPick={setFirst} writer={writer} />}</ScrollView>
-      </Animated.View>
+      </FadeIn>
       <View style={[styles.foot, { borderTopColor: long ? theme.border : "transparent", paddingBottom: insets.bottom + 12 }]}>
         <Actions style={styles.actions}>
           <Button testID="opening-continue" title={t(offered ? "opening.download" : "opening.continue")} onPress={next} />
@@ -98,18 +100,12 @@ export function Opening({ onSkip, onDone }: Props) {
 }
 
 /** A new step fades in; with reduced motion it is simply there. */
-function useFade() {
-  const shown = useRef(new Animated.Value(1)).current;
-  const still = useRef(false);
+function FadeIn({ on, children }: { on: boolean; children: ReactNode }) {
+  const shown = useRef(new Animated.Value(on ? 0 : 1)).current;
   useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then((on) => (still.current = on));
+    if (on) Animated.timing(shown, { toValue: 1, duration: motion.state, easing: Easing.bezier(...easing.out), useNativeDriver: true }).start();
   }, []);
-  const enter = () => {
-    if (still.current) return;
-    shown.setValue(0);
-    Animated.timing(shown, { toValue: 1, duration: motion.state, easing: Easing.bezier(...easing.out), useNativeDriver: true }).start();
-  };
-  return { shown, enter };
+  return <Animated.View style={[styles.flex, { opacity: shown }]}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({
