@@ -18,6 +18,8 @@ const MOST_STEPS = 2 * BIG_STEP;
 const FILL = 0.92;
 /** The engine leaves one text for another by saving the first one whole. With less memory free than this it is given up instead, and read again when it is needed. */
 const SAVE_MB = 800;
+/** A start pushes other apps out of memory; after this long the phone has got back what it will. */
+const SETTLE_MS = 2000;
 
 /** Questions about a paper get the same answer twice. */
 const SEED = 0;
@@ -38,6 +40,9 @@ const goesOn = (held: Held | null, prompt: string, settings: Settings): boolean 
 
 /** Left to itself the engine lets the model write line breaks and indents, a third of the notes' tokens. */
 const onOneLine = (schema: Record<string, unknown>): string => JSON.stringify({ ...schema, "x-guidance": { whitespace_flexible: false, item_separator: ", ", key_separator: ": " } });
+
+/** The next start on the chip asks for less context, and the one after that runs on the processor. */
+const takeLess = ({ nCtx }: Session, start: LiteRtStart): void => (nCtx > LEAST_CONTEXT ? start.tooMuch(LEAST_CONTEXT) : start.failed());
 
 const wasStopped = (e: unknown): boolean => (e as { code?: string } | null)?.code === "ERR_LITERT_STOPPED";
 
@@ -112,6 +117,7 @@ export class LiteRtLM implements LocalLM {
       })
       .finally(() => {
         if (this.inflight === work) this.inflight = null;
+        void this.weigh(session, this.start!);
       });
     this.inflight = work;
     while (true) {
@@ -145,13 +151,25 @@ export class LiteRtLM implements LocalLM {
         const startMs = await this.native.load(decodeURI(uri.replace(/^file:\/\//, "")), { gpu, nCtx: session.nCtx, threads: this.threads, cache });
         start.rest();
         this.devInfo = { gpu, startMs };
-        return;
+        if (!gpu || !(await this.short())) return;
+        await this.native.unload();
       } catch (e) {
         if (!gpu) throw e;
-        if (session.nCtx > LEAST_CONTEXT) start.tooMuch(LEAST_CONTEXT);
-        else start.failed();
       }
+      takeLess(session, start);
     }
+  }
+
+  /** What the graphics chip holds the phone cannot take back, so a phone left short by it would close this app or have the guard unload it, time after time. */
+  private async short(): Promise<boolean> {
+    if (!(await this.native.memory()).low) return false;
+    await new Promise((r) => setTimeout(r, SETTLE_MS));
+    return (await this.native.memory()).low;
+  }
+
+  /** Not part of the answer: the guard may want the engine gone before this has made up its mind. */
+  private async weigh(session: Session, start: LiteRtStart): Promise<void> {
+    if (start.gpu && (await this.short().catch(() => false))) takeLess(session, start);
   }
 
   private async reply(session: Session, messages: Message[], opts: GenOpts, signal: AbortSignal, push: (d: Delta) => void): Promise<void> {

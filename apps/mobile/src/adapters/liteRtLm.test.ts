@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gemmaPrompt, type GenOpts, type Message } from "@inborn/core";
 import type { LiteRtOpen, LiteRtWrite, NativeLiteRtLm } from "../../modules/litert-lm";
 
@@ -25,6 +25,8 @@ class FakePhone {
   texts = new Map<string, { text: string; opts: LiteRtOpen; root: number }>();
   seen: { text: string; how: LiteRtWrite }[] = [];
   freeMB = 1000;
+  /** Whether the phone says it runs short, asked anew each time. */
+  low: () => boolean = () => false;
   /** Copies share the root of what they were copied from; leaving one root for another saves the first whole, unless nothing holds on to it. */
   private on = 0;
   private roots = 0;
@@ -114,7 +116,7 @@ class FakePhone {
         return { reason, promptTokens: Math.ceil(text.length / 4), tokens: said.split(" ").length, ttftMs: 1, tokPerSec: 10 };
       },
       stop: () => void (this.halt = true),
-      memory: async () => ({ freeMB: this.freeMB, appMB: 100, low: false }),
+      memory: async () => ({ freeMB: this.freeMB, appMB: 100, low: this.low() }),
       recall: (key) => this.notes.get(key) ?? null,
       remember: (key, value) => {
         if (value === null) this.notes.delete(key);
@@ -335,6 +337,45 @@ describe("which processor it runs on", () => {
       [true, 4096],
       [true, 4096],
     ]);
+  });
+
+  describe("on a phone the chip leaves short of memory", () => {
+    beforeEach(() => void vi.useFakeTimers({ toFake: ["setTimeout"], shouldAdvanceTime: true, advanceTimeDelta: 1000 }));
+    afterEach(() => void vi.useRealTimers());
+
+    it("is the chip with less room, and from the next start on at once", async () => {
+      phone.low = () => phone.loads.at(-1)!.nCtx > 4096;
+      const { session } = await open();
+      expect(session.nCtx).toBe(4096);
+      await open();
+      expect(phone.loads.map((l) => [l.gpu, l.nCtx])).toEqual([[true, 6144], [true, 4096], [true, 4096]]);
+    });
+
+    it("is the processor when less room does not help", async () => {
+      phone.low = () => phone.loads.at(-1)!.gpu;
+      const { ask, session } = await open();
+      expect(phone.loads.map((l) => [l.gpu, l.nCtx])).toEqual([[true, 6144], [true, 4096], [false, 6144]]);
+      expect(session.nCtx).toBe(6144);
+      expect((await ask(about("Question: when?"), PAPER)).done).toBe(true);
+    });
+
+    it("stays as it is when the phone was short only for a moment", async () => {
+      let asked = 0;
+      phone.low = () => ++asked === 1;
+      await open();
+      await open();
+      expect(phone.loads.map((l) => [l.gpu, l.nCtx])).toEqual([[true, 6144], [true, 6144]]);
+    });
+
+    it("asks for less from the next start on when it runs short while answering", async () => {
+      const { ask, lm } = await open();
+      phone.low = () => phone.seen.length > 0 && phone.loads.at(-1)!.nCtx > 4096;
+      expect((await ask(about("Question: when?"), PAPER)).done).toBe(true);
+      await vi.advanceTimersByTimeAsync(3000);
+      await lm.unload();
+      await open();
+      expect(phone.loads.map((l) => [l.gpu, l.nCtx])).toEqual([[true, 6144], [true, 4096]]);
+    });
   });
 
   it("is the processor at once and from then on where the chip does not start", async () => {
