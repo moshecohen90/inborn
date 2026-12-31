@@ -22,6 +22,13 @@ class FakePhone {
   log: string[] = [];
   texts = new Map<string, { text: string; opts: LiteRtOpen }>();
   seen: { text: string; how: LiteRtWrite }[] = [];
+  /** What a question began with, and how often the engine had to copy the whole paper because the next one began the same. */
+  private began: string | null = null;
+  slowStarts = 0;
+  /** What one step of 128 tokens takes, a half empty one included; and the tokens of every piece read. */
+  stepMs = 0;
+  now = 1_000_000;
+  pieces: number[] = [];
   /** Called while the engine works, to stop it or end the app there. */
   during: (what: string) => void = () => undefined;
   private gpu = false;
@@ -53,10 +60,17 @@ class FakePhone {
       close: async (id) => void this.texts.delete(id),
       read: async (id, text) => {
         const h = held(id);
-        this.log.push(`read ${text.length}`);
+        if (id !== "paper") {
+          if (text[0] === this.began) this.slowStarts++;
+          this.began = text[0]!;
+        }
+        if (id !== "rinse") this.log.push(`read ${text.length}`);
         h.text += text;
         this.during("read");
-        return Math.ceil(text.length / 4);
+        const tokens = Math.ceil(text.length / (/[\u3000-\u9fff]/.test(text) ? 0.9 : 4.3));
+        this.pieces.push(tokens);
+        this.now += this.stepMs * Math.ceil(tokens / 128);
+        return tokens;
       },
       write: async (id, text, how) => {
         const h = held(id);
@@ -142,6 +156,57 @@ describe("a question about a paper", () => {
     expect(phone.seen.map((s) => s.text)).toEqual([gemmaPrompt(about("Question: when?")), gemmaPrompt(about("Question: how many?"))]);
   });
 
+  it("starts as fast as the first one when it begins with the same words", async () => {
+    const { ask } = await open();
+    await ask(about(""), { ...PAPER, maxTokens: 0 });
+    for (const q of ["when?", "how many?", "who?"]) expect((await ask(about(`Question: ${q}`), PAPER)).done).toBe(true);
+    expect(phone.slowStarts).toBe(0);
+  });
+
+  it("costs the processor nothing more, which starts every question alike", async () => {
+    phone.chip = "never starts";
+    const { ask } = await open();
+    await ask(about(""), { ...PAPER, maxTokens: 0 });
+    phone.pieces.length = 0;
+    await ask(about("Question: when?"), PAPER);
+    await ask(about("Question: who?"), PAPER);
+    expect(phone.pieces).toHaveLength(2);
+  });
+
+  it("is answered in full before anything is done for the next one, and a failure there costs nothing", async () => {
+    const { lm, ask } = await open();
+    const native = (lm as unknown as { native: NativeLiteRtLm }).native;
+    const { read } = native;
+    native.read = async (id, text) => (id === "rinse" ? Promise.reject(new Error("no memory left")) : read(id, text));
+    await ask(about(""), { ...PAPER, maxTokens: 0 });
+    expect(await ask(about("Question: when?"), PAPER)).toEqual({ out: "Yes.", done: true });
+    expect(await ask(about("Question: who?"), PAPER)).toEqual({ out: "Yes.", done: true });
+    await lm.unload();
+    expect(JSON.parse([...phone.notes.values()][0]!)).toMatchObject({ gpu: true, busy: null });
+  });
+
+  it.each([
+    { phoneIs: "slow", stepMs: 4900, language: "English", line: "The rent of the flat is due on the first day of each month. ", waits: 4900 },
+    { phoneIs: "slow", stepMs: 4900, language: "Japanese", line: "家賃は毎月一日までに支払うものとします。", waits: 4900 },
+    { phoneIs: "middling", stepMs: 550, language: "English", line: "The rent of the flat is due on the first day of each month. ", waits: 1650 },
+    { phoneIs: "fast", stepMs: 40, language: "Japanese", line: "家賃は毎月一日までに支払うものとします。", waits: 1500 },
+  ])("is read without waste on a $phoneIs phone in $language, and a stop is heard within one step or two seconds", async ({ stepMs, line, waits }) => {
+    const { ask } = await open();
+    phone.stepMs = stepMs;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => phone.now);
+    try {
+      await ask([{ role: "user", content: line.repeat(line.length > 40 ? 200 : 170) }], { ...PAPER, maxTokens: 0 });
+    } finally {
+      clock.mockRestore();
+    }
+    const steps = phone.pieces.map((n) => Math.ceil(n / 128));
+    const all = phone.pieces.reduce((n, p) => n + p, 0);
+    expect(all).toBeGreaterThan(2500);
+    /* The first piece is a guess, the last one takes what is left. */
+    expect(Math.max(...steps.slice(1, -1)) * stepMs).toBeLessThanOrEqual(waits);
+    expect(steps.reduce((n, p) => n + p, 0)).toBeLessThanOrEqual(Math.ceil((all / 128) * 1.2) + 1);
+  });
+
   it("goes on from where reading ahead was stopped", async () => {
     const { ask } = await open();
     const early = new AbortController();
@@ -161,7 +226,7 @@ describe("a question about a paper", () => {
     await ask(about("", "[1] She left."), { ...PAPER, maxTokens: 0 });
     await ask(about("Question: who?", "[1] She left."), PAPER);
     expect(phone.seen[0]!.text).toBe(gemmaPrompt(about("Question: who?", "[1] She left.")));
-    expect([...phone.texts.keys()]).toEqual(["paper"]);
+    await vi.waitFor(() => expect([...phone.texts.keys()]).toEqual(["paper"]));
   });
 });
 

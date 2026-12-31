@@ -1,4 +1,4 @@
-import { ANSWER_CEILING, afterReply, cutAt, gemmaPrompt, sampling } from "@inborn/core";
+import { ANSWER_CEILING, afterReply, cutAt, estimateTokens, gemmaPrompt, sampling } from "@inborn/core";
 import type { Capabilities, Delta, GenOpts, LoadOptions, LocalLM, Message, ModelRef, Session, Stats } from "@inborn/core";
 import { liteRtLm, type LiteRtOpen, type LiteRtReply, type LiteRtWrite, type NativeLiteRtLm } from "../../modules/litert-lm";
 import { stopUntilEnded } from "../lib/stopUntilEnded";
@@ -8,10 +8,14 @@ import { LiteRtStart } from "./liteRtStart";
 const CONTEXT = 8192;
 /** Gemma's own setting. */
 const TOP_K = 64;
-/** A reading cannot be stopped without losing all that was read, so it goes in pieces of about this long. */
+/** A reading cannot be stopped without losing all that was read, so it goes in pieces of about this long, or of one step. */
 const PIECE_MS = 1500;
-const FIRST_PIECE = 600;
-const PIECE = { least: 200, most: 6000 };
+/** The engine reads in steps of 128 tokens or of eight times that, and a half empty one takes as long as a full one. */
+const STEP = 128;
+const BIG_STEP = 8;
+const MOST_STEPS = 2 * BIG_STEP;
+/** The token count of a piece is a guess until it is read; this much of a step is aimed at. */
+const FILL = 0.92;
 
 /** Questions about a paper get the same answer twice. */
 const SEED = 0;
@@ -24,6 +28,8 @@ interface Held {
   text: string;
   tokens: number;
   settings: string;
+  /** How far the last piece was off the guess of its tokens: Chinese comes to more, English to fewer. */
+  off?: number;
 }
 
 const goesOn = (held: Held | null, prompt: string, settings: Settings): boolean => !!held && prompt.startsWith(held.text) && held.settings === JSON.stringify(settings);
@@ -46,9 +52,11 @@ export class LiteRtLM implements LocalLM {
   private start: LiteRtStart | null = null;
   private threads: number | undefined;
   private paper: Held | null = null;
+  /** The engine's memory still holds a question behind the paper. */
+  private used = false;
   private talk: Held | null = null;
   private onText: ((id: string, text: string) => void) | null = null;
-  private msPerChar = PIECE_MS / FIRST_PIECE;
+  private msPerStep = PIECE_MS;
   devInfo: Record<string, unknown> = {};
 
   constructor(private readonly native: NativeLiteRtLm = liteRtLm!) {
@@ -89,15 +97,20 @@ export class LiteRtLM implements LocalLM {
       queue.push(d);
       wake?.();
     };
-    this.inflight = this.reply(session, messages, opts, signal, push)
+    const work = Promise.resolve(this.inflight)
+      .then(() => this.reply(session, messages, opts, signal, push))
       .catch((e: unknown) => {
         failure = e;
       })
-      .finally(() => {
+      .then(() => {
         finished = true;
-        this.inflight = null;
         wake?.();
+        return this.rinse();
+      })
+      .finally(() => {
+        if (this.inflight === work) this.inflight = null;
       });
+    this.inflight = work;
     while (true) {
       const d = queue.shift();
       if (d) {
@@ -193,6 +206,7 @@ export class LiteRtLM implements LocalLM {
   private async answerFromPaper(prompt: string, settings: Settings, maxTokens: number, signal: AbortSignal, say: (text: string) => void): Promise<Written | null> {
     const kept = goesOn(this.paper, prompt, settings) ? this.paper : null;
     const mine: Held = kept ? { ...kept } : { text: "", tokens: 0, settings: "" };
+    this.used ||= !!kept;
     if (kept) await this.native.copy("paper", "answer");
     else await this.native.open("answer", { ...settings, talk: false, json: false, seed: SEED });
     try {
@@ -202,6 +216,27 @@ export class LiteRtLM implements LocalLM {
       return { ...reply, promptTokens: mine.tokens };
     } finally {
       await this.native.close("answer");
+    }
+  }
+
+  /**
+   * A question that begins with the same words as the one before it makes the engine copy the whole paper first, seconds on a phone.
+   * A line break read in between keeps the two apart; it runs once the answer is out, so nobody waits for it.
+   */
+  private async rinse(): Promise<void> {
+    if (!this.used) return;
+    this.used = false;
+    /* The processor makes no such copy. */
+    if (!this.paper || !this.start!.gpu) return;
+    this.start!.enter();
+    try {
+      await this.native.copy("paper", "rinse");
+      await this.native.read("rinse", "\n");
+      await this.native.close("rinse");
+    } catch {
+      /* The next question is slower, no more than that. */
+    } finally {
+      this.start!.rest();
     }
   }
 
@@ -227,17 +262,28 @@ export class LiteRtLM implements LocalLM {
   private async readOn(id: string, held: Held, prompt: string, signal: AbortSignal): Promise<void> {
     while (held.text.length < prompt.length && !signal.aborted) {
       const rest = prompt.slice(held.text.length);
-      const piece = rest.slice(0, cutAt(rest, Math.min(PIECE.most, Math.max(PIECE.least, Math.round(PIECE_MS / this.msPerChar)))));
+      const piece = rest.slice(0, cutAt(rest, this.pieceOf(rest, held.off)));
       const from = Date.now();
       try {
-        held.tokens += await this.native.read(id, piece);
+        const tokens = await this.native.read(id, piece);
+        held.tokens += tokens;
+        held.off = tokens / estimateTokens(piece);
+        this.msPerStep = Math.max(1, Date.now() - from) / Math.max(1, Math.ceil(tokens / STEP));
       } catch (e) {
         if (held === this.paper) this.paper = null;
         throw e;
       }
-      this.msPerChar = Math.max(1, Date.now() - from) / piece.length;
       held.text += piece;
     }
+  }
+
+  /** How many characters of `rest` fill as many steps as may go by before a stop is heard. */
+  private pieceOf(rest: string, off = 1): number {
+    const fit = Math.max(1, Math.min(MOST_STEPS, Math.floor(PIECE_MS / this.msPerStep)));
+    /* From half a big step on the engine takes a whole one. */
+    const steps = fit < BIG_STEP ? Math.min(fit, BIG_STEP / 2 - 1) : fit - (fit % BIG_STEP);
+    const next = rest.slice(0, steps * STEP * 4);
+    return Math.max(1, Math.floor((steps * STEP * FILL * next.length) / (estimateTokens(next) * off)));
   }
 
   private async write(id: string, text: string, how: LiteRtWrite, signal: AbortSignal, say: (text: string) => void): Promise<LiteRtReply> {
