@@ -109,6 +109,10 @@ describe("fields a person filled in", () => {
     const r = read({ lines: [line("Phone", 0.33, 0.1, 0.05), line("Marital status", 0.1, 0.136, 0.12)], fields: [typed("Married", 0.3, 0.134, 0.2)] })!;
     expect(listOf(r.filled)).toEqual(["Marital status: Married"]);
   });
+  it("on a page lying on its side a short name still names its field", () => {
+    const read = filledPage({ lines: [line("Name", 0.0713, 0.127, 0.0306, 0.0207), line("City", 0.0713, 0.196, 0.0225, 0.0207)], fields: [typed("Ana Ruiz", 0.1188, 0.121, 0.2375, { height: 0.0269 }), typed("Porto", 0.1188, 0.19, 0.2375, { height: 0.0269 })] }, HEADING)!;
+    expect(listOf(read.filled)).toEqual(["Name: Ana Ruiz", "City: Porto"]);
+  });
   it("a chosen option reads as the words on the form, not as the code the file keeps", () => {
     const options = [{ value: "01", text: "Single" }, { value: "02", text: "Married" }];
     const r = read({ lines: [line("Marital status", 0.1, 0.1, 0.12)], fields: [typed("02", 0.24, 0.1, 0.2, { kind: "choice", options })] })!;

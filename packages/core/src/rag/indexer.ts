@@ -88,7 +88,7 @@ export async function indexDocument(o: IndexOptions): Promise<DocumentRecord> {
           report("ocr");
           const image = await o.ocr.render(p);
           if (cancelled()) throw new IndexCancelled();
-          text = betterReading(page.text, (await o.ocr.engine.recognize(image, o.ocr.languages)).text);
+          text = betterReading(page.text, (await o.ocr.engine.recognize(image, o.ocr.languages)).text, page.filled);
           if (text !== page.text) doc.ocrPages++;
         } else if (!text.trim()) blankPages++;
       }

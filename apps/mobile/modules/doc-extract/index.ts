@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
-import type { TextPiece } from "@inborn/core";
+import type { FormPage, TextPiece } from "@inborn/core";
 
 /** Page text from the native PDF stack: PDFKit on iOS, pdfbox-android on Android. */
 export interface NativePageText {
@@ -10,6 +10,8 @@ export interface NativePageText {
   imageShare: number;
   /** Its printed lines with their places, where `text` may be out of order (iOS). */
   pieces?: TextPiece[];
+  /** The fields of the page; only in a file where someone filled something in. */
+  form?: FormPage;
 }
 
 export interface NativeOpened {
@@ -27,7 +29,7 @@ export interface NativeOcrResult {
 }
 
 interface NativeDocExtract {
-  /** Opens a PDF; rejects with ERR_ENCRYPTED when it asks for a password to open (not when it only restricts copying or printing), else ERR_CORRUPT. */
+  /** Opens a PDF; rejects with ERR_ENCRYPTED when it asks for a password to open (not when it only restricts copying or printing), ERR_XFA for a form that only Adobe Acrobat can show, else ERR_CORRUPT. */
   openPdf(path: string): Promise<NativeOpened>;
   pageText(id: string, index: number): Promise<NativePageText>;
   /** Renders one page to a PNG in the cache directory at `scale` × 72 dpi and returns its file URI. */

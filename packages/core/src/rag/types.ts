@@ -66,6 +66,8 @@ export interface ExtractedPage {
   text: string;
   /** No text layer at all (or only whitespace); the page is an image and would need OCR. */
   needsOcr: boolean;
+  /** What was typed into the form on this page, for a page whose own words are read from its picture. */
+  filled?: string;
 }
 
 export interface DocSource {
@@ -84,7 +86,7 @@ export interface OpenedDocument {
 
 /* `missing` is not `empty`: a filesystem answers "no file here" with the same 0 a genuinely empty file gives, and the
    two need different sentences or a document that was never found reads as a document with no text in it (QA F277). */
-export type ExtractFailure = "empty" | "missing" | "corrupt" | "encrypted" | "unsupported" | "too-large";
+export type ExtractFailure = "empty" | "missing" | "corrupt" | "encrypted" | "unsupported" | "too-large" | "adobe-only";
 
 export class ExtractError extends Error {
   constructor(

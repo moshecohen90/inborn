@@ -256,6 +256,8 @@
   "documents.drop.skipped": "[Nôt àddéd: {names}~~~~~]",
   "documents.error.unsupported": "[Thïs fïlé tÿpé ïs ñôt süppôrtéd.~~~~~~~~~~~~~]",
   "documents.error.too-large": "[Thé fïlé ïs tôô làrgé tô ïñdéx.~~~~~~~~~~~~~]",
+  "documents.error.adobe-only": "[Öñlÿ Ådôbé Åçrôbàt çàñ ôpéñ thïs fôrm. Prïñt ït tô à PDF théré àñd àdd thàt fïlé.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]",
+  "documents.filledIn": "[Whàt wàs fïlléd ïñ:~~~~~~~~]",
   "documents.details.title": "[DÖCÜMÉNT~~~~]",
   "documents.details.type": "[Tÿpé~~]",
   "documents.details.pages": "[Pàgés~~]",

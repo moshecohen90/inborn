@@ -280,7 +280,8 @@ export function filledPage(page: FormPage, heading: string): FilledPage | null {
   const ticks = placeTicks(fields.filter((f) => f.kind === "tick"), lines);
   if (!typed.length && !ticks.length) return null;
 
-  const runs = lines.filter((l) => l.width > l.height * 1.2 || l.text.length < 4).flatMap((l) => runsOf(l, fields)).map((r) => ({ ...r, text: nameOf(r.text) })).filter((r) => r.text && !twice.some((f) => r.x + r.width / 2 > f.x && r.x + r.width / 2 < right(f) && mid(r) > f.y && mid(r) < f.y + f.height));
+  /* Words printed up the edge of the page name nothing beside them; shares make a word on a page lying on its side narrow too. */
+  const runs = lines.filter((l) => l.width > l.height * 0.9 || l.text.length < 5).flatMap((l) => runsOf(l, fields)).map((r) => ({ ...r, text: nameOf(r.text) })).filter((r) => r.text && !twice.some((f) => r.x + r.width / 2 > f.x && r.x + r.width / 2 < right(f) && mid(r) > f.y && mid(r) < f.y + f.height));
   const names = runs.filter((r) => /\p{L}{2,}/u.test(r.text));
   const letters = median(names.map((r) => r.height), size);
 

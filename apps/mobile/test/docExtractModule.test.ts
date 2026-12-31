@@ -37,6 +37,17 @@ describe("what both platforms report", () => {
     expect(source("ios/DocExtractModule.swift")).toContain('"imageShare": page.pageRef.map(PageImages.share) ?? 0');
   });
 
+  it("the form fields of a page, and a form only Adobe can show", () => {
+    expect(kotlin("DocExtractModule")).toContain('"form" to form');
+    expect(source("ios/DocExtractModule.swift")).toContain('read["form"] =');
+    for (const native of [kotlin("DocExtractModule"), source("ios/DocExtractModule.swift")]) expect(native).toContain("ERR_XFA");
+  });
+
+  it("never the text of a password field", () => {
+    expect(kotlin("FormFields")).toContain("PASSWORD");
+    expect(source("ios/FormFields.swift")).toContain("password");
+  });
+
   it("a file is locked only when it asks for a password to open", () => {
     expect(kotlin("DocExtractModule")).toContain("InvalidPasswordException");
     expect(kotlin("DocExtractModule")).not.toContain("isEncrypted");

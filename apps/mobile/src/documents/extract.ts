@@ -1,5 +1,7 @@
 import { DocxExtractor, ExtractError, HtmlExtractor, TextFileExtractor, XlsxExtractor, type DocKind, type DocSource, type Ocr, type OpenedDocument, type TextExtractor } from "@inborn/core";
 import { readBytes } from "./files";
+import { formText } from "./formText";
+import { isFilled, readForm } from "./pdfjsForm";
 
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let pdfjs: Promise<PdfJs> | null = null;
@@ -24,16 +26,27 @@ export class PdfJsExtractor implements TextExtractor {
     if (!data.length) throw new ExtractError("empty");
     let doc;
     try {
-      doc = await lib.getDocument({ data, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: true }).promise;
+      doc = await lib.getDocument({ data, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: true, enableXfa: true }).promise;
     } catch (e: unknown) {
       const name = (e as { name?: string }).name;
       if (name === "PasswordException") throw new ExtractError("encrypted", "password-protected PDF");
       throw new ExtractError("corrupt", e instanceof Error ? e.message : "cannot parse PDF");
     }
+    if (doc.isPureXfa) {
+      await doc.destroy();
+      throw new ExtractError("adobe-only", "a form in Adobe's own format");
+    }
+    let filled: Promise<boolean> | null = null;
+    const anyFilled = async () => {
+      for (let n = 1; n <= doc.numPages; n++) if (await isFilled(await doc.getPage(n))) return true;
+      return false;
+    };
     return {
       pages: doc.numPages,
       page: async (index) => {
         const page = await doc.getPage(index + 1);
+        const form = (await (filled ??= anyFilled())) ? formText(await readForm(page)) : null;
+        if (form) return { page: index + 1, text: form.text, needsOcr: false, filled: form.filled };
         const content = await page.getTextContent();
         let text = "";
         let lastY: number | null = null;
