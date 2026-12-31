@@ -24,8 +24,8 @@ const KINDS: Record<FormId, Kinds> = {
     ["subject", "about", "what this note is about: a person, a place, a plan or a thing, and when"],
     ["fact_or_detail", "points", "something that happened, how things stand, a price, a number, a detail"],
     ["idea_or_opinion", "points", "an idea, a wish, a reason, what the speaker thinks of it"],
-    ["decided", "decided", "something is settled, chosen, agreed or ruled out"],
-    ["to_do", "todo", "somebody will do, buy, send, call, book or bring something, or a date by which it must happen"],
+    ["decided", "decided", "something is settled, chosen, agreed or ruled out, or a day or place is fixed"],
+    ["to_do", "todo", "the speaker or somebody else will do, buy, send, call, book, bring or take care of something, or a date by which it must happen"],
     ["open_question", "questions", "something nobody knows yet, or that must still be asked or found out"],
   ],
   attendance: [
