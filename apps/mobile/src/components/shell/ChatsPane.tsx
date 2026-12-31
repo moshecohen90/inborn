@@ -61,7 +61,8 @@ export function ChatsPane({ embedded = false, onClose }: { embedded?: boolean; o
         ) : null}
         <View style={styles.links}>
           <Link testID="drawer-settings" label={t("settings.title")} onPress={() => router.push("/settings")} />
-          <View style={styles.space} />
+        </View>
+        <View style={styles.language}>
           <LanguageButton />
         </View>
         <View style={styles.door}>
@@ -77,7 +78,8 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 8, gap: 4 },
   links: { flexDirection: "row", alignItems: "center", gap: 24 },
-  space: { flex: 1 },
+  /* The globe starts where the words above it start. */
+  language: { flexDirection: "row", marginLeft: -10 },
   door: { marginHorizontal: -16 },
   link: { minHeight: 44, justifyContent: "center" },
 });

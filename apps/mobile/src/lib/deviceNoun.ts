@@ -1,6 +1,5 @@
 import { deviceClass } from "../device/signals";
-
-export type DeviceNoun = "phone" | "tablet" | "computer" | "browser";
+import { machineOf, type DeviceNoun } from "./machine";
 
 /**
  * The `{device}` argument of every "stays on this …" string (§9.9): English prints the value as is, the other locales
@@ -13,14 +12,7 @@ export function deviceNoun(): DeviceNoun {
 }
 
 function classify(): DeviceNoun {
-  switch (deviceClass()) {
-    case "phone":
-      return "phone";
-    case "tablet":
-      return "tablet";
-    case "browser":
-      return "browser";
-    default:
-      return "computer";
-  }
+  const cls = deviceClass();
+  if (cls === "browser") return machineOf(navigator);
+  return cls === "phone" || cls === "tablet" ? cls : "computer";
 }

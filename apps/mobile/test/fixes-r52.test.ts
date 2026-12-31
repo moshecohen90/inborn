@@ -102,7 +102,8 @@ describe("F241 · the empty chat is not pinned to the composer", () => {
     const chat = source("screens/Chat.tsx");
     expect(chat).toContain('list: { padding: 16, gap: 14, flexGrow: 1, justifyContent: "flex-end" }');
     expect(chat).toContain('listEmpty: { justifyContent: "center" }');
-    expect(chat).toMatch(/contentContainerStyle=\{\[styles\.list, rows\.length \|\| starting \? null : styles\.listEmpty/);
+    expect(chat).toMatch(/contentContainerStyle=\{\[styles\.list, starting \? styles\.listStart : rows\.length \? null : styles\.listEmpty/);
+    expect(chat).toContain('listStart: { justifyContent: "flex-start" }');
   });
 });
 

@@ -1,7 +1,7 @@
 import { Image, Linking, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 import { MIN_TOUCH } from "@inborn/ui";
-import { STORE_LINKS } from "./links";
+import { LIVE_STORES, STORE_LINKS } from "./links";
 
 /** Apple's onscreen minimum; the Google Play badge is drawn at the same height, as its guidelines ask next to another store's. */
 export const BADGE_HEIGHT = 40;
@@ -17,7 +17,7 @@ const badgeLang = (lng: string): Lang => (LANGS as readonly string[]).includes(l
 
 /**
  * F410: the App Store and Google Play badges, Apple's and Google's own artwork in the reader's language (public/badges),
- * never redrawn in our type. They link where the text buttons did until the listings are live (STORE_LINKS).
+ * never redrawn in our type. Only the stores that carry the app (LIVE_STORES).
  */
 export function StoreBadges({ testID, style }: { testID: string; style?: StyleProp<ViewStyle> }) {
   const { t, i18n } = useTranslation();
@@ -29,7 +29,7 @@ export function StoreBadges({ testID, style }: { testID: string; style?: StylePr
   } as const;
   return (
     <View testID={testID} style={[styles.row, style]}>
-      {(["appStore", "play"] as const).map((where) => (
+      {LIVE_STORES.map((where) => (
         <Pressable
           key={where}
           testID={`${testID}-${where}`}
