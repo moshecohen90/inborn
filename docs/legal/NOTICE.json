@@ -174,19 +174,19 @@
       "id": "litertlm-android", "group": "engine", "name": "LiteRT-LM (answers questions on Android)", "version": "0.21.0",
       "license": "Apache-2.0", "licenseUrl": "https://github.com/google-ai-edge/LiteRT-LM/blob/main/LICENSE",
       "homepage": "https://github.com/google-ai-edge/LiteRT-LM", "attribution": "Google LLC, Apache License 2.0; contains Eigen (MPL-2.0), source at https://eigen.googlesource.com/mirror/",
-      "obligations": ["include LICENSE text", "third-party notices of the package", "say where the source of Eigen is"], "restrictions": [], "notices": "litertlm-android", "scope": "shipped"
+      "obligations": ["include LICENSE text", "third-party notices of the package", "say where the source of Eigen is"], "restrictions": [], "notices": "litertlm", "scope": "shipped"
     },
     {
       "id": "litert-ynnpack", "group": "engine", "name": "LiteRT with YNNPACK (runs the model on the processor on Android)", "version": "2.5.0",
       "license": "Apache-2.0", "licenseUrl": "https://github.com/google-ai-edge/LiteRT/blob/main/LICENSE",
       "homepage": "https://github.com/google-ai-edge/LiteRT", "attribution": "Google LLC, Apache License 2.0; contains Eigen (MPL-2.0), source at https://eigen.googlesource.com/mirror/",
-      "obligations": ["include LICENSE text", "third-party notices of the package", "say where the source of Eigen is"], "restrictions": [], "notices": "litert-ynnpack", "scope": "shipped"
+      "obligations": ["include LICENSE text", "third-party notices of the package", "say where the source of Eigen is"], "restrictions": [], "notices": "litert", "scope": "shipped"
     },
     {
       "id": "litert-gpu", "group": "engine", "name": "LiteRT GPU (runs the model on the graphics chip on Android)", "version": "2.5.0",
       "license": "Apache-2.0", "licenseUrl": "https://github.com/google-ai-edge/LiteRT/blob/main/LICENSE",
       "homepage": "https://github.com/google-ai-edge/LiteRT", "attribution": "Google LLC, Apache License 2.0; contains Eigen (MPL-2.0), source at https://eigen.googlesource.com/mirror/",
-      "obligations": ["include LICENSE text", "third-party notices of the package", "say where the source of Eigen is"], "restrictions": [], "notices": "litert-gpu", "scope": "shipped"
+      "obligations": ["include LICENSE text", "third-party notices of the package", "say where the source of Eigen is"], "restrictions": [], "notices": "litert", "scope": "shipped"
     },
     {
       "id": "sqlcipher", "group": "engine", "name": "SQLCipher (via expo-sqlite useSQLCipher)", "version": "bundled in expo-sqlite 57.0.2",
