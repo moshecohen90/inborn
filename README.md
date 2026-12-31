@@ -10,7 +10,7 @@ This page is not evidence of that. The code is.
 | Where | Connections |
 |---|---|
 | Android | None. The release app has no internet permission, so Android refuses it a connection. Google Play delivers the model after install. |
-| iPhone | `models.inbornapp.com`, when you ask for a model. The App Store, when you open Premium or restore a purchase. |
+| iPhone | `models.inbornapp.com`, when you ask for a model. The App Store, when Premium opens or you restore a purchase. |
 | Windows, macOS | `updates.inbornapp.com`, when you choose Check for Updates. A model is a file you import. |
 | Browser | The page itself and its updates, and `models.inbornapp.com` when you ask for a model. |
 
@@ -19,7 +19,7 @@ The app has no analytics, crash-reporting, advertising or attribution library on
 ## The number the app shows
 
 Android counts the bytes each app sends, and Inborn shows that count. iOS gives an app no such count, so on iPhone
-Inborn lists the model downloads it made and shows no number.
+Inborn shows how many downloads it made.
 
 ## Check it
 
@@ -72,4 +72,4 @@ speech engine have their own internet access.
 ## Licence
 
 You may read this code, build it to check it, and publish what you find. It is source-available, under the
-[Inborn Source-Available Licence](LICENSE), and it is not free to copy, change or sell.
+[Inborn Source-Available Licence](LICENSE), and it is not free to reuse, change or sell.

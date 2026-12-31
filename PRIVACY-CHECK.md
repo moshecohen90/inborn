@@ -27,7 +27,7 @@ in the code: [`packages/core/test/network-surface.test.ts`](packages/core/test/n
 |---|---|---|---|---|
 | Android | Nothing in the app. Google Play fetches the model and hands over the file. | You ask for a model | The name of the model pack, to Google Play | `apps/mobile/modules/asset-packs/index.ts`, `apps/mobile/modules/asset-packs/android/src/main/java/com/inbornapp/assetpacks/AssetPacksModule.kt` |
 | iPhone | `models.inbornapp.com` | You ask for a model | A download request for the model file | `apps/mobile/src/vault/httpsDelivery.ts` |
-| Android, iPhone | The store's own purchase library | Android: the app reads what you own. iPhone: you open Premium or restore a purchase | A product id, to Google or Apple | `apps/mobile/src/licence/provider.native.ts` |
+| Android, iPhone | The store's own purchase library | Android: the app reads what you own. iPhone: Premium opens or you restore a purchase | A product id, to Google or Apple | `apps/mobile/src/licence/provider.native.ts` |
 | Windows, macOS | `updates.inbornapp.com` | You choose Check for Updates | System, processor type and app version | `apps/desktop/src-tauri/src/updater.rs`, `apps/desktop/src-tauri/src/main.rs` |
 | Browser | `app.inbornapp.com`, the page itself | The page opens or updates | Requests for the page's own files | `apps/mobile/src/web/modelDelivery.ts`, `apps/web/build.mjs` |
 | Browser | `models.inbornapp.com` | You ask for a model | A download request for the model file | `apps/mobile/public/model-worker.js` |
@@ -85,8 +85,8 @@ Android counts the bytes each app sends. The app reads that count and shows it:
 `apps/mobile/modules/traffic-meter/android/src/main/java/com/inbornapp/trafficmeter/TrafficMeterModule.kt`,
 [`apps/mobile/src/proof/meterSource.native.ts`](apps/mobile/src/proof/meterSource.native.ts),
 [`apps/mobile/src/services/AppServices.tsx`](apps/mobile/src/services/AppServices.tsx). When the phone gives no count, the
-app says so and shows no number. iOS, Windows, macOS and browsers give an app no such count, so there Inborn shows no
-number.
+app says so and shows no number. iOS, Windows, macOS and browsers give an app no such count, so there it shows no
+byte count.
 
 ## Where things are kept
 
