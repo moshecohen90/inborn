@@ -402,7 +402,14 @@
       "goodFor": "Turns recordings and papers into notes, and answers questions about them.",
       "battery": "high",
       "goodLanguages": [
-        "en"
+        "en",
+        "es",
+        "fr",
+        "de",
+        "pt",
+        "ja",
+        "ko",
+        "zh"
       ],
       "fit": {
         "uses": {
@@ -417,14 +424,14 @@
         },
         "languages": {
           "en": "native",
-          "es": "basic",
-          "fr": "basic",
-          "de": "basic",
-          "pt": "basic",
-          "ja": "basic",
-          "ko": "basic",
-          "zh": "basic",
-          "zh-Hant": "basic",
+          "es": "good",
+          "fr": "good",
+          "de": "good",
+          "pt": "good",
+          "ja": "good",
+          "ko": "good",
+          "zh": "good",
+          "zh-Hant": "good",
           "zh-Hans": "basic",
           "it": "basic",
           "ru": "basic",
@@ -782,5 +789,5 @@
       "minEngine": 1
     }
   ],
-  "signature": "5d93954118a8428aacd9af399535373d8eaa1f629582f6ea08afb89252da8ea61e9e415b3da493f2eb7f4ce5b78b5d420bf463de4c55ce6078bfb41deb1f3107"
+  "signature": "28b434cf4a480a7364c6cea8fb4d3962fa93c21853b6de62f5e845fdec4d81f973557abfb2d7e5fb7e34679bd5b7998f35dc373672661d93808c5b4dc1363f07"
 }

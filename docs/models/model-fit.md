@@ -32,7 +32,8 @@ measurement with the exact GGUF: 20 tasks to find in talks, papers to read and o
 read and scored 0-2 on three items, one sample per item. A language that was not run is `basic`, never better.
 
 **Catalog v12 (31.12.2026) gave Android its own writers**, Gemma 4 E4B and E2B, chosen by the phone's memory
-(`packages/core/src/catalog/androidWriters.json`); the iPhone keeps the writer below. Their rows come from the exact files
+and chip (`packages/core/src/catalog/androidWriters.json`, `NEW_ANDROID_CHIP` in `speed.ts`): E4B needs 8 GB and a chip known to
+carry it, every other phone from 6 GB gets E2B; the iPhone keeps the writer below. Their rows come from the exact files
 run on a Mac with LiteRT-LM: real questions about papers and letters, each answer read blind and counted as full, partial or
 wrong. A language that was not run is `basic`, never better.
 
@@ -124,7 +125,7 @@ Scores are task / chat: the short job instruction at temperature 0.2 the notes u
 | it, zh, zh-Hans, zh-Hant, ko, ru, ar | basic | Not measured. |
 | he | none | Not measured; the base model does not list it, and nothing here offers it for Hebrew. |
 
-## Summaries and answers on Android, 8 GB and more · Gemma 4 E4B, LiteRT-LM (3.49 GB)
+## Summaries and answers on Android, 8 GB and more with a chip on the list · Gemma 4 E4B, LiteRT-LM (3.49 GB)
 
 | Dimension | Tier | Source of the judgement |
 |---|---|---|
@@ -133,10 +134,10 @@ Scores are task / chat: the short job instruction at temperature 0.2 the notes u
 | writing, translate, voice | good | Fluent in the languages rated good below; a longer draft still needs a read. |
 | code, math | weak | Not measured. |
 | en | native | The papers above. |
-| de, es, fr, ja, ko, pt, zh, zh-Hant | good | Two letters per language, 12 questions each, full + partial: de 10+1 and 7+3, es 8+3 and 10+0, fr 8+3 and 9+2, ja 8+2 and 11+1, ko 7+3 and 7+3, pt 11+1 and 6+3, zh 10+2 and 10+1. |
+| de, es, fr, ja, ko, pt, zh, zh-Hant | good | Two letters per language, 12 questions each, full + partial: de 10+1 and 7+3, es 8+3 and 10+0, fr 8+3 and 9+2, ja 8+2 and 11+1, ko 7+3 and 7+3, pt 11+1 and 6+3, zh 10+2 and 10+1. In the app's own quality set (questions on one paper or recording, right of asked, 31.12.2026): en 44/46, de 45/46, es 46/46, fr 50/50, pt 46/46, ja 44/46, ko 44/46, zh-Hant 42/46. Only Traditional Chinese was measured. |
 | zh-Hans, it, ru, ar, he | basic | Not measured. |
 
-## Summaries and answers on Android, 6 GB · Gemma 4 E2B, LiteRT-LM (2.48 GB)
+## Summaries and answers on Android, every other phone from 6 GB · Gemma 4 E2B, LiteRT-LM (2.48 GB)
 
 | Dimension | Tier | Source of the judgement |
 |---|---|---|
@@ -145,7 +146,8 @@ Scores are task / chat: the short job instruction at temperature 0.2 the notes u
 | writing, translate, voice | good | Follows from chat; a longer draft needs a read. |
 | code, math | weak | Not measured. |
 | en | native | The papers above. |
-| every other language | basic | Not measured on this file. |
+| de, es, fr, ja, ko, pt, zh, zh-Hant | good | The app's own quality set, questions on one paper or recording, right of asked (31.12.2026): en 41/46, de 45/46, es 41/46, fr 43/50, pt 46/46, ja 46/46, ko 46/46, zh-Hant 34/46. Only Traditional Chinese was measured, and it is the weakest of these. |
+| zh-Hans, it, ru, ar, he | basic | Not measured. |
 
 ## Sharp · Hebrew spot check (15.9.2026, round 11b)
 

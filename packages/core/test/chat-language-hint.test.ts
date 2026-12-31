@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { BUNDLED_MANIFEST } from "../src/catalog";
 import { answerLanguage, betterModelForLanguage, languageCodeOf, languageHint, scriptOf, LANGUAGE_NAME_BY_CODE } from "../src/chat/language";
 
 const instant = { id: "instant", goodLanguages: ["en", "zh", "es"], installed: true };
@@ -77,6 +78,11 @@ describe("betterModelForLanguage", () => {
     const fastReady = { ...fast, installed: true };
     expect(betterModelForLanguage("Привет, как дела", instant, [instant, fastReady, sharp])?.model).toBe(fastReady);
     expect(betterModelForLanguage("Привет, как дела", instant, [instant, fast, { ...sharp, installed: true }])?.model.id).toBe("sharp");
+  });
+  it("a Korean or Chinese writer on a phone with the smaller Gemma file is not told that another model suits the language better", () => {
+    const candidates = BUNDLED_MANIFEST.models.filter((m) => m.role === "chat").map((m) => ({ id: m.id, goodLanguages: m.goodLanguages, installed: m.id === "writer-e2b" }));
+    const e2b = candidates.find((c) => c.installed)!;
+    for (const text of ["임대차 계약은 언제 끝나나요?", "租約什麼時候到期？", "租约什么时候到期？", "契約はいつ終わりますか。"]) expect(betterModelForLanguage(text, e2b, candidates), text).toBeNull();
   });
   it("is silent without a current model", () => {
     expect(betterModelForLanguage(hebrew, null, all)).toBeNull();
