@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { Redirect, useRouter } from "expo-router";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { Icon, MIN_TOUCH } from "@inborn/ui";
 import { cleanLines, clock, formOf, FORMS, FREE_DOCUMENTS, isDictated, isPaper, isUntold, monthOf, PAGE_MS, pageAt, pageSource, type AskedLine, type FormId, type LearnedWord, type Recording, type TranscriptLine } from "@inborn/core";
 import { shape } from "../../components/chat/styles";
+import { IconButton } from "../../components/IconButton";
 import { BannerSpacer } from "../../components/shell/bannerInset";
 import { PremiumTag } from "../../components/shell/PremiumTag";
 import { Button } from "../../components/shell/primitives";
@@ -30,6 +31,7 @@ import { freeAgain, pageMeta, placeIn } from "../home/meta";
 import { PaperSheet } from "../home/PaperSheet";
 import { usePaper } from "../home/usePaper";
 import { Card } from "./Card";
+import { CompareSheet } from "./CompareSheet";
 import { Document } from "./Document";
 import { DownloadCard } from "./DownloadCard";
 import { FolderSheet } from "./FolderSheet";
@@ -43,6 +45,7 @@ import { ShareSheet } from "./ShareSheet";
 import { StatusCard } from "./StatusCard";
 import { unreadPages } from "./textBlocks";
 import { Transcript } from "./Transcript";
+import { useOtherVersion } from "./useOtherVersion";
 import { ViewChips, type ItemView } from "./ViewChips";
 import { lockedMinutes, statusOf } from "./status";
 import { WordSheet } from "./WordSheet";
@@ -57,12 +60,15 @@ export function ItemScreen({ id, line, spoken }: { id: string; line: number | nu
   const { service, state, row, written, failed, retry } = useItem(id);
   const live = state?.live?.id === id;
   const gone = !!state && !row;
-  useEffect(() => {
-    if (live) router.replace("/recording");
-    /* Deleted here or from the list: one way out for both. */
-    else if (gone && router.canGoBack()) router.back();
-    else if (gone) router.replace("/");
-  }, [live, gone, router]);
+  /* Only the screen in front leaves: two pages of one item can be open, with a comparison between them. */
+  useFocusEffect(
+    useCallback(() => {
+      if (live) router.replace("/recording");
+      /* Deleted here or from the list: one way out for both. */
+      else if (gone && router.canGoBack()) router.back();
+      else if (gone) router.replace("/");
+    }, [live, gone, router]),
+  );
   if (!service) return <Redirect href="/" />;
   if (!state || !row || live) return <View style={[styles.flex, { backgroundColor: theme.bg }]} />;
   return <Item service={service} state={state} row={row} written={written} line={line} spoken={spoken} unread={failed && !written} onReadAgain={retry} />;
@@ -106,7 +112,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   const [marked, setMarked] = useState(line);
   /* Notes that arrive meanwhile are a step further; they do not take the text away from whoever reads or corrects it. */
   const stay = useCallback(() => setView("text"), []);
-  const [sheet, setSheet] = useState<"ask" | "share" | "menu" | "forms" | "folder" | null>(null);
+  const [sheet, setSheet] = useState<"ask" | "share" | "menu" | "forms" | "folder" | "compare" | null>(null);
   const [word, setWord] = useState<LearnedWord | null>(null);
   /* The sheet the correction was typed in is still closing. */
   const learn = (corrected: Promise<LearnedWord | null>) => corrected.then((w) => void (w && afterSheetClose(() => setWord(w))));
@@ -116,6 +122,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
   useEffect(() => () => service.seenAgain(id), [service, id]);
   const closeSheet = () => setSheet(null);
   const more = usePaper({ add: (sheets) => service.addPages(id, sheets), from: row.durationMs / PAGE_MS });
+  const other = useOtherVersion(service, row);
 
   const lines = written?.lines ?? [];
   const from = useRef(line);
@@ -272,6 +279,7 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       <BannerSpacer />
       <View style={[styles.controls, { borderBottomColor: scrolled ? theme.border : "transparent" }]}>
         <View style={[styles.fixed, { maxWidth }]}>
+          {other.reading ? <Card testID="other-reading" small title={other.reading.name} lines={[t("home.readingPages", other.reading)]} lead={<ActivityIndicator color={theme.text2} />} end={<IconButton testID="other-cancel" icon="x" label={t("chats.cancel")} onPress={other.cancel} />} /> : null}
           {row.audio ? <PlayerBar player={player} peaks={row.peaks} /> : null}
           {tabbed ? <ViewChips views={views} shown={shown} onShow={setView} onMore={forms.length && missing.length ? chooseForm : undefined} /> : null}
           {tabbed && !forms.length && missing.length && !walled ? <Button testID="make-form" title={t("form.make")} trailing={mayMake ? undefined : <PremiumTag />} onPress={chooseForm} /> : null}
@@ -297,7 +305,9 @@ function Item({ service, state, row, written, line, spoken, unread, onReadAgain 
       ) : null}
       <AskSheet visible={sheet === "ask"} onClose={closeSheet} service={service} ids={ids} scope={paper ? "paper" : "talk"} place={(l, first) => (first && pages?.shown(pageAt(l.startMs)) ? t("ask.source.page", { page: pageAt(l.startMs) }) : placeIn(t, row, l.startMs))} onSource={showSource} />
       <ShareSheet visible={sheet === "share"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} onFailed={() => setSheet("share")} />
-      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} writes={writer.kind === "ready"} onRetake={retake} onAddPage={paper && readsPhotos() ? more.scan : undefined} />
+      <ItemMenu visible={sheet === "menu"} onClose={closeSheet} service={service} row={row} written={written} form={shownForm} writes={writer.kind === "ready"} onRetake={retake} onAddPage={paper && readsPhotos() ? more.scan : undefined} onCompare={paper ? () => setSheet("compare") : undefined} />
+      <CompareSheet visible={sheet === "compare"} onClose={closeSheet} service={service} state={state} row={row} flow={other} />
+      <PaperSheet flow={other} visible={sheet === null && !word} />
       <PaperSheet flow={more} visible={sheet === null && !word} />
       <FormsSheet visible={sheet === "forms"} onClose={closeSheet} title={t("form.make")} lead={leadGroup(prefs.dictationForm, forms[0]?.form) ?? prefs.leads} without={forms.map((f) => f.form)} onPick={make} />
       <FolderSheet visible={sheet === "folder"} onClose={closeSheet} folders={folders} chosen={row.folder} onPick={(folder) => service.putFolder(id, folder)} />

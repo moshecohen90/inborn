@@ -13,3 +13,9 @@ it("no regular expression names its groups: the phone's engine does not fill the
   const named = ["packages/core/src", "apps/mobile/src"].flatMap(shipped).filter((f) => /\(\?<[A-Za-z]|\.groups\b/.test(readFileSync(join(root, f), "utf8")));
   expect(named).toEqual([]);
 });
+
+/* `[^\P{L}]` is every letter in Node and nothing at all on the phone: two drafts of one contract came out as two different papers. */
+it("no regular expression has \\P{…} inside brackets: the phone's engine takes it for every character", () => {
+  const inside = ["packages/core/src", "apps/mobile/src"].flatMap(shipped).filter((f) => /\[[^\]\n]*\\P\{/.test(readFileSync(join(root, f), "utf8")));
+  expect(inside).toEqual([]);
+});

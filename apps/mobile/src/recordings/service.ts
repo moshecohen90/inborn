@@ -4,6 +4,7 @@ import {
   carryOver,
   cleanByCode,
   closeUp,
+  comparisonsLeft,
   documentsLeft,
   formOf,
   isDictated,
@@ -175,8 +176,8 @@ export interface RecordingsState {
   gift: string | null;
   /** Every dictation that became a document, and when. */
   documents: DocumentsMade;
-  /** How many times two versions of a paper were compared here. */
-  comparisons: number;
+  /** The pairs of papers that were compared here. */
+  comparisons: string[];
   /** The first dictation of this month that stayed plain text because the free documents were used. */
   walled: { id: string; month: string } | null;
   /** The better listener was fetched from this one's page: it can be written out again once the file is here. */
@@ -200,6 +201,7 @@ const wavName = (id: string) => `${id}.wav`;
 const m4aName = (id: string) => `${id}.m4a`;
 const isWav = (name: string) => name.endsWith(".wav");
 const isSound = (name: string) => isWav(name) || name.endsWith(".m4a");
+const pairOf = (a: string, b: string) => [a, b].sort().join("|");
 /* The worker's own copies in the cache. */
 const againName = (id: string) => `${id}.again.wav`;
 const sliceName = (id: string) => `${id}.slice.wav`;
@@ -217,7 +219,7 @@ const onPaper = (lines: readonly TranscriptLine[], language: string | null): Tra
  * the rows alone (how far the transcript and the notes reach), so whatever was interrupted continues at the next launch.
  */
 export class RecordingsService {
-  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, again: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, documents: {}, comparisons: 0, walled: null, better: null, learned: [], revision: 0 };
+  private state: RecordingsState = { recordings: [], live: null, work: null, importing: null, cutShort: null, again: null, held: new Set(), asked: new Set(), stopped: new Set(), gift: null, documents: {}, comparisons: [], walled: null, better: null, learned: [], revision: 0 };
   private readonly listeners = new Set<() => void>();
   private readonly once = new Set<string>();
   private readonly offMic: () => void;
@@ -277,7 +279,7 @@ export class RecordingsService {
     const mic = this.d.mic.state();
     /* The page can be reloaded over a recording that never stopped. */
     const live = rows.find((r) => r.stage === "recording" && r.audio && mic.state !== "idle" && mic.path?.endsWith(r.audio));
-    this.set({ gift, documents: documents ? (JSON.parse(documents) as DocumentsMade) : {}, comparisons: Number(comparisons ?? 0), walled: walled ? (JSON.parse(walled) as RecordingsState["walled"]) : null, better, asked: new Set(asked ? (JSON.parse(asked) as string[]).filter((id) => rows.some((r) => r.id === id)) : []), learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
+    this.set({ gift, documents: documents ? (JSON.parse(documents) as DocumentsMade) : {}, comparisons: comparisons ? (JSON.parse(comparisons) as string[]) : [], walled: walled ? (JSON.parse(walled) as RecordingsState["walled"]) : null, better, asked: new Set(asked ? (JSON.parse(asked) as string[]).filter((id) => rows.some((r) => r.id === id)) : []), learned: learned ? (JSON.parse(learned) as LearnedWord[]) : [], recordings: rows, live: live ? { id: live.id, paused: mic.state === "paused", silenced: mic.silenced } : null });
   }
 
   /** Once per app run, after `load`: interrupted recordings are sealed, orphaned files go, and unfinished work goes on. */
@@ -476,10 +478,18 @@ export class RecordingsService {
     this.set({ documents });
   }
 
+  /** Null without a limit. */
+  comparisonsLeft = (): number | null => comparisonsLeft(this.d.tier(), this.state.comparisons.length);
+
+  /** Two papers that were compared once can be compared again, whichever of them is the older one. */
+  mayCompare = (a: string, b: string): boolean => this.comparisonsLeft() !== 0 || this.state.comparisons.includes(pairOf(a, b));
+
   /** Counted once the changes are on the screen. */
-  async countComparison(): Promise<void> {
-    const comparisons = this.state.comparisons + 1;
-    await this.d.store.putState("comparisons", String(comparisons));
+  async countComparison(a: string, b: string): Promise<void> {
+    const pair = pairOf(a, b);
+    if (this.comparisonsLeft() === null || this.state.comparisons.includes(pair)) return;
+    const comparisons = [...this.state.comparisons, pair];
+    await this.d.store.putState("comparisons", JSON.stringify(comparisons));
     this.set({ comparisons });
   }
 

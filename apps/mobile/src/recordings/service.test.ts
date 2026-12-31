@@ -955,6 +955,28 @@ describe("RecordingsService", () => {
     expect(p.service.getState().recordings[0]).toMatchObject({ formDue: null });
   });
 
+  describe("the free comparison", () => {
+    it("is one pair of papers, and that pair stays open whichever of the two is the older one", async () => {
+      const p = phone();
+      await p.service.load();
+      expect([p.service.comparisonsLeft(), p.service.mayCompare("a", "b")]).toEqual([1, true]);
+      await p.service.countComparison("a", "b");
+      await p.service.countComparison("b", "a");
+      const next = p.make();
+      await next.load();
+      expect(next.getState().comparisons).toHaveLength(1);
+      expect([next.comparisonsLeft(), next.mayCompare("b", "a"), next.mayCompare("a", "c")]).toEqual([0, true, false]);
+    });
+
+    it("has no limit with Premium, and nothing is counted then", async () => {
+      const p = phone();
+      p.world.tier = "pro";
+      await p.service.load();
+      await p.service.countComparison("a", "b");
+      expect([p.service.comparisonsLeft(), p.service.mayCompare("a", "c"), p.service.getState().comparisons]).toEqual([null, true, []]);
+    });
+  });
+
   describe("the free documents of a month", () => {
     const AT = new Date(2027, 0, 31, 12).getTime();
     /** So many were made this month before the test begins. */
